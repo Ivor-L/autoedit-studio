@@ -45,7 +45,7 @@ const AutoeditEditPage = lazy(() =>
   import("../autoedit/AutoeditPages").then((module) => ({ default: module.EditPage })),
 );
 const AutoeditPresetsPage = lazy(() =>
-  import("../autoedit/AutoeditPages").then((module) => ({ default: module.PresetsPage })),
+  import("../autoedit/AutoeditPresets").then((module) => ({ default: module.PresetsPage })),
 );
 const PluginsPage = lazy(() =>
   import("../../pages/PluginsPage").then((module) => ({

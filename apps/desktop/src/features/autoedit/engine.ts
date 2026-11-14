@@ -5,14 +5,49 @@ export const ENGINE = "http://127.0.0.1:47321";
 
 export const engineUrl = (path: string | null | undefined): string | undefined => (path ? `${ENGINE}${path}` : undefined);
 
+export type BaseStyle = "serif" | "default";
+
 export interface PresetSummary {
   id: string;
   title: string;
   summary: string;
   tags: string[];
   official: boolean;
+  base: BaseStyle;
+  groups: { id: string; title: string }[];
   sampleCount: number;
   cover: string | null;
+}
+
+/** One editing technique inside an effect group. */
+export interface EffectItem {
+  id: string;
+  name: string;
+  component: string;
+  desc: string;
+  from: string;
+  image: string | null;
+  video: string | null;
+}
+
+export interface GroupSummary {
+  id: string;
+  title: string;
+  official: boolean;
+  base: BaseStyle;
+  desc: string;
+  tags: string[];
+  effectCount: number;
+  cover: string | null;
+  source: string;
+  createdAt: number;
+  usedBy: string[];
+}
+
+export interface GroupDetail extends GroupSummary {
+  notes: string;
+  effects: EffectItem[];
+  analysis: string;
 }
 
 export interface PresetSample {
@@ -32,6 +67,7 @@ export interface PresetDetail extends PresetSummary {
   palette: Record<string, string>;
   rhythm: { presenterShare?: number[]; changesPerMinute?: number };
   jianying: { captionFont?: string; textFont?: string; animations: Record<string, string>; sfx: Record<string, string> };
+  groupDetails: { id: string; title: string; official: boolean; effects: EffectItem[] }[];
   samples: PresetSample[];
 }
 
@@ -130,7 +166,7 @@ export interface ExtractionJob {
   status: JobStatus;
   progress: number;
   stage: string;
-  preset: string | null;
+  group: string | null;
   error: string | null;
   url: string | null;
   createdAt: number;
@@ -149,8 +185,12 @@ export async function createExtraction(body: { upload?: string; url?: string; na
   return json;
 }
 
-async function call(method: string, path: string): Promise<Record<string, unknown>> {
-  const res = await fetch(`${ENGINE}${path}`, { method });
+async function call(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
+  const res = await fetch(`${ENGINE}${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const json = (await res.json()) as Record<string, unknown> & { error?: string };
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
@@ -159,3 +199,17 @@ async function call(method: string, path: string): Promise<Record<string, unknow
 export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURIComponent(id)}`);
 export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
 export const openJianying = () => call("POST", "/api/jianying/open");
+
+export interface PresetInput {
+  title: string;
+  base: BaseStyle;
+  groups: string[];
+}
+
+export const createPreset = (body: PresetInput) => call("POST", "/api/presets", body);
+export const updatePreset = (id: string, body: Partial<PresetInput>) =>
+  call("PATCH", `/api/presets/${encodeURIComponent(id)}`, body);
+export const deletePreset = (id: string) => call("DELETE", `/api/presets/${encodeURIComponent(id)}`);
+export const updateGroup = (id: string, body: { title?: string; removeEffects?: string[] }) =>
+  call("PATCH", `/api/groups/${encodeURIComponent(id)}`, body);
+export const deleteGroup = (id: string) => call("DELETE", `/api/groups/${encodeURIComponent(id)}`);

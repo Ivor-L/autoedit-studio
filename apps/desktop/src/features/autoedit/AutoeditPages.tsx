@@ -1,4 +1,4 @@
-// Autoedit pages: Smart edit (setup column: video + preset | tiled portrait job cards) and Presets (grid → detail).
+// Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useState } from "react";
 import { Button, Panel } from "../../components/ui";
@@ -7,16 +7,13 @@ import {
   IconClose,
   IconDownload,
   IconExternal,
-  IconPalette,
   IconPlay,
   IconRefresh,
   IconSparkles,
   IconTrash,
   IconVideo,
-  IconVolume,
 } from "../../components/icons";
 import {
-  createExtraction,
   createJob,
   deleteJob,
   downloadJob,
@@ -26,14 +23,12 @@ import {
   useEngine,
   type JobDetail,
   type JobSummary,
-  type PresetDetail,
   type PresetSummary,
-  type ExtractionJob,
 } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
 import "./autoedit.css";
 
-function EngineDown({ tx, onRetry }: { tx: AutoeditText; onRetry: () => void }) {
+export function EngineDown({ tx, onRetry }: { tx: AutoeditText; onRetry: () => void }) {
   return (
     <Panel className="page-card autoedit-engine-down">
       <p className="dest-row-meta">{tx.engineDown}</p>
@@ -345,226 +340,6 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
               ) : null}
             </div>
           </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Presets
-
-/** Effect sample: plays muted on loop; click toggles sound. Falls back to the still when there is no clip. */
-function SampleVideo({ src, poster, label }: { src: string; poster?: string; label: string }) {
-  const [muted, setMuted] = useState(true);
-  if (!src) return <img src={poster} alt={label} loading="lazy" />;
-  return (
-    <button type="button" className="autoedit-sample-video" onClick={() => setMuted((m) => !m)} aria-label={label}>
-      <video src={src} poster={poster} muted={muted} autoPlay loop playsInline preload="metadata" />
-      <span className={`autoedit-sample-sound ${muted ? "muted" : ""}`}>
-        <IconVolume size={13} aria-hidden />
-      </span>
-    </button>
-  );
-}
-
-export function PresetsPage() {
-  const tx = useAutoeditText();
-  const presets = useEngine<PresetSummary[]>("/api/presets", 6000);
-  const extractions = useEngine<ExtractionJob[]>("/api/extractions", 3000);
-  const [open, setOpen] = useState<string | null>(null);
-  if (open) return <PresetDetailView id={open} tx={tx} onBack={() => setOpen(null)} />;
-  const pending = (extractions.data ?? []).filter((j) => j.status !== "done");
-  return (
-    <div className="route-scroll">
-      <div className="page-frame autoedit-frame-wide">
-        <div className="page-header">
-          <div>
-            <h1 className="page-title">{tx.presetsTitle}</h1>
-            <p className="dest-row-meta">{tx.presetsDesc}</p>
-          </div>
-        </div>
-        {presets.error ? <EngineDown tx={tx} onRetry={() => void presets.reload()} /> : null}
-        <div className="autoedit-preset-grid">
-          {(presets.data ?? []).map((p) => (
-            <button key={p.id} type="button" className="autoedit-preset-tile" onClick={() => setOpen(p.id)}>
-              {p.cover ? <img src={engineUrl(p.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-              <div className="autoedit-preset-tile-body">
-                <div className="autoedit-preset-head">
-                  <IconPalette size={15} aria-hidden />
-                  <strong>{p.title}</strong>
-                  <span className={`autoedit-badge ${p.official ? "" : "muted"}`}>{p.official ? tx.official : tx.mine}</span>
-                </div>
-                <p className="dest-row-meta">{p.summary}</p>
-                <div className="autoedit-tags">
-                  {p.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                  <span>
-                    {p.sampleCount} {tx.effects}
-                  </span>
-                </div>
-              </div>
-            </button>
-          ))}
-          {pending.map((j) => (
-            <ExtractionTile key={j.id} job={j} tx={tx} />
-          ))}
-          <ExtractForm tx={tx} onSubmitted={() => void extractions.reload()} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ExtractionTile({ job, tx }: { job: ExtractionJob; tx: AutoeditText }) {
-  const failed = job.status === "failed";
-  return (
-    <div className={`autoedit-preset-tile autoedit-extracting ${failed ? "failed" : ""}`}>
-      <div className="autoedit-job-thumb autoedit-extract-thumb">
-        {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={18} aria-hidden />}
-        {!failed ? (
-          <div className="autoedit-job-progress">
-            <strong>{Math.round(job.progress * 100)}%</strong>
-            <div className="autoedit-progress">
-              <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
-            </div>
-          </div>
-        ) : null}
-      </div>
-      <div className="autoedit-preset-tile-body">
-        <div className="autoedit-preset-head">
-          <IconSparkles size={15} aria-hidden />
-          <strong>{job.title}</strong>
-          <span className={`autoedit-chip ${job.status}`}>
-            {job.status === "running" ? tx.extracting : (tx.status[job.status] ?? job.status)}
-          </span>
-        </div>
-        <p className="dest-row-meta">{failed ? job.error : job.stage}</p>
-        {failed && job.log ? (
-          <details className="autoedit-review">
-            <summary>{tx.jobLog}</summary>
-            <pre>{job.log}</pre>
-          </details>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function ExtractForm({ tx, onSubmitted }: { tx: AutoeditText; onSubmitted: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [url, setUrl] = useState("");
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const ready = Boolean((file || url.trim()) && !busy);
-  const submit = async () => {
-    setError(null);
-    try {
-      let upload: string | undefined;
-      if (file) {
-        setBusy(`${tx.uploading} 0%`);
-        upload = await uploadVideo(file, (r) => setBusy(`${tx.uploading} ${Math.round(r * 100)}%`));
-      }
-      setBusy(tx.submitting);
-      await createExtraction({ upload, url: file ? undefined : url.trim(), name: name.trim() || undefined });
-      setFile(null);
-      setUrl("");
-      setName("");
-      onSubmitted();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-  return (
-    <div className="autoedit-preset-tile autoedit-extract">
-      <div className="autoedit-preset-tile-body autoedit-extract-form">
-        <div className="autoedit-preset-head">
-          <IconSparkles size={15} aria-hidden />
-          <strong>{tx.extract}</strong>
-        </div>
-        <p className="dest-row-meta">{tx.extractHint}</p>
-        <label
-          className={`autoedit-drop autoedit-drop-small ${file ? "has-file" : ""}`}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const dropped = event.dataTransfer.files?.[0];
-            if (dropped && dropped.type.startsWith("video/")) setFile(dropped);
-          }}
-        >
-          <input
-            type="file"
-            accept="video/*"
-            hidden
-            onChange={(event) => {
-              setFile(event.currentTarget.files?.[0] ?? null);
-              event.currentTarget.value = "";
-            }}
-          />
-          <IconVideo size={18} aria-hidden />
-          <span>{file?.name ?? tx.extractDrop}</span>
-        </label>
-        <input
-          className="autoedit-input"
-          placeholder={tx.extractLink}
-          value={url}
-          disabled={Boolean(file)}
-          onChange={(event) => setUrl(event.currentTarget.value)}
-        />
-        <input
-          className="autoedit-input"
-          placeholder={tx.extractName}
-          value={name}
-          onChange={(event) => setName(event.currentTarget.value)}
-        />
-        <Button variant="primary" className="autoedit-start-btn" disabled={!ready} onClick={() => void submit()}>
-          <IconSparkles size={14} aria-hidden /> {busy ?? tx.extractStart}
-        </Button>
-        {error ? <p className="autoedit-error">{error}</p> : null}
-      </div>
-    </div>
-  );
-}
-
-function PresetDetailView({ id, tx, onBack }: { id: string; tx: AutoeditText; onBack: () => void }) {
-  const preset = useEngine<PresetDetail>(`/api/presets/${encodeURIComponent(id)}`);
-  const p = preset.data;
-  return (
-    <div className="route-scroll">
-      <div className="page-frame autoedit-frame-wide">
-        <div className="page-header">
-          <div>
-            <button type="button" className="autoedit-back" onClick={onBack}>
-              <IconChevronLeft size={14} aria-hidden /> {tx.back}
-            </button>
-            <h1 className="page-title">{p?.title ?? id}</h1>
-            <p className="dest-row-meta">{p?.summary}</p>
-          </div>
-        </div>
-        {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
-        {p ? (
-          <>
-            <h2 className="autoedit-step">
-              {tx.presetEffects} · {p.samples.length}
-            </h2>
-            <div className="autoedit-sample-grid">
-              {p.samples.map((s) => (
-                <figure key={s.key} className="autoedit-sample">
-                  <SampleVideo src={engineUrl(s.video) ?? ""} poster={engineUrl(s.image)} label={s.name} />
-                  <figcaption>
-                    <strong>{s.name}</strong>
-                    <span>{s.desc}</span>
-                    <em>
-                      {tx.sampleFrom} {s.from}
-                    </em>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </>
         ) : null}
       </div>
     </div>
