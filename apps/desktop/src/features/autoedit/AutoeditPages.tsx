@@ -134,12 +134,18 @@ function JobCard({ job, tx, presetTitle, onOpen }: {
         {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
         <span className={`autoedit-chip ${job.status}`}>{tx.status[job.status] ?? job.status}</span>
         {job.duration ? <span className="autoedit-job-dur">{job.duration}{tx.seconds}</span> : null}
+        {!done && job.status !== "failed" ? (
+          <div className="autoedit-job-progress" aria-label={`${Math.round(job.progress * 100)}%`}>
+            <strong>{Math.round(job.progress * 100)}%</strong>
+            <div className="autoedit-progress">
+              <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
+            </div>
+            <span>{job.stage}</span>
+          </div>
+        ) : null}
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
-        <div className="autoedit-progress" aria-hidden>
-          <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
-        </div>
       </div>
     </button>
   );
