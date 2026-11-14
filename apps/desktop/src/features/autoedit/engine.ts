@@ -1,6 +1,17 @@
 // Client for the local editing engine (auto-edit-lab/tools/engine.py, 127.0.0.1 only).
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** Close a modal with Escape. */
+export function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+}
+
 export const ENGINE = "http://127.0.0.1:47321";
 
 export const engineUrl = (path: string | null | undefined): string | undefined => (path ? `${ENGINE}${path}` : undefined);

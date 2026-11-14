@@ -21,6 +21,7 @@ import {
   engineUrl,
   uploadVideo,
   useEngine,
+  useEscape,
   type JobDetail,
   type MaterialFolder,
   type MaterialSource,
@@ -292,6 +293,7 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
 }
 
 function PlayModal({ job, onClose }: { job: JobSummary; onClose: () => void }) {
+  useEscape(onClose);
   return (
     <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
       <div className="autoedit-player-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={job.title}>

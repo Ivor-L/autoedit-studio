@@ -27,6 +27,7 @@ import {
   updatePreset,
   uploadVideo,
   useEngine,
+  useEscape,
   type BaseStyle,
   type EffectItem,
   type ExtractionJob,
@@ -396,6 +397,7 @@ function ExtractionTile({ job, tx, onChanged }: { job: ExtractionJob; tx: Autoed
 }
 
 function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+  useEscape(onClose);
   return (
     <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
       <div className="autoedit-dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>

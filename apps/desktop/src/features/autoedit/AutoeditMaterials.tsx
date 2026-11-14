@@ -24,6 +24,7 @@ import {
   updateMaterial,
   uploadMaterial,
   useEngine,
+  useEscape,
   type MaterialFolder,
   type MaterialItem,
 } from "./engine";
@@ -346,6 +347,7 @@ function MaterialModal({ item, folders, tx, onClose, onChanged }: {
   onClose: () => void;
   onChanged: () => void;
 }) {
+  useEscape(onClose);
   const [tag, setTag] = useState("");
   const [error, setError] = useState<string | null>(null);
   const change = async (body: { name?: string; tags?: string[]; folder?: string }) => {
