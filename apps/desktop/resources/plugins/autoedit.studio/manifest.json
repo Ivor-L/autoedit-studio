@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "autoedit.studio",
+  "name": "剪辑工作台",
+  "version": "0.1.0",
+  "description": "口播自动剪辑：在对话里用剪辑预设剪口播、查进度、打开剪映，从参考视频或链接提炼新预设。工具由本地剪辑引擎（127.0.0.1:47321）提供。",
+  "i18n": {
+    "en": {
+      "name": "Editing Studio",
+      "description": "Talking-head auto editing from chat: edit with presets, track jobs, open JianYing, and extract new presets from reference videos or links. Tools come from the local editing engine (127.0.0.1:47321)."
+    },
+    "zh-CN": {
+      "name": "剪辑工作台",
+      "description": "口播自动剪辑：在对话里用剪辑预设剪口播、查进度、打开剪映，从参考视频或链接提炼新预设。工具由本地剪辑引擎（127.0.0.1:47321）提供。"
+    }
+  },
+  "main": "main.cjs",
+  "contributes": {
+    "mcpServers": [
+      {
+        "id": "autoedit-engine",
+        "label": "口播剪辑引擎",
+        "transport": "http",
+        "url": "http://127.0.0.1:47321/mcp"
+      }
+    ],
+    "skills": [
+      "skills/autoedit.md"
+    ]
+  },
+  "permissions": [
+    "mcp.server.remote",
+    "agent.prompt.inject"
+  ],
+  "net": {
+    "domains": [
+      "127.0.0.1"
+    ]
+  },
+  "engines": {
+    "piDesktop": ">=0.23.0"
+  }
+}
