@@ -1,3 +1,4 @@
+import { AutoeditNav } from "../features/autoedit/AutoeditNav";
 import { IconClock } from "./icons";
 import { RemoteProjectGroups } from "./remote/RemoteProjectGroups";
 import { groupRemoteProjectSessions } from "../lib/remote-project-catalog";
@@ -2589,6 +2590,7 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-body no-drag">
+        <AutoeditNav page={page} onNavigate={(target) => setPage(target)} />
 
         {pinnedSessions.length > 0 ? (
           <section

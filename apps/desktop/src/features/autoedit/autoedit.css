@@ -1,0 +1,147 @@
+/* Autoedit workspace: sidebar primary nav + pages. Uses host design tokens so themes apply. */
+.autoedit-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.autoedit-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.autoedit-nav-item:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.autoedit-nav-item.active {
+  background: var(--ds-bg-active);
+  color: var(--ds-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.autoedit-frame {
+  max-width: 880px;
+}
+
+.autoedit-step {
+  margin: 22px 0 10px;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.autoedit-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 150px;
+  border: 1.5px dashed var(--ds-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+}
+
+.autoedit-drop:hover {
+  background: var(--ds-bg-hover);
+}
+
+.autoedit-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.autoedit-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.autoedit-preset span {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.autoedit-preset.selected {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 1px var(--ds-accent) inset;
+}
+
+.autoedit-start {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.autoedit-outputs {
+  margin-top: 18px;
+}
+
+.autoedit-preset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.autoedit-preset-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.autoedit-badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  font-size: var(--text-xs);
+}
+
+.autoedit-badge.muted {
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.autoedit-tags span {
+  padding: 2px 8px;
+  border-radius: var(--radius-2xs);
+  background: var(--ds-bg-chip);
+  font-size: var(--text-xs);
+}
+
+.autoedit-extract {
+  border-style: dashed;
+}

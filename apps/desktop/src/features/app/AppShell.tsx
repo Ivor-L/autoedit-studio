@@ -41,6 +41,15 @@ const ScheduledPage = lazy(() =>
     default: module.ScheduledPage,
   })),
 );
+const AutoeditEditPage = lazy(() =>
+  import("../autoedit/AutoeditPages").then((module) => ({ default: module.EditPage })),
+);
+const AutoeditPresetsPage = lazy(() =>
+  import("../autoedit/AutoeditPages").then((module) => ({ default: module.PresetsPage })),
+);
+const AutoeditJobsPage = lazy(() =>
+  import("../autoedit/AutoeditPages").then((module) => ({ default: module.JobsPage })),
+);
 const PluginsPage = lazy(() =>
   import("../../pages/PluginsPage").then((module) => ({
     default: module.PluginsPage,
@@ -288,6 +297,18 @@ export function AppShell() {
                   ) : page === "plugins" ? (
                     <div className="route-surface route-page">
                       <PluginsPage />
+                    </div>
+                  ) : page === "edit" ? (
+                    <div className="route-surface route-page">
+                      <AutoeditEditPage />
+                    </div>
+                  ) : page === "presets" ? (
+                    <div className="route-surface route-page">
+                      <AutoeditPresetsPage />
+                    </div>
+                  ) : page === "jobs" ? (
+                    <div className="route-surface route-page">
+                      <AutoeditJobsPage />
                     </div>
                   ) : (
                     <ChatSurface visible={page === "chat"} />
