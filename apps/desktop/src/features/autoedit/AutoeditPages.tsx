@@ -140,9 +140,6 @@ function JobCard({ job, tx, presetTitle, onOpen }: {
         <div className="autoedit-progress" aria-hidden>
           <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
         </div>
-        <span className="autoedit-job-meta">
-          {job.stage} · {timeAgo(job.updatedAt)}
-        </span>
       </div>
     </button>
   );
