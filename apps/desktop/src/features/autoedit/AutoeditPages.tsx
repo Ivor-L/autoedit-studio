@@ -137,9 +137,6 @@ function JobCard({ job, tx, presetTitle, onOpen }: {
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
-        <span className="autoedit-job-meta">
-          {presetTitle(job.style)} · {job.sceneCount} {tx.scenes}
-        </span>
         <div className="autoedit-progress" aria-hidden>
           <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
         </div>

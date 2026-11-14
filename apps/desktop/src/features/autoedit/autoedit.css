@@ -300,9 +300,10 @@
   font-size: var(--text-xs);
 }
 
+/* Status tag inverts the theme: white on black in dark mode, black on white in light mode. */
 .autoedit-chip.done {
-  background: var(--ds-accent-soft);
-  color: var(--ds-accent);
+  background: var(--ds-text-primary);
+  color: var(--ds-bg-primary);
 }
 
 .autoedit-progress {
