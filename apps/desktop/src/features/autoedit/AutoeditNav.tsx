@@ -1,17 +1,16 @@
 // Primary navigation for the editing workspace, shown at the top of the left sidebar.
 import type { ComponentType } from "react";
-import { IconChat, IconListChecks, IconPalette, IconSparkles } from "../../components/icons";
-import { useAutoeditText, type AutoeditText } from "./text";
+import { IconChat, IconPalette, IconSparkles } from "../../components/icons";
+import { useAutoeditText } from "./text";
 import "./autoedit.css";
 
-export type AutoeditPage = "edit" | "presets" | "jobs";
+export type AutoeditPage = "edit" | "presets";
 type NavPage = AutoeditPage | "chat";
 
-const ITEMS: { page: NavPage; label: keyof AutoeditText; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
+const ITEMS: { page: NavPage; label: "navChat" | "navEdit" | "navPresets"; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
+  { page: "chat", label: "navChat", icon: IconChat },
   { page: "edit", label: "navEdit", icon: IconSparkles },
   { page: "presets", label: "navPresets", icon: IconPalette },
-  { page: "jobs", label: "navJobs", icon: IconListChecks },
-  { page: "chat", label: "navChat", icon: IconChat },
 ];
 
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: NavPage) => void }) {

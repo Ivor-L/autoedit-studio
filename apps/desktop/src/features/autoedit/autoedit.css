@@ -1,4 +1,4 @@
-/* Autoedit workspace: sidebar primary nav + pages. Uses host design tokens so themes apply. */
+/* Autoedit workspace: sidebar primary nav + pages. Host design tokens only, so themes apply. */
 .autoedit-nav {
   display: flex;
   flex-direction: column;
@@ -29,20 +29,87 @@
   color: var(--ds-text-primary);
 }
 
+/* Programmatic / mouse focus must not look like the active page. */
+.autoedit-nav-item:focus:not(:focus-visible):not(.active) {
+  background: transparent;
+  color: var(--ds-text-secondary);
+}
+
 .autoedit-nav-item.active {
   background: var(--ds-bg-active);
   color: var(--ds-text-primary);
   font-weight: var(--font-weight-semibold);
 }
 
-.autoedit-frame {
-  max-width: 880px;
+/* ---------- page frame ---------- */
+.autoedit-frame-wide {
+  max-width: 1360px;
+}
+
+.autoedit-step,
+.autoedit-col-title {
+  margin: 0 0 10px;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .autoedit-step {
-  margin: 22px 0 10px;
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
+  margin-top: 22px;
+}
+
+.autoedit-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 2px 6px 2px 2px;
+  border: 0;
+  border-radius: var(--radius-2xs);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.autoedit-back:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.autoedit-engine-down {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+/* ---------- smart edit: setup column | tiled portrait job cards ---------- */
+.autoedit-columns {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.autoedit-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+}
+
+.autoedit-setup {
+  position: sticky;
+  top: 0;
+}
+
+.autoedit-col-gap {
+  margin-top: 18px;
 }
 
 .autoedit-drop {
@@ -50,29 +117,42 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 150px;
+  gap: 8px;
+  min-height: 170px;
+  padding: 16px;
   border: 1.5px dashed var(--ds-border-strong);
   border-radius: var(--radius-md);
   color: var(--ds-text-secondary);
+  text-align: center;
   cursor: pointer;
 }
 
-.autoedit-drop:hover {
+.autoedit-drop strong {
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  word-break: break-all;
+}
+
+.autoedit-drop span {
+  font-size: var(--text-sm);
+}
+
+.autoedit-drop:hover,
+.autoedit-drop.has-file {
   background: var(--ds-bg-hover);
 }
 
-.autoedit-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.autoedit-preset {
+.autoedit-preset-pick {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 8px;
+}
+
+.autoedit-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
   border: 1px solid var(--ds-border-default);
   border-radius: var(--radius-md);
   background: transparent;
@@ -82,31 +162,281 @@
   cursor: pointer;
 }
 
-.autoedit-preset span {
-  color: var(--ds-text-secondary);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
+.autoedit-pick img,
+.autoedit-pick-ph {
+  flex: none;
+  width: 45px;
+  height: 80px;
+  border-radius: var(--radius-2xs);
+  object-fit: cover;
+  background: var(--ds-bg-chip);
 }
 
-.autoedit-preset.selected {
+.autoedit-pick div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.autoedit-pick span {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.autoedit-pick:hover {
+  background: var(--ds-bg-hover);
+}
+
+.autoedit-pick.selected {
   border-color: var(--ds-accent);
   box-shadow: 0 0 0 1px var(--ds-accent) inset;
 }
 
 .autoedit-start {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 16px;
 }
 
-.autoedit-outputs {
-  margin-top: 18px;
+.autoedit-start p {
+  margin: 0;
 }
 
-.autoedit-preset-card {
+/* ---------- job cards: tiled, portrait ---------- */
+.autoedit-jobs {
+  min-width: 0;
+}
+
+.autoedit-job-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.autoedit-job {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.autoedit-job.done {
+  cursor: pointer;
+}
+
+.autoedit-job:disabled {
+  opacity: 1;
+}
+
+.autoedit-job-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-faint);
+}
+
+.autoedit-job.done:hover .autoedit-job-thumb {
+  border-color: var(--ds-border-strong);
+}
+
+.autoedit-job-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.autoedit-job-thumb .autoedit-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.autoedit-job-dur {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: var(--radius-2xs);
+  background: var(--ds-bg-elevated);
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-job-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.autoedit-job-title {
+  overflow: hidden;
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autoedit-job-meta {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-chip {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-elevated);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-chip.done {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+}
+
+.autoedit-progress {
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+}
+
+.autoedit-progress div {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--ds-accent);
+}
+
+/* ---------- job detail ---------- */
+.autoedit-job-detail {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.autoedit-player video {
+  width: 100%;
+  max-height: 72vh;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-under);
+}
+
+.autoedit-job-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.autoedit-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+
+.autoedit-scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+}
+
+.autoedit-scenes li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.autoedit-scenes span,
+.autoedit-scenes em {
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-scenes em {
+  font-style: normal;
+  color: var(--ds-text-faint);
+}
+
+.autoedit-review summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+}
+
+.autoedit-review pre {
+  max-height: 420px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-inset);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
+/* ---------- presets ---------- */
+.autoedit-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.autoedit-preset-tile {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.autoedit-preset-tile:hover {
+  border-color: var(--ds-border-strong);
+}
+
+.autoedit-preset-tile img,
+.autoedit-preset-tile .autoedit-pick-ph {
+  flex: none;
+  width: 90px;
+  height: 160px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+
+.autoedit-preset-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.autoedit-preset-tile-body p {
+  margin: 0;
+}
+
+.autoedit-extract {
+  border-style: dashed;
+  cursor: default;
 }
 
 .autoedit-preset-head {
@@ -142,6 +472,118 @@
   font-size: var(--text-xs);
 }
 
-.autoedit-extract {
-  border-style: dashed;
+.autoedit-preset-facts .page-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+}
+
+.autoedit-preset-facts .autoedit-col-title {
+  margin: 0;
+}
+
+.autoedit-preset-facts p {
+  margin: 0 0 6px;
+}
+
+.autoedit-job-side .page-card {
+  padding: 16px 18px;
+}
+
+.autoedit-preset-facts {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 14px;
+}
+
+.autoedit-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--text-xs);
+}
+
+.autoedit-swatches span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-swatches i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-full);
+}
+
+.autoedit-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.autoedit-facts dt {
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-facts dd {
+  margin: 0;
+}
+
+.autoedit-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 16px;
+}
+
+.autoedit-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.autoedit-sample img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--ds-bg-chip);
+}
+
+.autoedit-sample figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.autoedit-sample span {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-sample em {
+  color: var(--ds-text-faint);
+  font-size: var(--text-xs);
+  font-style: normal;
+}
+
+@media (max-width: 900px) {
+  .autoedit-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .autoedit-setup {
+    position: static;
+  }
+
+  .autoedit-job-detail,
+  .autoedit-preset-facts {
+    grid-template-columns: 1fr;
+  }
 }

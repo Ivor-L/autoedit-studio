@@ -47,9 +47,6 @@ const AutoeditEditPage = lazy(() =>
 const AutoeditPresetsPage = lazy(() =>
   import("../autoedit/AutoeditPages").then((module) => ({ default: module.PresetsPage })),
 );
-const AutoeditJobsPage = lazy(() =>
-  import("../autoedit/AutoeditPages").then((module) => ({ default: module.JobsPage })),
-);
 const PluginsPage = lazy(() =>
   import("../../pages/PluginsPage").then((module) => ({
     default: module.PluginsPage,
@@ -306,10 +303,7 @@ export function AppShell() {
                     <div className="route-surface route-page">
                       <AutoeditPresetsPage />
                     </div>
-                  ) : page === "jobs" ? (
-                    <div className="route-surface route-page">
-                      <AutoeditJobsPage />
-                    </div>
+
                   ) : (
                     <ChatSurface visible={page === "chat"} />
                   )}
