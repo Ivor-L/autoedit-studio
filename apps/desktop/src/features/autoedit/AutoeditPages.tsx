@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button, Panel } from "../../components/ui";
 import { IconChevronLeft, IconPalette, IconRefresh, IconSparkles, IconVideo, IconVolume } from "../../components/icons";
 import {
+  createJob,
   engineUrl,
+  uploadVideo,
   useEngine,
   type JobDetail,
   type JobSummary,
@@ -38,7 +40,26 @@ export function EditPage() {
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
   const [preset, setPreset] = useState<string | null>(null);
-  const [file, setFile] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const canStart = Boolean(file && preset && !busy && !presets.error);
+  const start = async () => {
+    if (!file || !preset) return;
+    setSubmitError(null);
+    try {
+      setBusy(`${tx.uploading} 0%`);
+      const upload = await uploadVideo(file, (ratio) => setBusy(`${tx.uploading} ${Math.round(ratio * 100)}%`));
+      setBusy(tx.submitting);
+      await createJob({ upload, preset, title: file.name.replace(/\.[^.]+$/, "") });
+      setFile(null);
+      void jobs.reload();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+    }
+  };
   const [openJob, setOpenJob] = useState<string | null>(null);
   const presetTitle = (id: string) => presets.data?.find((p) => p.id === id)?.title ?? id;
 
@@ -60,15 +81,26 @@ export function EditPage() {
         <div className="autoedit-columns">
           <section className="autoedit-col autoedit-setup">
             <h2 className="autoedit-col-title">① {tx.colVideo}</h2>
-            <label className={`autoedit-drop ${file ? "has-file" : ""}`}>
+            <label
+              className={`autoedit-drop ${file ? "has-file" : ""}`}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const dropped = event.dataTransfer.files?.[0];
+                if (dropped && dropped.type.startsWith("video/")) setFile(dropped);
+              }}
+            >
               <input
                 type="file"
                 accept="video/mp4,video/quicktime,video/*"
                 hidden
-                onChange={(event) => setFile(event.currentTarget.files?.[0]?.name ?? null)}
+                onChange={(event) => {
+                  setFile(event.currentTarget.files?.[0] ?? null);
+                  event.currentTarget.value = "";
+                }}
               />
               <IconVideo size={26} aria-hidden />
-              <strong>{file ?? tx.dropHint}</strong>
+              <strong>{file?.name ?? tx.dropHint}</strong>
               <span>{tx.dropFormats}</span>
             </label>
 
@@ -93,11 +125,13 @@ export function EditPage() {
             <Button
               variant="primary"
               className="autoedit-start-btn"
-              disabled
-              title={!file || !preset ? tx.startNeeds : tx.startSoon}
+              disabled={!canStart}
+              title={!file || !preset ? tx.startNeeds : undefined}
+              onClick={() => void start()}
             >
-              <IconSparkles size={14} aria-hidden /> {tx.start}
+              <IconSparkles size={14} aria-hidden /> {busy ?? tx.start}
             </Button>
+            {submitError ? <p className="autoedit-error">{submitError}</p> : null}
           </section>
 
           <section className="autoedit-col autoedit-jobs">
@@ -122,12 +156,13 @@ function JobCard({ job, tx, presetTitle, onOpen }: {
   onOpen: () => void;
 }) {
   const done = job.status === "done";
+  const openable = done || job.status === "failed";
   return (
     <button
       type="button"
       className={`autoedit-job ${job.status}`}
-      onClick={done ? onOpen : undefined}
-      disabled={!done}
+      onClick={openable ? onOpen : undefined}
+      disabled={!openable}
       aria-label={`${job.title} · ${tx.status[job.status] ?? job.status}`}
     >
       <div className="autoedit-job-thumb">
@@ -174,7 +209,19 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
           </div>
         </div>
         {job.error ? <EngineDown tx={tx} onRetry={() => void job.reload()} /> : null}
-        {d ? (
+        {d?.status === "failed" ? (
+          <Panel className="page-card autoedit-failed">
+            <h2 className="autoedit-col-title">{tx.failedTitle}</h2>
+            <p className="autoedit-error">{d.error}</p>
+            {d.log ? (
+              <details className="autoedit-review">
+                <summary>{tx.jobLog}</summary>
+                <pre>{d.log}</pre>
+              </details>
+            ) : null}
+          </Panel>
+        ) : null}
+        {d && d.status !== "failed" ? (
           <div className="autoedit-job-detail">
             <div className="autoedit-player">
               {d.video ? <video src={engineUrl(d.video)} controls preload="metadata" /> : null}

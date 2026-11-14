@@ -47,6 +47,10 @@ const zh = {
   sfx: "音效",
   presetEffects: "效果样式",
   sampleFrom: "截自",
+  uploading: "上传中",
+  submitting: "提交中…",
+  failedTitle: "剪辑失败",
+  jobLog: "运行日志",
   paletteNames: { ink: "主字色", accent: "强调色", muted: "次要色", dark: "深色字", line: "线条" } as Record<string, string>,
 };
 
@@ -95,6 +99,10 @@ const en: typeof zh = {
   sfx: "Sound effects",
   presetEffects: "Effects",
   sampleFrom: "From",
+  uploading: "Uploading",
+  submitting: "Submitting…",
+  failedTitle: "Edit failed",
+  jobLog: "Log",
   paletteNames: { ink: "Ink", accent: "Accent", muted: "Muted", dark: "Dark", line: "Line" },
 };
 

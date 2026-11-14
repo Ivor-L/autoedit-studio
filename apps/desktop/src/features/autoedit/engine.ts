@@ -50,11 +50,13 @@ export interface JobSummary {
   thumb: string | null;
   video: string | null;
   drafts: string[];
+  error?: string | null;
 }
 
 export interface JobDetail extends JobSummary {
   scenes: { id: string; component: string; name: string; from?: string; to?: string; note: string }[];
   review: string;
+  log?: string;
 }
 
 /** GET a JSON endpoint; optional polling. Returns data, error and a reload callback. */
@@ -87,4 +89,37 @@ export function useEngine<T>(path: string | null, pollMs = 0) {
     };
   }, [load, pollMs]);
   return { data, error, reload: load };
+}
+
+/** Upload a video to the engine with progress (XHR: fetch has no upload progress). Returns the engine-side path. */
+export function uploadVideo(file: File, onProgress: (ratio: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${ENGINE}/api/uploads?name=${encodeURIComponent(file.name)}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      try {
+        const body = JSON.parse(xhr.responseText) as { upload?: string; error?: string };
+        if (xhr.status >= 200 && xhr.status < 300 && body.upload) resolve(body.upload);
+        else reject(new Error(body.error ?? `HTTP ${xhr.status}`));
+      } catch {
+        reject(new Error(`HTTP ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("engine unreachable"));
+    xhr.send(file);
+  });
+}
+
+export async function createJob(body: { upload: string; preset: string; title: string }): Promise<JobSummary> {
+  const res = await fetch(`${ENGINE}/api/jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json()) as JobSummary & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  return json;
 }

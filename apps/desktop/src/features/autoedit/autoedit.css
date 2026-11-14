@@ -646,3 +646,26 @@
     grid-template-columns: 1fr;
   }
 }
+
+.autoedit-error {
+  margin: 8px 0 0;
+  color: var(--ds-accent);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}
+
+.autoedit-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+}
+
+.autoedit-chip.failed {
+  background: var(--ds-accent);
+  color: var(--ds-bg-primary);
+}
+
+.autoedit-job.failed {
+  cursor: pointer;
+}
