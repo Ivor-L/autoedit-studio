@@ -200,6 +200,63 @@ export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURICo
 export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
 export const openJianying = () => call("POST", "/api/jianying/open");
 
+export interface MaterialFolder {
+  id: string;
+  name: string;
+  count: number;
+  cover: string | null;
+  createdAt: number;
+}
+
+export interface MaterialItem {
+  id: string;
+  folder: string | null;
+  name: string;
+  kind: "image" | "video";
+  file: string | null;
+  thumb: string | null;
+  width: number;
+  height: number;
+  duration: number;
+  orientation: string;
+  tags: string[];
+  desc: string;
+  status: "tagging" | "ready" | "failed";
+  error: string | null;
+  createdAt: number;
+}
+
+/** Upload one material file (image or video) into a folder; the engine tags it in the background. */
+export function uploadMaterial(file: File, folder: string | null, onProgress: (ratio: number) => void): Promise<MaterialItem> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const query = `name=${encodeURIComponent(file.name)}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`;
+    xhr.open("POST", `${ENGINE}/api/materials/upload?${query}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      try {
+        const body = JSON.parse(xhr.responseText) as MaterialItem & { error?: string };
+        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+        else reject(new Error(body.error ?? `HTTP ${xhr.status}`));
+      } catch {
+        reject(new Error(`HTTP ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("engine unreachable"));
+    xhr.send(file);
+  });
+}
+
+export const createFolder = (name: string) => call("POST", "/api/materials/folders", { name });
+export const renameFolder = (id: string, name: string) => call("PATCH", `/api/materials/folders/${encodeURIComponent(id)}`, { name });
+export const deleteFolder = (id: string) => call("DELETE", `/api/materials/folders/${encodeURIComponent(id)}`);
+export const updateMaterial = (id: string, body: { name?: string; tags?: string[]; folder?: string }) =>
+  call("PATCH", `/api/materials/${encodeURIComponent(id)}`, body);
+export const deleteMaterial = (id: string) => call("DELETE", `/api/materials/${encodeURIComponent(id)}`);
+export const retagMaterial = (id: string) => call("POST", `/api/materials/${encodeURIComponent(id)}/retag`);
+
 export interface PresetInput {
   title: string;
   base: BaseStyle;

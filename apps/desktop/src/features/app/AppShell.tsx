@@ -44,6 +44,9 @@ const ScheduledPage = lazy(() =>
 const AutoeditEditPage = lazy(() =>
   import("../autoedit/AutoeditPages").then((module) => ({ default: module.EditPage })),
 );
+const AutoeditMaterialsPage = lazy(() =>
+  import("../autoedit/AutoeditMaterials").then((module) => ({ default: module.MaterialsPage })),
+);
 const AutoeditPresetsPage = lazy(() =>
   import("../autoedit/AutoeditPresets").then((module) => ({ default: module.PresetsPage })),
 );
@@ -302,6 +305,10 @@ export function AppShell() {
                   ) : page === "presets" ? (
                     <div className="route-surface route-page">
                       <AutoeditPresetsPage />
+                    </div>
+                  ) : page === "materials" ? (
+                    <div className="route-surface route-page">
+                      <AutoeditMaterialsPage />
                     </div>
 
                   ) : (

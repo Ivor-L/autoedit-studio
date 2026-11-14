@@ -197,8 +197,8 @@ export type AppState = {
   toasts: ToastItem[];
   notifications: AppNotification[];
   unreadNotificationCount: number;
-  // Autoedit: "edit" | "presets" are the editing workspace pages (features/autoedit).
-  page: "chat" | "scheduled" | "plugins" | "settings" | "edit" | "presets";
+  // Autoedit: "edit" | "presets" | "materials" are the editing workspace pages (features/autoedit).
+  page: "chat" | "scheduled" | "plugins" | "settings" | "edit" | "presets" | "materials";
   /** Tab ids come from the shared settings index. */
   settingsTab: SettingsTabId;
   /** Pending row anchor (i18n key) to flash after landing on a settings tab. */
