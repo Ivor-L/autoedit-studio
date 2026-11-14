@@ -21,6 +21,8 @@ export interface PresetSample {
   name: string;
   desc: string;
   image: string;
+  video: string | null;
+  videoDuration?: number;
   from: string;
   note: string;
 }

@@ -2,7 +2,7 @@
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useState } from "react";
 import { Button, Panel } from "../../components/ui";
-import { IconChevronLeft, IconPalette, IconRefresh, IconSparkles, IconVideo } from "../../components/icons";
+import { IconChevronLeft, IconPalette, IconRefresh, IconSparkles, IconVideo, IconVolume } from "../../components/icons";
 import {
   engineUrl,
   useEngine,
@@ -90,16 +90,17 @@ export function EditPage() {
                 </button>
               ))}
             </div>
-            <div className="autoedit-start">
-              <Button variant="primary" disabled title={!file || !preset ? tx.startNeeds : tx.startSoon}>
-                <IconSparkles size={14} aria-hidden /> {tx.start}
-              </Button>
-              <p className="dest-row-meta">{!file || !preset ? tx.startNeeds : tx.startSoon}</p>
-              <p className="dest-row-meta">{tx.outputs}</p>
-            </div>
+            <Button
+              variant="primary"
+              className="autoedit-start-btn"
+              disabled
+              title={!file || !preset ? tx.startNeeds : tx.startSoon}
+            >
+              <IconSparkles size={14} aria-hidden /> {tx.start}
+            </Button>
           </section>
 
-          <section className="autoedit-jobs">
+          <section className="autoedit-col autoedit-jobs">
             <h2 className="autoedit-col-title">{tx.colJobs}</h2>
             {jobs.data && jobs.data.length === 0 ? <p className="dest-row-meta">{tx.jobsEmpty}</p> : null}
             <div className="autoedit-job-list">
@@ -224,6 +225,20 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
 
 // ---------------------------------------------------------------- Presets
 
+/** Effect sample: plays muted on loop; click toggles sound. Falls back to the still when there is no clip. */
+function SampleVideo({ src, poster, label }: { src: string; poster?: string; label: string }) {
+  const [muted, setMuted] = useState(true);
+  if (!src) return <img src={poster} alt={label} loading="lazy" />;
+  return (
+    <button type="button" className="autoedit-sample-video" onClick={() => setMuted((m) => !m)} aria-label={label}>
+      <video src={src} poster={poster} muted={muted} autoPlay loop playsInline preload="metadata" />
+      <span className={`autoedit-sample-sound ${muted ? "muted" : ""}`}>
+        <IconVolume size={13} aria-hidden />
+      </span>
+    </button>
+  );
+}
+
 export function PresetsPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
@@ -295,43 +310,13 @@ function PresetDetailView({ id, tx, onBack }: { id: string; tx: AutoeditText; on
         {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
         {p ? (
           <>
-            <div className="autoedit-preset-facts">
-              <Panel className="page-card">
-                <h2 className="autoedit-col-title">{tx.presetFonts}</h2>
-                <p className="dest-row-meta">{p.font}</p>
-                <h2 className="autoedit-col-title">{tx.presetPalette}</h2>
-                <div className="autoedit-swatches">
-                  {Object.entries(p.palette)
-                    .filter(([, v]) => /^#|^rgba?\(/.test(v))
-                    .map(([k, v]) => (
-                      <span key={k} title={`${k} ${v}`}>
-                        <i style={{ background: v }} />
-                        {tx.paletteNames[k] ?? k}
-                      </span>
-                    ))}
-                </div>
-              </Panel>
-              <Panel className="page-card">
-                <h2 className="autoedit-col-title">{tx.presetJianying}</h2>
-                <dl className="autoedit-facts">
-                  <dt>{tx.captionFont}</dt>
-                  <dd>{p.jianying.captionFont ?? "-"}</dd>
-                  <dt>{tx.textFont}</dt>
-                  <dd>{p.jianying.textFont ?? "-"}</dd>
-                  <dt>{tx.animations}</dt>
-                  <dd>{Object.entries(p.jianying.animations).map(([k, v]) => `${k} ${v}`).join(" · ") || "-"}</dd>
-                  <dt>{tx.sfx}</dt>
-                  <dd>{[...new Set(Object.values(p.jianying.sfx))].join(" · ") || "-"}</dd>
-                </dl>
-              </Panel>
-            </div>
             <h2 className="autoedit-step">
               {tx.presetEffects} · {p.samples.length}
             </h2>
             <div className="autoedit-sample-grid">
               {p.samples.map((s) => (
                 <figure key={s.key} className="autoedit-sample">
-                  <img src={engineUrl(s.image)} alt={s.name} loading="lazy" />
+                  <SampleVideo src={engineUrl(s.video) ?? ""} poster={engineUrl(s.image)} label={s.name} />
                   <figcaption>
                     <strong>{s.name}</strong>
                     <span>{s.desc}</span>
