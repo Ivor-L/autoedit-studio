@@ -669,3 +669,44 @@
 .autoedit-job.failed {
   cursor: pointer;
 }
+
+.autoedit-extract-form {
+  width: 100%;
+}
+
+.autoedit-drop-small {
+  flex-direction: row;
+  min-height: 64px;
+  padding: 10px 14px;
+}
+
+.autoedit-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-xs);
+  background: var(--ds-bg-inset);
+  color: var(--ds-text-primary);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.autoedit-input:focus {
+  border-color: var(--ds-border-strong);
+  outline: none;
+}
+
+.autoedit-extracting {
+  cursor: default;
+}
+
+.autoedit-extract-thumb {
+  flex: none;
+  width: 90px;
+  height: 160px;
+  aspect-ratio: auto;
+}
+
+.autoedit-extracting .autoedit-chip {
+  margin-left: auto;
+}

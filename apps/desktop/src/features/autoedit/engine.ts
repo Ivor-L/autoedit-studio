@@ -123,3 +123,28 @@ export async function createJob(body: { upload: string; preset: string; title: s
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
 }
+
+export interface ExtractionJob {
+  id: string;
+  title: string;
+  status: JobStatus;
+  progress: number;
+  stage: string;
+  preset: string | null;
+  error: string | null;
+  url: string | null;
+  createdAt: number;
+  thumb: string | null;
+  log: string;
+}
+
+export async function createExtraction(body: { upload?: string; url?: string; name?: string }): Promise<ExtractionJob> {
+  const res = await fetch(`${ENGINE}/api/extractions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json()) as ExtractionJob & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  return json;
+}
