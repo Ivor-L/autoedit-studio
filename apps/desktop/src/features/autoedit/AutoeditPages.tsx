@@ -2,10 +2,25 @@
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useState } from "react";
 import { Button, Panel } from "../../components/ui";
-import { IconChevronLeft, IconPalette, IconRefresh, IconSparkles, IconVideo, IconVolume } from "../../components/icons";
+import {
+  IconChevronLeft,
+  IconClose,
+  IconDownload,
+  IconExternal,
+  IconPalette,
+  IconPlay,
+  IconRefresh,
+  IconSparkles,
+  IconTrash,
+  IconVideo,
+  IconVolume,
+} from "../../components/icons";
 import {
   createExtraction,
   createJob,
+  deleteJob,
+  downloadJob,
+  openJianying,
   engineUrl,
   uploadVideo,
   useEngine,
@@ -63,6 +78,7 @@ export function EditPage() {
     }
   };
   const [openJob, setOpenJob] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<JobSummary | null>(null);
   const presetTitle = (id: string) => presets.data?.find((p) => p.id === id)?.title ?? id;
 
   if (openJob) {
@@ -107,7 +123,7 @@ export function EditPage() {
             </label>
 
             <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
-            <div className="autoedit-preset-pick">
+            <div className="autoedit-preset-pick autoedit-scroll">
               {(presets.data ?? []).map((p) => (
                 <button
                   key={p.id}
@@ -141,37 +157,51 @@ export function EditPage() {
             {jobs.data && jobs.data.length === 0 ? <p className="dest-row-meta">{tx.jobsEmpty}</p> : null}
             <div className="autoedit-job-list">
               {(jobs.data ?? []).map((job) => (
-                <JobCard key={job.id} job={job} tx={tx} presetTitle={presetTitle} onOpen={() => setOpenJob(job.id)} />
+                <JobCard
+                  key={job.id}
+                  job={job}
+                  tx={tx}
+                  onFailedDetail={() => setOpenJob(job.id)}
+                  onPlay={() => setPlaying(job)}
+                  onChanged={() => void jobs.reload()}
+                />
               ))}
             </div>
           </section>
         </div>
       </div>
+      {playing ? <PlayModal job={playing} onClose={() => setPlaying(null)} /> : null}
     </div>
   );
 }
 
-function JobCard({ job, tx, presetTitle, onOpen }: {
+function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
   job: JobSummary;
   tx: AutoeditText;
-  presetTitle: (id: string) => string;
-  onOpen: () => void;
+  onFailedDetail: () => void;
+  onPlay: () => void;
+  onChanged: () => void;
 }) {
   const done = job.status === "done";
-  const openable = done || job.status === "failed";
+  const failed = job.status === "failed";
+  const [confirming, setConfirming] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const act = async (fn: () => Promise<unknown>, okNote?: string) => {
+    try {
+      await fn();
+      if (okNote) setNote(okNote);
+      onChanged();
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : String(err));
+    }
+  };
   return (
-    <button
-      type="button"
-      className={`autoedit-job ${job.status}`}
-      onClick={openable ? onOpen : undefined}
-      disabled={!openable}
-      aria-label={`${job.title} · ${tx.status[job.status] ?? job.status}`}
-    >
+    <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setNote(null); }}>
       <div className="autoedit-job-thumb">
         {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
         <span className={`autoedit-chip ${job.status}`}>{tx.status[job.status] ?? job.status}</span>
         {job.duration ? <span className="autoedit-job-dur">{job.duration}{tx.seconds}</span> : null}
-        {!done && job.status !== "failed" ? (
+        {!done && !failed ? (
           <div className="autoedit-job-progress" aria-label={`${Math.round(job.progress * 100)}%`}>
             <strong>{Math.round(job.progress * 100)}%</strong>
             <div className="autoedit-progress">
@@ -180,11 +210,60 @@ function JobCard({ job, tx, presetTitle, onOpen }: {
             <span>{job.stage}</span>
           </div>
         ) : null}
+        {done || failed ? (
+          <div className="autoedit-job-actions">
+            {done ? (
+              <>
+                <button type="button" className="autoedit-act primary" onClick={onPlay}>
+                  <IconPlay size={14} aria-hidden /> {tx.play}
+                </button>
+                <button type="button" className="autoedit-act" onClick={() => void act(() => downloadJob(job.id), tx.downloaded)}>
+                  <IconDownload size={14} aria-hidden /> {tx.download}
+                </button>
+                <button
+                  type="button"
+                  className="autoedit-act"
+                  disabled={!job.drafts.length}
+                  title={job.drafts.length ? job.drafts[job.drafts.length - 1] : tx.jobDraftsNone}
+                  onClick={() => void act(() => openJianying(), tx.openedJianying)}
+                >
+                  <IconExternal size={14} aria-hidden /> {tx.openJianying}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="autoedit-act primary" onClick={onFailedDetail}>
+                {tx.viewReason}
+              </button>
+            )}
+            <button
+              type="button"
+              className={`autoedit-act danger ${confirming ? "confirming" : ""}`}
+              onClick={() => (confirming ? void act(() => deleteJob(job.id)) : setConfirming(true))}
+            >
+              <IconTrash size={14} aria-hidden /> {confirming ? tx.confirmDelete : tx.delete}
+            </button>
+            {note ? <span className="autoedit-act-note">{note}</span> : null}
+          </div>
+        ) : null}
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
       </div>
-    </button>
+    </div>
+  );
+}
+
+function PlayModal({ job, onClose }: { job: JobSummary; onClose: () => void }) {
+  return (
+    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
+      <div className="autoedit-player-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={job.title}>
+        <button type="button" className="autoedit-modal-close" onClick={onClose} aria-label="close">
+          <IconClose size={16} aria-hidden />
+        </button>
+        {job.video ? <video src={engineUrl(job.video)} controls autoPlay /> : null}
+        <strong>{job.title}</strong>
+      </div>
+    </div>
   );
 }
 

@@ -148,3 +148,14 @@ export async function createExtraction(body: { upload?: string; url?: string; na
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
   return json;
 }
+
+async function call(method: string, path: string): Promise<Record<string, unknown>> {
+  const res = await fetch(`${ENGINE}${path}`, { method });
+  const json = (await res.json()) as Record<string, unknown> & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  return json;
+}
+
+export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURIComponent(id)}`);
+export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
+export const openJianying = () => call("POST", "/api/jianying/open");
