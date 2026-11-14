@@ -22,6 +22,8 @@ import {
   uploadVideo,
   useEngine,
   type JobDetail,
+  type MaterialFolder,
+  type MaterialSource,
   type JobSummary,
   type PresetSummary,
 } from "./engine";
@@ -47,11 +49,16 @@ function timeAgo(ms: number): string {
 
 // ---------------------------------------------------------------- Smart edit
 
+const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
+
 export function EditPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
   const [preset, setPreset] = useState<string | null>(null);
+  const [source, setSource] = useState<MaterialSource>("none");
+  const [materialFolder, setMaterialFolder] = useState("");
+  const folders = useEngine<MaterialFolder[]>(source === "mine" ? "/api/materials/folders" : null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -63,7 +70,13 @@ export function EditPage() {
       setBusy(`${tx.uploading} 0%`);
       const upload = await uploadVideo(file, (ratio) => setBusy(`${tx.uploading} ${Math.round(ratio * 100)}%`));
       setBusy(tx.submitting);
-      await createJob({ upload, preset, title: file.name.replace(/\.[^.]+$/, "") });
+      await createJob({
+        upload,
+        preset,
+        title: file.name.replace(/\.[^.]+$/, ""),
+        materials: source,
+        materialsFolder: source === "mine" && materialFolder ? materialFolder : undefined,
+      });
       setFile(null);
       void jobs.reload();
     } catch (err) {
@@ -135,6 +148,36 @@ export function EditPage() {
                 </button>
               ))}
             </div>
+            <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colMaterials}</h2>
+            <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
+              {MATERIAL_SOURCES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === value}
+                  className={source === value ? "selected" : ""}
+                  onClick={() => setSource(value)}
+                >
+                  {tx.sources[value]}
+                </button>
+              ))}
+            </div>
+            <p className="dest-row-meta autoedit-source-hint">{tx.sourceHints[source]}</p>
+            {source === "mine" ? (
+              <select
+                className="autoedit-input autoedit-source-folder"
+                value={materialFolder}
+                onChange={(event) => setMaterialFolder(event.currentTarget.value)}
+              >
+                <option value="">{tx.allMaterials}</option>
+                {(folders.data ?? []).map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}（{f.count}）
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <Button
               variant="primary"
               className="autoedit-start-btn"

@@ -5,7 +5,7 @@ description: 用户要剪辑口播视频、查剪辑进度、打开剪映，管�
 
 # 口播自动剪辑
 
-工具（MCP 服务“口播剪辑引擎”）：`list_presets`、`get_preset`、`submit_edit`、`list_jobs`、`get_job`、`extract_preset`、`get_extraction`、`list_groups`、`get_group`、`create_preset`、`update_preset`、`delete_preset`、`update_group`、`delete_group`、`open_jianying`。
+工具（MCP 服务“口播剪辑引擎”）：`list_presets`、`get_preset`、`submit_edit`、`list_jobs`、`get_job`、`extract_preset`、`get_extraction`、`list_groups`、`get_group`、`create_preset`、`update_preset`、`delete_preset`、`update_group`、`delete_group`、`list_material_folders`、`search_materials`、`add_material`、`open_jianying`。
 
 ## 概念
 - **动效**：一种剪辑手法（组件 + 样式 + 什么时候用）。
@@ -16,7 +16,8 @@ description: 用户要剪辑口播视频、查剪辑进度、打开剪映，管�
 ## 剪一条口播
 1. 拿到视频的本机绝对路径（用户拖进对话的附件、或用户说的文件）。
 2. 选预设：用户没指定就 `list_presets`，按内容推荐一个（财经 / 科技 / 新闻 → 小Lin说；美业 / 生活方式 / 观点 → 衬线审美；也可用用户提炼的预设），拿不准就问一句。
-3. `submit_edit`，告诉用户任务已排队、大概几分钟，可以在「智能剪辑」页看进度。不要连续轮询 `get_job`；用户问进度时再查。
+3. 配图来源 `material_source`：用户没提就用 `none`（只用文字动效，最快）。用户要配图时：`stock` 网络图库实拍图、`ai` AI 生成氛围图（最多 3 张，多 1–2 分钟）、`mine` 从「我的素材」按标签挑（可给 `material_folder_id` 限定文件夹）。
+   `submit_edit`，告诉用户任务已排队、大概几分钟，可以在「智能剪辑」页看进度。不要连续轮询 `get_job`；用户问进度时再查。
 4. 完成后用 `get_job` 告诉用户：成片路径、剪映草稿名、用了哪些组件。用户要去剪映改就 `open_jianying`（草稿在“本地草稿”最上面）。
 5. 失败时把 `error` 用一句话讲清楚，给出能做的下一步（换预设、重新提交、检查视频）。
 
@@ -29,6 +30,11 @@ description: 用户要剪辑口播视频、查剪辑进度、打开剪映，管�
 - 改名、换动效组、换基础风格 → `update_preset`（`group_ids` 传完整的新列表）。
 - 动效组里某个动效不想要 → `get_group` 找到动效 id，`update_group` 的 `remove_effect_ids`。
 - 删除预设 / 动效组前先和用户确认；删动效组会从用到它的预设里移除。
+
+## 我的素材
+- 用户自己的图片 / 视频，按文件夹放，上传后自动打标签（主体、场景、景别、色调、适用内容、横竖屏）。
+- 找素材 → `search_materials`；把本机文件加进去 → `add_material`（可指定 `folder_name`，不存在会新建）。
+- 想让剪辑用上这些素材：`submit_edit` 时 `material_source` 选 `mine`。
 
 ## 注意
 - 引擎没运行（工具连不上）时，告诉用户在 auto-edit-lab 目录执行 `python3 -I tools/engine.py`。

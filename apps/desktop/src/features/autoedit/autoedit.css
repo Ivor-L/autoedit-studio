@@ -1465,3 +1465,37 @@
   font: inherit;
   font-size: var(--text-xs);
 }
+
+/* ---------- smart edit: material source ---------- */
+.autoedit-source-pick {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.autoedit-source-pick button {
+  padding: 7px 4px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-secondary);
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.autoedit-source-pick button.selected {
+  border-color: var(--ds-text-primary);
+  color: var(--ds-text-primary);
+}
+
+.autoedit-source-hint {
+  flex: none;
+  margin: 6px 0 0;
+}
+
+.autoedit-source-folder {
+  flex: none;
+  margin-top: 8px;
+}

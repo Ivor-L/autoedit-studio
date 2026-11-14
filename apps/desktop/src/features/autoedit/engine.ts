@@ -149,7 +149,16 @@ export function uploadVideo(file: File, onProgress: (ratio: number) => void): Pr
   });
 }
 
-export async function createJob(body: { upload: string; preset: string; title: string }): Promise<JobSummary> {
+/** Where image components get their pictures: none (text effects only), stock photos, AI images, or my materials. */
+export type MaterialSource = "none" | "stock" | "ai" | "mine";
+
+export async function createJob(body: {
+  upload: string;
+  preset: string;
+  title: string;
+  materials: MaterialSource;
+  materialsFolder?: string;
+}): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
