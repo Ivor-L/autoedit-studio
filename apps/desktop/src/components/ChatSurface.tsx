@@ -10,6 +10,7 @@ import { HomeProjectSwitcher } from "./HomeProjectSwitcher";
 import { IconX } from "./icons";
 import { TooltipButton } from "./ui";
 import { OnboardingChecklist } from "./OnboardingChecklist";
+import { AutoeditQuickActions } from "../features/autoedit/AutoeditQuickActions";
 import { SessionPane } from "./SessionPane";
 import { ConversationWidthHandles } from "./ConversationWidthHandles";
 import { useAppStore } from "../stores/app-store";
@@ -192,6 +193,7 @@ export const ChatSurface = memo(function ChatSurface({
                 </h1>
               </div>
               {!isRemoteSession(activeSession) ? <OnboardingChecklist /> : null}
+              <AutoeditQuickActions />
             </div>
           </div>
           <div className="home-composer-wrap">

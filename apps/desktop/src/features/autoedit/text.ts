@@ -5,6 +5,15 @@ import { useTranslation } from "react-i18next";
 const zh = {
   navEdit: "智能剪辑",
   navPresets: "预设",
+  quickLabel: "常用功能",
+  quick: {
+    preset: { title: "创建适合我的预设", desc: "说说你的行业和内容，从动效库帮你组合；不够再教你拆参考视频补齐", prompt: "帮我创建一个适合我的剪辑预设" },
+    edit: { title: "剪一条口播", desc: "发来视频，帮你选预设、配图和产出方式，几分钟出剪映草稿", prompt: "帮我剪一条口播视频" },
+    extract: { title: "拆解参考视频", desc: "贴博主的视频链接或拖入视频，拆成可复用的动效组", prompt: "我想拆解一条参考视频，学它的剪辑手法" },
+    improve: { title: "完善我的预设", desc: "看丰富度，缺哪类动效就补哪类", prompt: "帮我完善一下我的预设" },
+    materials: { title: "找素材", desc: "按描述找我的素材，或把图片视频存进素材库", prompt: "帮我找素材，或者把素材存进素材库" },
+    progress: { title: "看剪辑进度", desc: "任务做到哪了，完成的直接在剪映打开", prompt: "看看我的剪辑任务进度" },
+  },
   navMaterials: "我的素材",
   materialsTitle: "我的素材",
   allMaterials: "全部素材",
@@ -142,6 +151,15 @@ const zh = {
 const en: typeof zh = {
   navEdit: "Smart edit",
   navPresets: "Presets",
+  quickLabel: "Quick actions",
+  quick: {
+    preset: { title: "Create a preset for me", desc: "Tell me your field and content; I combine effects from the library and help fill gaps", prompt: "Help me create an editing preset that fits me" },
+    edit: { title: "Edit a talking-head video", desc: "Send a video; I pick the preset, images and output", prompt: "Help me edit a talking-head video" },
+    extract: { title: "Decompose a reference", desc: "Paste a creator's link or drop a video to learn its techniques", prompt: "I want to decompose a reference video and learn its editing techniques" },
+    improve: { title: "Improve my presets", desc: "Check richness and fill the missing effect types", prompt: "Help me improve my presets" },
+    materials: { title: "Find materials", desc: "Search my materials or add images and videos", prompt: "Help me find materials or add some to my library" },
+    progress: { title: "Check progress", desc: "See where jobs are; open finished drafts in JianYing", prompt: "Show me the progress of my editing jobs" },
+  },
   navMaterials: "My materials",
   materialsTitle: "My materials",
   allMaterials: "All materials",
