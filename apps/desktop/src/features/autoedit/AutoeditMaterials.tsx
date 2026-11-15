@@ -30,6 +30,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { GlyphBadges } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
@@ -147,9 +148,9 @@ export function MaterialsPage() {
                 ))}
               </div>
             ) : (
-              <button type="button" className="autoedit-material-empty" onClick={() => fileInput.current?.click()}>
-                <IconFolderOpen size={22} aria-hidden />
-                <strong>{query ? tx.materialsEmpty : tx.upload}</strong>
+              <button type="button" className="autoedit-drop autoedit-material-empty" onClick={() => fileInput.current?.click()}>
+                <GlyphBadges names={["image", "video", "folder"]} />
+                <strong>{query ? tx.materialsEmpty : tx.uploadTitle}</strong>
                 <span>{tx.uploadHint}</span>
               </button>
             )}

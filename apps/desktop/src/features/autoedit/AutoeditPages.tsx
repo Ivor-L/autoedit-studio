@@ -30,6 +30,7 @@ import {
   type PresetSummary,
 } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
@@ -55,6 +56,8 @@ function timeAgo(ms: number): string {
 const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
 const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
 const LAST_PRESET_KEY = "autoedit.lastPreset";
+const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
+const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
 
 export function EditPage() {
   const tx = useAutoeditText();
@@ -143,9 +146,9 @@ export function EditPage() {
                   event.currentTarget.value = "";
                 }}
               />
-              <IconVideo size={26} aria-hidden />
-              <strong>{file?.name ?? tx.dropHint}</strong>
-              <span>{tx.dropFormats}</span>
+              <GlyphBadges names={["video"]} />
+              <strong>{file?.name ?? tx.dropTitle}</strong>
+              <span>{file ? tx.dropChange : tx.dropFormats}</span>
             </label>
 
             <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
@@ -172,6 +175,7 @@ export function EditPage() {
                   className={source === value ? "selected" : ""}
                   onClick={() => setSource(value)}
                 >
+                  <Glyph name={SOURCE_GLYPH[value]} size={15} />
                   {tx.sources[value]}
                 </button>
               ))}
@@ -202,6 +206,7 @@ export function EditPage() {
                   className={output === value ? "selected" : ""}
                   onClick={() => setOutput(value)}
                 >
+                  <Glyph name={OUTPUT_GLYPH[value]} size={15} />
                   {tx.outputModes[value]}
                 </button>
               ))}

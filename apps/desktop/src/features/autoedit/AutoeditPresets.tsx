@@ -39,6 +39,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { GlyphBadges } from "./Glyphs";
 import { SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
@@ -543,7 +544,7 @@ function ExtractModal({ tx, onClose, onSubmitted }: { tx: AutoeditText; onClose:
     >
       <p className="dest-row-meta">{tx.extractHint}</p>
       <label
-        className={`autoedit-drop autoedit-drop-small ${file ? "has-file" : ""}`}
+        className={`autoedit-drop autoedit-drop-compact ${file ? "has-file" : ""}`}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -560,8 +561,9 @@ function ExtractModal({ tx, onClose, onSubmitted }: { tx: AutoeditText; onClose:
             event.currentTarget.value = "";
           }}
         />
-        <IconVideo size={18} aria-hidden />
-        <span>{file?.name ?? tx.extractDrop}</span>
+        <GlyphBadges names={["video", "link"]} />
+        <strong>{file?.name ?? tx.extractDropTitle}</strong>
+        <span>{file ? tx.dropChange : tx.extractDrop}</span>
       </label>
       <input
         className="autoedit-input"

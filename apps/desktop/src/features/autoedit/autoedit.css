@@ -1832,3 +1832,130 @@
   height: 34px;
   border-radius: var(--radius-sm);
 }
+
+/* ---------- upload panels: dashed inset frame + glossy round glyph badges ---------- */
+.autoedit-drop {
+  position: relative;
+  gap: 4px;
+  min-height: 176px;
+  padding: 22px 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+  transition: background var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.autoedit-drop::before {
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed color-mix(in srgb, var(--ds-text-primary) 11%, transparent);
+  border-radius: var(--radius-sm);
+  content: "";
+  pointer-events: none;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.autoedit-drop:hover,
+.autoedit-drop.has-file {
+  background: color-mix(in srgb, var(--ds-text-primary) 3%, var(--ds-bg-secondary));
+}
+
+.autoedit-drop:hover::before,
+.autoedit-drop.has-file::before {
+  border-color: color-mix(in srgb, var(--ds-text-primary) 28%, transparent);
+}
+
+.autoedit-drop strong {
+  max-width: 250px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-heading);
+}
+
+.autoedit-drop span {
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+}
+
+.autoedit-drop-compact {
+  min-height: 160px;
+}
+
+.ae-badges {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+
+/* Glass disc: dark centre brightening toward a thin rim (brightest at the top), deep soft shadow below. */
+.ae-badge {
+  --ae-glyph-top: color-mix(in srgb, var(--ds-text-primary) 98%, transparent);
+  --ae-glyph-bottom: color-mix(in srgb, var(--ds-text-primary) 52%, var(--ds-bg-elevated));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--ds-text-primary) 24%, transparent);
+  border-radius: var(--radius-round);
+  background: radial-gradient(circle at 50% 45%,
+    color-mix(in srgb, var(--ds-bg-under) 22%, var(--ds-bg-secondary)) 0%,
+    color-mix(in srgb, var(--ds-bg-under) 12%, var(--ds-bg-secondary)) 55%,
+    color-mix(in srgb, var(--ds-text-primary) 12%, var(--ds-bg-secondary)) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 22%, transparent),
+    inset 0 0 9px color-mix(in srgb, var(--ds-text-primary) 11%, transparent),
+    0 3px 10px color-mix(in srgb, var(--ds-bg-under) 60%, transparent);
+}
+
+.ae-badge + .ae-badge {
+  margin-left: -11px;
+}
+
+.ae-badges-sm .ae-badge {
+  width: 28px;
+  height: 28px;
+}
+
+.ae-badges-sm .ae-badge + .ae-badge {
+  margin-left: -8px;
+}
+
+/* ---------- option groups as a pill tab bar (icon + label, raised selection) ---------- */
+.autoedit-source-pick {
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ds-text-primary) 3%, var(--ds-bg-secondary));
+}
+
+.autoedit-source-pick button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  white-space: nowrap;
+}
+
+.autoedit-source-pick button:hover {
+  color: var(--ds-text-primary);
+}
+
+.autoedit-source-pick button.selected {
+  border-color: color-mix(in srgb, var(--ds-text-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--ds-text-primary) 9%, var(--ds-bg-elevated));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 12%, transparent),
+    0 2px 8px color-mix(in srgb, var(--ds-bg-under) 50%, transparent);
+  color: var(--ds-text-primary);
+}
+
+.autoedit-source-pick .ae-glyph {
+  flex: none;
+}
