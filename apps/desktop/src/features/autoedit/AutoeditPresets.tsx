@@ -39,6 +39,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
 type Tab = "presets" | "groups";
@@ -364,6 +365,9 @@ export function PresetsPage() {
           ]}
         />
         {engineError ? <EngineDown tx={tx} onRetry={reload} /> : null}
+        {!engineError && !(tab === "presets" ? presets.data : groups.data) ? (
+          <SkeletonGrid count={6} gridClass="autoedit-preset-grid" cardClass="autoedit-skel-tile" />
+        ) : null}
         {tab === "presets" ? (
           <div className="autoedit-preset-grid">
             {(presets.data ?? []).map((p) => (
@@ -761,6 +765,7 @@ function PresetDetailView({ id, tx, onBack, onEdit, onExtend, onExtract, onDelet
           }
         />
         {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
+        {!p && !preset.error ? <SkeletonGrid count={6} gridClass="autoedit-sample-grid" cardClass="autoedit-skel-sample" /> : null}
         {p?.richness ? <RichnessPanel r={p.richness} tx={tx} onAddGroup={addGroup} onExtract={onExtract} /> : null}
         {error ? <p className="autoedit-error">{error}</p> : null}
         {p?.groupDetails.map((g) => (
@@ -859,6 +864,7 @@ function GroupDetailView({ id, tx, onBack, onNewPreset, onChanged, onDeleted }: 
         />
         {group.error ? <EngineDown tx={tx} onRetry={() => void group.reload()} /> : null}
         {error ? <p className="autoedit-error">{error}</p> : null}
+        {!g && !group.error ? <SkeletonGrid count={6} gridClass="autoedit-sample-grid" cardClass="autoedit-skel-sample" /> : null}
         {g ? (
           <div className="autoedit-sample-grid">
             {g.effects.map((e) => (

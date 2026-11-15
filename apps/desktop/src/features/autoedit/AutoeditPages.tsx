@@ -1,6 +1,6 @@
 // Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Panel } from "../../components/ui";
 import {
   IconChevronLeft,
@@ -30,6 +30,7 @@ import {
   type PresetSummary,
 } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
 export function EngineDown({ tx, onRetry }: { tx: AutoeditText; onRetry: () => void }) {
@@ -53,12 +54,24 @@ function timeAgo(ms: number): string {
 
 const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
 const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
+const LAST_PRESET_KEY = "autoedit.lastPreset";
 
 export function EditPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
-  const [preset, setPreset] = useState<string | null>(null);
+  const [preset, setPresetState] = useState<string | null>(() => localStorage.getItem(LAST_PRESET_KEY));
+  const [pickingPreset, setPickingPreset] = useState(false);
+  const setPreset = (id: string) => {
+    setPresetState(id);
+    localStorage.setItem(LAST_PRESET_KEY, id);
+  };
+  // 默认选中：上次用的预设；没有（或已被删）就选第一个
+  useEffect(() => {
+    const list = presets.data;
+    if (list?.length && !list.some((p) => p.id === preset)) setPresetState(list[0].id);
+  }, [presets.data, preset]);
+  const current = presets.data?.find((p) => p.id === preset);
   const [source, setSource] = useState<MaterialSource>("none");
   const [materialFolder, setMaterialFolder] = useState("");
   const [output, setOutput] = useState<OutputMode>("draft");
@@ -136,23 +149,18 @@ export function EditPage() {
             </label>
 
             <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
-            <div className="autoedit-preset-pick autoedit-scroll">
-              {(presets.data ?? []).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`autoedit-pick ${preset === p.id ? "selected" : ""}`}
-                  aria-pressed={preset === p.id}
-                  onClick={() => setPreset(p.id)}
-                >
-                  {p.cover ? <img src={engineUrl(p.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                  <div>
-                    <strong>{p.title}</strong>
-                    <span>{p.tags.join(" · ")}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
+            {current ? (
+              <button type="button" className="autoedit-pick selected autoedit-pick-current" onClick={() => setPickingPreset(true)}>
+                {current.cover ? <img src={engineUrl(current.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
+                <div>
+                  <strong>{current.title}</strong>
+                  <span>{current.tags.join(" · ")}</span>
+                </div>
+                <em className="autoedit-pick-switch">{tx.switchPreset}</em>
+              </button>
+            ) : presets.error ? null : (
+              <SkeletonBlock className="autoedit-skel-pick" />
+            )}
             <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colMaterials}</h2>
             <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
               {MATERIAL_SOURCES.map((value) => (
@@ -214,6 +222,7 @@ export function EditPage() {
           <section className="autoedit-col autoedit-jobs">
             <h2 className="autoedit-col-title">{tx.colJobs}</h2>
             {jobs.data && jobs.data.length === 0 ? <p className="dest-row-meta">{tx.jobsEmpty}</p> : null}
+            {!jobs.data && !jobs.error ? <SkeletonGrid count={12} gridClass="autoedit-job-list" cardClass="autoedit-skel-job" /> : null}
             <div className="autoedit-job-list">
               {(jobs.data ?? []).map((job) => (
                 <JobCard
@@ -230,6 +239,64 @@ export function EditPage() {
         </div>
       </div>
       {playing ? <PlayModal job={playing} onClose={() => setPlaying(null)} /> : null}
+      {pickingPreset && presets.data ? (
+        <PresetPickModal
+          presets={presets.data}
+          current={preset}
+          tx={tx}
+          onPick={(id) => {
+            setPreset(id);
+            setPickingPreset(false);
+          }}
+          onClose={() => setPickingPreset(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function PresetPickModal({ presets, current, tx, onPick, onClose }: {
+  presets: PresetSummary[];
+  current: string | null;
+  tx: AutoeditText;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  useEscape(onClose);
+  return (
+    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
+      <div className="autoedit-dialog autoedit-preset-dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={tx.choosePreset}>
+        <div className="autoedit-dialog-head">
+          <strong>{tx.choosePreset}</strong>
+          <button type="button" className="autoedit-icon-btn" onClick={onClose} aria-label="close">
+            <IconClose size={14} aria-hidden />
+          </button>
+        </div>
+        <div className="autoedit-dialog-body">
+          <div className="autoedit-preset-choices">
+            {presets.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`autoedit-preset-choice ${current === p.id ? "selected" : ""}`}
+                aria-pressed={current === p.id}
+                onClick={() => onPick(p.id)}
+              >
+                {p.cover ? <img src={engineUrl(p.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
+                <span className="autoedit-preset-choice-text">
+                  <strong>{p.title}</strong>
+                  <span>{p.tags.join(" · ")}</span>
+                  <em>
+                    {p.official ? `${tx.official} · ` : ""}
+                    {p.sampleCount} {tx.effects}
+                    {p.richness ? ` · ${tx.richness} ${p.richness.score}` : ""}
+                  </em>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

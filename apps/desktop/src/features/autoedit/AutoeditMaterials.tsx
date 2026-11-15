@@ -30,6 +30,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -110,7 +111,7 @@ export function MaterialsPage() {
         </div>
         {folders.error ? <EngineDown tx={tx} onRetry={reload} /> : null}
         <div className="autoedit-materials">
-          <FolderList tx={tx} folders={folders.data ?? []} active={folder} onPick={setFolder} onChanged={reload} />
+          <FolderList tx={tx} folders={folders.data ?? []} loading={!folders.data && !folders.error} active={folder} onPick={setFolder} onChanged={reload} />
           <section
             className={`autoedit-material-area ${dragging ? "dragging" : ""}`}
             onDragOver={(event) => {
@@ -137,7 +138,9 @@ export function MaterialsPage() {
                 </span>
               ) : null}
             </div>
-            {list.length ? (
+            {!items.data && !items.error ? (
+              <SkeletonGrid count={10} gridClass="autoedit-material-grid" cardClass="autoedit-skel-material" />
+            ) : list.length ? (
               <div className="autoedit-material-grid">
                 {list.map((item) => (
                   <MaterialCard key={item.id} item={item} tx={tx} onOpen={() => setOpen(item)} onChanged={reload} />
@@ -166,9 +169,10 @@ export function MaterialsPage() {
   );
 }
 
-function FolderList({ tx, folders, active, onPick, onChanged }: {
+function FolderList({ tx, folders, loading, active, onPick, onChanged }: {
   tx: AutoeditText;
   folders: MaterialFolder[];
+  loading: boolean;
   active: string | null;
   onPick: (id: string | null) => void;
   onChanged: () => void;
@@ -217,6 +221,7 @@ function FolderList({ tx, folders, active, onPick, onChanged }: {
         <IconFolderOpen size={15} aria-hidden />
         <span>{tx.allMaterials}</span>
       </button>
+      {loading ? [0, 1, 2].map((i) => <SkeletonBlock key={i} className="autoedit-skel-folder" />) : null}
       {folders.map((f) =>
         naming?.id === f.id ? (
           <div key={f.id} className="autoedit-folder">
