@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 const zh = {
   navEdit: "智能剪辑",
   navPresets: "预设",
-  homeTitle: "今天想剪点什么？",
+  homeTitle: "今天想创作什么？",
   quickLabel: "常用功能",
   quick: {
     preset: { title: "创建适合我的预设", desc: "说说你的行业和内容，从动效库帮你组合；不够再教你拆参考视频补齐", prompt: "帮我创建一个适合我的剪辑预设" },
@@ -152,7 +152,7 @@ const zh = {
 const en: typeof zh = {
   navEdit: "Smart edit",
   navPresets: "Presets",
-  homeTitle: "What are we editing today?",
+  homeTitle: "What will you create today?",
   quickLabel: "Quick actions",
   quick: {
     preset: { title: "Create a preset for me", desc: "Tell me your field and content; I combine effects from the library and help fill gaps", prompt: "Help me create an editing preset that fits me" },
