@@ -25,6 +25,7 @@ import {
   type JobDetail,
   type MaterialFolder,
   type MaterialSource,
+  type OutputMode,
   type JobSummary,
   type PresetSummary,
 } from "./engine";
@@ -51,6 +52,7 @@ function timeAgo(ms: number): string {
 // ---------------------------------------------------------------- Smart edit
 
 const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
+const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
 
 export function EditPage() {
   const tx = useAutoeditText();
@@ -59,6 +61,7 @@ export function EditPage() {
   const [preset, setPreset] = useState<string | null>(null);
   const [source, setSource] = useState<MaterialSource>("none");
   const [materialFolder, setMaterialFolder] = useState("");
+  const [output, setOutput] = useState<OutputMode>("draft");
   const folders = useEngine<MaterialFolder[]>(source === "mine" ? "/api/materials/folders" : null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -77,6 +80,7 @@ export function EditPage() {
         title: file.name.replace(/\.[^.]+$/, ""),
         materials: source,
         materialsFolder: source === "mine" && materialFolder ? materialFolder : undefined,
+        output,
       });
       setFile(null);
       void jobs.reload();
@@ -179,6 +183,22 @@ export function EditPage() {
                 ))}
               </select>
             ) : null}
+            <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colOutput}</h2>
+            <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
+              {OUTPUT_MODES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={output === value}
+                  className={output === value ? "selected" : ""}
+                  onClick={() => setOutput(value)}
+                >
+                  {tx.outputModes[value]}
+                </button>
+              ))}
+            </div>
+            <p className="dest-row-meta autoedit-source-hint">{tx.outputHints[output]}</p>
             <Button
               variant="primary"
               className="autoedit-start-btn"
@@ -238,7 +258,9 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
     <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setNote(null); }}>
       <div className="autoedit-job-thumb">
         {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
-        <span className={`autoedit-chip ${job.status}`}>{tx.status[job.status] ?? job.status}</span>
+        <span className={`autoedit-chip ${job.status}`}>
+          {job.status === "done" && !job.video ? tx.draftOnly : (tx.status[job.status] ?? job.status)}
+        </span>
         {job.duration ? <span className="autoedit-job-dur">{job.duration}{tx.seconds}</span> : null}
         {!done && !failed ? (
           <div className="autoedit-job-progress" aria-label={`${Math.round(job.progress * 100)}%`}>
@@ -253,15 +275,19 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
           <div className="autoedit-job-actions">
             {done ? (
               <>
-                <button type="button" className="autoedit-act primary" onClick={onPlay}>
-                  <IconPlay size={14} aria-hidden /> {tx.play}
-                </button>
-                <button type="button" className="autoedit-act" onClick={() => void act(() => downloadJob(job.id), tx.downloaded)}>
-                  <IconDownload size={14} aria-hidden /> {tx.download}
-                </button>
+                {job.video ? (
+                  <>
+                    <button type="button" className="autoedit-act primary" onClick={onPlay}>
+                      <IconPlay size={14} aria-hidden /> {tx.play}
+                    </button>
+                    <button type="button" className="autoedit-act" onClick={() => void act(() => downloadJob(job.id), tx.downloaded)}>
+                      <IconDownload size={14} aria-hidden /> {tx.download}
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="button"
-                  className="autoedit-act"
+                  className={`autoedit-act ${job.video ? "" : "primary"}`}
                   disabled={!job.drafts.length}
                   title={job.drafts.length ? job.drafts[job.drafts.length - 1] : tx.jobDraftsNone}
                   onClick={() => void act(() => openJianying(), tx.openedJianying)}

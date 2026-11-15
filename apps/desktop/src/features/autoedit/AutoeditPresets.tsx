@@ -35,6 +35,7 @@ import {
   type GroupSummary,
   type PresetDetail,
   type PresetSummary,
+  type Richness,
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
@@ -165,6 +166,87 @@ function EffectCard({ effect, tx, onRemove }: { effect: EffectItem; tx: Autoedit
   );
 }
 
+// ---------------------------------------------------------------- richness
+
+function RichnessMeter({ r, tx, compact }: { r: Richness; tx: AutoeditText; compact?: boolean }) {
+  return (
+    <div className={`autoedit-richness ${compact ? "compact" : ""}`} title={`${tx.richness} ${r.score} · ${r.level}`}>
+      <span>
+        {tx.richness} <strong>{r.score}</strong> · {r.level}
+      </span>
+      <div className="autoedit-progress">
+        <div style={{ width: `${r.score}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function RichnessPanel({ r, tx, onAddGroup, onExtract }: {
+  r: Richness;
+  tx: AutoeditText;
+  onAddGroup: (groupId: string) => void;
+  onExtract: () => void;
+}) {
+  return (
+    <section className="autoedit-richness-panel">
+      <div className="autoedit-richness-head">
+        <div className="autoedit-richness-score">
+          <strong>{r.score}</strong>
+          <span>{r.level}</span>
+        </div>
+        <div className="autoedit-richness-cats">
+          {r.categories.map((c) => (
+            <span key={c.key} className={c.count >= 2 ? "full" : c.count ? "thin" : "none"}>
+              {c.label} {c.count}
+            </span>
+          ))}
+        </div>
+      </div>
+      {r.suggestions.length ? (
+        <ul className="autoedit-suggestions">
+          {r.suggestions.map((sug) => (
+            <li key={sug.key}>
+              <div>
+                <strong>
+                  {sug.missing ? tx.suggestMissing : tx.suggestThin}「{sug.label}」
+                </strong>
+                <span>{sug.hint}</span>
+                <em>
+                  {tx.suggestFind}
+                  {sug.find}
+                </em>
+              </div>
+              <div className="autoedit-suggestion-actions">
+                {sug.groups.map((g) => (
+                  <Button key={g.id} size="sm" onClick={() => onAddGroup(g.id)}>
+                    <IconPlus size={12} aria-hidden /> {g.title}
+                  </Button>
+                ))}
+                <Button size="sm" onClick={onExtract}>
+                  <IconSparkles size={12} aria-hidden /> {tx.extractVideo}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dest-row-meta">{tx.richnessFull}</p>
+      )}
+      {r.unreachable.length ? (
+        <p className="dest-row-meta">
+          {tx.unreachable}
+          {r.unreachable.join("、")}
+        </p>
+      ) : null}
+      {r.unusableEffects ? (
+        <p className="dest-row-meta">
+          {r.unusableEffects} {tx.unusableEffects}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- page
 
 export function PresetsPage() {
@@ -221,6 +303,10 @@ export function PresetsPage() {
           tx={tx}
           onBack={() => setOpenPreset(null)}
           onEdit={(p) => setEditor({ id: p.id, title: p.title, base: p.base, groups: p.groups.map((g) => g.id) })}
+          onExtend={(p, gid) =>
+            setEditor({ title: `${p.title} · ${tx.extended}`, base: p.base, groups: [...p.groups.map((g) => g.id), gid] })
+          }
+          onExtract={() => setExtracting(true)}
           onDeleted={() => {
             setOpenPreset(null);
             reload();
@@ -290,6 +376,7 @@ export function PresetsPage() {
                     <span className={`autoedit-badge ${p.official ? "" : "muted"}`}>{p.official ? tx.official : tx.mine}</span>
                   </div>
                   <p className="dest-row-meta">{p.summary}</p>
+                  {p.richness ? <RichnessMeter r={p.richness} tx={tx} compact /> : null}
                   <div className="autoedit-tags">
                     <span>{p.base === "serif" ? tx.baseSerif : tx.baseDefault}</span>
                     {p.groups.map((g) => (
@@ -519,6 +606,7 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
     }
   };
   const effects = groups.filter((g) => picked.includes(g.id)).reduce((n, g) => n + g.effectCount, 0);
+  const live = useEngine<Richness>(picked.length ? `/api/richness?base=${base}&groups=${picked.map(encodeURIComponent).join(",")}` : null);
   return (
     <Modal
       title={initial.id ? tx.editPreset : tx.newPreset}
@@ -577,6 +665,17 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
           })}
         </div>
       </div>
+      {live.data && picked.length ? (
+        <div className="autoedit-field">
+          <RichnessMeter r={live.data} tx={tx} />
+          {live.data.suggestions.length ? (
+            <span className="dest-row-meta">
+              {tx.suggestShort}
+              {live.data.suggestions.map((sg) => sg.label).join("、")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {error ? <p className="autoedit-error">{error}</p> : null}
     </Modal>
   );
@@ -623,15 +722,25 @@ function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: 
   );
 }
 
-function PresetDetailView({ id, tx, onBack, onEdit, onDeleted }: {
+function PresetDetailView({ id, tx, onBack, onEdit, onExtend, onExtract, onDeleted }: {
   id: string;
   tx: AutoeditText;
   onBack: () => void;
   onEdit: (p: PresetDetail) => void;
+  onExtend: (p: PresetDetail, groupId: string) => void;
+  onExtract: () => void;
   onDeleted: () => void;
 }) {
   const preset = useEngine<PresetDetail>(`/api/presets/${encodeURIComponent(id)}`, 6000);
   const p = preset.data;
+  const [error, setError] = useState<string | null>(null);
+  const addGroup = (gid: string) => {
+    if (!p) return;
+    if (p.official) return onExtend(p, gid);     // 官方预设不能改：带上建议的动效组新建一个
+    updatePreset(p.id, { groups: [...p.groups.map((g) => g.id), gid] })
+      .then(() => preset.reload())
+      .catch((err: unknown) => setError(errorText(err)));
+  };
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
@@ -652,6 +761,8 @@ function PresetDetailView({ id, tx, onBack, onEdit, onDeleted }: {
           }
         />
         {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
+        {p?.richness ? <RichnessPanel r={p.richness} tx={tx} onAddGroup={addGroup} onExtract={onExtract} /> : null}
+        {error ? <p className="autoedit-error">{error}</p> : null}
         {p?.groupDetails.map((g) => (
           <section key={g.id} className="autoedit-group-section">
             <h2 className="autoedit-step">

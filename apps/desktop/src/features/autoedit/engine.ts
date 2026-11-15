@@ -28,6 +28,25 @@ export interface PresetSummary {
   groups: { id: string; title: string }[];
   sampleCount: number;
   cover: string | null;
+  richness?: Richness;   // missing when an older engine is still running
+}
+
+/** How complete a preset is: weighted coverage of effect categories its base look can render, plus what to add. */
+export interface Richness {
+  score: number;
+  level: string;
+  usableEffects: number;
+  unusableEffects: number;
+  categories: { key: string; label: string; count: number }[];
+  suggestions: {
+    key: string;
+    label: string;
+    hint: string;
+    find: string;
+    missing: boolean;
+    groups: { id: string; title: string; count: number }[];
+  }[];
+  unreachable: string[];
 }
 
 /** One editing technique inside an effect group. */
@@ -53,6 +72,7 @@ export interface GroupSummary {
   source: string;
   createdAt: number;
   usedBy: string[];
+  categories: string[];
 }
 
 export interface GroupDetail extends GroupSummary {
@@ -98,7 +118,11 @@ export interface JobSummary {
   video: string | null;
   drafts: string[];
   error?: string | null;
+  output?: OutputMode;
 }
+
+/** What a job produces: a JianYing draft only (fast), the finished MP4 only, or both. */
+export type OutputMode = "draft" | "video" | "both";
 
 export interface JobDetail extends JobSummary {
   scenes: { id: string; component: string; name: string; from?: string; to?: string; note: string }[];
@@ -169,6 +193,7 @@ export async function createJob(body: {
   title: string;
   materials: MaterialSource;
   materialsFolder?: string;
+  output: OutputMode;
 }): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",

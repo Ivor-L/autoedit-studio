@@ -1499,3 +1499,142 @@
   flex: none;
   margin-top: 8px;
 }
+
+.autoedit-output-pick {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- preset richness ---------- */
+.autoedit-richness {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-richness strong {
+  color: var(--ds-text-primary);
+}
+
+.autoedit-richness .autoedit-progress {
+  height: 4px;
+}
+
+.autoedit-richness.compact {
+  max-width: 220px;
+}
+
+.autoedit-richness-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+}
+
+.autoedit-richness-panel p {
+  margin: 0;
+}
+
+.autoedit-richness-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.autoedit-richness-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+}
+
+.autoedit-richness-score strong {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-none);
+}
+
+.autoedit-richness-score span {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-richness-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.autoedit-richness-cats span {
+  padding: 3px 10px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+}
+
+.autoedit-richness-cats .full {
+  border-color: transparent;
+  background: var(--ds-text-primary);
+  color: var(--ds-bg-primary);
+}
+
+.autoedit-richness-cats .thin {
+  background: var(--ds-bg-chip);
+}
+
+.autoedit-richness-cats .none {
+  border-style: dashed;
+  color: var(--ds-text-faint);
+}
+
+.autoedit-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.autoedit-suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-inset);
+}
+
+.autoedit-suggestions li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.autoedit-suggestions span,
+.autoedit-suggestions em {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+  font-style: normal;
+}
+
+.autoedit-suggestion-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.autoedit-suggestion-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
