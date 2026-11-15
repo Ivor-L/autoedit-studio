@@ -1905,7 +1905,7 @@
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 22%, transparent),
     inset 0 0 9px color-mix(in srgb, var(--ds-text-primary) 11%, transparent),
-    0 3px 10px color-mix(in srgb, var(--ds-bg-under) 60%, transparent);
+    0 1px 4px color-mix(in srgb, var(--ds-bg-under) 30%, transparent);
 }
 
 .ae-badge + .ae-badge {
@@ -1952,7 +1952,7 @@
   border-color: color-mix(in srgb, var(--ds-text-primary) 14%, transparent);
   background: color-mix(in srgb, var(--ds-text-primary) 9%, var(--ds-bg-elevated));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 12%, transparent),
-    0 2px 8px color-mix(in srgb, var(--ds-bg-under) 50%, transparent);
+    0 1px 2px color-mix(in srgb, var(--ds-bg-under) 25%, transparent);
   color: var(--ds-text-primary);
 }
 

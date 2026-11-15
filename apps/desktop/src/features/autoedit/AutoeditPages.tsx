@@ -75,7 +75,7 @@ export function EditPage() {
     if (list?.length && !list.some((p) => p.id === preset)) setPresetState(list[0].id);
   }, [presets.data, preset]);
   const current = presets.data?.find((p) => p.id === preset);
-  const [source, setSource] = useState<MaterialSource>("none");
+  const [source, setSource] = useState<MaterialSource>("stock");   // 默认网络素材
   const [materialFolder, setMaterialFolder] = useState("");
   const [output, setOutput] = useState<OutputMode>("draft");
   const folders = useEngine<MaterialFolder[]>(source === "mine" ? "/api/materials/folders" : null);

@@ -42,11 +42,8 @@ const PATHS: Record<GlyphName, ReactNode> = {
   ),
   none: (
     <path
-      d="M5 12h14"
-      fill="none"
-      stroke="inherit"
-      strokeWidth="2.8"
-      strokeLinecap="round"
+      d="M12 2.8a9.2 9.2 0 1 1 0 18.4 9.2 9.2 0 0 1 0-18.4zm0 2.6a6.6 6.6 0 0 0-5.3 10.5l9.2-9.2A6.6 6.6 0 0 0 12 5.4zm5.3 2.7-9.2 9.2a6.6 6.6 0 0 0 9.2-9.2z"
+      fillRule="evenodd"
     />
   ),
   draft: (
@@ -72,7 +69,7 @@ export function Glyph({ name, size = 22, shaded = false }: { name: GlyphName; si
   const id = useId().replace(/:/g, "");
   const paint = shaded ? `url(#ae-g-${id})` : "currentColor";
   return (
-    <svg className="ae-glyph" width={size} height={size} viewBox="0 0 24 24" fill={paint} stroke={shaded ? paint : undefined} strokeWidth={0} aria-hidden>
+    <svg className="ae-glyph" width={size} height={size} viewBox="0 0 24 24" fill={paint} stroke={paint} strokeWidth={0} aria-hidden>
       {shaded ? (
         <defs>
           <linearGradient id={`ae-g-${id}`} x1="0" y1="0" x2="0" y2="1">

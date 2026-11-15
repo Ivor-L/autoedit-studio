@@ -9,7 +9,7 @@ const zh = {
   quickLabel: "常用功能",
   quick: {
     preset: { title: "创建适合我的预设", desc: "说说你的行业和内容，从动效库帮你组合；不够再教你拆参考视频补齐", prompt: "帮我创建一个适合我的剪辑预设" },
-    edit: { title: "剪一条口播", desc: "发来视频，帮你选预设、配图和产出方式，几分钟出剪映草稿", prompt: "帮我剪一条口播视频" },
+    edit: { title: "剪一条口播", desc: "发来视频，帮你选预设、素材来源和产出方式，几分钟出剪映草稿", prompt: "帮我剪一条口播视频" },
     extract: { title: "拆解参考视频", desc: "贴博主的视频链接或拖入视频，拆成可复用的动效组", prompt: "我想拆解一条参考视频，学它的剪辑手法" },
     improve: { title: "完善我的预设", desc: "看丰富度，缺哪类动效就补哪类", prompt: "帮我完善一下我的预设" },
     materials: { title: "找素材", desc: "按描述找我的素材，或把图片视频存进素材库", prompt: "帮我找素材，或者把素材存进素材库" },
@@ -42,7 +42,7 @@ const zh = {
   colPreset: "剪辑预设",
   switchPreset: "切换",
   choosePreset: "选择剪辑预设",
-  colMaterials: "配图素材",
+  colMaterials: "素材来源",
   colOutput: "产出",
   outputModes: { draft: "剪映草稿", video: "成片直出", both: "两个都要" } as Record<string, string>,
   outputHints: {
@@ -51,7 +51,7 @@ const zh = {
     both: "成片和剪映草稿都要，用时最长。",
   } as Record<string, string>,
   draftOnly: "剪映草稿",
-  sources: { none: "不配图", stock: "网络素材", ai: "AI 生成", mine: "我的素材" } as Record<string, string>,
+  sources: { none: "不用素材", stock: "网络素材", ai: "AI 生成", mine: "我的素材" } as Record<string, string>,
   sourceHints: {
     none: "只用文字动效，最快。",
     stock: "免费图库的实拍图和 B-roll 视频；引用报道时自动找原文截图。",
@@ -196,7 +196,7 @@ const en: typeof zh = {
   colPreset: "Preset",
   switchPreset: "Change",
   choosePreset: "Choose a preset",
-  colMaterials: "Images",
+  colMaterials: "Materials",
   colOutput: "Output",
   outputModes: { draft: "Draft", video: "Video", both: "Both" },
   outputHints: {
