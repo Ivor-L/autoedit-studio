@@ -5,10 +5,9 @@ import {
   vendorAccountOmitsSessionModel,
 } from "../lib/chat-launch-error";
 import { Composer } from "./Composer";
-import { HomeProjectSwitcher } from "./HomeProjectSwitcher";
 import { IconX } from "./icons";
 import { TooltipButton } from "./ui";
-import { AutoeditQuickActions } from "../features/autoedit/AutoeditQuickActions";
+import { AutoeditHomeTitle, AutoeditQuickActions } from "../features/autoedit/AutoeditQuickActions";
 import { SessionPane } from "./SessionPane";
 import { ConversationWidthHandles } from "./ConversationWidthHandles";
 import { useAppStore } from "../stores/app-store";
@@ -102,12 +101,6 @@ export const ChatSurface = memo(function ChatSurface({
   const isTemporarySession = Boolean(
     activeSessionId && activeSession && !isRemoteSession(activeSession) && !activeSession.projectPath?.trim(),
   );
-  const emptyTitleParts = useMemo(() => {
-    const marker = "__PROJECT__";
-    const template = t("chat.emptyTitleInProject", { project: marker });
-    const [before = "", after = ""] = template.split(marker);
-    return { before, after };
-  }, [t]);
 
   // The head of the retained order is the session on screen. It equals
   // `activeSessionId` except during a cold switch, where the destination has no
@@ -170,17 +163,7 @@ export const ChatSurface = memo(function ChatSurface({
             <div className="home-stack-inner">
               <div className="empty-hero">
                 <h1>
-                  {heroProject ? (
-                    <>
-                      {emptyTitleParts.before}
-                      <HomeProjectSwitcher name={heroProject} path={isRemoteSession(activeSession) ? null : workspace?.path || activeSession?.projectPath || null} />
-                      {emptyTitleParts.after}
-                    </>
-                  ) : isTemporarySession ? (
-                    t("chat.emptyTitleTemporary")
-                  ) : (
-                    t("chat.emptyTitle")
-                  )}
+                  <AutoeditHomeTitle />
                 </h1>
               </div>
               <AutoeditQuickActions />

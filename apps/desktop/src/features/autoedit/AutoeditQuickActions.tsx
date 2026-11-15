@@ -45,3 +45,8 @@ export function AutoeditQuickActions() {
     </div>
   );
 }
+
+/** Chat home title: about editing, not the project folder. */
+export function AutoeditHomeTitle() {
+  return <>{useAutoeditText().homeTitle}</>;
+}
