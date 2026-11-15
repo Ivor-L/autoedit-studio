@@ -382,15 +382,6 @@ export function PresetsPage() {
                   </div>
                   <p className="dest-row-meta">{p.summary}</p>
                   {p.richness ? <RichnessMeter r={p.richness} tx={tx} compact /> : null}
-                  <div className="autoedit-tags">
-                    <span>{p.base === "serif" ? tx.baseSerif : tx.baseDefault}</span>
-                    {p.groups.map((g) => (
-                      <span key={g.id}>{g.title}</span>
-                    ))}
-                    <span>
-                      {p.sampleCount} {tx.effects}
-                    </span>
-                  </div>
                 </div>
                 {!p.official ? (
                   <TileActions
