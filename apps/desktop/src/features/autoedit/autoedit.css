@@ -485,18 +485,23 @@
   gap: 8px;
 }
 
+/* 深色主题下强调色接近白色，accent-soft 底配白字看不清：官方用反色实心胶囊，其余用中性底 + 主文字色 */
 .autoedit-badge {
+  flex: none;
   margin-left: auto;
-  padding: 1px 8px;
+  padding: 2px 9px;
   border-radius: var(--radius-full);
-  background: var(--ds-accent-soft);
-  color: var(--ds-accent);
+  background: var(--ds-text-primary);
+  color: var(--ds-bg-secondary);
   font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-compact);
 }
 
 .autoedit-badge.muted {
   background: var(--ds-bg-chip);
-  color: var(--ds-text-secondary);
+  color: var(--ds-text-primary);
+  font-weight: var(--font-weight-medium);
 }
 
 .autoedit-tags {
