@@ -1,3 +1,4 @@
+import { openDraftHome } from "../autoedit/draftHome";
 import {
   type AppMenuCommand,
   isActiveInProject,
@@ -426,10 +427,8 @@ export function useAppShellRuntime() {
         switch (command) {
           case "newTask":
             if (workPanelMaximizedRef.current) setWorkPanelMaximized(false);
-            await store.newSession();
-            requestAnimationFrame(() =>
-              document.querySelector<HTMLTextAreaElement>(".composer-input")?.focus(),
-            );
+            // Autoedit: a new task is an unpersisted draft home until the first message is sent.
+            openDraftHome();
             break;
           case "openProject":
             await store.openProject();
