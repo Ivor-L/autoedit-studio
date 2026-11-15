@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { IconFolder, IconNewSession, IconPalette, IconSparkles } from "../../components/icons";
 import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "./draftHome";
+import { NexCutWordmark } from "./NexCutWordmark";
 import { useAutoeditText } from "./text";
 import "./autoedit.css";
 
@@ -23,6 +24,9 @@ export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (p
   const isActive = (target: NavPage) => (target === "chat" ? drafting : page === target);
   return (
     <nav className="autoedit-nav" aria-label={tx.navLabel}>
+      <button type="button" className="autoedit-brand" data-nav="autoedit-brand" aria-label="NexCut" onClick={() => openDraftHome()}>
+        <NexCutWordmark height={17} />
+      </button>
       {ITEMS.map(({ page: target, label, icon: Icon }) => (
         <button
           key={target}

@@ -83,7 +83,7 @@
   },
   "build": {
     "appId": "net.aiuo.pi-desktop",
-    "productName": "PI-Desktop",
+    "productName": "NexCut",
     "directories": {
       "output": "release"
     },

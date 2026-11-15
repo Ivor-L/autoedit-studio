@@ -1,5 +1,6 @@
 import { app } from "electron";
-import { APP_ID, APP_NAME } from "@pi-desktop/shared";
+import { join } from "node:path";
+import { APP_ID, APP_NAME, DATA_FOLDER_NAME } from "@pi-desktop/shared";
 import { applyDevelopmentUserData, desktopDataDir } from "./data-paths";
 import { ignoreBrokenStdio } from "./logger";
 import { installMainProcessErrorHandlers } from "./main-process-errors";
@@ -9,6 +10,10 @@ ignoreBrokenStdio();
 installMainProcessErrorHandlers();
 export const isDevelopmentBuild = process.env.PI_DESKTOP_DEV === "1" || !app.isPackaged;
 app.setName(APP_NAME);
+// NexCut keeps the userData folder it was installed with (renderer state, single-instance lock).
+if (!isDevelopmentBuild && !app.commandLine.hasSwitch("user-data-dir")) {
+  app.setPath("userData", join(app.getPath("appData"), DATA_FOLDER_NAME));
+}
 applyDevelopmentUserData(app, isDevelopmentBuild);
 if (process.platform === "win32") app.setAppUserModelId(APP_ID);
 

@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { APP_NAME } from "@pi-desktop/shared";
+import { DATA_FOLDER_NAME } from "@pi-desktop/shared";
 
 /**
  * The two directories that define an installation, and the development split
@@ -23,7 +23,7 @@ import { APP_NAME } from "@pi-desktop/shared";
  */
 
 /** `userData` directory of a development installation, beside the shipped one. */
-export const DEVELOPMENT_INSTALLATION_NAME = `${APP_NAME} Dev`;
+export const DEVELOPMENT_INSTALLATION_NAME = `${DATA_FOLDER_NAME} Dev`;
 
 /** Data directory of a shipped installation, below the user's home. */
 export const INSTALLATION_DATA_DIR_NAME = ".pi-desktop";
