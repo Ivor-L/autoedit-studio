@@ -51,7 +51,7 @@ interface EditorState {
 }
 
 const CATEGORIES = ["开场", "关键词", "章节", "数据", "讲解", "画面", "对比", "引语", "人物", "情绪"];
-const STYLES = ["财经", "衬线", "科普", "AI博主"];
+const STYLES = ["财经", "衬线", "科普", "AI博主", "AI画面"];
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
