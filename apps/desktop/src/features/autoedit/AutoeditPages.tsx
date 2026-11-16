@@ -124,7 +124,7 @@ export function EditPage() {
   }
   const engineDown = presets.error && jobs.error;
   return (
-    <div className="route-scroll">
+    <div className="route-scroll autoedit-edit-route">
       <div className="page-frame autoedit-frame-wide">
         <div className="page-header">
           <div>
@@ -136,107 +136,109 @@ export function EditPage() {
 
         <div className="autoedit-columns">
           <section className="autoedit-col autoedit-setup">
-            <h2 className="autoedit-col-title">① {tx.colVideo}</h2>
-            <label
-              className={`autoedit-drop ${file ? "has-file" : ""}`}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                const dropped = event.dataTransfer.files?.[0];
-                if (dropped && dropped.type.startsWith("video/")) setFile(dropped);
-              }}
-            >
-              <input
-                type="file"
-                accept="video/mp4,video/quicktime,video/*"
-                hidden
-                onChange={(event) => {
-                  setFile(event.currentTarget.files?.[0] ?? null);
-                  event.currentTarget.value = "";
+            <div className="autoedit-setup-body">
+              <h2 className="autoedit-col-title">① {tx.colVideo}</h2>
+              <label
+                className={`autoedit-drop ${file ? "has-file" : ""}`}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const dropped = event.dataTransfer.files?.[0];
+                  if (dropped && dropped.type.startsWith("video/")) setFile(dropped);
                 }}
-              />
-              <GlyphBadges names={["video"]} />
-              <strong>{file?.name ?? tx.dropTitle}</strong>
-              <span>{file ? tx.dropChange : tx.dropFormats}</span>
-            </label>
-
-            <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
-            {current ? (
-              <button type="button" className="autoedit-pick selected autoedit-pick-current" onClick={() => setPickingPreset(true)}>
-                {current.cover ? <img src={engineUrl(current.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                <div>
-                  <strong>{current.title}</strong>
-                  <span>{current.tags.join(" · ")}</span>
-                </div>
-                <em className="autoedit-pick-switch">{tx.switchPreset}</em>
-              </button>
-            ) : presets.error ? null : (
-              <SkeletonBlock className="autoedit-skel-pick" />
-            )}
-            <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colMaterials}</h2>
-            <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
-              {MATERIAL_SOURCES.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={source === value}
-                  className={source === value ? "selected" : ""}
-                  onClick={() => setSource(value)}
-                >
-                  <Glyph name={SOURCE_GLYPH[value]} size={15} />
-                  {tx.sources[value]}
-                </button>
-              ))}
-            </div>
-            <p className="dest-row-meta autoedit-source-hint">{tx.sourceHints[source]}</p>
-            {source === "mine" ? (
-              <select
-                className="autoedit-input autoedit-source-folder"
-                value={materialFolder}
-                onChange={(event) => setMaterialFolder(event.currentTarget.value)}
               >
-                <option value="">{tx.allMaterials}</option>
-                {(folders.data ?? []).map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}（{f.count}）
-                  </option>
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/*"
+                  hidden
+                  onChange={(event) => {
+                    setFile(event.currentTarget.files?.[0] ?? null);
+                    event.currentTarget.value = "";
+                  }}
+                />
+                <GlyphBadges names={["video"]} />
+                <strong>{file?.name ?? tx.dropTitle}</strong>
+                <span>{file ? tx.dropChange : tx.dropFormats}</span>
+              </label>
+
+              <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
+              {current ? (
+                <button type="button" className="autoedit-pick selected autoedit-pick-current" onClick={() => setPickingPreset(true)}>
+                  {current.cover ? <img src={engineUrl(current.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
+                  <div>
+                    <strong>{current.title}</strong>
+                    <span>{current.tags.join(" · ")}</span>
+                  </div>
+                  <em className="autoedit-pick-switch">{tx.switchPreset}</em>
+                </button>
+              ) : presets.error ? null : (
+                <SkeletonBlock className="autoedit-skel-pick" />
+              )}
+              <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colMaterials}</h2>
+              <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
+                {MATERIAL_SOURCES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={source === value}
+                    className={source === value ? "selected" : ""}
+                    onClick={() => setSource(value)}
+                  >
+                    <Glyph name={SOURCE_GLYPH[value]} size={15} />
+                    {tx.sources[value]}
+                  </button>
                 ))}
-              </select>
-            ) : null}
-            <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colHook}</h2>
-            <div className="autoedit-source-pick autoedit-hook-pick" role="radiogroup" aria-label={tx.colHook}>
-              {hookChoices.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={hook === value}
-                  className={hook === value ? "selected" : ""}
-                  onClick={() => setHook(value)}
+              </div>
+              <p className="dest-row-meta autoedit-source-hint">{tx.sourceHints[source]}</p>
+              {source === "mine" ? (
+                <select
+                  className="autoedit-input autoedit-source-folder"
+                  value={materialFolder}
+                  onChange={(event) => setMaterialFolder(event.currentTarget.value)}
                 >
-                  <Glyph name={hookGlyph(value)} size={15} />
-                  {tx.hooks[value]}
-                </button>
-              ))}
+                  <option value="">{tx.allMaterials}</option>
+                  {(folders.data ?? []).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}（{f.count}）
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colHook}</h2>
+              <div className="autoedit-source-pick autoedit-hook-pick" role="radiogroup" aria-label={tx.colHook}>
+                {hookChoices.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={hook === value}
+                    className={hook === value ? "selected" : ""}
+                    onClick={() => setHook(value)}
+                  >
+                    <Glyph name={hookGlyph(value)} size={15} />
+                    {tx.hooks[value]}
+                  </button>
+                ))}
+              </div>
+              <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colOutput}</h2>
+              <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
+                {OUTPUT_MODES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={output === value}
+                    className={output === value ? "selected" : ""}
+                    onClick={() => setOutput(value)}
+                  >
+                    <Glyph name={OUTPUT_GLYPH[value]} size={15} />
+                    {tx.outputModes[value]}
+                  </button>
+                ))}
+              </div>
+              <p className="dest-row-meta autoedit-source-hint">{tx.outputHints[output]}</p>
             </div>
-            <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colOutput}</h2>
-            <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
-              {OUTPUT_MODES.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={output === value}
-                  className={output === value ? "selected" : ""}
-                  onClick={() => setOutput(value)}
-                >
-                  <Glyph name={OUTPUT_GLYPH[value]} size={15} />
-                  {tx.outputModes[value]}
-                </button>
-              ))}
-            </div>
-            <p className="dest-row-meta autoedit-source-hint">{tx.outputHints[output]}</p>
             <Button
               variant="primary"
               className="autoedit-start-btn"

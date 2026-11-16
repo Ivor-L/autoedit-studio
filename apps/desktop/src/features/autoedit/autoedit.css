@@ -121,6 +121,50 @@
   flex: none;
 }
 
+/* Smart edit page: the page itself does not scroll; the setup column and the job list fill the window height
+ * and scroll on their own. The setup options scroll inside the column; the start button stays at its bottom. */
+.route-scroll.autoedit-edit-route {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.autoedit-edit-route > .page-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 20px;
+}
+
+.autoedit-edit-route .autoedit-columns {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.autoedit-edit-route .autoedit-col {
+  min-height: 0;
+}
+
+.autoedit-edit-route .autoedit-setup {
+  position: static;
+  max-height: none;
+  overflow: hidden;
+}
+
+.autoedit-setup-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+  overflow-y: auto;
+}
+
+.autoedit-edit-route .autoedit-jobs {
+  overflow-y: auto;
+}
+
 .autoedit-col-gap {
   margin-top: 18px;
 }
@@ -662,6 +706,21 @@
 
   .autoedit-setup {
     position: static;
+  }
+
+  /* One column: back to ordinary page scrolling. */
+  .route-scroll.autoedit-edit-route {
+    display: block;
+    overflow: auto;
+  }
+
+  .autoedit-edit-route > .page-frame {
+    display: block;
+  }
+
+  .autoedit-edit-route .autoedit-col,
+  .autoedit-setup-body {
+    overflow: visible;
   }
 
   .autoedit-job-detail,
