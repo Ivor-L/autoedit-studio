@@ -1587,7 +1587,8 @@
   margin-top: 8px;
 }
 
-.autoedit-output-pick {
+.autoedit-output-pick,
+.autoedit-trim-pick {
   grid-template-columns: repeat(3, 1fr);
 }
 

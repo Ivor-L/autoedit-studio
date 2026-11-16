@@ -98,6 +98,9 @@ export interface PublishDetail {
   frame: number;
 }
 
+/** Rough cut before planning: remove pauses and retakes / only pauses / leave the recording as is. */
+export type TrimMode = "full" | "pauses" | "none";
+
 /** What a job produces: a JianYing draft only (fast), the finished MP4 only, or both. */
 export type OutputMode = "draft" | "video" | "both";
 
@@ -172,6 +175,7 @@ export async function createJob(body: {
   materialsFolder?: string;
   output: OutputMode;
   hook?: HookChoice;
+  trim?: TrimMode;
 }): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",

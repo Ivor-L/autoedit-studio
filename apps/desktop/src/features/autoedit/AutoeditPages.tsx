@@ -28,6 +28,7 @@ import {
   type MaterialSource,
   type OutputMode,
   type HookChoice,
+  type TrimMode,
   type JobSummary,
   type PresetSummary,
 } from "./engine";
@@ -58,6 +59,8 @@ function timeAgo(ms: number): string {
 
 const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
 const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
+const TRIM_MODES: TrimMode[] = ["full", "pauses", "none"];
+const TRIM_GLYPH: Record<TrimMode, GlyphName> = { full: "sparkle", pauses: "video", none: "none" };
 const LAST_PRESET_KEY = "autoedit.lastPreset";
 const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
 const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
@@ -82,6 +85,7 @@ export function EditPage() {
   const [source, setSource] = useState<MaterialSource>("stock");   // 默认网络素材
   const [materialFolder, setMaterialFolder] = useState("");
   const [output, setOutput] = useState<OutputMode>("draft");
+  const [trim, setTrim] = useState<TrimMode>("full");   // 默认去气口和口误
   // 开场是可选项：默认不要；可选“自动”或当前预设推荐的手法。换预设后手法不在新预设里就回到“不要”。
   const [hook, setHook] = useState<HookChoice>("none");
   const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
@@ -108,6 +112,7 @@ export function EditPage() {
         materialsFolder: source === "mine" && materialFolder ? materialFolder : undefined,
         output,
         hook,
+        trim,
       });
       setFile(null);
       void jobs.reload();
@@ -164,7 +169,23 @@ export function EditPage() {
                 <span>{file ? tx.dropChange : tx.dropFormats}</span>
               </label>
 
-              <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colPreset}</h2>
+              <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colTrim}</h2>
+              <div className="autoedit-source-pick autoedit-trim-pick" role="radiogroup" aria-label={tx.colTrim}>
+                {TRIM_MODES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={trim === value}
+                    className={trim === value ? "selected" : ""}
+                    onClick={() => setTrim(value)}
+                  >
+                    <Glyph name={TRIM_GLYPH[value]} size={15} />
+                    {tx.trims[value]}
+                  </button>
+                ))}
+              </div>
+              <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colPreset}</h2>
               {current ? (
                 <button type="button" className="autoedit-pick selected autoedit-pick-current" onClick={() => setPickingPreset(true)}>
                   {current.cover ? <img src={engineUrl(current.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
@@ -177,7 +198,7 @@ export function EditPage() {
               ) : presets.error ? null : (
                 <SkeletonBlock className="autoedit-skel-pick" />
               )}
-              <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colMaterials}</h2>
+              <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colMaterials}</h2>
               <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
                 {MATERIAL_SOURCES.map((value) => (
                   <button
@@ -208,7 +229,7 @@ export function EditPage() {
                   ))}
                 </select>
               ) : null}
-              <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colHook}</h2>
+              <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colHook}</h2>
               <div className="autoedit-source-pick autoedit-hook-pick" role="radiogroup" aria-label={tx.colHook}>
                 {hookChoices.map((value) => (
                   <button
@@ -224,7 +245,7 @@ export function EditPage() {
                   </button>
                 ))}
               </div>
-              <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colOutput}</h2>
+              <h2 className="autoedit-col-title autoedit-col-gap">⑥ {tx.colOutput}</h2>
               <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
                 {OUTPUT_MODES.map((value) => (
                   <button
