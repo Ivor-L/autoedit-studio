@@ -8,6 +8,15 @@
   border-bottom: 1px solid var(--ds-border-subtle);
 }
 
+.autoedit-nav-plugins {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
 .autoedit-nav-item {
   display: flex;
   align-items: center;
