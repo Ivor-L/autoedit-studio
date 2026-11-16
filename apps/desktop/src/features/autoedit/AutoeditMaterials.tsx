@@ -336,10 +336,9 @@ function MaterialCard({ item, tx, onOpen, onChanged }: { item: MaterialItem; tx:
       <div className="autoedit-material-body">
         <strong title={item.desc || item.name}>{item.desc || item.name}</strong>
         <div className="autoedit-tags">
-          {item.tags.slice(0, 3).map((tag) => (
+          {item.tags.slice(0, 2).map((tag) => (
             <span key={tag}>{tag}</span>
           ))}
-          {item.tags.length > 3 ? <span>+{item.tags.length - 3}</span> : null}
         </div>
       </div>
     </div>
