@@ -7,6 +7,7 @@ import {
   IconClose,
   IconDownload,
   IconExternal,
+  IconImage,
   IconPlay,
   IconRefresh,
   IconSparkles,
@@ -33,6 +34,7 @@ import {
 import { useAutoeditText, type AutoeditText } from "./text";
 import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
+import { PublishModal } from "./AutoeditPublish";
 import "./autoedit.css";
 
 export function EngineDown({ tx, onRetry }: { tx: AutoeditText; onRetry: () => void }) {
@@ -117,6 +119,7 @@ export function EditPage() {
   };
   const [openJob, setOpenJob] = useState<string | null>(null);
   const [playing, setPlaying] = useState<JobSummary | null>(null);
+  const [publishing, setPublishing] = useState<JobSummary | null>(null);
   const presetTitle = (id: string) => presets.data?.find((p) => p.id === id)?.title ?? id;
 
   if (openJob) {
@@ -263,6 +266,7 @@ export function EditPage() {
                   tx={tx}
                   onFailedDetail={() => setOpenJob(job.id)}
                   onPlay={() => setPlaying(job)}
+                  onPublish={() => setPublishing(job)}
                   onChanged={() => void jobs.reload()}
                 />
               ))}
@@ -271,6 +275,7 @@ export function EditPage() {
         </div>
       </div>
       {playing ? <PlayModal job={playing} onClose={() => setPlaying(null)} /> : null}
+      {publishing ? <PublishModal job={publishing} tx={tx} onClose={() => setPublishing(null)} /> : null}
       {pickingPreset && presets.data ? (
         <PresetPickModal
           presets={presets.data}
@@ -333,11 +338,12 @@ function PresetPickModal({ presets, current, tx, onPick, onClose }: {
   );
 }
 
-function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
+function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
   job: JobSummary;
   tx: AutoeditText;
   onFailedDetail: () => void;
   onPlay: () => void;
+  onPublish: () => void;
   onChanged: () => void;
 }) {
   const done = job.status === "done";
@@ -399,6 +405,9 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
                   }
                 >
                   <IconExternal size={14} aria-hidden /> {restartAsk ? tx.restartJianying : tx.openJianying}
+                </button>
+                <button type="button" className="autoedit-act" onClick={onPublish}>
+                  <IconImage size={14} aria-hidden /> {tx.publish}
                 </button>
               </>
             ) : (

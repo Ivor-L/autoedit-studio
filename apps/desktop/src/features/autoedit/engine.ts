@@ -125,6 +125,22 @@ export interface JobSummary {
   drafts: string[];
   error?: string | null;
   output?: OutputMode;
+  publish?: PublishState;   // titles + covers, generated in the background after the cut
+}
+
+export type PublishState = "none" | "running" | "ready" | "failed";
+export type CoverSize = "3x4" | "9x16";
+
+/** Titles and covers of a finished job (tools/publish.py in the engine). */
+export interface PublishDetail {
+  state: PublishState;
+  error?: string;
+  douyin: { titles: string[]; desc: string } | null;
+  xhs: { titles: string[]; body: string; tags: string[] } | null;
+  cover: { kicker: string; main: string; sub: string } | null;
+  covers: Partial<Record<CoverSize, string | null>>;
+  frames: (string | null)[];
+  frame: number;
 }
 
 /** What a job produces: a JianYing draft only (fast), the finished MP4 only, or both. */
@@ -250,6 +266,11 @@ async function call(method: string, path: string, body?: unknown): Promise<Recor
 
 export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURIComponent(id)}`);
 export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
+/** Regenerate titles + covers; with frame, only re-render the covers from that candidate frame (no model call). */
+export const startPublish = (id: string, body: { frame?: number; titles?: boolean } = {}) =>
+  call("POST", `/api/jobs/${encodeURIComponent(id)}/publish`, body);
+export const downloadCover = (id: string, size: CoverSize) =>
+  call("POST", `/api/jobs/${encodeURIComponent(id)}/cover/${size}/download`);
 /** Open JianYing. While JianYing is already running it only lists drafts that existed when it started: for a newer
  * draft the engine answers needsRestart, and a second call with restart quits JianYing (it autosaves) and reopens it. */
 export const openJianying = (job?: string, restart = false) =>

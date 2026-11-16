@@ -2040,3 +2040,159 @@
 .autoedit-source-pick .ae-glyph {
   flex: none;
 }
+
+/* ---------- titles & covers (publish) ---------- */
+.autoedit-publish-dialog {
+  width: min(1040px, 94vw);
+}
+
+.autoedit-publish-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.autoedit-publish {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.autoedit-publish-empty {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.autoedit-publish-skel {
+  height: 360px;
+}
+
+.autoedit-publish-label {
+  margin: 0 0 8px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.autoedit-publish-cover-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.autoedit-publish-cover-row.busy {
+  opacity: 0.45;
+}
+
+.autoedit-publish-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.autoedit-publish-cover img {
+  display: block;
+  height: 320px;
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--ds-border-default);
+}
+
+.autoedit-publish-cover figcaption {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-publish-cover .autoedit-act {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+
+.autoedit-publish-cover:hover .autoedit-act {
+  opacity: 1;
+}
+
+.autoedit-publish-frames {
+  display: flex;
+  gap: 6px;
+}
+
+.autoedit-publish-frames button {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+
+.autoedit-publish-frames button.selected {
+  border-color: var(--ds-accent);
+}
+
+.autoedit-publish-frames img {
+  display: block;
+  width: 52px;
+  height: 70px;
+  object-fit: cover;
+}
+
+.autoedit-publish-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.autoedit-copy-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 36px 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-secondary);
+}
+
+.autoedit-copy-row p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.autoedit-copy-row.block {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.autoedit-copy-row.block p {
+  white-space: pre-wrap;
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-copy-label {
+  color: var(--ds-text-faint);
+  font-size: var(--text-xs);
+}
+
+.autoedit-copy-row .autoedit-icon-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  opacity: 0;
+}
+
+.autoedit-copy-row:hover .autoedit-icon-btn {
+  opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .autoedit-publish {
+    grid-template-columns: 1fr;
+  }
+}
