@@ -2446,3 +2446,7 @@
   background: var(--ds-text-primary);
   color: var(--ds-bg-primary, #fff);
 }
+
+.autoedit-bgm-pick {
+  grid-template-columns: repeat(2, 1fr);
+}

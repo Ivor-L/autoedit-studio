@@ -100,6 +100,8 @@ export interface PublishDetail {
 
 /** Rough cut before planning: remove pauses and retakes / only pauses / leave the recording as is. */
 export type TrimMode = "full" | "pauses" | "none";
+/** Background music: the director picks a mood from the built-in library, or none. */
+export type BgmMode = "auto" | "none";
 
 /** What a job produces: a JianYing draft only (fast), the finished MP4 only, or both. */
 export type OutputMode = "draft" | "video" | "both";
@@ -192,6 +194,7 @@ export async function createJob(body: {
   hook?: HookChoice;
   trim?: TrimMode;
   review?: boolean;
+  bgm?: BgmMode;
 }): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",

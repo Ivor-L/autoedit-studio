@@ -30,6 +30,7 @@ import {
   type OutputMode,
   type HookChoice,
   type TrimMode,
+  type BgmMode,
   type JobSummary,
   type PresetSummary,
   confirmRender,
@@ -66,6 +67,8 @@ const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
 const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
 const TRIM_MODES: TrimMode[] = ["full", "pauses", "none"];
 const TRIM_GLYPH: Record<TrimMode, GlyphName> = { full: "sparkle", pauses: "video", none: "none" };
+const BGM_MODES: BgmMode[] = ["auto", "none"];
+const BGM_GLYPH: Record<BgmMode, GlyphName> = { auto: "sparkle", none: "none" };
 const LAST_PRESET_KEY = "autoedit.lastPreset";
 const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
 const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
@@ -91,6 +94,7 @@ export function EditPage() {
   const [materialFolder, setMaterialFolder] = useState("");
   const [output, setOutput] = useState<OutputMode>("draft");
   const [trim, setTrim] = useState<TrimMode>("full");   // 默认去气口和口误
+  const [bgm, setBgm] = useState<BgmMode>("auto");      // 默认按内容自动配乐
   // 开场是可选项：默认不要；可选“自动”或当前预设推荐的手法。换预设后手法不在新预设里就回到“不要”。
   const [hook, setHook] = useState<HookChoice>("none");
   const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
@@ -118,6 +122,7 @@ export function EditPage() {
         output,
         hook,
         trim,
+        bgm,
         // 不停下等分镜确认，直接跑完（用户觉得确认这一步没用）；引擎仍支持 review: true
       });
       setFile(null);
@@ -268,6 +273,22 @@ export function EditPage() {
                 ))}
               </div>
               <p className="dest-row-meta autoedit-source-hint">{tx.outputHints[output]}</p>
+              <h2 className="autoedit-col-title autoedit-col-gap">⑦ {tx.colBgm}</h2>
+              <div className="autoedit-source-pick autoedit-bgm-pick" role="radiogroup" aria-label={tx.colBgm}>
+                {BGM_MODES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={bgm === value}
+                    className={bgm === value ? "selected" : ""}
+                    onClick={() => setBgm(value)}
+                  >
+                    <Glyph name={BGM_GLYPH[value]} size={15} />
+                    {tx.bgms[value]}
+                  </button>
+                ))}
+              </div>
             </div>
             <Button
               variant="primary"
