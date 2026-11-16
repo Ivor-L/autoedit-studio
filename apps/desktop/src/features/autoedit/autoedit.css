@@ -1367,14 +1367,14 @@
 
 .autoedit-material-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
 }
 
 .autoedit-material {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -1412,13 +1412,13 @@
 }
 
 .autoedit-material-dur {
-  right: 8px;
-  bottom: 8px;
+  right: 6px;
+  bottom: 6px;
 }
 
 .autoedit-material-status {
-  top: 8px;
-  left: 8px;
+  top: 6px;
+  left: 6px;
 }
 
 .autoedit-material-status.failed {
@@ -1428,8 +1428,8 @@
 
 .autoedit-material-del {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   opacity: 0;
 }
 
@@ -1441,13 +1441,25 @@
 .autoedit-material-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
+}
+
+/* Small cards: tags stay on one line. */
+.autoedit-material-body .autoedit-tags {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.autoedit-material-body .autoedit-tags span {
+  flex: none;
+  padding: 1px 6px;
 }
 
 .autoedit-material-body strong {
   overflow: hidden;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
