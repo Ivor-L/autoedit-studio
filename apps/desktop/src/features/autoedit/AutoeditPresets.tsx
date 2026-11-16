@@ -251,6 +251,11 @@ function RichnessPanel({ r, tx, onAddGroup, onExtract }: {
 
 // ---------------------------------------------------------------- page
 
+/** Display name of a base look (style pack). */
+function baseLabel(tx: AutoeditText, base: BaseStyle): string {
+  return base === "serif" ? tx.baseSerif : base === "kepu" ? tx.baseKepu : tx.baseDefault;
+}
+
 export function PresetsPage() {
   const tx = useAutoeditText();
   const [tab, setTab] = useState<Tab>("presets");
@@ -633,10 +638,10 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
       <div className="autoedit-field">
         <span>{tx.baseStyle}</span>
         <div className="autoedit-base-pick">
-          {(["serif", "default"] as const).map((b) => (
+          {(["serif", "default", "kepu"] as const).map((b) => (
             <button key={b} type="button" className={base === b ? "selected" : ""} onClick={() => setBase(b)}>
-              <strong>{b === "serif" ? tx.baseSerif : tx.baseDefault}</strong>
-              <span>{b === "serif" ? tx.baseSerifHint : tx.baseDefaultHint}</span>
+              <strong>{baseLabel(tx, b)}</strong>
+              <span>{b === "serif" ? tx.baseSerifHint : b === "kepu" ? tx.baseKepuHint : tx.baseDefaultHint}</span>
             </button>
           ))}
         </div>
@@ -745,7 +750,7 @@ function PresetDetailView({ id, tx, onBack, onEdit, onExtend, onExtract, onDelet
           tx={tx}
           onBack={onBack}
           title={p?.title ?? id}
-          meta={p ? `${p.base === "serif" ? tx.baseSerif : tx.baseDefault} · ${p.sampleCount} ${tx.effects}` : null}
+          meta={p ? `${baseLabel(tx, p.base)} · ${p.sampleCount} ${tx.effects}` : null}
           actions={
             p && !p.official ? (
               <>

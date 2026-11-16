@@ -16,7 +16,12 @@ export const ENGINE = "http://127.0.0.1:47321";
 
 export const engineUrl = (path: string | null | undefined): string | undefined => (path ? `${ENGINE}${path}` : undefined);
 
-export type BaseStyle = "serif" | "default";
+export type BaseStyle = "serif" | "default" | "kepu";
+
+/** Opening (hook) packaging the engine can put on the first seconds; a preset lists the ones it recommends. */
+export type HookMode = "frame" | "circle" | "blur" | "tear" | "spot";
+/** Per job: no opening (default), let the director pick from the preset's recommendations, or a fixed mode. */
+export type HookChoice = "none" | "auto" | HookMode;
 
 export interface PresetSummary {
   id: string;
@@ -29,6 +34,7 @@ export interface PresetSummary {
   sampleCount: number;
   cover: string | null;
   richness?: Richness;   // missing when an older engine is still running
+  hooks?: HookMode[];    // recommended openings; missing on older engines
 }
 
 /** How complete a preset is: weighted coverage of effect categories its base look can render, plus what to add. */
@@ -194,6 +200,7 @@ export async function createJob(body: {
   materials: MaterialSource;
   materialsFolder?: string;
   output: OutputMode;
+  hook?: HookChoice;
 }): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",

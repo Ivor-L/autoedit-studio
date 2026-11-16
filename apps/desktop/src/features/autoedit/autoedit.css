@@ -1036,7 +1036,7 @@
 
 .autoedit-base-pick {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -1508,6 +1508,10 @@
 
 .autoedit-output-pick {
   grid-template-columns: repeat(3, 1fr);
+}
+
+.autoedit-hook-pick {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
 }
 
 /* ---------- preset richness ---------- */

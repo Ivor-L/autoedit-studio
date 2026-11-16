@@ -26,6 +26,7 @@ import {
   type MaterialFolder,
   type MaterialSource,
   type OutputMode,
+  type HookChoice,
   type JobSummary,
   type PresetSummary,
 } from "./engine";
@@ -58,6 +59,7 @@ const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
 const LAST_PRESET_KEY = "autoedit.lastPreset";
 const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
 const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
+const hookGlyph = (value: HookChoice): GlyphName => (value === "none" ? "none" : value === "auto" ? "sparkle" : "face");
 
 export function EditPage() {
   const tx = useAutoeditText();
@@ -78,6 +80,12 @@ export function EditPage() {
   const [source, setSource] = useState<MaterialSource>("stock");   // 默认网络素材
   const [materialFolder, setMaterialFolder] = useState("");
   const [output, setOutput] = useState<OutputMode>("draft");
+  // 开场是可选项：默认不要；可选“自动”或当前预设推荐的手法。换预设后手法不在新预设里就回到“不要”。
+  const [hook, setHook] = useState<HookChoice>("none");
+  const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
+  useEffect(() => {
+    if (hook !== "none" && hook !== "auto" && !(current?.hooks ?? []).includes(hook)) setHook("none");
+  }, [current, hook]);
   const folders = useEngine<MaterialFolder[]>(source === "mine" ? "/api/materials/folders" : null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -97,6 +105,7 @@ export function EditPage() {
         materials: source,
         materialsFolder: source === "mine" && materialFolder ? materialFolder : undefined,
         output,
+        hook,
       });
       setFile(null);
       void jobs.reload();
@@ -195,7 +204,23 @@ export function EditPage() {
                 ))}
               </select>
             ) : null}
-            <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colOutput}</h2>
+            <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colHook}</h2>
+            <div className="autoedit-source-pick autoedit-hook-pick" role="radiogroup" aria-label={tx.colHook}>
+              {hookChoices.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={hook === value}
+                  className={hook === value ? "selected" : ""}
+                  onClick={() => setHook(value)}
+                >
+                  <Glyph name={hookGlyph(value)} size={15} />
+                  {tx.hooks[value]}
+                </button>
+              ))}
+            </div>
+            <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colOutput}</h2>
             <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
               {OUTPUT_MODES.map((value) => (
                 <button
