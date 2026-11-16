@@ -30,73 +30,29 @@ export interface PresetSummary {
   tags: string[];
   official: boolean;
   base: BaseStyle;
-  groups: { id: string; title: string }[];
+  effectIds: string[];   // the preset's effects (ids in the effect library), in order
   sampleCount: number;
   cover: string | null;
-  richness?: Richness;   // missing when an older engine is still running
   hooks?: HookMode[];    // recommended openings; missing on older engines
 }
 
-/** How complete a preset is: weighted coverage of effect categories its base look can render, plus what to add. */
-export interface Richness {
-  score: number;
-  level: string;
-  usableEffects: number;
-  unusableEffects: number;
-  categories: { key: string; label: string; count: number }[];
-  suggestions: {
-    key: string;
-    label: string;
-    hint: string;
-    find: string;
-    missing: boolean;
-    groups: { id: string; title: string; count: number }[];
-  }[];
-  unreachable: string[];
-}
-
-/** One editing technique inside an effect group. */
+/** One editing technique in the effect library: filter tags and a sample rendered on the demo digital human. */
 export interface EffectItem {
   id: string;
   name: string;
   component: string;
   desc: string;
-  from: string;
+  category: string;    // 开场 / 关键词 / 章节 / 数据 / 讲解 / 画面 / 对比 / 引语 / 人物 / 情绪
+  styles: string[];    // 财经 / 衬线 / 科普 / AI博主
+  sources: string[];   // 参考 · <reference video>
+  tags: string[];
+  notes: string[];
+  official: boolean;
+  pending: boolean;    // no digital-human sample yet
   image: string | null;
   video: string | null;
-}
-
-export interface GroupSummary {
-  id: string;
-  title: string;
-  official: boolean;
-  base: BaseStyle;
-  desc: string;
-  tags: string[];
-  effectCount: number;
-  cover: string | null;
-  source: string;
-  createdAt: number;
+  videoDuration?: number | null;
   usedBy: string[];
-  categories: string[];
-}
-
-export interface GroupDetail extends GroupSummary {
-  notes: string;
-  effects: EffectItem[];
-  analysis: string;
-}
-
-export interface PresetSample {
-  key: string;
-  component: string;
-  name: string;
-  desc: string;
-  image: string;
-  video: string | null;
-  videoDuration?: number;
-  from: string;
-  note: string;
 }
 
 export interface PresetDetail extends PresetSummary {
@@ -104,8 +60,7 @@ export interface PresetDetail extends PresetSummary {
   palette: Record<string, string>;
   rhythm: { presenterShare?: number[]; changesPerMinute?: number };
   jianying: { captionFont?: string; textFont?: string; animations: Record<string, string>; sfx: Record<string, string> };
-  groupDetails: { id: string; title: string; official: boolean; effects: EffectItem[] }[];
-  samples: PresetSample[];
+  effects: EffectItem[];
 }
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "planned" | "draft";
@@ -235,6 +190,7 @@ export interface ExtractionJob {
   progress: number;
   stage: string;
   group: string | null;
+  sourceTag?: string | null;   // filter tag the extracted effects carry in the library
   error: string | null;
   url: string | null;
   createdAt: number;
@@ -336,13 +292,12 @@ export const retagMaterial = (id: string) => call("POST", `/api/materials/${enco
 export interface PresetInput {
   title: string;
   base: BaseStyle;
-  groups: string[];
+  effects: string[];
 }
 
 export const createPreset = (body: PresetInput) => call("POST", "/api/presets", body);
 export const updatePreset = (id: string, body: Partial<PresetInput>) =>
   call("PATCH", `/api/presets/${encodeURIComponent(id)}`, body);
 export const deletePreset = (id: string) => call("DELETE", `/api/presets/${encodeURIComponent(id)}`);
-export const updateGroup = (id: string, body: { title?: string; removeEffects?: string[] }) =>
-  call("PATCH", `/api/groups/${encodeURIComponent(id)}`, body);
-export const deleteGroup = (id: string) => call("DELETE", `/api/groups/${encodeURIComponent(id)}`);
+export const updateEffect = (id: string, body: { name?: string }) => call("PATCH", `/api/effects/${encodeURIComponent(id)}`, body);
+export const deleteEffect = (id: string) => call("DELETE", `/api/effects/${encodeURIComponent(id)}`);

@@ -2196,3 +2196,114 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- effect library: tag filter, effect picker ---------- */
+.autoedit-tag-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.autoedit-tag-filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.autoedit-tag-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.autoedit-tag-filter-row button {
+  padding: 4px 12px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-secondary);
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.autoedit-tag-filter-row button.selected {
+  border-color: var(--ds-text-primary);
+  color: var(--ds-text-primary);
+}
+
+.autoedit-tag-source {
+  width: auto;
+  min-width: 180px;
+  font-size: var(--text-xs);
+}
+
+.autoedit-extract-row {
+  margin-bottom: 16px;
+}
+
+.autoedit-sample-pending {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ds-bg-under) 70%, transparent);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-dialog.autoedit-dialog-wide {
+  width: min(900px, 92vw);
+}
+
+.autoedit-effect-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.autoedit-effect-pick button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-secondary);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.autoedit-effect-pick button.selected {
+  border-color: var(--ds-accent);
+}
+
+.autoedit-effect-pick img,
+.autoedit-effect-pick .autoedit-pick-ph {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.autoedit-effect-pick-name {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autoedit-effect-pick .autoedit-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}

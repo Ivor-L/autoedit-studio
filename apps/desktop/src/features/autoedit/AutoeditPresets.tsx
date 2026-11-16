@@ -1,8 +1,10 @@
 // Presets module. Two tabs:
-// - 预设 (presets): a base look (serif / default: fonts, captions, JianYing export) plus a list of effect groups.
-// - 动效组 (effect groups): the effects decomposed from one reference video, or an official set.
-// Official presets and groups are read-only. Effect samples play only while hovered.
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+// - 预设 (presets): a base look (serif / default / kepu: fonts, captions, JianYing export) plus one list of effects.
+// - 动效 (effects): the whole effect library as one list, filtered by tags (category, style, source video).
+//   Decomposing a reference video merges its effects into this list under a “参考 · <video>” source tag.
+// Official presets and effects are read-only. Effect samples play only while hovered.
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Button, SegmentedControl } from "../../components/ui";
 import {
   IconCheck,
@@ -20,10 +22,9 @@ import {
 import {
   createExtraction,
   createPreset,
-  deleteGroup,
+  deleteEffect,
   deletePreset,
   engineUrl,
-  updateGroup,
   updatePreset,
   uploadVideo,
   useEngine,
@@ -31,11 +32,8 @@ import {
   type BaseStyle,
   type EffectItem,
   type ExtractionJob,
-  type GroupDetail,
-  type GroupSummary,
   type PresetDetail,
   type PresetSummary,
-  type Richness,
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
@@ -43,14 +41,17 @@ import { GlyphBadges } from "./Glyphs";
 import { SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
 
-type Tab = "presets" | "groups";
+type Tab = "presets" | "effects";
 
 interface EditorState {
   id?: string;
   title: string;
   base: BaseStyle;
-  groups: string[];
+  effects: string[];
 }
+
+const CATEGORIES = ["开场", "关键词", "章节", "数据", "讲解", "画面", "对比", "引语", "人物", "情绪"];
+const STYLES = ["财经", "衬线", "科普", "AI博主"];
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -108,7 +109,7 @@ function SampleVideo({ src, poster, label }: { src: string; poster?: string; lab
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
-  if (!src) return <img src={poster} alt={label} loading="lazy" />;
+  if (!src) return poster ? <img src={poster} alt={label} loading="lazy" /> : <div className="autoedit-pick-ph" />;
   const start = () => {
     setPlaying(true);
     void ref.current?.play().catch(() => setPlaying(false));
@@ -143,21 +144,22 @@ function SampleVideo({ src, poster, label }: { src: string; poster?: string; lab
   );
 }
 
-function EffectCard({ effect, tx, onRemove }: { effect: EffectItem; tx: AutoeditText; onRemove?: () => Promise<unknown> }) {
+function EffectCard({ effect, tx, onDelete }: { effect: EffectItem; tx: AutoeditText; onDelete?: () => Promise<unknown> }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <figure className="autoedit-sample" onMouseLeave={() => setConfirming(false)}>
       <SampleVideo src={engineUrl(effect.video) ?? ""} poster={engineUrl(effect.image)} label={effect.name} />
-      {onRemove ? (
+      {effect.pending && !effect.video ? <span className="autoedit-sample-pending">{tx.samplePending}</span> : null}
+      {onDelete ? (
         <button
           type="button"
           className={`autoedit-icon-btn danger autoedit-effect-remove ${confirming ? "confirming" : ""}`}
-          aria-label={tx.removeEffect}
-          title={tx.removeEffect}
-          onClick={() => (confirming ? void onRemove() : setConfirming(true))}
+          aria-label={tx.deleteEffect}
+          title={tx.deleteEffect}
+          onClick={() => (confirming ? void onDelete() : setConfirming(true))}
         >
           <IconClose size={13} aria-hidden />
-          {confirming ? <span>{tx.removeEffect}</span> : null}
+          {confirming ? <span>{tx.confirmDelete}</span> : null}
         </button>
       ) : null}
       <figcaption>
@@ -168,84 +170,63 @@ function EffectCard({ effect, tx, onRemove }: { effect: EffectItem; tx: Autoedit
   );
 }
 
-// ---------------------------------------------------------------- richness
+// ---------------------------------------------------------------- tag filter
 
-function RichnessMeter({ r, tx, compact }: { r: Richness; tx: AutoeditText; compact?: boolean }) {
-  return (
-    <div className={`autoedit-richness ${compact ? "compact" : ""}`} title={`${tx.richness} ${r.score} · ${r.level}`}>
-      <span>
-        {tx.richness} <strong>{r.score}</strong> · {r.level}
-      </span>
-      <div className="autoedit-progress">
-        <div style={{ width: `${r.score}%` }} />
-      </div>
-    </div>
-  );
+interface Filter {
+  category: string | null;
+  style: string | null;
+  source: string | null;
 }
 
-function RichnessPanel({ r, tx, onAddGroup, onExtract }: {
-  r: Richness;
+const NO_FILTER: Filter = { category: null, style: null, source: null };
+
+function matches(e: EffectItem, f: Filter): boolean {
+  return (!f.category || e.category === f.category) && (!f.style || e.styles.includes(f.style)) && (!f.source || e.sources.includes(f.source));
+}
+
+/** Chip rows for category and style plus a source picker; only tags that some effect carries are shown. */
+function TagFilter({ effects, value, onChange, tx }: {
+  effects: EffectItem[];
+  value: Filter;
+  onChange: (f: Filter) => void;
   tx: AutoeditText;
-  onAddGroup: (groupId: string) => void;
-  onExtract: () => void;
 }) {
+  const sources = useMemo(() => [...new Set(effects.flatMap((e) => e.sources))].sort(), [effects]);
+  const row = (key: "category" | "style", options: string[]) => (
+    <div className="autoedit-tag-filter-row">
+      <button type="button" className={!value[key] ? "selected" : ""} onClick={() => onChange({ ...value, [key]: null })}>
+        {tx.filterAll}
+      </button>
+      {options
+        .filter((o) => effects.some((e) => (key === "category" ? e.category === o : e.styles.includes(o))))
+        .map((o) => (
+          <button key={o} type="button" className={value[key] === o ? "selected" : ""} onClick={() => onChange({ ...value, [key]: value[key] === o ? null : o })}>
+            {o}
+          </button>
+        ))}
+    </div>
+  );
   return (
-    <section className="autoedit-richness-panel">
-      <div className="autoedit-richness-head">
-        <div className="autoedit-richness-score">
-          <strong>{r.score}</strong>
-          <span>{r.level}</span>
-        </div>
-        <div className="autoedit-richness-cats">
-          {r.categories.map((c) => (
-            <span key={c.key} className={c.count >= 2 ? "full" : c.count ? "thin" : "none"}>
-              {c.label} {c.count}
-            </span>
-          ))}
-        </div>
+    <div className="autoedit-tag-filter">
+      {row("category", CATEGORIES)}
+      <div className="autoedit-tag-filter-line">
+        {row("style", STYLES)}
+        {sources.length ? (
+          <select
+            className="autoedit-input autoedit-tag-source"
+            value={value.source ?? ""}
+            onChange={(event) => onChange({ ...value, source: event.currentTarget.value || null })}
+          >
+            <option value="">{tx.filterSourceAll}</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
-      {r.suggestions.length ? (
-        <ul className="autoedit-suggestions">
-          {r.suggestions.map((sug) => (
-            <li key={sug.key}>
-              <div>
-                <strong>
-                  {sug.missing ? tx.suggestMissing : tx.suggestThin}「{sug.label}」
-                </strong>
-                <span>{sug.hint}</span>
-                <em>
-                  {tx.suggestFind}
-                  {sug.find}
-                </em>
-              </div>
-              <div className="autoedit-suggestion-actions">
-                {sug.groups.map((g) => (
-                  <Button key={g.id} size="sm" onClick={() => onAddGroup(g.id)}>
-                    <IconPlus size={12} aria-hidden /> {g.title}
-                  </Button>
-                ))}
-                <Button size="sm" onClick={onExtract}>
-                  <IconSparkles size={12} aria-hidden /> {tx.extractVideo}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="dest-row-meta">{tx.richnessFull}</p>
-      )}
-      {r.unreachable.length ? (
-        <p className="dest-row-meta">
-          {tx.unreachable}
-          {r.unreachable.join("、")}
-        </p>
-      ) : null}
-      {r.unusableEffects ? (
-        <p className="dest-row-meta">
-          {r.unusableEffects} {tx.unusableEffects}
-        </p>
-      ) : null}
-    </section>
+    </div>
   );
 }
 
@@ -260,15 +241,15 @@ export function PresetsPage() {
   const tx = useAutoeditText();
   const [tab, setTab] = useState<Tab>("presets");
   const presets = useEngine<PresetSummary[]>("/api/presets", 6000);
-  const groups = useEngine<GroupSummary[]>("/api/groups", 6000);
+  const effects = useEngine<EffectItem[]>("/api/effects", 6000);
   const extractions = useEngine<ExtractionJob[]>("/api/extractions", 3000);
   const [openPreset, setOpenPreset] = useState<string | null>(null);
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [extracting, setExtracting] = useState(false);
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const reload = () => {
     void presets.reload();
-    void groups.reload();
+    void effects.reload();
   };
 
   const modals = (
@@ -276,13 +257,12 @@ export function PresetsPage() {
       {editor ? (
         <PresetEditor
           initial={editor}
-          groups={groups.data ?? []}
+          effects={effects.data ?? []}
           tx={tx}
           onClose={() => setEditor(null)}
           onSaved={(id) => {
             setEditor(null);
             reload();
-            setOpenGroup(null);
             setTab("presets");
             setOpenPreset(id);
           }}
@@ -294,7 +274,7 @@ export function PresetsPage() {
           onClose={() => setExtracting(false)}
           onSubmitted={() => {
             setExtracting(false);
-            setTab("groups");
+            setTab("effects");
             void extractions.reload();
           }}
         />
@@ -309,11 +289,7 @@ export function PresetsPage() {
           id={openPreset}
           tx={tx}
           onBack={() => setOpenPreset(null)}
-          onEdit={(p) => setEditor({ id: p.id, title: p.title, base: p.base, groups: p.groups.map((g) => g.id) })}
-          onExtend={(p, gid) =>
-            setEditor({ title: `${p.title} · ${tx.extended}`, base: p.base, groups: [...p.groups.map((g) => g.id), gid] })
-          }
-          onExtract={() => setExtracting(true)}
+          onEdit={(p) => setEditor({ id: p.id, title: p.title, base: p.base, effects: p.effectIds })}
           onDeleted={() => {
             setOpenPreset(null);
             reload();
@@ -323,34 +299,17 @@ export function PresetsPage() {
       </>
     );
   }
-  if (openGroup) {
-    return (
-      <>
-        <GroupDetailView
-          id={openGroup}
-          tx={tx}
-          onBack={() => setOpenGroup(null)}
-          onNewPreset={(g) => setEditor({ title: g.title, base: g.base, groups: [g.id] })}
-          onChanged={reload}
-          onDeleted={() => {
-            setOpenGroup(null);
-            reload();
-          }}
-        />
-        {modals}
-      </>
-    );
-  }
 
   const unfinished = (extractions.data ?? []).filter((j) => j.status !== "done");
-  const engineError = presets.error ?? groups.error;
+  const shown = (effects.data ?? []).filter((e) => matches(e, filter));
+  const engineError = presets.error ?? effects.error;
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
         <div className="page-header autoedit-page-head">
           <h1 className="page-title">{tx.presetsTitle}</h1>
           {tab === "presets" ? (
-            <Button variant="primary" onClick={() => setEditor({ title: "", base: "serif", groups: [] })}>
+            <Button variant="primary" onClick={() => setEditor({ title: "", base: "serif", effects: [] })}>
               <IconPlus size={14} aria-hidden /> {tx.addPreset}
             </Button>
           ) : (
@@ -367,11 +326,11 @@ export function PresetsPage() {
           className="autoedit-tabs"
           options={[
             { value: "presets", label: `${tx.tabPresets} ${presets.data?.length ?? ""}` },
-            { value: "groups", label: `${tx.tabGroups} ${groups.data?.length ?? ""}` },
+            { value: "effects", label: `${tx.tabGroups} ${effects.data?.length ?? ""}` },
           ]}
         />
         {engineError ? <EngineDown tx={tx} onRetry={reload} /> : null}
-        {!engineError && !(tab === "presets" ? presets.data : groups.data) ? (
+        {!engineError && !(tab === "presets" ? presets.data : effects.data) ? (
           <SkeletonGrid count={6} gridClass="autoedit-preset-grid" cardClass="autoedit-skel-tile" />
         ) : null}
         {tab === "presets" ? (
@@ -386,51 +345,38 @@ export function PresetsPage() {
                     <span className={`autoedit-badge ${p.official ? "" : "muted"}`}>{p.official ? tx.official : tx.mine}</span>
                   </div>
                   <p className="dest-row-meta">{p.summary}</p>
-                  {p.richness ? <RichnessMeter r={p.richness} tx={tx} compact /> : null}
+                  <p className="dest-row-meta">
+                    {baseLabel(tx, p.base)} · {p.sampleCount} {tx.effects}
+                  </p>
                 </div>
                 {!p.official ? (
                   <TileActions
                     tx={tx}
-                    onEdit={() => setEditor({ id: p.id, title: p.title, base: p.base, groups: p.groups.map((g) => g.id) })}
+                    onEdit={() => setEditor({ id: p.id, title: p.title, base: p.base, effects: p.effectIds })}
                     onDelete={() => deletePreset(p.id).then(reload)}
                   />
                 ) : null}
               </Tile>
             ))}
           </div>
-        ) : (
-          <div className="autoedit-preset-grid">
-            {unfinished.map((j) => (
-              <ExtractionTile key={j.id} job={j} tx={tx} onChanged={() => void extractions.reload()} />
-            ))}
-            {(groups.data ?? []).map((g) => (
-              <Tile key={g.id} onOpen={() => setOpenGroup(g.id)}>
-                {g.cover ? <img src={engineUrl(g.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                <div className="autoedit-preset-tile-body">
-                  <div className="autoedit-preset-head">
-                    <IconSparkles size={15} aria-hidden />
-                    <strong>{g.title}</strong>
-                    <span className={`autoedit-badge ${g.official ? "" : "muted"}`}>{g.official ? tx.official : tx.extracted}</span>
-                  </div>
-                  {g.desc ? <p className="dest-row-meta">{g.desc}</p> : null}
-                  <div className="autoedit-tags">
-                    <span>
-                      {g.effectCount} {tx.effects}
-                    </span>
-                    {g.tags.slice(0, 4).map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                  <p className="dest-row-meta">{g.usedBy.length ? `${tx.usedBy}：${g.usedBy.join("、")}` : tx.unused}</p>
-                </div>
-                {!g.official ? <TileActions tx={tx} onDelete={() => deleteGroup(g.id).then(reload)} /> : null}
-              </Tile>
-            ))}
-            {groups.data && !groups.data.some((g) => !g.official) && !unfinished.length ? (
-              <p className="dest-row-meta">{tx.groupsEmpty}</p>
+        ) : effects.data ? (
+          <>
+            {unfinished.length ? (
+              <div className="autoedit-preset-grid autoedit-extract-row">
+                {unfinished.map((j) => (
+                  <ExtractionTile key={j.id} job={j} tx={tx} onChanged={() => void extractions.reload()} />
+                ))}
+              </div>
             ) : null}
-          </div>
-        )}
+            <TagFilter effects={effects.data} value={filter} onChange={setFilter} tx={tx} />
+            <div className="autoedit-sample-grid">
+              {shown.map((e) => (
+                <EffectCard key={e.id} effect={e} tx={tx} onDelete={e.official ? undefined : () => deleteEffect(e.id).then(reload)} />
+              ))}
+            </div>
+            {!shown.length ? <p className="dest-row-meta">{tx.effectsEmpty}</p> : null}
+          </>
+        ) : null}
       </div>
       {modals}
     </div>
@@ -484,11 +430,18 @@ function ExtractionTile({ job, tx, onChanged }: { job: ExtractionJob; tx: Autoed
   );
 }
 
-function Modal({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+function Modal({ title, onClose, children, footer, wide }: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer: ReactNode;
+  wide?: boolean;
+}) {
   useEscape(onClose);
-  return (
+  // Rendered into document.body so a wide dialog is not covered by the sidebar, which stacks above the page.
+  return createPortal(
     <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
-      <div className="autoedit-dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>
+      <div className={`autoedit-dialog ${wide ? "autoedit-dialog-wide" : ""}`} onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>
         <div className="autoedit-dialog-head">
           <strong>{title}</strong>
           <button type="button" className="autoedit-icon-btn" onClick={onClose} aria-label="close">
@@ -498,7 +451,8 @@ function Modal({ title, onClose, children, footer }: { title: string; onClose: (
         <div className="autoedit-dialog-body">{children}</div>
         <div className="autoedit-dialog-foot">{footer}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -581,16 +535,17 @@ function ExtractModal({ tx, onClose, onSubmitted }: { tx: AutoeditText; onClose:
 
 // ---------------------------------------------------------------- preset editor
 
-function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
+function PresetEditor({ initial, effects, tx, onClose, onSaved }: {
   initial: EditorState;
-  groups: GroupSummary[];
+  effects: EffectItem[];
   tx: AutoeditText;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
   const [title, setTitle] = useState(initial.title);
   const [base, setBase] = useState<BaseStyle>(initial.base);
-  const [picked, setPicked] = useState<string[]>(initial.groups);
+  const [picked, setPicked] = useState<string[]>(initial.effects);
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = Boolean(title.trim() && picked.length && !busy);
@@ -599,7 +554,7 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
     setBusy(true);
     setError(null);
     try {
-      const body = { title: title.trim(), base, groups: picked };
+      const body = { title: title.trim(), base, effects: picked };
       const saved = initial.id ? await updatePreset(initial.id, body) : await createPreset(body);
       onSaved(String(saved.id));
     } catch (err) {
@@ -607,17 +562,15 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
       setBusy(false);
     }
   };
-  const effects = groups.filter((g) => picked.includes(g.id)).reduce((n, g) => n + g.effectCount, 0);
-  const live = useEngine<Richness>(picked.length ? `/api/richness?base=${base}&groups=${picked.map(encodeURIComponent).join(",")}` : null);
+  const shown = effects.filter((e) => matches(e, filter));
   return (
     <Modal
       title={initial.id ? tx.editPreset : tx.newPreset}
       onClose={onClose}
+      wide
       footer={
         <>
-          <span className="dest-row-meta autoedit-dialog-note">
-            {picked.length ? `${picked.length} ${tx.groupsPicked} · ${effects} ${tx.effects}` : tx.pickGroupsHint}
-          </span>
+          <span className="dest-row-meta autoedit-dialog-note">{picked.length ? `${picked.length} ${tx.groupsPicked}` : tx.pickGroupsHint}</span>
           <Button onClick={onClose}>{tx.cancel}</Button>
           <Button variant="primary" disabled={!ready} onClick={() => void save()}>
             {initial.id ? tx.save : tx.create}
@@ -648,36 +601,20 @@ function PresetEditor({ initial, groups, tx, onClose, onSaved }: {
       </div>
       <div className="autoedit-field">
         <span>{tx.tabGroups}</span>
-        <div className="autoedit-group-pick">
-          {groups.map((g) => {
-            const on = picked.includes(g.id);
+        <TagFilter effects={effects} value={filter} onChange={setFilter} tx={tx} />
+        <div className="autoedit-effect-pick">
+          {shown.map((e) => {
+            const on = picked.includes(e.id);
             return (
-              <button key={g.id} type="button" className={on ? "selected" : ""} onClick={() => toggle(g.id)} aria-pressed={on}>
-                {g.cover ? <img src={engineUrl(g.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                <span className="autoedit-group-pick-text">
-                  <strong>{g.title}</strong>
-                  <span>
-                    {g.official ? `${tx.official} · ` : `${tx.extracted} · `}
-                    {g.effectCount} {tx.effects}
-                  </span>
-                </span>
+              <button key={e.id} type="button" className={on ? "selected" : ""} onClick={() => toggle(e.id)} aria-pressed={on} title={e.desc}>
+                {e.image ? <img src={engineUrl(e.image)} alt="" /> : <div className="autoedit-pick-ph" />}
+                <span className="autoedit-effect-pick-name">{e.name}</span>
                 <span className="autoedit-check">{on ? <IconCheck size={13} aria-hidden /> : null}</span>
               </button>
             );
           })}
         </div>
       </div>
-      {live.data && picked.length ? (
-        <div className="autoedit-field">
-          <RichnessMeter r={live.data} tx={tx} />
-          {live.data.suggestions.length ? (
-            <span className="dest-row-meta">
-              {tx.suggestShort}
-              {live.data.suggestions.map((sg) => sg.label).join("、")}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
       {error ? <p className="autoedit-error">{error}</p> : null}
     </Modal>
   );
@@ -724,25 +661,15 @@ function ConfirmButton({ label, confirm, onConfirm }: { label: string; confirm: 
   );
 }
 
-function PresetDetailView({ id, tx, onBack, onEdit, onExtend, onExtract, onDeleted }: {
+function PresetDetailView({ id, tx, onBack, onEdit, onDeleted }: {
   id: string;
   tx: AutoeditText;
   onBack: () => void;
   onEdit: (p: PresetDetail) => void;
-  onExtend: (p: PresetDetail, groupId: string) => void;
-  onExtract: () => void;
   onDeleted: () => void;
 }) {
   const preset = useEngine<PresetDetail>(`/api/presets/${encodeURIComponent(id)}`, 6000);
   const p = preset.data;
-  const [error, setError] = useState<string | null>(null);
-  const addGroup = (gid: string) => {
-    if (!p) return;
-    if (p.official) return onExtend(p, gid);     // 官方预设不能改：带上建议的动效组新建一个
-    updatePreset(p.id, { groups: [...p.groups.map((g) => g.id), gid] })
-      .then(() => preset.reload())
-      .catch((err: unknown) => setError(errorText(err)));
-  };
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
@@ -764,114 +691,10 @@ function PresetDetailView({ id, tx, onBack, onEdit, onExtend, onExtract, onDelet
         />
         {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
         {!p && !preset.error ? <SkeletonGrid count={6} gridClass="autoedit-sample-grid" cardClass="autoedit-skel-sample" /> : null}
-        {p?.richness ? <RichnessPanel r={p.richness} tx={tx} onAddGroup={addGroup} onExtract={onExtract} /> : null}
-        {error ? <p className="autoedit-error">{error}</p> : null}
-        {p?.groupDetails.map((g) => (
-          <section key={g.id} className="autoedit-group-section">
-            <h2 className="autoedit-step">
-              {g.title} · {g.effects.length}
-            </h2>
-            <div className="autoedit-sample-grid">
-              {g.effects.map((e) => (
-                <EffectCard key={e.id} effect={e} tx={tx} />
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function GroupDetailView({ id, tx, onBack, onNewPreset, onChanged, onDeleted }: {
-  id: string;
-  tx: AutoeditText;
-  onBack: () => void;
-  onNewPreset: (g: GroupDetail) => void;
-  onChanged: () => void;
-  onDeleted: () => void;
-}) {
-  const group = useEngine<GroupDetail>(`/api/groups/${encodeURIComponent(id)}`);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const g = group.data;
-  const change = async (body: { title?: string; removeEffects?: string[] }) => {
-    try {
-      await updateGroup(id, body);
-      setError(null);
-      await group.reload();
-      onChanged();
-    } catch (err) {
-      setError(errorText(err));
-    }
-  };
-  const title =
-    renaming !== null ? (
-      <span className="autoedit-rename">
-        <input
-          className="autoedit-input"
-          value={renaming}
-          maxLength={40}
-          autoFocus
-          onChange={(event) => setRenaming(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && renaming.trim()) void change({ title: renaming.trim() }).then(() => setRenaming(null));
-            if (event.key === "Escape") setRenaming(null);
-          }}
-        />
-        <button
-          type="button"
-          className="autoedit-icon-btn"
-          aria-label={tx.save}
-          disabled={!renaming.trim()}
-          onClick={() => void change({ title: renaming.trim() }).then(() => setRenaming(null))}
-        >
-          <IconCheck size={14} aria-hidden />
-        </button>
-      </span>
-    ) : (
-      <span className="autoedit-rename">
-        {g?.title ?? id}
-        {g && !g.official ? (
-          <button type="button" className="autoedit-icon-btn" aria-label={tx.rename} title={tx.rename} onClick={() => setRenaming(g.title)}>
-            <IconPencil size={14} aria-hidden />
-          </button>
-        ) : null}
-      </span>
-    );
-  return (
-    <div className="route-scroll">
-      <div className="page-frame autoedit-frame-wide">
-        <DetailHead
-          tx={tx}
-          onBack={onBack}
-          title={title}
-          meta={g ? `${g.effectCount} ${tx.effects} · ${g.usedBy.length ? `${tx.usedBy}：${g.usedBy.join("、")}` : tx.unused}` : null}
-          actions={
-            g ? (
-              <>
-                <Button variant="primary" onClick={() => onNewPreset(g)}>
-                  <IconPlus size={14} aria-hidden /> {tx.groupNewPreset}
-                </Button>
-                {!g.official ? (
-                  <ConfirmButton label={tx.deleteGroup} confirm={tx.confirmDelete} onConfirm={() => deleteGroup(g.id).then(onDeleted)} />
-                ) : null}
-              </>
-            ) : null
-          }
-        />
-        {group.error ? <EngineDown tx={tx} onRetry={() => void group.reload()} /> : null}
-        {error ? <p className="autoedit-error">{error}</p> : null}
-        {!g && !group.error ? <SkeletonGrid count={6} gridClass="autoedit-sample-grid" cardClass="autoedit-skel-sample" /> : null}
-        {g ? (
+        {p ? (
           <div className="autoedit-sample-grid">
-            {g.effects.map((e) => (
-              <EffectCard
-                key={e.id}
-                effect={e}
-                tx={tx}
-                onRemove={g.official || g.effects.length < 2 ? undefined : () => change({ removeEffects: [e.id] })}
-              />
+            {p.effects.map((e) => (
+              <EffectCard key={e.id} effect={e} tx={tx} />
             ))}
           </div>
         ) : null}

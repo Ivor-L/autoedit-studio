@@ -326,7 +326,6 @@ function PresetPickModal({ presets, current, tx, onPick, onClose }: {
                   <em>
                     {p.official ? `${tx.official} · ` : ""}
                     {p.sampleCount} {tx.effects}
-                    {p.richness ? ` · ${tx.richness} ${p.richness.score}` : ""}
                   </em>
                 </span>
               </button>
