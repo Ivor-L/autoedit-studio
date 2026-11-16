@@ -9,6 +9,12 @@ fn fixture() -> (
     let dir = tempfile::tempdir().unwrap();
     let mut state = AppState::open(dir.path()).unwrap();
     state.handshook = true;
+    // These tests exercise the local approval path, so pin `ask` instead of
+    // relying on the global default (which is `auto`).
+    state
+        .db
+        .set_setting("app", &json!({"defaultPermissionMode":"ask"}))
+        .unwrap();
     let (tx, rx) = mpsc::unbounded_channel();
     (dir, Arc::new(Mutex::new(state)), tx, rx)
 }

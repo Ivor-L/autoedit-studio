@@ -7,7 +7,11 @@
  * presentation and composer input, which are now the Conversation
  * destination.
  */
-import type { AppSettings, GlobalPermissionMode } from "@pi-desktop/shared";
+import {
+  DEFAULT_GLOBAL_PERMISSION_MODE,
+  type AppSettings,
+  type GlobalPermissionMode,
+} from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl, SettingsToggle } from "../../../components/ui";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
@@ -50,7 +54,7 @@ export function AgentBehaviorSettings({
           <SettingsMenuSelect
             className="settings-permission-select"
             label={t("settings.permissionMode")}
-            value={settings.defaultPermissionMode ?? "ask"}
+            value={settings.defaultPermissionMode ?? DEFAULT_GLOBAL_PERMISSION_MODE}
             onChange={(mode) =>
               void saveSettings({
                 defaultPermissionMode: mode as GlobalPermissionMode,

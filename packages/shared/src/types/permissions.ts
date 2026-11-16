@@ -7,6 +7,8 @@ export const PERMISSION_MODES = ["inherit", "ask", "accept-edits", "auto"] as co
 export type PermissionMode = (typeof PERMISSION_MODES)[number];
 /** Global default: `inherit` is not meaningful at the settings level. */
 export type GlobalPermissionMode = Exclude<PermissionMode, "inherit">;
+/** Used when settings carry no `defaultPermissionMode`. */
+export const DEFAULT_GLOBAL_PERMISSION_MODE: GlobalPermissionMode = "auto";
 
 export function isGlobalPermissionMode(
   value: unknown,

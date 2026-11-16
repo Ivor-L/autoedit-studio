@@ -100,6 +100,9 @@ fn default_thinking_level() -> String {
 /// default in settings; the rest override it for this session only.
 pub const PERMISSION_MODES: [&str; 4] = ["inherit", "ask", "accept-edits", "auto"];
 
+/// Global default used when settings carry no `defaultPermissionMode`.
+pub const DEFAULT_GLOBAL_PERMISSION_MODE: &str = "auto";
+
 pub fn is_valid_permission_mode(mode: &str) -> bool {
     PERMISSION_MODES.contains(&mode)
 }

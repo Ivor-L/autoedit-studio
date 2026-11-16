@@ -4335,7 +4335,9 @@ async fn handle_request(
                                     .map(str::to_string)
                             })
                             .filter(|m| sessions::is_valid_permission_mode(m) && m != "inherit")
-                            .unwrap_or_else(|| "ask".to_string()),
+                            .unwrap_or_else(|| {
+                                sessions::DEFAULT_GLOBAL_PERMISSION_MODE.to_string()
+                            }),
                     };
                     let effective_pm = match p.permission_scope.as_deref() {
                         Some(scope)
@@ -5077,7 +5079,7 @@ async fn handle_request(
                                 .map(str::to_string)
                         })
                 })
-                .unwrap_or_else(|| "ask".into());
+                .unwrap_or_else(|| sessions::DEFAULT_GLOBAL_PERMISSION_MODE.into());
             let effective_pm = authorization.cap_permission_mode(effective_pm);
             let args = params.get("args").cloned().unwrap_or_else(|| json!({}));
             let workspace_path = resolve_tool_workspace_for_call(&st, session_id, &args)?;
