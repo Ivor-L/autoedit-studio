@@ -118,7 +118,7 @@ export function EditPage() {
         output,
         hook,
         trim,
-        review: true,   // 规划完先停下，确认分镜后再渲染
+        // 不停下等分镜确认，直接跑完（用户觉得确认这一步没用）；引擎仍支持 review: true
       });
       setFile(null);
       void jobs.reload();
