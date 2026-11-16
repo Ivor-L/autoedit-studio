@@ -63,7 +63,7 @@ export interface PresetDetail extends PresetSummary {
   effects: EffectItem[];
 }
 
-export type JobStatus = "queued" | "running" | "done" | "failed" | "planned" | "draft";
+export type JobStatus = "queued" | "running" | "done" | "failed" | "planned" | "draft" | "review";
 
 export interface JobSummary {
   id: string;
@@ -107,7 +107,22 @@ export type OutputMode = "draft" | "video" | "both";
 export interface JobDetail extends JobSummary {
   scenes: { id: string; component: string; name: string; from?: string; to?: string; note: string }[];
   review: string;
+  storyboard?: StoryboardScene[];   // missing on older engines
   log?: string;
+}
+
+/** One planned scene shown on the storyboard page before rendering. */
+export interface StoryboardScene {
+  id: string;
+  component: string;
+  name: string;
+  start: number | null;
+  end: number | null;
+  said: string;
+  shown: string[];
+  note: string;
+  variant: { key: string; value: string; options: string[] } | null;
+  thumbs: string[];
 }
 
 /** GET a JSON endpoint; optional polling. Returns data, error and a reload callback. */
@@ -176,6 +191,7 @@ export async function createJob(body: {
   output: OutputMode;
   hook?: HookChoice;
   trim?: TrimMode;
+  review?: boolean;
 }): Promise<JobSummary> {
   const res = await fetch(`${ENGINE}/api/jobs`, {
     method: "POST",
@@ -224,6 +240,11 @@ async function call(method: string, path: string, body?: unknown): Promise<Recor
   return json;
 }
 
+/** Storyboard review: delete a scene or switch its look; confirm to render; or have the director plan again. */
+export const editScene = (id: string, scene: string, body: { delete?: boolean; variant?: string }) =>
+  call("POST", `/api/jobs/${encodeURIComponent(id)}/scenes/${encodeURIComponent(scene)}`, body) as Promise<{ storyboard?: StoryboardScene[] }>;
+export const confirmRender = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/render`);
+export const replanJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/replan`);
 export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURIComponent(id)}`);
 export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
 /** Regenerate titles + covers; with frame, only re-render the covers from that candidate frame (no model call). */

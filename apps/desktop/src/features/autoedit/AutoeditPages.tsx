@@ -8,6 +8,7 @@ import {
   IconDownload,
   IconExternal,
   IconImage,
+  IconListChecks,
   IconPlay,
   IconRefresh,
   IconSparkles,
@@ -31,6 +32,10 @@ import {
   type TrimMode,
   type JobSummary,
   type PresetSummary,
+  confirmRender,
+  editScene,
+  replanJob,
+  type StoryboardScene,
 } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
@@ -113,6 +118,7 @@ export function EditPage() {
         output,
         hook,
         trim,
+        review: true,   // 规划完先停下，确认分镜后再渲染
       });
       setFile(null);
       void jobs.reload();
@@ -368,6 +374,7 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
 }) {
   const done = job.status === "done";
   const failed = job.status === "failed";
+  const review = job.status === "review";
   const [confirming, setConfirming] = useState(false);
   const [restartAsk, setRestartAsk] = useState(false);   // 剪映开着、草稿比它新：第二次点击才重启剪映
   const [note, setNote] = useState<string | null>(null);
@@ -388,7 +395,7 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
           {job.status === "done" && !job.video ? tx.draftOnly : (tx.status[job.status] ?? job.status)}
         </span>
         {job.duration ? <span className="autoedit-job-dur">{job.duration}{tx.seconds}</span> : null}
-        {!done && !failed ? (
+        {!done && !failed && !review ? (
           <div className="autoedit-job-progress" aria-label={`${Math.round(job.progress * 100)}%`}>
             <strong>{Math.round(job.progress * 100)}%</strong>
             <div className="autoedit-progress">
@@ -397,9 +404,13 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
             <span>{job.stage}</span>
           </div>
         ) : null}
-        {done || failed ? (
+        {done || failed || review ? (
           <div className="autoedit-job-actions">
-            {done ? (
+            {review ? (
+              <button type="button" className="autoedit-act primary" onClick={onFailedDetail}>
+                <IconListChecks size={14} aria-hidden /> {tx.reviewStoryboard}
+              </button>
+            ) : done ? (
               <>
                 {job.video ? (
                   <>
@@ -449,6 +460,109 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
       </div>
+    </div>
+  );
+}
+
+const clock = (t: number | null) => (t == null ? "-" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
+
+/** 分镜确认：渲染前看每段用什么组件、配什么素材；可删一段、换外观，确认后才渲染。 */
+function StoryboardView({ jobId, scenes, tx, onDone }: {
+  jobId: string;
+  scenes: StoryboardScene[];
+  tx: AutoeditText;
+  onDone: () => void;
+}) {
+  const [list, setList] = useState(scenes);
+  useEffect(() => setList(scenes), [scenes]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const run = async (key: string, fn: () => Promise<{ storyboard?: StoryboardScene[] } | Record<string, unknown>>, leave = false) => {
+    setBusy(key);
+    setError(null);
+    try {
+      const res = await fn();
+      if ("storyboard" in res && Array.isArray(res.storyboard)) setList(res.storyboard as StoryboardScene[]);
+      if (leave) onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(null);
+      setDeleting(null);
+    }
+  };
+  return (
+    <div className="autoedit-storyboard">
+      <div className="autoedit-storyboard-bar">
+        <h2 className="autoedit-col-title">
+          {tx.storyboardTitle} · {list.length}
+        </h2>
+        <div className="autoedit-storyboard-actions">
+          <button type="button" className="autoedit-act" disabled={busy !== null} onClick={() => void run("replan", () => replanJob(jobId), true)}>
+            <IconRefresh size={14} aria-hidden /> {tx.replan}
+          </button>
+          <button
+            type="button"
+            className="autoedit-act primary"
+            disabled={busy !== null || list.length === 0}
+            onClick={() => void run("render", () => confirmRender(jobId), true)}
+          >
+            <IconPlay size={14} aria-hidden /> {tx.startRender}
+          </button>
+        </div>
+      </div>
+      {error ? <p className="autoedit-error">{error}</p> : null}
+      <ol className="autoedit-sb-list">
+        {list.map((s) => (
+          <li key={s.id} className={`autoedit-sb-row ${busy === s.id ? "busy" : ""}`} onMouseLeave={() => setDeleting(null)}>
+            <span className="autoedit-sb-time">
+              {clock(s.start)}–{clock(s.end)}
+            </span>
+            <div className="autoedit-sb-thumb">{s.thumbs[0] ? <img src={engineUrl(s.thumbs[0])} alt="" /> : null}</div>
+            <div className="autoedit-sb-body">
+              <strong>{s.name}</strong>
+              {s.shown.length ? (
+                <div className="autoedit-sb-shown">
+                  {s.shown.map((x, i) => (
+                    <span key={i}>{x}</span>
+                  ))}
+                </div>
+              ) : null}
+              <p className="autoedit-sb-said">{s.said}</p>
+            </div>
+            <div className="autoedit-sb-tools">
+              {s.variant ? (
+                <div className="autoedit-sb-variants" role="radiogroup" aria-label={s.name}>
+                  {s.variant.options.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={v === s.variant?.value}
+                      className={v === s.variant?.value ? "selected" : ""}
+                      disabled={busy !== null}
+                      onClick={() => void run(s.id, () => editScene(jobId, s.id, { variant: v }))}
+                    >
+                      {tx.variantNames[v] ?? v}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className={`autoedit-act danger ${deleting === s.id ? "confirming" : ""}`}
+                disabled={busy !== null}
+                aria-label={tx.delete}
+                onClick={() => (deleting === s.id ? void run(s.id, () => editScene(jobId, s.id, { delete: true })) : setDeleting(s.id))}
+              >
+                <IconTrash size={14} aria-hidden />
+                {deleting === s.id ? ` ${tx.confirmDeleteScene}` : null}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -503,7 +617,10 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
             ) : null}
           </Panel>
         ) : null}
-        {d && d.status !== "failed" ? (
+        {d && d.status === "review" ? (
+          <StoryboardView jobId={id} scenes={d.storyboard ?? []} tx={tx} onDone={onBack} />
+        ) : null}
+        {d && d.status !== "failed" && d.status !== "review" ? (
           <div className="autoedit-job-detail">
             <div className="autoedit-player">
               {d.video ? <video src={engineUrl(d.video)} controls preload="metadata" /> : null}
