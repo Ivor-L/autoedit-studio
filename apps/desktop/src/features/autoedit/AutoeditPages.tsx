@@ -343,6 +343,7 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
   const done = job.status === "done";
   const failed = job.status === "failed";
   const [confirming, setConfirming] = useState(false);
+  const [restartAsk, setRestartAsk] = useState(false);   // 剪映开着、草稿比它新：第二次点击才重启剪映
   const [note, setNote] = useState<string | null>(null);
   const act = async (fn: () => Promise<unknown>, okNote?: string) => {
     try {
@@ -354,7 +355,7 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
     }
   };
   return (
-    <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setNote(null); }}>
+    <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setRestartAsk(false); setNote(null); }}>
       <div className="autoedit-job-thumb">
         {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
         <span className={`autoedit-chip ${job.status}`}>
@@ -386,12 +387,18 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onChanged }: {
                 ) : null}
                 <button
                   type="button"
-                  className={`autoedit-act ${job.video ? "" : "primary"}`}
+                  className={`autoedit-act ${job.video ? "" : "primary"} ${restartAsk ? "confirming" : ""}`}
                   disabled={!job.drafts.length}
                   title={job.drafts.length ? job.drafts[job.drafts.length - 1] : tx.jobDraftsNone}
-                  onClick={() => void act(() => openJianying(), tx.openedJianying)}
+                  onClick={() =>
+                    void act(async () => {
+                      const res = await openJianying(job.id, restartAsk);
+                      setRestartAsk(Boolean(res.needsRestart));
+                      setNote(res.needsRestart ? tx.jianyingNeedsRestart : tx.openedJianying);
+                    })
+                  }
                 >
-                  <IconExternal size={14} aria-hidden /> {tx.openJianying}
+                  <IconExternal size={14} aria-hidden /> {restartAsk ? tx.restartJianying : tx.openJianying}
                 </button>
               </>
             ) : (

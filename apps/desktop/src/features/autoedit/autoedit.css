@@ -849,7 +849,8 @@
   color: var(--ds-text-secondary);
 }
 
-.autoedit-act.danger.confirming {
+.autoedit-act.danger.confirming,
+.autoedit-act.confirming {
   border-color: var(--ds-accent);
   color: var(--ds-accent);
 }

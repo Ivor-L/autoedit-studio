@@ -250,7 +250,10 @@ async function call(method: string, path: string, body?: unknown): Promise<Recor
 
 export const deleteJob = (id: string) => call("DELETE", `/api/jobs/${encodeURIComponent(id)}`);
 export const downloadJob = (id: string) => call("POST", `/api/jobs/${encodeURIComponent(id)}/download`);
-export const openJianying = () => call("POST", "/api/jianying/open");
+/** Open JianYing. While JianYing is already running it only lists drafts that existed when it started: for a newer
+ * draft the engine answers needsRestart, and a second call with restart quits JianYing (it autosaves) and reopens it. */
+export const openJianying = (job?: string, restart = false) =>
+  call("POST", "/api/jianying/open", { job, restart }) as Promise<{ message: string; needsRestart?: boolean }>;
 
 export interface MaterialFolder {
   id: string;
