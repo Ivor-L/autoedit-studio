@@ -695,6 +695,11 @@ const PLUGIN_COMPOSER_TRANSFORM_TIMEOUT_MS = PLUGIN_TOOL_TIMEOUT_MS;
 const MAX_COMPOSER_TRANSFORM_TEXT_LENGTH = 100_000;
 /** Side completions sit under the plugin tool budget (ADR 0174). */
 export const PLUGIN_COMPLETE_TIMEOUT_MS = 90_000;
+/**
+ * A completion a plugin starts outside any tool call (e.g. a background service relaying long jobs for a
+ * local helper) is not bound by the tool budget; it gets a longer cap so a long answer can finish.
+ */
+export const PLUGIN_BACKGROUND_COMPLETE_TIMEOUT_MS = 15 * 60_000;
 /** Fixed panel operations are user-facing and must not hang the renderer. */
 const PLUGIN_PANEL_TIMEOUT_MS = 30_000;
 /** OAuth login may wait for browser or device approval by the user. */
@@ -4856,7 +4861,8 @@ export class PluginRuntime {
       throw apiError("UNSUPPORTED", "host api not available: agent.complete");
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), PLUGIN_COMPLETE_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(),
+      inFlight ? PLUGIN_COMPLETE_TIMEOUT_MS : PLUGIN_BACKGROUND_COMPLETE_TIMEOUT_MS);
     let result: PluginCompleteResult;
     try {
       result = await this.services.complete({

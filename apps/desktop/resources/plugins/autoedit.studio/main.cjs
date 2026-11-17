@@ -35,10 +35,14 @@ async function handle(req, res) {
     const input = JSON.parse(raw || "{}");
     const m = await currentModel();
     if (!m) return send(res, 503, { error: "NexCut 里还没有可用的模型" });
-    const system = (input.system || "").trim() || undefined;
+    let system = (input.system || "").trim() || undefined;
     const messages = (input.messages || [])
       .filter((x) => x && (x.role === "user" || x.role === "assistant") && typeof x.content === "string")
       .map((x) => ({ role: x.role, content: x.content }));
+    if (system && system.length > 30_000 && messages[0]?.role === "user") {   // 宿主对 system 有 32KB 上限：太长就并进第一条消息
+      messages[0] = { role: "user", content: `${system}\n\n---\n\n${messages[0].content}` };
+      system = undefined;
+    }
     const out = await pi.agent.complete({ modelKey: m.key, system, messages });
     return send(res, 200, { text: out.text, modelKey: out.modelKey, label: m.alias || m.label, usage: out.usage || null });
   }
