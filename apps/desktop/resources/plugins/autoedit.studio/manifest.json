@@ -30,7 +30,9 @@
   },
   "permissions": [
     "mcp.server.remote",
-    "agent.prompt.inject"
+    "agent.prompt.inject",
+    "agent.complete",
+    "models.list"
   ],
   "net": {
     "domains": [
