@@ -331,6 +331,25 @@ the next launch rather than changing the NSIS installer or writing into
   branded bundle's `Contents/Resources`, matching Electron's packaged resource
   lookup used by the development process.
 
+### NexCut update delivery safety
+
+NexCut has no confirmed release feed. Main's product-level update delivery policy
+is disabled for every packaged and development target, independently of the
+legacy APP_ID, data directory, distribution marker, environment, or persisted
+`updatePreference`. The existing disabled update state remains visible; manual
+checks reject with an explicit no-feed reason rather than claiming up-to-date.
+Automatic polling, downloads, install-on-quit, explicit install, cache relocation,
+and the updater's open-release entry are inactive. `releasesUrl` is empty: there
+is no fallback to the official PI-Desktop release page or a guessed NexCut URL.
+The legacy identity and stored settings/data are not migrated or rewritten.
+
+The upstream controller and platform policies below remain available for tests
+with an explicitly injected Main-owned delivery policy. Neither renderer IPC,
+settings, nor environment variables can opt NexCut into delivery. Re-enabling
+production updates requires a separately reviewed NexCut feed and packaging
+configuration. NexCut packaging uses `publish: null` and does not ship the legacy
+`resources/app-update.yml` or copy it into Windows resources.
+
 ### Release
 - package Electron app
 - ship Rust host binary in resources (`Resources/bin/pi-desktop-host-core`)
@@ -343,7 +362,8 @@ the next launch rather than changing the NSIS installer or writing into
   pure-JS helpers it calls without changing process or protocol ownership
 - renderer dependencies ship through Vite output rather than duplicate raw
   package trees; no interactive PTY native module is packaged
-- packaged builds use the Main-owned update controller and a persisted
+- when product delivery is explicitly enabled (not current NexCut builds),
+  packaged builds use the Main-owned update controller and a persisted
   per-install `updatePreference`. Automatic mode keeps the existing in-app
   download/install flow on supported packages; Manual mode checks the fixed
   stable feed without starting downloads or installing on quit, and reminds

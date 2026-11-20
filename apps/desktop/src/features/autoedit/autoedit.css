@@ -1,53 +1,21 @@
-/* Autoedit workspace: sidebar primary nav + pages. Host design tokens only, so themes apply. */
+/* Editing destinations share the host sidebar's row, icon and label grid. */
 .autoedit-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 8px 10px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid var(--ds-border-subtle);
+  display: contents;
 }
 
 .autoedit-nav-plugins {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--ds-border-subtle);
 }
 
-.autoedit-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--ds-text-secondary);
-  font: inherit;
-  font-size: var(--text-md);
-  text-align: left;
-  cursor: pointer;
-}
-
-.autoedit-nav-item:hover {
-  background: var(--ds-bg-hover);
-  color: var(--ds-text-primary);
-}
-
 /* Programmatic / mouse focus must not look like the active page. */
-.autoedit-nav-item:focus:not(:focus-visible):not(.active) {
+.autoedit-nav .sidebar-primary-item:focus:not(:focus-visible):not(.active) {
   background: transparent;
   color: var(--ds-text-secondary);
-}
-
-.autoedit-nav-item.active {
-  background: var(--ds-bg-active);
-  color: var(--ds-text-primary);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* ---------- page frame ---------- */
@@ -1795,7 +1763,7 @@
   align-items: center;
   width: max-content;
   margin: 2px 0 10px;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -2396,7 +2364,7 @@
 
 .autoedit-sb-shown span {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--ds-text-primary) 7%, transparent);
   font-size: var(--text-sm);
 }
@@ -2434,7 +2402,7 @@
 .autoedit-sb-variants button {
   padding: 3px 8px;
   border: 0;
-  border-radius: calc(var(--radius-sm) - 2px);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--ds-text-secondary);
   font: inherit;

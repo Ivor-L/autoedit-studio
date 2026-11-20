@@ -118,7 +118,7 @@ export function useAppShellRuntime() {
   const [sidebarWidth, setSidebarWidth] = useState(() => loadSidebarWidth());
   const { sidebarEntering, sidebarExiting, handleSidebarAnimationEnd } = useSidebarTransition(
     sidebarCollapsed,
-    ready && page !== "settings",
+    ready,
   );
   const [shellWidth, setShellWidth] = useState(0);
   const appShellRef = useRef<HTMLDivElement>(null);
@@ -351,7 +351,7 @@ export function useAppShellRuntime() {
 
   useEffect(() => {
     const pageHidesWorkPanel =
-      page === "settings" || page === "plugins" || page === "scheduled" ||
+      page === "plugins" || page === "scheduled" ||
       page === "edit" || page === "presets" || page === "materials";
     const shouldPresent =
       ready && !pageHidesWorkPanel && workPanelOpen;
@@ -427,7 +427,8 @@ export function useAppShellRuntime() {
         switch (command) {
           case "newTask":
             if (workPanelMaximizedRef.current) setWorkPanelMaximized(false);
-            // Autoedit: a new task is an unpersisted draft home until the first message is sent.
+            store.closeSettings();
+            // A new task stays an unpersisted draft until the first message.
             openDraftHome();
             break;
           case "openProject":
@@ -945,7 +946,7 @@ export function useAppShellRuntime() {
             break;
           case "openWorkPanel": {
             const p = useAppStore.getState().page;
-            if (p !== "settings" && p !== "plugins" && p !== "scheduled") {
+            if (p !== "plugins" && p !== "scheduled") {
               useAppStore.getState().toggleWorkPanel();
             }
             break;
