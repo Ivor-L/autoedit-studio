@@ -2,6 +2,17 @@
 
 2026-11-20。范围：注册登录、充值、积分、系统更新、官方预设管理。只是规划，没有改代码。
 
+## 进度（2026-11-21）
+
+P1 已开发完成并通过测试，**云端还没上线**：
+- 云端（NexSkill `a91f72e`）：设备码登录新增 `nexcut-desktop` 客户端（只有 `nexcut:account` / `nexcut:credits` 范围，令牌只能用于
+  `/api/nexcut/*`）；`/api/nexcut/account`、`prices`、`quote`、`charges`、`charges/{id}/refund`；价格在后台「技能配置」
+  （`nexcut.roughcut` / `direct` / `image` / `publish` / `render` / `draft`，`scripts/seed_nexcut_credits.py` 建行）。
+- 引擎（auto-edit-lab `3ca4ec1`）：`tools/account.py` 登录、令牌保存与刷新、报价、按阶段扣 / 退、断网补退。
+- 桌面端（`a46b825`）：右上角余额与账号卡片、设备码登录弹窗、积分不足提示和充值入口、任务卡片显示消耗。
+- 和最初规划的差别：账号和积分直接用 SubscriptionSystem（老积分库已并入），不用新表；设备令牌用 OAuth 刷新令牌（可在
+  `/oauth/revoke` 注销）而不是新发 API Key；导演仍用用户在 NexCut 里选的模型，`nexcut.direct` 目前收的是平台服务费。
+
 ## 0. 总原则
 
 - **账号和积分都接 SubscriptionSystem（NexSkill 后端，FastAPI）**，不另起一套。Web 的积分本来就记在它上面；它还已经有设备码登录、可注销的 API Key、支付宝 / 微信 Native 充值、套餐和优惠券。积分目前 Web 和小程序是同一套代码的两个部署、两个数据库（见第 1 节），NexCut 先接 Web 这一个，长期合成一个。
