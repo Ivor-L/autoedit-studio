@@ -32,6 +32,7 @@ import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
 import { LoginGate, useAccount } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
+import { isContentFactoryPage } from "../content-factory/pages";
 
 const ScheduledPage = lazy(() =>
   import("../../pages/ScheduledPage").then((module) => ({
@@ -46,6 +47,9 @@ const AutoeditMaterialsPage = lazy(() =>
 );
 const AutoeditPresetsPage = lazy(() =>
   import("../autoedit/AutoeditPresets").then((module) => ({ default: module.PresetsPage })),
+);
+const ContentFactoryPage = lazy(() =>
+  import("../content-factory/ContentFactoryPage").then((module) => ({ default: module.ContentFactoryPage })),
 );
 const PluginsPage = lazy(() =>
   import("../../pages/PluginsPage").then((module) => ({
@@ -309,6 +313,8 @@ export function AppShell() {
                   <div className="route-surface route-page"><AutoeditPresetsPage /></div>
                 ) : page === "materials" ? (
                   <div className="route-surface route-page"><AutoeditMaterialsPage /></div>
+                ) : isContentFactoryPage(page) ? (
+                  <div className="route-surface route-page"><ContentFactoryPage page={page} /></div>
                 ) : (
                   <ChatSurface visible={page === "chat"} />
                 )}

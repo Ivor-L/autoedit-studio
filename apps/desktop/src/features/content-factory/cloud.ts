@@ -1,0 +1,249 @@
+// Content-factory cloud client. The local editing engine holds the NexCut account token
+// (device-code login) and forwards /api/cloud/<path> to the backend's /api/nexcut/<path>,
+// so the renderer never sees the token and only talks to 127.0.0.1 like the editing pages.
+import type { WritingDnaProfile } from "@pi-desktop/shared";
+import { ENGINE } from "../autoedit/engine";
+
+export const CLOUD_BASE = `${ENGINE}/api/cloud/content`;
+
+/** Why a cloud call failed, in the terms a page can act on. */
+export type CloudErrorKind =
+  | "engine" // local engine not running or not reachable
+  | "login" // not logged in, or the login expired / lacks permission
+  | "credits" // balance too low (402)
+  | "invalid" // the request was rejected (400 / 422)
+  | "missing" // the item does not exist (404)
+  | "server"; // anything else
+
+export class CloudError extends Error {
+  constructor(
+    readonly kind: CloudErrorKind,
+    message: string,
+    readonly status = 0,
+    readonly code = "",
+  ) {
+    super(message);
+    this.name = "CloudError";
+  }
+}
+
+export function classifyStatus(status: number): CloudErrorKind {
+  if (status === 401 || status === 403) return "login";
+  if (status === 402) return "credits";
+  if (status === 400 || status === 409 || status === 422) return "invalid";
+  if (status === 404) return "missing";
+  return "server";
+}
+
+interface Envelope<T> {
+  ok?: boolean;
+  data?: T;
+  error?: { code?: string; message?: string };
+  detail?: unknown;
+}
+
+function errorFields(body: Envelope<unknown> | null): { code: string; message: string } {
+  const detail = body?.detail;
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const record = detail as { code?: unknown; message?: unknown };
+    return { code: String(record.code ?? ""), message: String(record.message ?? "") };
+  }
+  if (typeof detail === "string") return { code: "", message: detail };
+  if (Array.isArray(detail)) return { code: "VALIDATION", message: "输入不符合要求" };
+  return { code: body?.error?.code ?? "", message: body?.error?.message ?? "" };
+}
+
+/** Unwrap one backend response; exported for tests. */
+export async function readCloudResponse<T>(response: Response): Promise<T> {
+  let body: Envelope<T> | null = null;
+  try { body = (await response.json()) as Envelope<T>; } catch { body = null; }
+  if (response.ok && body && body.ok !== false) return (body.data ?? (body as T)) as T;
+  const { code, message } = errorFields(body);
+  const kind = response.ok ? "server" : classifyStatus(response.status);
+  throw new CloudError(kind, message || `HTTP ${response.status}`, response.status, code);
+}
+
+export async function cloudRequest<T>(
+  path: string,
+  init: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {},
+  fetchImpl: typeof fetch = fetch,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  let body: BodyInit | undefined;
+  if (init.form) body = init.form;
+  else if (init.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(init.body);
+  }
+  let response: Response;
+  try {
+    response = await fetchImpl(`${CLOUD_BASE}${path}`, { method: init.method ?? "GET", headers, body, signal: init.signal });
+  } catch (error) {
+    if ((error as { name?: string }).name === "AbortError") throw error;
+    throw new CloudError("engine", "剪辑引擎没在运行");
+  }
+  return readCloudResponse<T>(response);
+}
+
+// ---- Typed endpoints (backend: apps/api/app/routes/nexcut_content.py, branch
+// feat/nexcut-content-factory-api). Responses are unwrapped to the item itself. ----
+
+export interface Inspiration {
+  id: string;
+  title: string;
+  body: string;
+  platform?: string;
+  sourceType: string;
+  sourceLabel?: string;
+  sourceUrl?: string;
+  author?: string;
+  authorAvatarUrl?: string;
+  coverUrl?: string;
+  videoUrl?: string;
+  summary?: string;
+  transcript?: string;
+  analysis?: { hook?: string; structure?: string[]; learnable?: string[] } & Record<string, unknown>;
+  createdAt?: string;
+}
+
+export interface CollectionJob {
+  jobId: string;
+  status: string;
+  requestCount?: number;
+  completedRequests?: number;
+  itemCount?: number;
+  inspirationIds: string[];
+  error?: string | null;
+}
+
+export interface RadarConfig {
+  keywords: string[];
+  creators: { name: string; platform?: string; accountRef?: string }[];
+  platforms: string[];
+  schedule: string;
+}
+
+export interface RadarState {
+  config: RadarConfig;
+  nextRunAt: string | null;
+  /** False when the collection provider is not configured on the server. */
+  serviceAvailable: boolean;
+}
+
+export interface RadarSuggestion {
+  keywords: string[];
+  creators: string[];
+}
+
+export interface RadarRunPlan {
+  requestCount: number;
+  /** Credits the run will reserve (released if it finds nothing). */
+  credits: number;
+  requiresConfirmation?: boolean;
+  jobId?: string;
+  status?: string;
+}
+
+export interface ScriptVersion {
+  title: string;
+  script: string;
+}
+
+export interface CloudStyle {
+  id: string;
+  name: string;
+  status: string;
+  summary?: string;
+  documentCount?: number;
+  updatedAt?: string;
+}
+
+export interface Avatar {
+  id: string;
+  name: string;
+  sourceType: "IMAGE" | "VIDEO";
+  avatar?: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  voiceUrl?: string;
+}
+
+export interface PresenterJob {
+  jobId: string;
+  status: "queued" | "processing" | "completed" | "failed" | "cancelled" | string;
+  progress?: number;
+  videoUrl?: string | null;
+  coverUrl?: string | null;
+  error?: string | null;
+  createdAt?: string;
+}
+
+const enc = encodeURIComponent;
+const items = <T>(value: { items?: T[] }) => value.items ?? [];
+
+export const cloud = {
+  listInspirations: (source?: string) =>
+    cloudRequest<{ items: Inspiration[] }>(`/inspirations${source ? `?source=${enc(source)}` : ""}`).then(items),
+  createTextInspiration: (text: string, title?: string) =>
+    cloudRequest<{ inspiration: Inspiration; created: boolean }>("/inspirations/text", { method: "POST", body: { text, ...(title ? { title } : {}) } })
+      .then((value) => value.inspiration),
+  createLinkInspiration: (url: string) =>
+    cloudRequest<{ jobId: string; status: string }>("/inspirations/link", { method: "POST", body: { url } }),
+  linkJob: (jobId: string) => cloudRequest<CollectionJob>(`/inspirations/link-jobs/${enc(jobId)}`),
+  deleteInspiration: (id: string) => cloudRequest<void>(`/inspirations/${enc(id)}`, { method: "DELETE" }),
+
+  radar: () => cloudRequest<RadarState>("/radar"),
+  saveRadar: (config: RadarConfig) => cloudRequest<RadarState>("/radar", { method: "PUT", body: config }),
+  suggestRadar: (intro: string) => cloudRequest<RadarSuggestion>("/radar/suggest", { method: "POST", body: { intro } }),
+  planRadarRun: () => cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: false } }),
+  runRadar: () => cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: true } }),
+  radarJob: (jobId: string) => cloudRequest<CollectionJob>(`/radar/jobs/${enc(jobId)}`),
+
+  generateScripts: (input: {
+    inspirationId?: string;
+    topic?: string;
+    style?: WritingDnaProfile;
+    durationSeconds?: number;
+    requirement?: string;
+    versions: number;
+    idempotencyKey: string;
+  }) => cloudRequest<{ versions: ScriptVersion[] }>("/scripts/generate", { method: "POST", body: input }),
+
+  listStyles: () => cloudRequest<{ items: CloudStyle[] }>("/styles").then(items),
+  createStyle: (name: string, profile: WritingDnaProfile, summary: string) =>
+    cloudRequest<{ style: CloudStyle }>("/styles", { method: "POST", body: { name, profile, summary } }).then((value) => value.style),
+  updateStyleProfile: (id: string, profile: WritingDnaProfile, summary: string) =>
+    cloudRequest<{ style: CloudStyle }>(`/styles/${enc(id)}/profile`, { method: "PUT", body: { profile, summary } }).then((value) => value.style),
+
+  listAvatars: () => cloudRequest<{ items: Avatar[] }>("/avatars").then(items),
+  createAvatar: (input: { name: string; sourceType: "IMAGE" | "VIDEO"; imageUrl: string; videoUrl?: string; voiceUrl?: string }) =>
+    cloudRequest<{ avatar: Avatar }>("/avatars", { method: "POST", body: input }).then((value) => value.avatar),
+  deleteAvatar: (id: string) => cloudRequest<void>(`/avatars/${enc(id)}`, { method: "DELETE" }),
+  upload: (kind: "image" | "audio" | "video", file: File) => {
+    const form = new FormData();
+    form.append("kind", kind);
+    form.append("file", file, file.name);
+    return cloudRequest<{ url: string }>("/uploads", { method: "POST", form });
+  },
+
+  listPresenterJobs: () => cloudRequest<{ items: PresenterJob[] }>("/presenter/jobs?limit=50").then(items),
+  presenterJob: (jobId: string) => cloudRequest<PresenterJob>(`/presenter/jobs/${enc(jobId)}`),
+  /** The voice is the avatar's bound voice unless `voiceUrl` (an uploaded https sample) is given. */
+  submitPresenterJob: (input: { avatarId: string; script: string; language: "zh-CN" | "yue"; voiceUrl?: string; idempotencyKey: string }) =>
+    cloudRequest<{ jobId: string; jobIds: string[]; segmentCount: number }>("/presenter/jobs", { method: "POST", body: input }),
+};
+
+/** One-line Chinese explanation for a failed cloud call. */
+export function cloudErrorText(error: unknown): string {
+  if (error instanceof CloudError) {
+    switch (error.kind) {
+      case "engine": return "剪辑引擎没在运行";
+      case "login": return "请先登录 NexCut 账号";
+      case "credits": return "积分不足，请先充值";
+      case "missing": return "内容不存在或已删除";
+      case "invalid": return error.message || "输入不符合要求";
+      default: return error.message || "服务暂时不可用";
+    }
+  }
+  return error instanceof Error ? error.message : String(error);
+}

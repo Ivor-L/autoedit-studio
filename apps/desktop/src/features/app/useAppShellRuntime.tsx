@@ -1,4 +1,5 @@
 import { openDraftHome } from "../autoedit/draftHome";
+import { isAutoeditPage } from "../autoedit/AutoeditNav";
 import {
   type AppMenuCommand,
   isActiveInProject,
@@ -351,8 +352,7 @@ export function useAppShellRuntime() {
 
   useEffect(() => {
     const pageHidesWorkPanel =
-      page === "plugins" || page === "scheduled" ||
-      page === "edit" || page === "presets" || page === "materials";
+      page === "plugins" || page === "scheduled" || isAutoeditPage(page);
     const shouldPresent =
       ready && !pageHidesWorkPanel && workPanelOpen;
     const request = ++workPanelReservationRequest.current;

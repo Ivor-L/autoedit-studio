@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+// Load the renderer module as CommonJS; its only runtime import is the engine base URL.
+function load(relative, imports) {
+  const source = readFileSync(new URL(relative, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const module = { exports: {} };
+  new Function("require", "exports", "module", outputText)((id) => {
+    assert.ok(Object.hasOwn(imports, id), `unexpected import ${id}`);
+    return imports[id];
+  }, module.exports, module);
+  return module.exports;
+}
+
+const ENGINE = "http://engine.test";
+const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE } });
+const { CloudError, classifyStatus, cloud, cloudErrorText, cloudRequest, readCloudResponse, CLOUD_BASE } = cloudModule;
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function rejection(promise) {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  assert.fail("expected the promise to reject");
+}
+
+test("the cloud base goes through the local engine", () => {
+  assert.equal(CLOUD_BASE, `${ENGINE}/api/cloud/content`);
+});
+
+test("a success envelope is unwrapped to its data, a bare body is returned as is", async () => {
+  assert.deepEqual(await readCloudResponse(json(200, { ok: true, data: { id: "a" } })), { id: "a" });
+  assert.deepEqual(await readCloudResponse(json(200, { items: [{ id: "b" }] })), { items: [{ id: "b" }] });
+});
+
+test("{ok:false,error} is a failure even with HTTP 200", async () => {
+  const error = await rejection(readCloudResponse(json(200, { ok: false, error: { code: "BUSY", message: "稍后再试" } })));
+  assert.ok(error instanceof CloudError);
+  assert.equal(error.kind, "server");
+  assert.equal(error.code, "BUSY");
+  assert.equal(error.message, "稍后再试");
+  assert.equal(error.status, 200);
+});
+
+test("FastAPI detail objects, strings and validation arrays become readable errors", async () => {
+  const credits = await rejection(readCloudResponse(json(402, { detail: { code: "INSUFFICIENT_CREDITS", message: "余额不足" } })));
+  assert.equal(credits.kind, "credits");
+  assert.equal(credits.code, "INSUFFICIENT_CREDITS");
+  assert.equal(credits.message, "余额不足");
+
+  const missing = await rejection(readCloudResponse(json(404, { detail: "Inspiration not found" })));
+  assert.equal(missing.kind, "missing");
+  assert.equal(missing.message, "Inspiration not found");
+
+  const invalid = await rejection(readCloudResponse(json(422, { detail: [{ loc: ["body", "url"], msg: "field required" }] })));
+  assert.equal(invalid.kind, "invalid");
+  assert.equal(invalid.code, "VALIDATION");
+  assert.equal(invalid.message, "输入不符合要求");
+});
+
+test("statuses map to the kinds a page can act on", async () => {
+  const table = { 400: "invalid", 401: "login", 402: "credits", 403: "login", 404: "missing", 409: "invalid", 422: "invalid", 500: "server", 503: "server" };
+  for (const [status, kind] of Object.entries(table)) assert.equal(classifyStatus(Number(status)), kind, status);
+
+  const login = await rejection(readCloudResponse(json(401, { detail: "Not authenticated" })));
+  assert.equal(login.kind, "login");
+  const crash = await rejection(readCloudResponse(new Response("<html>bad gateway</html>", { status: 500 })));
+  assert.equal(crash.kind, "server");
+  assert.equal(crash.message, "HTTP 500");
+});
+
+test("cloudRequest sends JSON bodies with a content type and FormData without one", async () => {
+  const calls = [];
+  const fake = async (url, init) => { calls.push({ url, init }); return json(200, { ok: true, data: { ok: 1 } }); };
+  await cloudRequest("/inspirations/text", { method: "POST", body: { text: "hi" } }, fake);
+  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations/text`);
+  assert.equal(calls[0].init.method, "POST");
+  assert.deepEqual(calls[0].init.headers, { "Content-Type": "application/json" });
+  assert.equal(calls[0].init.body, JSON.stringify({ text: "hi" }));
+
+  const form = new FormData();
+  form.append("kind", "image");
+  await cloudRequest("/uploads", { method: "POST", form }, fake);
+  assert.deepEqual(calls[1].init.headers, {}, "the browser sets the multipart boundary itself");
+  assert.strictEqual(calls[1].init.body, form);
+
+  await cloudRequest("/radar", {}, fake);
+  assert.equal(calls[2].init.method, "GET");
+  assert.equal(calls[2].init.body, undefined);
+});
+
+test("an unreachable engine is kind engine; an aborted request stays an abort", async () => {
+  const down = await rejection(cloudRequest("/radar", {}, async () => { throw new TypeError("fetch failed"); }));
+  assert.ok(down instanceof CloudError);
+  assert.equal(down.kind, "engine");
+  assert.equal(cloudErrorText(down), "剪辑引擎没在运行");
+
+  const abort = Object.assign(new Error("aborted"), { name: "AbortError" });
+  const aborted = await rejection(cloudRequest("/radar", {}, async () => { throw abort; }));
+  assert.strictEqual(aborted, abort);
+});
+
+test("cloudErrorText explains every kind in one line", () => {
+  assert.equal(cloudErrorText(new CloudError("login", "x")), "请先登录 NexCut 账号");
+  assert.equal(cloudErrorText(new CloudError("credits", "x")), "积分不足，请先充值");
+  assert.equal(cloudErrorText(new CloudError("missing", "x")), "内容不存在或已删除");
+  assert.equal(cloudErrorText(new CloudError("invalid", "标题太长")), "标题太长");
+  assert.equal(cloudErrorText(new CloudError("server", "")), "服务暂时不可用");
+  assert.equal(cloudErrorText(new Error("plain")), "plain");
+});
+
+test("typed endpoints unwrap pages and single items", async (t) => {
+  const responses = [
+    json(200, { ok: true, data: { items: [{ id: "1" }] } }),
+    json(200, { items: [] }),
+    json(200, { ok: true, data: { inspiration: { id: "t1" }, created: true } }),
+    json(200, { ok: true, data: { jobId: "pj-1", jobIds: ["pj-1"], segmentCount: 1 } }),
+  ];
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => { calls.push({ url, init }); return responses.shift(); });
+  assert.deepEqual(await cloud.listInspirations("radar"), [{ id: "1" }]);
+  assert.deepEqual(await cloud.listAvatars(), []);
+  assert.deepEqual(await cloud.createTextInspiration("一个想法"), { id: "t1" });
+  assert.equal((await cloud.submitPresenterJob({ avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" })).jobId, "pj-1");
+  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations?source=radar`);
+  assert.deepEqual(JSON.parse(calls[3].init.body), { avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" });
+});
