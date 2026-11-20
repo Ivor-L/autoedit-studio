@@ -4,7 +4,7 @@
 
 ## 0. 总原则
 
-- **复用 content_factory（atomx.top）的账号和积分**，不另起一套。同一个账号在 Web、小程序、NexCut 通用，后台统一在 `/admin`。
+- **复用 content_factory（atomx.top）的账号**，不另起一套。积分目前 Web 和小程序是分开的两本账（见第 1 节），NexCut 先接 Web 这一本，长期合成一本总账。后台统一在 `/admin`。
 - 服务器只管"账号、钱、规则、版本、预设"这些轻的东西；转写、渲染这些重活继续在用户电脑上。
 - 按 content_factory 的规范：付费功能都在 `/admin/credits` 挂 `featureKey`，按阶段拆价，扣费失败返回 402，回调扣费幂等。
 - 涉及 `prisma/schema.prisma` 的新表需要人工 review、手动迁移（见第 7 节清单）。
@@ -26,7 +26,20 @@
 
 **两个要先定的问题**
 
-1. **有两套余额**：content_factory 的积分在 `api.atomx.top`；NexAPI 有自己的 `Wallet` 和支付宝充值。建议 NexCut 只用 content_factory 这一套（和 Web、小程序共用），充值入口也接到这一套上。
+1. **现在有三本积分账**（2026-11-20 核对代码）：
+
+   | 账本 | 谁在用 | 余额在哪 | 充值 |
+   |---|---|---|---|
+   | Web 积分 | content_factory 网页（`deductConfiguredCredits`） | 外部积分服务 `api.atomx.top`，按用户 API Key 记账 | 网页 |
+   | 小程序积分 | 小程序（`skill-api.atomx.top`，SubscriptionSystem 后端，FastAPI） | SubscriptionSystem 自己的 `Order` / `Payment` / `CreditLedger`，流水接口 `/api/miniapp/credits/ledger` | 微信小程序虚拟支付（道具直购积分包） |
+   | NexAPI 钱包 | NexAPI | content_factory 数据库的 `Wallet` / `Transaction` | 支付宝网页支付 |
+
+   小程序和 Web 是否已经在后台互通，从这个仓库看不出来（SubscriptionSystem 不在本机）。小程序支持绑定网页的 API Key（`/api/auth/wechat/bind`），但积分记在哪一本要看 SubscriptionSystem 的实现，需要确认。
+
+   **建议**：
+   - **短期**：NexCut 只接 **Web 积分**（按用户 API Key 扣费、网页充值）。桌面用户在网页登录和充值最自然，也不涉及微信小程序支付的规则。
+   - **长期**：合成一本总账（建议以 SubscriptionSystem 的 `CreditLedger` 为准，它已有订单、支付、流水唯一约束和幂等发放），Web、小程序、NexCut 都只调这一本账的"冻结 / 结算 / 退回 / 查余额"接口，各端只保留自己的充值渠道。
+   - 合并前要先确认：微信小程序虚拟支付买的积分，能不能在小程序以外（网页、桌面端）消费。如果平台规则不允许，小程序充值的积分要单独标记来源，只能在小程序里用。
 2. **更新源是上游项目的**：如果现在把 NexCut 发给别人，自动更新可能会装上上游的 PI-Desktop，覆盖掉 NexCut。对外发版前必须改（第 4 节）。
 
 ## 2. 注册与登录
@@ -132,7 +145,7 @@ NexCut 有三层东西，更新方式不同：
 
 | 阶段 | 内容 | 前提 |
 |---|---|---|
-| P0 先决 | 定钱包方案（建议只用 content_factory 积分）；换更新源 + 申请签名证书；Hypit 商业授权 | 需要你决定 / 办理 |
+| P0 先决 | 定钱包方案（建议 NexCut 先接 Web 积分，三本账以后合并）；换更新源 + 申请签名证书；Hypit 商业授权 | 需要你决定 / 办理 |
 | P1 能收钱 | 设备码登录 + 设备令牌；应用里显示余额、充值跳网页；新建任务冻结积分、按阶段结算 / 退回；`nexcut.*` 计价上后台 | 新表 review |
 | P2 能运营 | 官方预设后台和下发；引擎单独更新；最低版本控制；公告 | P1 |
 | P3 做大 | 微信支付、会员、发票；灰度更新；用户预设云同步；对账和告警 | P2 |
@@ -142,14 +155,14 @@ P1 是最小可收费版本，做完就能给外部用户试用。
 ## 7. 需要人工 review 的数据库改动（不会自动执行）
 
 - `DeviceToken`：设备令牌（用户、设备名、令牌哈希、最后使用时间、是否注销）。
-- 积分流水区分来源（充值 / 赠送 / 退款）和有效期——取决于积分实际存在 `api.atomx.top` 还是 `Wallet`，先确认。
+- 积分流水区分来源（充值 / 赠送 / 退款）和有效期——Web 积分存在外部服务 `api.atomx.top`，要在那边改；合并总账时一起做。
 - `NexcutJobCharge`：任务按阶段的冻结 / 结算 / 退回记录（唯一键 `jobId + stage`），也可以扩展现有 `AgentCapabilityCreditHold`。
 - `NexcutPreset` / `NexcutPresetVersion`：官方预设和版本。
 - `AppRelease`：版本、渠道、灰度比例、最低版本、更新说明。
 
 ## 8. 需要你拍板的问题
 
-1. 钱包：NexCut 和 Web / 小程序共用 content_factory 积分吗？（建议共用）
+1. 钱包：NexCut 先接 Web 积分可以吗？Web、小程序、NexAPI 三本账以后要不要合成一本？（建议先接 Web，再合并）
 2. 收费方式：按视频分钟数计费、按次计费，还是会员包月为主？
 3. 导演模型：默认用我们的模型收积分，还是继续用用户自己的 Key？
 4. 新用户送多少试用积分？
