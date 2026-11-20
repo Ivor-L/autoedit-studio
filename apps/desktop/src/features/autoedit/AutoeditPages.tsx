@@ -37,7 +37,10 @@ import {
   editScene,
   replanJob,
   type StoryboardScene,
+  EngineError,
+  type AccountState,
 } from "./engine";
+import { AccountBadge, LoginModal, openExternal } from "./AutoeditAccount";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
@@ -78,6 +81,13 @@ export function EditPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
+  const account = useEngine<AccountState>("/api/account", 60000);
+  const [loginOpen, setLoginOpen] = useState(false);
+  // 有任务完成或失败（扣费 / 退回）时刷新余额
+  const settled = (jobs.data ?? []).filter((j) => j.status === "done" || j.status === "failed").length;
+  const reloadAccount = account.reload;
+  useEffect(() => { void reloadAccount(); }, [settled, reloadAccount]);
+  const [rechargeUrl, setRechargeUrl] = useState<string | null>(null);   // 积分不足时提交按钮下给充值入口
   const [preset, setPresetState] = useState<string | null>(() => localStorage.getItem(LAST_PRESET_KEY));
   const [pickingPreset, setPickingPreset] = useState(false);
   const setPreset = (id: string) => {
@@ -109,6 +119,11 @@ export function EditPage() {
   const start = async () => {
     if (!file || !preset) return;
     setSubmitError(null);
+    setRechargeUrl(null);
+    if (account.data?.billing && !account.data.loggedIn) {   // 先登录再上传，免得白传一遍
+      setLoginOpen(true);
+      return;
+    }
     try {
       setBusy(`${tx.uploading} 0%`);
       const upload = await uploadVideo(file, (ratio) => setBusy(`${tx.uploading} ${Math.round(ratio * 100)}%`));
@@ -127,7 +142,15 @@ export function EditPage() {
       });
       setFile(null);
       void jobs.reload();
+      void account.reload();
     } catch (err) {
+      if (err instanceof EngineError && err.code === "LOGIN_REQUIRED") {
+        setLoginOpen(true);
+        void account.reload();
+      } else if (err instanceof EngineError && err.code === "INSUFFICIENT_CREDITS") {
+        setRechargeUrl(String(err.data.rechargeUrl ?? account.data?.rechargeUrl ?? ""));
+        void account.reload();
+      }
       setSubmitError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(null);
@@ -150,7 +173,11 @@ export function EditPage() {
             <h1 className="page-title">{tx.editTitle}</h1>
             <p className="dest-row-meta">{tx.editDesc}</p>
           </div>
+          <AccountBadge account={account.data} tx={tx} onLogin={() => setLoginOpen(true)} onChanged={() => void account.reload()} />
         </div>
+        {loginOpen ? (
+          <LoginModal tx={tx} onClose={() => setLoginOpen(false)} onDone={() => { setLoginOpen(false); setSubmitError(null); void account.reload(); }} />
+        ) : null}
         {engineDown ? <EngineDown tx={tx} onRetry={() => { void presets.reload(); void jobs.reload(); }} /> : null}
 
         <div className="autoedit-columns">
@@ -300,6 +327,11 @@ export function EditPage() {
               <IconSparkles size={14} aria-hidden /> {busy ?? tx.start}
             </Button>
             {submitError ? <p className="autoedit-error">{submitError}</p> : null}
+            {rechargeUrl ? (
+              <button type="button" className="autoedit-act primary autoedit-recharge-btn" onClick={() => openExternal(rechargeUrl)}>
+                {tx.recharge}
+              </button>
+            ) : null}
           </section>
 
           <section className="autoedit-col autoedit-jobs">
@@ -462,6 +494,10 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
                   <IconImage size={14} aria-hidden /> {tx.publish}
                 </button>
               </>
+            ) : job.creditsError ? (
+              <button type="button" className="autoedit-act primary" title={job.creditsError.error} onClick={() => openExternal(job.creditsError?.rechargeUrl)}>
+                {tx.creditsShort} · {tx.recharge}
+              </button>
             ) : (
               <button type="button" className="autoedit-act primary" onClick={onFailedDetail}>
                 {tx.viewReason}
@@ -480,6 +516,9 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
+        {job.credits?.total ? (
+          <span className="autoedit-job-credits">{tx.spent} {job.credits.total.toLocaleString()} {tx.credits}</span>
+        ) : null}
       </div>
     </div>
   );

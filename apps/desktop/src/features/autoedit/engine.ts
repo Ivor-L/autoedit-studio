@@ -81,7 +81,66 @@ export interface JobSummary {
   error?: string | null;
   output?: OutputMode;
   publish?: PublishState;   // titles + covers, generated in the background after the cut
+  credits?: { total: number; byFeature: Record<string, number> };   // NexCut credits actually spent (charged − refunded)
+  estimate?: number | null;                                          // quote at submit time
+  creditsError?: CreditsShortage | null;                             // the job stopped because the balance ran out
 }
+
+// ---------------------------------------------------------------- NexCut account (engine holds the tokens; never exposed)
+
+export interface AccountState {
+  billing: boolean;          // false when the engine runs with AUTOEDIT_BILLING=off
+  loggedIn: boolean;
+  user?: { id: string; name: string; email?: string; avatar?: string | null } | null;
+  balance?: number | null;   // null when the account service is unreachable
+  rechargeUrl?: string;
+  error?: string;
+  pending?: boolean;
+}
+
+export interface CreditsShortage {
+  code: "INSUFFICIENT_CREDITS";
+  error: string;
+  required: number;
+  balance: number | null;
+  rechargeUrl: string | null;
+}
+
+export interface LoginStart {
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string;
+  expiresIn: number;
+  interval: number;
+}
+
+export interface LoginPoll {
+  status: "pending" | "approved" | "denied" | "expired" | "none" | "error";
+  account?: AccountState;
+  error?: string;
+}
+
+/** An engine error with its machine code (LOGIN_REQUIRED / INSUFFICIENT_CREDITS / BILLING_UNAVAILABLE …) and payload. */
+export class EngineError extends Error {
+  constructor(message: string, readonly code: string | undefined, readonly data: Record<string, unknown>) {
+    super(message);
+  }
+}
+
+async function postEngine<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${ENGINE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = (await res.json()) as T & { error?: string; code?: string };
+  if (!res.ok) throw new EngineError(json.error ?? `HTTP ${res.status}`, json.code, json as Record<string, unknown>);
+  return json;
+}
+
+export const startLogin = () => postEngine<LoginStart>("/api/account/login");
+export const pollLogin = () => postEngine<LoginPoll>("/api/account/login/poll");
+export const logout = () => postEngine<{ loggedIn: false }>("/api/account/logout");
 
 export type PublishState = "none" | "running" | "ready" | "failed";
 export type CoverSize = "3x4" | "9x16";
@@ -201,8 +260,8 @@ export async function createJob(body: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const json = (await res.json()) as JobSummary & { error?: string };
-  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+  const json = (await res.json()) as JobSummary & { error?: string; code?: string };
+  if (!res.ok) throw new EngineError(json.error ?? `HTTP ${res.status}`, json.code, json as unknown as Record<string, unknown>);
   return json;
 }
 

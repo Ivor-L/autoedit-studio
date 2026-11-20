@@ -176,6 +176,22 @@ const zh = {
   failedTitle: "剪辑失败",
   jobLog: "运行日志",
   paletteNames: { ink: "主字色", accent: "强调色", muted: "次要色", dark: "深色字", line: "线条" } as Record<string, string>,
+  // NexCut 账号与积分
+  login: "登录",
+  credits: "积分",
+  recharge: "充值",
+  logout: "退出登录",
+  accountOffline: "账号服务暂时连不上",
+  loginTitle: "登录 NexCut",
+  loginHint: "在浏览器里确认授权，这里会自动完成登录。",
+  loginOpen: "打开授权页",
+  loginCopy: "复制验证码",
+  loginWaiting: "等待授权…",
+  loginDenied: "已拒绝授权",
+  loginExpired: "验证码已过期",
+  loginRetry: "重新获取",
+  spent: "消耗",
+  creditsShort: "积分不足",
 };
 
 const en: typeof zh = {
@@ -352,6 +368,21 @@ const en: typeof zh = {
   failedTitle: "Edit failed",
   jobLog: "Log",
   paletteNames: { ink: "Ink", accent: "Accent", muted: "Muted", dark: "Dark", line: "Line" },
+  login: "Sign in",
+  credits: "credits",
+  recharge: "Top up",
+  logout: "Sign out",
+  accountOffline: "Account service unreachable",
+  loginTitle: "Sign in to NexCut",
+  loginHint: "Approve in your browser; sign-in finishes here automatically.",
+  loginOpen: "Open approval page",
+  loginCopy: "Copy code",
+  loginWaiting: "Waiting for approval…",
+  loginDenied: "Approval was declined",
+  loginExpired: "The code expired",
+  loginRetry: "Get a new code",
+  spent: "Spent",
+  creditsShort: "Not enough credits",
 };
 
 export type AutoeditText = typeof zh;
