@@ -64,6 +64,7 @@
 - [10-workbuddy-benchmark-ux.md](04-ux/10-workbuddy-benchmark-ux.md)
 - [11-asktool-question-card.md](04-ux/11-asktool-question-card.md)
 - [12-prompt-enhancement.md](04-ux/12-prompt-enhancement.md)
+- [nexcut-pi023-integration.md](04-ux/nexcut-pi023-integration.md)
 
 ## 5. Security
 - [README.md](05-security/README.md)
