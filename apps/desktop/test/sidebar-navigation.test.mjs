@@ -36,7 +36,7 @@ test("home sidebar exposes only the supported destination entries", async () => 
   // NexCut keeps its editing routes directly under New task, inside the same nav.
   assert.match(sidebarSource, /afterNewTask=\{<AutoeditNav page=\{page\}/);
   assert.match(sidebarSource, /<SidebarFooter \/>/);
-  // Top: new task, scheduled, plugin market. Footer: settings + version only.
+  // Top: new task, scheduled, plugin market. Footer (one row): account, version only when an update is ready, settings.
   const primary = navigationSource.slice(
     navigationSource.indexOf("export function SidebarPrimaryNav"),
     navigationSource.indexOf("export function SidebarFooter"),
@@ -48,8 +48,9 @@ test("home sidebar exposes only the supported destination entries", async () => 
   );
   assert.deepEqual(
     [...footer.matchAll(/data-nav="([^"]+)"/g)].map((match) => match[1]),
-    ["settings", "build"],
+    ["build", "settings"],
   );
+  assert.match(footer, /showBuildVersion && updateReady &&/);
   assert.match(primary, /t\("nav\.pluginMarket"\)/);
   assert.match(primary, /usePluginBrowseState\.getState\(\)\.setTab\("market"\)/);
   assert.match(primary, /settings\?\.scheduledTasksEnabled !== false/);

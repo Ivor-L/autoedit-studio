@@ -115,8 +115,8 @@ test("cloud failures render as one inline line; login gets the sign-in hint", as
   const { CloudError } = await ssr.load("/src/features/content-factory/cloud.ts");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
   const zh = factoryText("zh-CN");
-  assert.match(ssr.render(createElement(ErrorNote, { error: new CloudError("login", ""), tx: zh })), /role="alert">请先在 NexCut 登录账号</);
-  assert.equal(errorText("请先登录 NexCut 账号", factoryText("en")), "Sign in to your NexCut account first", "usePolled's text form too");
+  assert.match(ssr.render(createElement(ErrorNote, { error: new CloudError("login", ""), tx: zh })), /role="alert">NexCut 登录已失效<button[^>]*data-action="recheck-login"[^>]*>重新登录</);
+  assert.equal(errorText("请先登录 NexCut 账号", factoryText("en")), "Your NexCut sign-in expired", "usePolled's text form too");
   assert.equal(errorText(new CloudError("engine", ""), zh), "剪辑引擎没在运行");
   assert.equal(errorText(new CloudError("credits", ""), zh), "积分不足，请先充值");
   assert.equal(ssr.render(createElement(ErrorNote, { error: null, tx: zh })), "");

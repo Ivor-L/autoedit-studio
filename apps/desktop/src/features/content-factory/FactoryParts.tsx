@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { portalOverlay } from "../../components/ui";
 import { IconClose, IconTrash } from "../../components/icons";
+import { notifyAccountChanged } from "../autoedit/AutoeditAccount";
 import { useEscape } from "../autoedit/engine";
 import { CloudError, cloudErrorText } from "./cloud";
 import { EditHandoffError } from "./flows";
@@ -29,9 +30,15 @@ export function handoffErrorText(error: unknown, tx: FactoryText): string {
 
 export function ErrorNote({ error, tx, className }: { error: unknown; tx: FactoryText; className?: string }) {
   if (error === null || error === undefined || error === "") return null;
+  const text = errorText(error, tx);
   return (
     <p className={`autoedit-error cf-error ${className ?? ""}`} role="alert">
-      {errorText(error, tx)}
+      {text}
+      {text === tx.loginHint ? (
+        // Login is enforced at launch; re-checking the account brings the login screen back
+        // when the session expired.
+        <button type="button" className="cf-link-btn" data-action="recheck-login" onClick={notifyAccountChanged}>{tx.loginAction}</button>
+      ) : null}
     </p>
   );
 }

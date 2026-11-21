@@ -740,3 +740,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Inline "sign in again" action inside a login error note */
+.cf-link-btn {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}

@@ -55,7 +55,9 @@ function click(selector) {
   node.focus(); flushSync(() => node.click());
 }
 window.uiProbe = async () => {
-  const alignedNav = ["new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "plugin-fixture.panel", "scheduled", "plugins", "settings"];
+  const alignedNav = ["new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "plugin-fixture.panel", "scheduled", "plugins"];
+  // Settings is an icon-only button on the right of the one-row footer, so it is not in the label column.
+  assert(document.querySelector('[data-nav="settings"] svg'), "settings icon present");
   const baseline = document.querySelector('[data-nav="new-task"]');
   const iconX = baseline.querySelector("svg").getBoundingClientRect().x;
   const labelX = baseline.querySelector("span").getBoundingClientRect().x;

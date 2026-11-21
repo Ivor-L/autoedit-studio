@@ -193,7 +193,7 @@ const page = () => useAppStore.getState().page;
   // 6. A signed-out account degrades to one inline hint.
   backend.loginRequired = true;
   flushSync(() => useAppStore.getState().setPage("avatars"));
-  await until(() => text().includes("请先在 NexCut 登录账号"), "login hint");
+  await until(() => text().includes("NexCut 登录已失效"), "login hint");
   assert(buttonWith("新建形象"), "page still usable");
   backend.loginRequired = false;
 

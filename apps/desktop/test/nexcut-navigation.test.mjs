@@ -50,10 +50,12 @@ test("NexCut workspace navigation composes with the 0.23 sidebar and draft home"
       })));
     };
     const html = render();
-    for (const nav of ["autoedit-brand", "new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "scheduled", "plugins", "settings", "build", "plugin-fixture.ready"]) {
+    for (const nav of ["autoedit-brand", "new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "scheduled", "plugins", "settings", "plugin-fixture.ready"]) {
       assert.equal(html.split(`data-nav="${nav}"`).length - 1, 1, `${nav} occurs exactly once`);
     }
     assert.ok(!html.includes('data-nav="autoedit-chat"'));
+    // The version button only appears when an update is ready; NexCut updates are disabled.
+    assert.ok(!html.includes('data-nav="build"'));
     assert.ok(!html.includes('data-nav="plugin-fixture.disabled"'));
     assert.match(html, /aria-current="page" data-nav="autoedit-edit"/);
     assert.equal(html.split('aria-current="page"').length - 1, 1, "only the current page is marked");
