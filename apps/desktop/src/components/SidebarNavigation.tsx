@@ -132,23 +132,11 @@ export function SidebarFooter() {
     : t("nav.checkForUpdates");
 
   return (
-    <>
-    {/* NexCut：积分在左下角，悬停出账号卡片（充值、退出登录） */}
-    <AccountSidebarRow />
     <div className="sidebar-footer no-drag">
-      <button
-        type="button"
-        className={cx("footer-settings", settingsOpen && "active")}
-        data-nav="settings"
-        aria-haspopup="dialog"
-        aria-expanded={settingsOpen}
-        onClick={() => openSettings()}
-      >
-        <IconSettings size={15} aria-hidden />
-        <span>{t("nav.settings")}</span>
-      </button>
+      {/* NexCut：一行——左边头像 + 积分（悬停出账号卡片：充值、退出登录），右边设置；版本号只在有更新时出现 */}
+      <AccountSidebarRow />
 
-      {showBuildVersion && (
+      {showBuildVersion && updateReady && (
         <TooltipButton
           type="button"
           className={`footer-build ${updateReady ? "has-update" : ""}`}
@@ -172,7 +160,19 @@ export function SidebarFooter() {
           {updateReady ? <span className="footer-build-dot" aria-hidden /> : null}
         </TooltipButton>
       )}
+
+      <TooltipButton
+        type="button"
+        className={cx("footer-settings", "footer-settings-icon", settingsOpen && "active")}
+        data-nav="settings"
+        tooltip={t("nav.settings")}
+        ariaLabel={t("nav.settings")}
+        aria-haspopup="dialog"
+        aria-expanded={settingsOpen}
+        onClick={() => openSettings()}
+      >
+        <IconSettings size={16} aria-hidden />
+      </TooltipButton>
     </div>
-    </>
   );
 }

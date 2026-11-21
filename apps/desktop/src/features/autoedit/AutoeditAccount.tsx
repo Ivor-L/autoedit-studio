@@ -167,6 +167,18 @@ export function openExternal(url: string | null | undefined) {
 }
 
 /** Balance chip; hover shows the account card with top-up and sign-out. Hidden when billing is off. */
+/** Credits mark (a coin) shown before balances instead of the word「积分」. */
+function CreditIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg className="autoedit-credit-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <ellipse cx="12" cy="6" rx="8" ry="3" />
+      <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" />
+      <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+    </svg>
+  );
+}
+
 export function AccountBadge({ account, tx, onLogin, onChanged }: {
   account: AccountState | null;
   tx: AutoeditText;
@@ -178,12 +190,19 @@ export function AccountBadge({ account, tx, onLogin, onChanged }: {
   const name = account.user?.name ?? "";
   return (
     <div className="autoedit-account" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" className="autoedit-account-chip" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <button
+        type="button"
+        className="autoedit-account-chip"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={`${formatCredits(account.balance)} ${tx.credits}`}
+      >
         <span className="autoedit-account-avatar" aria-hidden>
           {account.user?.avatar ? <img src={account.user.avatar} alt="" /> : (name.slice(0, 1) || "N").toUpperCase()}
         </span>
         <span className="autoedit-account-balance">
-          {formatCredits(account.balance)} <small>{tx.credits}</small>
+          <CreditIcon />
+          {formatCredits(account.balance)}
         </span>
       </button>
       {open ? (
@@ -191,7 +210,8 @@ export function AccountBadge({ account, tx, onLogin, onChanged }: {
           <strong className="autoedit-account-name">{name}</strong>
           {account.user?.email ? <span className="autoedit-account-email">{account.user.email}</span> : null}
           <div className="autoedit-account-big">
-            {formatCredits(account.balance)} <small>{tx.credits}</small>
+            <CreditIcon size={18} />
+            {formatCredits(account.balance)}
           </div>
           {account.error ? <span className="autoedit-account-email">{tx.accountOffline}</span> : null}
           <div className="autoedit-account-actions">
