@@ -1,3 +1,4 @@
+import { onlyNexcutProviders } from "../nexcut-gateway";
 import {
   ErrorCodes as SharedErrorCodes,
   SESSION_THINKING_LEVELS,
@@ -373,8 +374,9 @@ export function createProviderCatalogRuntime({
       { includeDisabled },
     );
     await modelsDevCatalog.ensureLoaded();
-    for (const provider of result.providers) modelsDevCatalog.configureAccount(provider);
-    return result.providers;
+    const providers = onlyNexcutProviders(result.providers);   // NexCut：只有内置的模型网关
+    for (const provider of providers) modelsDevCatalog.configureAccount(provider);
+    return providers;
   };
 
   const enrichProviderList = async <T extends RuntimeProvider>(result: {

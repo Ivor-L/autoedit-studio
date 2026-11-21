@@ -3,7 +3,7 @@
   "id": "autoedit.studio",
   "name": "剪辑工作台",
   "version": "0.1.0",
-  "description": "口播自动剪辑：在对话里用剪辑预设剪口播、查进度、打开剪映，从参考视频或链接提炼新预设。工具由本地剪辑引擎（127.0.0.1:47321）提供。",
+  "description": "口播自动剪辑：在对话里用剪辑预设剪口播、查进度、打开剪映，从参考视频或链接提炼新预设。工具由本地剪辑引擎（127.0.0.1:47321）提供；模型统一走 NexCut 模型网关（按积分计费）。",
   "i18n": {
     "en": {
       "name": "Editing Studio",
@@ -26,13 +26,62 @@
     ],
     "skills": [
       "skills/autoedit.md"
+    ],
+    "providers": [
+      {
+        "id": "nexcut",
+        "name": "NexCut",
+        "vendorKey": "nexcut",
+        "baseUrl": "https://skill-api.atomx.top/api/nexcut/llm/v1",
+        "apiStyle": "chat_completions",
+        "authKind": "oauth",
+        "models": [
+          {
+            "id": "claude-sonnet-5-5",
+            "name": "Claude Sonnet 5.5",
+            "contextWindow": 1000000,
+            "maxTokens": 64000,
+            "supportsImages": true
+          },
+          {
+            "id": "claude-opus-5-5",
+            "name": "Claude Opus 5.5",
+            "contextWindow": 1000000,
+            "maxTokens": 64000,
+            "supportsImages": true
+          },
+          {
+            "id": "claude-haiku-5-5",
+            "name": "Claude Haiku 5.5",
+            "contextWindow": 200000,
+            "maxTokens": 32000,
+            "supportsImages": true
+          },
+          {
+            "id": "gpt-5.5",
+            "name": "GPT-5.5",
+            "contextWindow": 400000,
+            "maxTokens": 64000,
+            "supportsImages": true
+          },
+          {
+            "id": "gemini-3.8-flash",
+            "name": "Gemini 3.8 Flash",
+            "contextWindow": 1000000,
+            "maxTokens": 65536,
+            "supportsImages": true
+          }
+        ]
+      }
     ]
   },
   "permissions": [
     "mcp.server.remote",
     "agent.prompt.inject",
     "agent.complete",
-    "models.list"
+    "models.list",
+    "provider.register",
+    "provider.oauth"
   ],
   "net": {
     "domains": [

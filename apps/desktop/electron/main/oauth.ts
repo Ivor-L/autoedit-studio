@@ -202,6 +202,11 @@ export type VendorOAuthDeps = {
   onAccountRemoved?: (providerId: string) => void;
   /** Test seam: build the pi-ai collection without touching the real flows. */
   createModels?: (credentials: CredentialStore) => MutableModels;
+  /**
+   * The built-in NexCut gateway provider: its per-request credential is the NexCut account's access
+   * token (electron/main/nexcut-account.ts), not a stored OAuth credential.
+   */
+  nexcut?: { providerId: string; accessToken: () => Promise<string> };
   /** Model configuration is supplied by the main-process models.dev catalog. */
   modelConfigFor?: (input: {
     providerId: string;
@@ -724,6 +729,9 @@ export class VendorOAuth {
    * short-lived access token, headers and per-credential baseUrl.
    */
   async resolveAuth(providerId: string): Promise<ModelAuth> {
+    if (this.deps.nexcut && providerId === this.deps.nexcut.providerId) {
+      return { apiKey: await this.deps.nexcut.accessToken() };
+    }
     const row = (await this.rows()).find((candidate) => candidate.id === providerId);
     if (row?.ownerPluginId && row.authKind === OAUTH_AUTH_KIND) {
       return this.resolvePluginAuth(row);

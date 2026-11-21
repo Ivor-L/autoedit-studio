@@ -1,3 +1,4 @@
+import { AccountSidebarRow } from "../features/autoedit/AutoeditAccount";
 import type { ReactNode } from "react";
 import { sidebarModuleVisible } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
@@ -131,6 +132,9 @@ export function SidebarFooter() {
     : t("nav.checkForUpdates");
 
   return (
+    <>
+    {/* NexCut：积分在左下角，悬停出账号卡片（充值、退出登录） */}
+    <AccountSidebarRow />
     <div className="sidebar-footer no-drag">
       <button
         type="button"
@@ -169,5 +173,6 @@ export function SidebarFooter() {
         </TooltipButton>
       )}
     </div>
+    </>
   );
 }

@@ -1,3 +1,5 @@
+import type { NexcutAccount } from "../nexcut-account";
+import { NEXCUT_LOCKED_CHANNELS, NexcutGatewayLockedError, nexcutGatewayEnforced, syncNexcutProviderMarker } from "../nexcut-gateway";
 import { join } from "node:path";
 import { dialog, shell, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from "electron";
 import { err, ErrorCodes, IPC, ok, type LifecycleDialogChoice, type Result } from "@pi-desktop/shared";
@@ -49,6 +51,8 @@ import type { createTraySessions } from "../tray-sessions";
 import type { createTaskbarUnreadBadge } from "../taskbar-unread-badge";
 
 export type RegisterIpcDependencies = {
+  /** NexCut cloud account (sign-in gate, balance, model-gateway credential). */
+  nexcutAccount: NexcutAccount;
   isQuitting: () => boolean;
   ipcMain: IpcMain;
   getMainWindow: () => BrowserWindow | null;
@@ -213,6 +217,8 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
   const ipcHandlers = new Map<string, (...args: any[]) => Promise<any>>();
   const handle = (channel: string, fn: (...args: any[]) => Promise<any>) => {
     const handler = async (...args: any[]) => {
+      // NexCut：模型统一走内置网关，添加 / 修改 / 导入模型服务一律拒绝
+      if (nexcutGatewayEnforced() && NEXCUT_LOCKED_CHANNELS.has(channel)) throw new NexcutGatewayLockedError();
       const result = await fn(...args);
       traySessions.observeInvoke(channel);
       taskbarUnreadBadge.observeInvoke(channel);
@@ -269,6 +275,18 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     handleWithEvent,
     assertMainWindowSender,
   };
+
+  // NexCut 账号：令牌只在主进程和本机令牌文件里，渲染进程只拿账号、余额和验证码
+  const { nexcutAccount } = dependencies;
+  handle(IPC.invoke.nexcutAccountStatus, async () => {
+    const state = await nexcutAccount.status();
+    const host = dependencies.getHost();   // 启动时也对齐一次内置模型的“已登录”标记
+    if (host) await syncNexcutProviderMarker((method, params) => host.call(method, params), state.loggedIn).catch(() => undefined);
+    return state;
+  });
+  handle(IPC.invoke.nexcutLoginStart, () => nexcutAccount.startLogin());
+  handle(IPC.invoke.nexcutLoginPoll, () => nexcutAccount.pollLogin());
+  handle(IPC.invoke.nexcutLogout, () => nexcutAccount.logout());
 
   registerAppIpc({
     registrar,

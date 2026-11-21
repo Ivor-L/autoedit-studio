@@ -2761,3 +2761,19 @@ fn detail_carries_readme_safety_notes_and_publisher() {
     );
     assert_eq!(detail.summary.publisher_id.as_deref(), Some("tioit-wang"));
 }
+
+/// NexCut: the bundled editing-studio plugin declares the built-in model gateway provider. A bundled
+/// manifest that fails validation is skipped silently at startup (`sync_builtin`), which would leave
+/// the app without any model, so keep it validated here.
+#[test]
+fn bundled_autoedit_manifest_declares_the_nexcut_gateway() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../apps/desktop/resources/plugins/autoedit.studio");
+    let manifest = PluginManager::read_manifest(&root).expect("bundled autoedit.studio manifest must be valid");
+    let providers = super::providers::declared_providers(&manifest);
+    let nexcut = providers.iter().find(|p| p.id == "nexcut").expect("nexcut provider declared");
+    assert_eq!(nexcut.auth_kind, "oauth");
+    assert_eq!(nexcut.api_style, "chat_completions");
+    assert!(nexcut.base_url.as_deref().unwrap_or_default().ends_with("/api/nexcut/llm/v1"));
+    assert!(nexcut.models.iter().any(|m| m.id == "claude-sonnet-5-5"));
+}

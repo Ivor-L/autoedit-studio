@@ -2605,3 +2605,107 @@
 .autoedit-account-slot .autoedit-account-card {
   z-index: 80;
 }
+
+/* NexCut：启动即登录（整屏） */
+.nexcut-login-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ds-bg-under);
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.nexcut-login-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(380px, 88vw);
+  padding: 40px 32px 34px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-elevated);
+  box-shadow: var(--ds-shadow-dialog);
+  text-align: center;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.nexcut-login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nexcut-login-brand .brand-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+
+.nexcut-login-title {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.nexcut-login-sub {
+  margin: 0 0 6px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.nexcut-login-primary {
+  min-width: 180px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--ds-text-primary);
+  color: var(--ds-bg-elevated);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nexcut-login-primary:hover {
+  opacity: 0.88;
+}
+
+/* 积分在侧边栏左下角（设置上面一行），账号卡片向上弹出 */
+.autoedit-account-sidebar {
+  position: relative;
+  padding: 6px 0 0;
+}
+
+.autoedit-account-sidebar .autoedit-account {
+  width: 100%;
+}
+
+.autoedit-account-sidebar .autoedit-account-chip {
+  width: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  padding: 5px 8px 5px 6px;
+}
+
+.autoedit-account-sidebar .autoedit-account-chip:hover {
+  background: var(--ds-bg-hover);
+}
+
+.autoedit-account-sidebar .autoedit-account-card {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+}
+
+.autoedit-account-sidebar .autoedit-account-card::before {   /* 悬停从积分行移到卡片不会断 */
+  inset: auto 0 -8px;
+}

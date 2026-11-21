@@ -1,3 +1,4 @@
+import { NEXCUT_DEFAULT_MODEL_ID, NEXCUT_PROVIDER_ID, nexcutGatewayEnforced, onlyNexcutProviders } from "../nexcut-gateway";
 import { join } from "node:path";
 import {
   capabilitiesFromModelConfig,
@@ -346,9 +347,12 @@ export function createSessionLaunchRuntime({
       "providers.list",
       { includeDisabled: false },
     );
+    // NexCut：所有推理只走内置模型网关（旧会话 / 插件指定了别的服务也改用它）
+    const enforced = nexcutGatewayEnforced();
+    providers.providers = onlyNexcutProviders(providers.providers);
     for (const row of providers.providers) modelsDevCatalog.configureAccount(row);
-    const requestedProviderId = overrides.providerId ?? session.providerId;
-    const extensionAgentKey = requestedProviderId
+    const requestedProviderId = enforced ? NEXCUT_PROVIDER_ID : overrides.providerId ?? session.providerId;
+    const extensionAgentKey = requestedProviderId && !enforced
       ? trustedExtensionAgentKeyFromProviderId(requestedProviderId)
       : undefined;
     const provider: RuntimeProvider = extensionAgentKey
@@ -387,7 +391,7 @@ export function createSessionLaunchRuntime({
         errorCode: ErrorCodes.PROVIDER_SECRET_MISSING,
       });
     }
-    const modelId = isExtensionAgent
+    const pickedModelId = isExtensionAgent
       ? overrides.modelId ?? session.modelId
       : (provider.id === requestedProviderId
         ? overrides.modelId ?? session.modelId
@@ -397,6 +401,11 @@ export function createSessionLaunchRuntime({
         : undefined) ||
       provider.models?.[0]?.id ||
       provider.defaultModelId;
+    // 旧会话记的是别的服务的模型：换成网关提供的默认模型
+    const offered = (provider.models ?? []).map((model) => model.id);
+    const modelId = enforced && pickedModelId && offered.length > 0 && !offered.includes(pickedModelId)
+      ? (offered.includes(NEXCUT_DEFAULT_MODEL_ID) ? NEXCUT_DEFAULT_MODEL_ID : offered[0])
+      : pickedModelId;
     if (!modelId) {
       throw Object.assign(new Error("No model selected for provider"), {
         errorCode: ErrorCodes.MODEL_NOT_CONFIGURED,

@@ -1,3 +1,4 @@
+import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
@@ -752,6 +753,11 @@ function normalizePlansChangedEvent(value: unknown): PlanningStateEvent {
 }
 
 export const api = {
+  // NexCut 账号（主进程持有令牌；渲染进程只拿账号、余额和验证码）
+  nexcutAccountStatus: () => invoke<AccountState>(IPC.invoke.nexcutAccountStatus),
+  nexcutLoginStart: () => invoke<LoginStart>(IPC.invoke.nexcutLoginStart),
+  nexcutLoginPoll: () => invoke<LoginPoll>(IPC.invoke.nexcutLoginPoll),
+  nexcutLogout: () => invoke<{ loggedIn: false }>(IPC.invoke.nexcutLogout),
   getVersion: () => invoke<AppVersionInfo>(IPC.invoke.appGetVersion),
   health: () => invoke<HostHealth>(IPC.invoke.appHealth),
   getOnboarding: () => invoke<OnboardingState>(IPC.invoke.appGetOnboarding),

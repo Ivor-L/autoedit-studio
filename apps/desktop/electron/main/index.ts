@@ -1,3 +1,5 @@
+import { NexcutAccount } from "./nexcut-account";
+import { NEXCUT_PROVIDER_ID, syncNexcutProviderMarker } from "./nexcut-gateway";
 import {
   app,
   BrowserWindow,
@@ -283,7 +285,21 @@ const modelsDevCatalog = new ModelsDevCatalog({
     : join(app.getAppPath(), "resources", "models.dev", "api.json"),
 });
 
+// NexCut 账号（启动即登录、余额、模型网关的令牌）。令牌文件和本机剪辑引擎共用，刷新时互斥。
+const nexcutAccount = new NexcutAccount({
+  openExternal: (url) => safeOpenExternal(url),
+  onChange: async (loggedIn) => {
+    const currentHost = getHost();
+    if (currentHost) {
+      await syncNexcutProviderMarker((method, params) => currentHost.call(method, params), loggedIn).catch((error) =>
+        logger.app("provider", "warn", "nexcut provider marker sync failed", { data: { error: String(error) } }),
+      );
+    }
+  },
+});
+
 const vendorOAuth = new VendorOAuth({
+  nexcut: { providerId: NEXCUT_PROVIDER_ID, accessToken: () => nexcutAccount.accessToken() },
   call: <T,>(method: string, params?: unknown): Promise<T> => {
     const currentHost = getHost();
     if (!currentHost) throw new Error("host unavailable");
@@ -937,6 +953,7 @@ const localApps: LocalAppCatalog = {
 
 function registerIpc() {
   return registerIpcHandlers({
+    nexcutAccount,
     modeServices,
     restartForStorage: () => {
       shutdownState.quitConfirmed = true;

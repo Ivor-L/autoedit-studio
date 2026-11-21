@@ -53,6 +53,11 @@ const RETIRED_SETTINGS_TABS: Record<string, SettingsTabId> = {
 
 export type SettingsNavEntry = {
   id: SettingsTabId;
+  /**
+   * NexCut: model services are built in (one gateway, billed in credits), so destinations that
+   * configure providers / API keys are not offered.
+   */
+  nexcutHidden?: boolean;
   /** Short label used by the rail and settings search results. */
   labelKey: string;
   /** Descriptive title used at the top of the selected settings page. */
@@ -175,6 +180,7 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
   },
   {
     id: "voice",
+    nexcutHidden: true,
     labelKey: "liveVoice.title",
     titleKey: "liveVoice.title",
     group: "preferences",
@@ -217,6 +223,7 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
   },
   {
     id: "agent",
+    nexcutHidden: true,
     labelKey: "settings.nav.models",
     titleKey: "settings.configuration",
     group: "agent",
@@ -455,6 +462,7 @@ export function visibleSettingsNav(
 ): SettingsNavEntry[] {
   return SETTINGS_NAV.filter(
     (entry) =>
+      entry.nexcutHidden !== true &&
       (entry.developerOnly !== true || developerMode) &&
       (entry.developmentOnly !== true || includeDevelopmentOnly),
   );

@@ -51,31 +51,19 @@ const settingsPrimitives = readFileSync(
 const identity = (key) => key;
 const developerOnlyIds = SETTINGS_NAV.filter(entry => entry.developerOnly === true).map(entry => entry.id);
 
-test("Live Voice is reachable in every build without developer mode", () => {
+test("NexCut hides provider-configuring destinations (Models, Live Voice) in every build", () => {
+  // NexCut: every model request goes through the built-in gateway, so the destinations that add
+  // providers / API keys are not offered.
   for (const developerMode of [false, true]) {
     for (const includeDevelopmentOnly of [false, true]) {
-      assert.ok(visibleSettingsNav(developerMode, includeDevelopmentOnly)
-        .some((entry) => entry.id === "voice"));
-      assert.equal(isSettingsDestinationHidden("voice", developerMode, includeDevelopmentOnly), false);
-      for (const query of [
-        "liveVoice.title",
-        "liveVoice.enable",
-        "liveVoice.provider",
-        "liveVoice.adapters.codex-live.title",
-        "liveVoice.adapters.gemini-live.title",
-        "liveVoice.adapters.openai-realtime.title",
-      ]) {
-        assert.ok(searchSettings(query, identity, { developerMode, includeDevelopmentOnly })
-          .some((hit) => hit.tab === "voice"));
+      for (const id of ["agent", "voice"]) {
+        assert.ok(!visibleSettingsNav(developerMode, includeDevelopmentOnly).some((entry) => entry.id === id));
+        assert.equal(isSettingsDestinationHidden(id, developerMode, includeDevelopmentOnly), true);
       }
+      assert.ok(!searchSettings("liveVoice.title", identity, { developerMode, includeDevelopmentOnly })
+        .some((hit) => hit.tab === "voice"));
     }
   }
-  // Voice is a regular Preferences destination now: no Experimental badge on
-  // the rail row or the page title.
-  assert.equal(
-    SETTINGS_NAV.find((entry) => entry.id === "voice")?.experimentalBadgeKey,
-    undefined,
-  );
 });
 
 test("Cloud sync is Experimental and available in every build", () => {

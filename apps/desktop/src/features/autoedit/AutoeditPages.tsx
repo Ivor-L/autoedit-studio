@@ -80,7 +80,7 @@ export function EditPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
-  const account = useAccount();   // 账号角标在标题栏（AccountTitleBadge）；这里只用来判断提交前要不要先登录
+  const account = useAccount();   // 积分在侧边栏左下角（AccountSidebarRow）；这里只用来判断提交前要不要先登录
   const [loginOpen, setLoginOpen] = useState(false);
   // 有任务完成或失败（扣费 / 退回）时刷新余额
   const settled = (jobs.data ?? []).filter((j) => j.status === "done" || j.status === "failed").length;

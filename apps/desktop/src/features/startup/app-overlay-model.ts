@@ -37,9 +37,10 @@ export type StartupGuidePlan = {
  * usable model yet get the (skippable) model step first.
  */
 export function startupGuideFor(hasUsableModel: boolean): StartupGuidePlan {
+  // NexCut: models are built in (signing in at launch is all a user does), so there is no model step.
   return hasUsableModel
     ? { audience: "returning", steps: ["launcher"] }
-    : { audience: "new", steps: ["model", "launcher"] };
+    : { audience: "new", steps: ["launcher"] };
 }
 
 /**

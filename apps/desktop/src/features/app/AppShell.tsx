@@ -30,7 +30,7 @@ import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
 import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
-import { AccountTitleBadge } from "../autoedit/AutoeditAccount";
+import { LoginGate, useAccount } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
 
 const ScheduledPage = lazy(() =>
@@ -148,8 +148,17 @@ export function AppShell() {
       />
     );
 
+  // NexCut：一进来就要登录。账号状态还没读到时什么都不画（免得闪一下登录页），没登录就整屏登录页。
+  const nexcutAccount = useAccount();
+  const needsSignIn = nexcutAccount.data
+    ? nexcutAccount.data.billing && !nexcutAccount.data.loggedIn
+    : Boolean(nexcutAccount.error);
+  const accountPending = !nexcutAccount.data && !nexcutAccount.error;
+
   let shell: ReactNode = null;
-  if (ready) {
+  if (ready && needsSignIn) {
+    shell = <LoginGate error={nexcutAccount.data ? null : nexcutAccount.error} onRetry={() => void nexcutAccount.reload()} />;
+  } else if (ready && !accountPending) {
     shell = (
       <>
         <div className="app-chat-shell">
@@ -226,10 +235,6 @@ export function AppShell() {
                       />
                     </div>
                   )}
-                  {/* Settings is a dialog in v0.23, so the account badge shows on every page. */}
-                  <div className="main-titlebar-right">
-                    <AccountTitleBadge />
-                  </div>
                 </div>
               )}
               <UpdateBanner />

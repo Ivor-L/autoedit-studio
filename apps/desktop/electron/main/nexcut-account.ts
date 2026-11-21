@@ -1,0 +1,343 @@
+/**
+ * NexCut account (main process): device-code sign-in against our cloud, token storage and refresh.
+ *
+ * One token file is shared with the local editing engine (auto-edit-lab/tools/account.py):
+ * `~/.config/auto-edit-lab/account.json` (0600). Refresh tokens rotate, so whoever refreshes holds
+ * `account.json.lock` (created with O_EXCL; a lock older than 30 s is stale) and re-reads the file first —
+ * the engine may have refreshed a moment ago. The renderer never sees token material.
+ *
+ * The access token is also the credential of the built-in NexCut model provider: every model request
+ * (chat agent, subagents, plugin agent.complete) asks `accessToken()` right before it is sent.
+ */
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { promises as fs, constants as fsc } from "node:fs";
+
+export const NEXCUT_CLIENT_ID = "nexcut-desktop";
+export const NEXCUT_DEFAULT_API_BASE = "https://skill-api.atomx.top";
+export const NEXCUT_RECHARGE_URL = "https://skill.atomx.top/#credit-recharge";
+const LOCK_STALE_MS = 30_000;
+const REFRESH_MARGIN_S = 60;
+
+export type NexcutAccountState = {
+  billing: true;
+  loggedIn: boolean;
+  user?: { id: string; name: string; email?: string; avatar?: string | null } | null;
+  balance?: number | null;
+  rechargeUrl?: string;
+  error?: string;
+  pending?: boolean;
+};
+
+export type NexcutLoginStart = {
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string;
+  expiresIn: number;
+  interval: number;
+};
+
+export type NexcutLoginPoll = {
+  status: "pending" | "approved" | "denied" | "expired" | "none" | "error";
+  account?: NexcutAccountState;
+  error?: string;
+};
+
+type TokenFile = {
+  base?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number;
+  userId?: string;
+  savedAt?: number;
+};
+
+type TokenResponse = {
+  access_token: string;
+  refresh_token: string;
+  expires_in?: number;
+  user_id?: string;
+};
+
+export class NexcutNotLoggedInError extends Error {
+  readonly code = "NEXCUT_LOGIN_REQUIRED";
+}
+
+export type NexcutAccountDeps = {
+  openExternal: (url: string) => Promise<void>;
+  /** Called after sign-in / sign-out so the provider readiness marker and the renderer follow. */
+  onChange?: (loggedIn: boolean) => void | Promise<void>;
+  fetchImpl?: typeof fetch;
+  dir?: string;
+  apiBase?: string;
+};
+
+export class NexcutAccount {
+  private pending: { deviceCode: string; interval: number; expiresAt: number; lastPoll: number } | null = null;
+  private refreshing: Promise<string> | null = null;
+  private readonly dir: string;
+  private readonly file: string;
+  private readonly lock: string;
+
+  constructor(private readonly deps: NexcutAccountDeps) {
+    this.dir = deps.dir ?? join(homedir(), ".config", "auto-edit-lab");
+    this.file = join(this.dir, "account.json");
+    this.lock = `${this.file}.lock`;
+  }
+
+  /** NEXCUT_API_BASE env → settings.json nexcutApiBase → production. Same order as the engine. */
+  async apiBase(): Promise<string> {
+    if (this.deps.apiBase) return this.deps.apiBase.replace(/\/$/, "");
+    const env = process.env.NEXCUT_API_BASE;
+    if (env) return env.replace(/\/$/, "");
+    try {
+      const settings = JSON.parse(await fs.readFile(join(this.dir, "settings.json"), "utf8")) as { nexcutApiBase?: string };
+      if (settings.nexcutApiBase) return settings.nexcutApiBase.replace(/\/$/, "");
+    } catch {
+      // no settings file: production
+    }
+    return NEXCUT_DEFAULT_API_BASE;
+  }
+
+  private get fetch(): typeof fetch {
+    return this.deps.fetchImpl ?? fetch;
+  }
+
+  private async http(method: string, path: string, body?: unknown, token?: string): Promise<{ status: number; json: any }> {
+    let res: Response;
+    try {
+      res = await this.fetch(`${await this.apiBase()}${path}`, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "NexCut-Desktop/1.0",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch (error) {
+      throw new Error(`连不上 NexCut 账号服务：${error instanceof Error ? error.message : String(error)}`);
+    }
+    let json: any = {};
+    try {
+      json = await res.json();
+    } catch {
+      json = {};
+    }
+    return { status: res.status, json };
+  }
+
+  // ---------------------------------------------------------------- token file (shared with the engine)
+  private async read(): Promise<TokenFile> {
+    try {
+      return JSON.parse(await fs.readFile(this.file, "utf8")) as TokenFile;
+    } catch {
+      return {};
+    }
+  }
+
+  private async write(data: TokenFile): Promise<void> {
+    await fs.mkdir(this.dir, { recursive: true });
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(data), { mode: 0o600 });
+    await fs.rename(tmp, this.file);
+  }
+
+  private async withFileLock<T>(fn: () => Promise<T>): Promise<T> {
+    await fs.mkdir(this.dir, { recursive: true });
+    const deadline = Date.now() + 20_000;
+    for (;;) {
+      try {
+        const handle = await fs.open(this.lock, fsc.O_WRONLY | fsc.O_CREAT | fsc.O_EXCL, 0o600);
+        await handle.writeFile(`${process.pid} desktop ${Date.now()}`);
+        await handle.close();
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        try {
+          const stat = await fs.stat(this.lock);
+          if (Date.now() - stat.mtimeMs > LOCK_STALE_MS) {
+            await fs.rm(this.lock, { force: true });
+            continue;
+          }
+        } catch {
+          continue;
+        }
+        if (Date.now() > deadline) throw new Error("账号文件被占用，请稍后重试");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+    try {
+      return await fn();
+    } finally {
+      await fs.rm(this.lock, { force: true });
+    }
+  }
+
+  private async store(tokens: TokenResponse): Promise<void> {
+    await this.write({
+      base: await this.apiBase(),
+      accessToken: tokens.access_token,
+      refreshToken: tokens.refresh_token,
+      expiresAt: Math.floor(Date.now() / 1000) + Number(tokens.expires_in ?? 3600),
+      userId: tokens.user_id,
+      savedAt: Math.floor(Date.now() / 1000),
+    });
+  }
+
+  async loggedIn(): Promise<boolean> {
+    const data = await this.read();
+    return Boolean(data.refreshToken) && (data.base ?? (await this.apiBase())) === (await this.apiBase());
+  }
+
+  /** A valid access token; refreshes under the shared lock when it is about to expire. */
+  async accessToken(): Promise<string> {
+    const data = await this.read();
+    const base = await this.apiBase();
+    if (!data.refreshToken || (data.base ?? base) !== base) throw new NexcutNotLoggedInError("请先登录 NexCut");
+    if (data.accessToken && Number(data.expiresAt ?? 0) - Date.now() / 1000 > REFRESH_MARGIN_S) return data.accessToken;
+    // One refresh at a time in this process; across processes the file lock serializes.
+    this.refreshing ??= this.withFileLock(() => this.refreshLocked()).finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
+  private async refreshLocked(): Promise<string> {
+    const data = await this.read();
+    if (!data.refreshToken) throw new NexcutNotLoggedInError("请先登录 NexCut");
+    if (data.accessToken && Number(data.expiresAt ?? 0) - Date.now() / 1000 > REFRESH_MARGIN_S) return data.accessToken;
+    const { status, json } = await this.http("POST", "/oauth/token", {
+      grant_type: "refresh_token",
+      client_id: NEXCUT_CLIENT_ID,
+      refresh_token: data.refreshToken,
+    });
+    if (status === 200 && json?.access_token) {
+      await this.store(json as TokenResponse);
+      return json.access_token as string;
+    }
+    if (status === 400 || status === 401 || status === 403) {
+      await fs.rm(this.file, { force: true });
+      void this.deps.onChange?.(false);
+      throw new NexcutNotLoggedInError("登录已过期，请重新登录 NexCut");
+    }
+    throw new Error(errorMessage(json, `刷新登录失败（HTTP ${status}）`));
+  }
+
+  /** The server rejected the token: expire it locally so the next accessToken() refreshes. */
+  async expireAccessToken(): Promise<void> {
+    await this.withFileLock(async () => {
+      const data = await this.read();
+      if (data.refreshToken) await this.write({ ...data, expiresAt: 0 });
+    });
+  }
+
+  // ---------------------------------------------------------------- sign in / out / status
+  async startLogin(): Promise<NexcutLoginStart> {
+    const { status, json } = await this.http("POST", "/oauth/device/code", {
+      client_id: NEXCUT_CLIENT_ID,
+      scope: "nexcut:account nexcut:credits",
+      client: { name: "NexCut", platform: process.platform },
+    });
+    if (status !== 200 || !json?.device_code) throw new Error(errorMessage(json, `申请登录失败（HTTP ${status}）`));
+    const interval = json.interval == null ? 3 : Math.max(0, Number(json.interval));
+    this.pending = {
+      deviceCode: json.device_code,
+      interval,
+      expiresAt: Date.now() + Number(json.expires_in ?? 600) * 1000,
+      lastPoll: 0,
+    };
+    const start: NexcutLoginStart = {
+      userCode: json.user_code,
+      verificationUri: json.verification_uri,
+      verificationUriComplete: json.verification_uri_complete ?? json.verification_uri,
+      expiresIn: Number(json.expires_in ?? 600),
+      interval,
+    };
+    await this.deps.openExternal(start.verificationUriComplete).catch(() => undefined);
+    return start;
+  }
+
+  async pollLogin(): Promise<NexcutLoginPoll> {
+    const pending = this.pending;
+    if (!pending) return (await this.loggedIn()) ? { status: "approved", account: await this.status() } : { status: "none" };
+    if (Date.now() > pending.expiresAt) {
+      this.pending = null;
+      return { status: "expired" };
+    }
+    if (Date.now() - pending.lastPoll < pending.interval * 1000 - 200) return { status: "pending" };
+    pending.lastPoll = Date.now();
+    const { status, json } = await this.http("POST", "/oauth/token", {
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      client_id: NEXCUT_CLIENT_ID,
+      device_code: pending.deviceCode,
+    });
+    if (status === 428 || json?.error === "authorization_pending") return { status: "pending" };
+    this.pending = null;
+    if (status === 200 && json?.access_token) {
+      await this.withFileLock(() => this.store(json as TokenResponse));
+      await this.deps.onChange?.(true);
+      return { status: "approved", account: await this.status() };
+    }
+    const code = typeof json?.error === "object" ? json.error?.code : json?.error;
+    if (status === 403 || code === "access_denied") return { status: "denied" };
+    if (code === "expired_token") return { status: "expired" };
+    return { status: "error", error: errorMessage(json, `登录失败（HTTP ${status}）`) };
+  }
+
+  async logout(): Promise<{ loggedIn: false }> {
+    this.pending = null;
+    const data = await this.withFileLock(async () => {
+      const current = await this.read();
+      await fs.rm(this.file, { force: true });
+      return current;
+    });
+    if (data.refreshToken) {
+      await this.http("POST", "/oauth/revoke", { client_id: NEXCUT_CLIENT_ID, refresh_token: data.refreshToken }).catch(
+        () => undefined,
+      );
+    }
+    await this.deps.onChange?.(false);
+    return { loggedIn: false };
+  }
+
+  /** Account state for the renderer; never throws (offline: loggedIn stays true, balance null + error). */
+  async status(): Promise<NexcutAccountState> {
+    if (!(await this.loggedIn())) return { billing: true, loggedIn: false, pending: Boolean(this.pending) };
+    try {
+      let token = await this.accessToken();
+      let res = await this.http("GET", "/api/nexcut/account", undefined, token);
+      if (res.status === 401) {
+        await this.expireAccessToken();
+        token = await this.accessToken();
+        res = await this.http("GET", "/api/nexcut/account", undefined, token);
+      }
+      if (res.status !== 200) throw new Error(errorMessage(res.json, `读取账号失败（HTTP ${res.status}）`));
+      const data = res.json?.data ?? {};
+      return {
+        billing: true,
+        loggedIn: true,
+        user: data.user ?? null,
+        balance: data.balance ?? null,
+        rechargeUrl: data.rechargeUrl ?? NEXCUT_RECHARGE_URL,
+      };
+    } catch (error) {
+      if (error instanceof NexcutNotLoggedInError) return { billing: true, loggedIn: false, error: error.message };
+      return {
+        billing: true,
+        loggedIn: true,
+        user: null,
+        balance: null,
+        rechargeUrl: NEXCUT_RECHARGE_URL,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+}
+
+function errorMessage(json: any, fallback: string): string {
+  const err = json?.error;
+  if (err && typeof err === "object") return String(err.message ?? err.code ?? fallback);
+  return String(json?.detail ?? err ?? fallback);
+}

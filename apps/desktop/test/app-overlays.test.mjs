@@ -26,7 +26,7 @@ test("only one app overlay shows, by priority guide > announcement > settings", 
 test("startup guide: new users configure a model, returning users learn the launcher", () => {
   assert.deepEqual(
     model.planStartupGuide({ completedVersion: 0, hasUsableModel: false }),
-    { audience: "new", steps: ["model", "launcher"] },
+    { audience: "new", steps: ["launcher"] },   // NexCut: built-in models, no model step
   );
   assert.deepEqual(
     model.planStartupGuide({ completedVersion: 0, hasUsableModel: true }),
@@ -58,7 +58,7 @@ test("announcement is off by default and shows at most once per release", () => 
 
 test("a replayed guide follows the user's current model state", () => {
   assert.deepEqual(model.startupGuideFor(true).steps, ["launcher"]);
-  assert.deepEqual(model.startupGuideFor(false).steps, ["model", "launcher"]);
+  assert.deepEqual(model.startupGuideFor(false).steps, ["launcher"]);
 });
 
 test("announcement locale fallback", () => {
