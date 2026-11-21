@@ -5,23 +5,29 @@ upstream PI-Desktop has no equivalent.
 
 ## Navigation
 
-The sidebar shows two always-expanded groups under New task, so every page is
-one click away (no nested landing page):
+The sidebar shows three NexCut entries under New task:
 
-| Group | Page id | Label (zh) | Notes |
-| --- | --- | --- | --- |
-| Content factory | `inspiration` | 灵感 | Idea list and the trending radar |
-| | `scripts` | 文案 | Local script drafts and the editor |
-| | `presenter` | 口播 | Digital-human presenter jobs |
-| | `edit` | 智能剪辑 | Existing smart-edit page, unchanged |
-| | `works` | 成片 | One row per content project, idea to finished video |
-| My assets | `avatars` | 数字人形象 | Image or video avatars with a voice |
-| | `styles` | 写作风格 | Local writing styles (Writing DNA) |
-| | `presets` | 预设 | Existing page, unchanged |
-| | `materials` | 我的素材 | Existing page, unchanged |
+| Entry | Opens | Notes |
+| --- | --- | --- |
+| 内容工厂 (Content factory) | the last-used tab, else 灵感 | Hub with capsule tabs 灵感 / 文案 / 口播 / 成片 (`inspiration`, `scripts`, `presenter`, `works`) |
+| 智能剪辑 (Smart edit) | `edit` | Existing page, unchanged |
+| 我的资产 (My assets) | the last-used tab, else 数字人形象 | Hub with capsule tabs 数字人形象 / 写作风格 / 预设 / 我的素材 (`avatars`, `styles`, `presets`, `materials`) |
 
-All NexCut pages hide the work panel (`isAutoeditPage`). The six new pages load
-through one lazy `ContentFactoryPage` route so `AppShell.tsx` changes stay small.
+A hub entry stays highlighted on any of its tabs; the last tab per hub is kept in
+`localStorage` (`nexcut.hub.last.<hub>`). Inside a hub the capsule tabs take the place of
+the page title in the page header row, next to the page's own actions (`HubContext`).
+
+All NexCut pages hide the work panel (`isAutoeditPage`). The eight hub pages load through
+one lazy `ContentFactoryPage` route so `AppShell.tsx` changes stay small.
+
+Plugins are not in the sidebar: Settings → 插件市场 (`plugins`) lists enabled plugins
+that have a panel (for example the WeChat BOT) with an Open button and links to the full
+plugin marketplace page (`NEXCUT_PLUGINS_IN_SETTINGS`).
+
+The sidebar footer's account row shows the avatar and name. Its card holds the credit
+balance, top-up, sign-out, and profile editing (name 1-24 characters; avatar PNG/JPEG/WebP
+up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
+`POST /api/nexcut/content/uploads` with the device-login token; the renderer never holds it.
 
 ## Data ownership
 

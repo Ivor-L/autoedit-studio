@@ -37,6 +37,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { useHubTabs } from "./hubs";
 import { GlyphBadges } from "./Glyphs";
 import { SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
@@ -239,6 +240,7 @@ function baseLabel(tx: AutoeditText, base: BaseStyle): string {
 
 export function PresetsPage() {
   const tx = useAutoeditText();
+  const hubTabs = useHubTabs();
   const [tab, setTab] = useState<Tab>("presets");
   const presets = useEngine<PresetSummary[]>("/api/presets", 6000);
   const effects = useEngine<EffectItem[]>("/api/effects", 6000);
@@ -306,8 +308,8 @@ export function PresetsPage() {
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
-        <div className="page-header autoedit-page-head">
-          <h1 className="page-title">{tx.presetsTitle}</h1>
+        <div className={`page-header autoedit-page-head ${hubTabs ? "in-hub" : ""}`}>
+          {hubTabs ?? <h1 className="page-title">{tx.presetsTitle}</h1>}
           {tab === "presets" ? (
             <Button variant="primary" onClick={() => setEditor({ title: "", base: "serif", effects: [] })}>
               <IconPlus size={14} aria-hidden /> {tx.addPreset}

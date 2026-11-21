@@ -74,6 +74,6 @@ app.whenReady().then(async () => {
   const line = output.split(/\r?\n/).find((entry) => entry.startsWith("NEXCUT_UI_PROBE "));
   assert.ok(line, output.slice(-7000));
   const result = JSON.parse(line.slice("NEXCUT_UI_PROBE ".length));
-  assert.deepEqual(result, { editingRoutes: ["inspiration", "scripts", "presenter", "edit", "works", "avatars", "styles", "presets", "materials"], settingsPreservedRoutes: true, escape: true, focusRestore: true, focusTrap: true, draftWithoutSession: true, singleNewTask: true, sidebarVisibility: true });
+  assert.deepEqual(result, { editingRoutes: ["inspiration", "edit", "avatars"], settingsPreservedRoutes: true, escape: true, focusRestore: true, focusTrap: true, draftWithoutSession: true, singleNewTask: true, sidebarVisibility: true });
   console.log("NexCut UI artifacts: " + temp);
 });

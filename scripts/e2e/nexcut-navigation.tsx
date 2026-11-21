@@ -55,7 +55,8 @@ function click(selector) {
   node.focus(); flushSync(() => node.click());
 }
 window.uiProbe = async () => {
-  const alignedNav = ["new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "plugin-fixture.panel", "scheduled", "plugins"];
+  const alignedNav = ["new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets", "scheduled"];
+  assert(!document.querySelector('[data-nav="plugins"]') && !document.querySelector('[data-nav="plugin-fixture.panel"]'), "plugins live in Settings");
   // Settings is an icon-only button on the right of the one-row footer, so it is not in the label column.
   assert(document.querySelector('[data-nav="settings"] svg'), "settings icon present");
   const baseline = document.querySelector('[data-nav="new-task"]');
@@ -69,9 +70,11 @@ window.uiProbe = async () => {
     assert(Math.abs(label.x - labelX) < 0.5, `${nav} label is off the navigation column`);
     assert(Math.abs(row.getBoundingClientRect().height - 32) < 0.5, `${nav} row height differs`);
   }
-  const routes = ["inspiration", "scripts", "presenter", "edit", "works", "avatars", "styles", "presets", "materials"];
-  for (const page of routes) {
-    click(`[data-nav="autoedit-${page}"]`);
+  // Hub entries open their first tab (or the last one used); smart edit opens directly.
+  const entries: Array<[string, string]> = [["factory", "inspiration"], ["edit", "edit"], ["assets", "avatars"]];
+  const routes = entries.map(([, page]) => page);
+  for (const [entry, page] of entries) {
+    click(`[data-nav="autoedit-${entry}"]`);
     assert(useAppStore.getState().page === page, "Route " + page);
     click('[data-nav="settings"]');
     await until(() => document.querySelector('[role="dialog"] input') === document.activeElement, "Dialog focus");

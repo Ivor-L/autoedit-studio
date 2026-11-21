@@ -5,6 +5,7 @@ import { portalOverlay } from "../../components/ui";
 import { IconClose, IconTrash } from "../../components/icons";
 import { notifyAccountChanged } from "../autoedit/AutoeditAccount";
 import { useEscape } from "../autoedit/engine";
+import { useHubTabs } from "../autoedit/hubs";
 import { CloudError, cloudErrorText } from "./cloud";
 import { EditHandoffError } from "./flows";
 import type { FactoryText } from "./text";
@@ -49,9 +50,10 @@ export function openExternal(url: string | null | undefined) {
 }
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+  const hubTabs = useHubTabs();
   return (
-    <div className="page-header autoedit-page-head cf-page-head">
-      <h1 className="page-title">{title}</h1>
+    <div className={`page-header autoedit-page-head cf-page-head ${hubTabs ? "in-hub" : ""}`}>
+      {hubTabs ?? <h1 className="page-title">{title}</h1>}
       {children ? <div className="autoedit-head-actions">{children}</div> : null}
     </div>
   );

@@ -24,6 +24,7 @@ export type SettingsTabId =
   | "subagents"
   | "modes"
   | "projects"
+  | "plugins"
   | "system"
   | "sync"
   | "remoteHosts"
@@ -353,6 +354,14 @@ export const SETTINGS_NAV: SettingsNavEntry[] = [
       "project.restore",
       "project.delete",
     ],
+  },
+  {
+    // NexCut: the plugin marketplace and installed plugins (with their panels) live here.
+    id: "plugins",
+    labelKey: "nav.pluginMarket",
+    titleKey: "nav.pluginMarket",
+    group: "workspace",
+    keywordKeys: ["nav.pluginMarket"],
   },
   {
     id: "system",

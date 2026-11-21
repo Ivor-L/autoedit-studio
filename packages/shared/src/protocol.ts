@@ -82,6 +82,8 @@ export const IPC = {
     nexcutLoginStart: "pi-desktop/nexcut/login/start",
     nexcutLoginPoll: "pi-desktop/nexcut/login/poll",
     nexcutLogout: "pi-desktop/nexcut/logout",
+    nexcutUpdateProfile: "pi-desktop/nexcut/updateProfile",
+    nexcutUploadAvatar: "pi-desktop/nexcut/uploadAvatar",
     appOpenFeedback: "pi-desktop/app/openFeedback",
     appHealth: "pi-desktop/app/health",
     appGetOnboarding: "pi-desktop/app/getOnboarding",

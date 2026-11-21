@@ -15,18 +15,24 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const page = (id, lng) => ssr.render(createElement(ContentFactoryPage, { page: id }), lng);
 
   const inspiration = page("inspiration");
-  assert.match(inspiration, /<h1 class="page-title">灵感<\/h1>/);
+  assert.match(inspiration, /class="nexcut-hub-tab active" data-hub-tab="inspiration">灵感<\/button>/, "the selected capsule names the page");
+  assert.ok(!inspiration.includes('<h1 class="page-title">'), "pages inside a hub drop their own title");
+  for (const tab of ["inspiration", "scripts", "presenter", "works"]) assert.ok(inspiration.includes(`data-hub-tab="${tab}"`), tab);
   assert.ok(inspiration.includes("新灵感"));
   for (const label of ["灵感列表", "爆款雷达", "全部", "手动", "链接", "雷达"]) assert.ok(inspiration.includes(label), label);
   assert.ok(inspiration.includes('aria-busy="true"'), "the list shows a skeleton while loading");
 
   assert.ok(page("inspiration", "en").includes("New idea"));
-  assert.match(page("avatars"), /数字人形象<\/h1>[\s\S]*新建形象/);
+  assert.match(page("avatars"), /class="nexcut-hub-tab active" data-hub-tab="avatars">数字人形象<\/button>[\s\S]*新建形象/);
+  const presets = page("presets");
+  for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`data-hub-tab="${tab}"`), tab);
+  assert.match(presets, /class="nexcut-hub-tab active" data-hub-tab="presets">/);
+  assert.ok(!presets.includes('<h1 class="page-title">'), "presets lose their title inside the asset hub");
   assert.ok(page("avatars", "en").includes("New avatar"));
   const styles = page("styles");
-  assert.match(styles, /写作风格<\/h1>[\s\S]*新建风格/);
+  assert.match(styles, /class="nexcut-hub-tab active" data-hub-tab="styles">写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  assert.match(page("presenter"), /口播<\/h1>[\s\S]*新建口播/);
+  assert.match(page("presenter"), /class="nexcut-hub-tab active" data-hub-tab="presenter">口播<\/button>[\s\S]*新建口播/);
   assert.ok(!page("presenter").includes('role="dialog"'), "the presenter form opens only on request");
 
   const scripts = page("scripts");
@@ -89,7 +95,8 @@ test("works shows each project's pipeline with stage states and actions", async 
     ],
   });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "works" }));
-  assert.match(html, /成片<\/h1>/);
+  assert.match(html, /class="nexcut-hub-tab active" data-hub-tab="works">成片<\/button>/);
+  assert.ok(!html.includes('cf-page-head in-hub"></div>'), "an empty header is not rendered inside a hub");
   assert.ok(html.includes("第一条") && html.includes("第二条"));
   for (const stage of ["灵感", "文案", "口播", "剪辑"]) assert.equal(count(html, `${stage}<em>`), 2, stage);
   assert.match(html, /cf-stage done" title="灵感一"/);

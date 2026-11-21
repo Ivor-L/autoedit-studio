@@ -58,7 +58,7 @@ export function AccountSidebarRow() {
   const account = useAccount();
   return (
     <div className="autoedit-account-slot autoedit-account-sidebar no-drag">
-      <AccountBadge account={account.data} tx={tx} onLogin={() => undefined} onChanged={notifyAccountChanged} />
+      <AccountBadge account={account.data} tx={tx} onLogin={() => undefined} onChanged={notifyAccountChanged} variant="sidebar" />
     </div>
   );
 }
@@ -203,33 +203,51 @@ function CreditIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-export function AccountBadge({ account, tx, onLogin, onChanged }: {
+export function AccountBadge({ account, tx, onLogin, onChanged, variant = "title" }: {
   account: AccountState | null;
   tx: AutoeditText;
   onLogin: () => void;
   onChanged: () => void;
+  /** "sidebar": avatar + name, credits inside the card; "title": avatar + credits. */
+  variant?: "sidebar" | "title";
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   if (!account?.billing || !account.loggedIn) return null;   // 没登录时整屏是登录页（LoginGate），标题栏不放登录按钮
   const name = account.user?.name ?? "";
+  const shown = open || editing;   // 编辑资料时选文件会离开悬停区域，卡片不能跟着收起
   return (
     <div className="autoedit-account" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button"
-        className="autoedit-account-chip"
+        className={`autoedit-account-chip ${variant === "sidebar" ? "is-sidebar" : ""}`}
         onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-label={`${formatCredits(account.balance)} ${tx.credits}`}
+        aria-expanded={shown}
+        aria-label={variant === "sidebar" ? name : `${formatCredits(account.balance)} ${tx.credits}`}
       >
         <span className="autoedit-account-avatar" aria-hidden>
           {account.user?.avatar ? <img src={account.user.avatar} alt="" /> : (name.slice(0, 1) || "N").toUpperCase()}
         </span>
-        <span className="autoedit-account-balance">
-          <CreditIcon />
-          {formatCredits(account.balance)}
-        </span>
+        {variant === "sidebar" ? (
+          <span className="autoedit-account-chip-name">{name}</span>
+        ) : (
+          <span className="autoedit-account-balance">
+            <CreditIcon />
+            {formatCredits(account.balance)}
+          </span>
+        )}
       </button>
-      {open ? (
+      {shown && editing ? (
+        <div className="autoedit-account-card" role="dialog" aria-label={tx.profileEdit}>
+          <ProfileEditor
+            name={name}
+            avatar={account.user?.avatar ?? null}
+            tx={tx}
+            onCancel={() => setEditing(false)}
+            onSaved={() => { setEditing(false); onChanged(); }}
+          />
+        </div>
+      ) : shown ? (
         <div className="autoedit-account-card" role="dialog" aria-label={name}>
           <strong className="autoedit-account-name">{name}</strong>
           {account.user?.email ? <span className="autoedit-account-email">{account.user.email}</span> : null}
@@ -239,6 +257,9 @@ export function AccountBadge({ account, tx, onLogin, onChanged }: {
           </div>
           {account.error ? <span className="autoedit-account-email">{tx.accountOffline}</span> : null}
           <div className="autoedit-account-actions">
+            <button type="button" className="autoedit-act" data-action="edit-profile" onClick={() => setEditing(true)}>
+              {tx.profileEdit}
+            </button>
             <button type="button" className="autoedit-act primary" onClick={() => openExternal(account.rechargeUrl)}>
               {tx.recharge}
             </button>
@@ -252,6 +273,79 @@ export function AccountBadge({ account, tx, onLogin, onChanged }: {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+/** Edit the display name and avatar; the avatar uploads first, then both are saved together. */
+function ProfileEditor({ name, avatar, tx, onCancel, onSaved }: {
+  name: string;
+  avatar: string | null;
+  tx: AutoeditText;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState(name);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const pick = (next: File | null) => {
+    setError("");
+    if (!next) return;
+    if (!AVATAR_TYPES.includes(next.type)) { setError(tx.profileAvatarType); return; }
+    if (next.size > 5 * 1024 * 1024) { setError(tx.profileAvatarSize); return; }
+    setFile(next);
+    setPreview(URL.createObjectURL(next));
+  };
+  const trimmed = draft.trim();
+  const changed = Boolean(file) || (trimmed !== name && trimmed.length > 0);
+  const save = async () => {
+    if (!changed || busy) return;
+    if (trimmed.length < 1 || trimmed.length > 24) { setError(tx.profileNameLength); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const avatarUrl = file
+        ? await api.nexcutUploadAvatar(new Uint8Array(await file.arrayBuffer()), file.name, file.type)
+        : undefined;
+      await api.nexcutUpdateProfile({ ...(trimmed !== name ? { name: trimmed } : {}), ...(avatarUrl ? { avatarUrl } : {}) });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const shown = preview ?? avatar;
+  return (
+    <div className="autoedit-profile-editor">
+      <label className="autoedit-profile-avatar" title={tx.profileAvatar}>
+        <span className="autoedit-account-avatar is-large" aria-hidden>
+          {shown ? <img src={shown} alt="" /> : (trimmed.slice(0, 1) || "N").toUpperCase()}
+        </span>
+        <span className="autoedit-profile-avatar-label">{tx.profileAvatar}</span>
+        <input type="file" accept={AVATAR_TYPES.join(",")} hidden onChange={(event) => pick(event.target.files?.[0] ?? null)} />
+      </label>
+      <input
+        className="autoedit-profile-name"
+        value={draft}
+        maxLength={24}
+        aria-label={tx.profileName}
+        placeholder={tx.profileName}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Enter") void save(); }}
+      />
+      {error ? <p className="autoedit-error" role="alert">{error}</p> : null}
+      <div className="autoedit-account-actions">
+        <button type="button" className="autoedit-act" disabled={busy} onClick={onCancel}>{tx.cancel}</button>
+        <button type="button" className="autoedit-act primary" disabled={!changed || busy} data-action="save-profile" onClick={() => void save()}>
+          {busy ? tx.profileSaving : tx.save}
+        </button>
+      </div>
     </div>
   );
 }

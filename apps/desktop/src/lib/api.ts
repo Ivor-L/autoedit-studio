@@ -759,6 +759,10 @@ export const api = {
   nexcutLoginStart: () => invoke<LoginStart>(IPC.invoke.nexcutLoginStart),
   nexcutLoginPoll: () => invoke<LoginPoll>(IPC.invoke.nexcutLoginPoll),
   nexcutLogout: () => invoke<{ loggedIn: false }>(IPC.invoke.nexcutLogout),
+  nexcutUpdateProfile: (input: { name?: string; avatarUrl?: string }) =>
+    invoke<{ name: string; avatar: string | null }>(IPC.invoke.nexcutUpdateProfile, input),
+  nexcutUploadAvatar: (bytes: Uint8Array, filename: string, contentType: string) =>
+    invoke<string>(IPC.invoke.nexcutUploadAvatar, bytes, filename, contentType),
   getVersion: () => invoke<AppVersionInfo>(IPC.invoke.appGetVersion),
   health: () => invoke<HostHealth>(IPC.invoke.appHealth),
   getOnboarding: () => invoke<OnboardingState>(IPC.invoke.appGetOnboarding),

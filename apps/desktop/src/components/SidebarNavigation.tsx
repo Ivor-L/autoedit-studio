@@ -9,6 +9,9 @@ import { useAppStore } from "../stores/app-store";
 import { IconClock, IconNewSession, IconPlug, IconSettings } from "./icons";
 import { cx, TooltipButton } from "./ui";
 
+/** NexCut moves the plugin marketplace and plugin panels into Settings → Plugins. */
+export const NEXCUT_PLUGINS_IN_SETTINGS = true;
+
 /**
  * The sidebar's primary destinations, above the session lists: start a new
  * task, the Scheduled page and the plugin marketplace. Labelled rows rather
@@ -37,7 +40,8 @@ export function SidebarPrimaryNav({
   const showNewTask = sidebarModuleVisible(modules, "newTask");
   const showScheduled =
     scheduledTasksEnabled && sidebarModuleVisible(modules, "scheduled");
-  const showPluginMarket = sidebarModuleVisible(modules, "pluginMarket");
+  // NexCut: plugins (marketplace, installed plugin panels) live in Settings, not the sidebar.
+  const showPluginMarket = !NEXCUT_PLUGINS_IN_SETTINGS && sidebarModuleVisible(modules, "pluginMarket");
   const openPluginMarket = () => {
     usePluginBrowseState.getState().setTab("market");
     setPage("plugins");

@@ -30,6 +30,7 @@ import {
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { useHubTabs } from "./hubs";
 import { GlyphBadges } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
 import "./autoedit.css";
@@ -40,6 +41,7 @@ const accepted = (f: File) => f.type.startsWith("image/") || f.type.startsWith("
 
 export function MaterialsPage() {
   const tx = useAutoeditText();
+  const hubTabs = useHubTabs();
   const [folder, setFolder] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const folders = useEngine<MaterialFolder[]>("/api/materials/folders", 5000);
@@ -82,8 +84,8 @@ export function MaterialsPage() {
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
-        <div className="page-header autoedit-page-head">
-          <h1 className="page-title">{tx.materialsTitle}</h1>
+        <div className={`page-header autoedit-page-head ${hubTabs ? "in-hub" : ""}`}>
+          {hubTabs ?? <h1 className="page-title">{tx.materialsTitle}</h1>}
           <div className="autoedit-head-actions">
             <label className="autoedit-search">
               <IconSearch size={14} aria-hidden />

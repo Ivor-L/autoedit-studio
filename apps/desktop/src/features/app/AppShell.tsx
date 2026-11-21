@@ -42,12 +42,6 @@ const ScheduledPage = lazy(() =>
 const AutoeditEditPage = lazy(() =>
   import("../autoedit/AutoeditPages").then((module) => ({ default: module.EditPage })),
 );
-const AutoeditMaterialsPage = lazy(() =>
-  import("../autoedit/AutoeditMaterials").then((module) => ({ default: module.MaterialsPage })),
-);
-const AutoeditPresetsPage = lazy(() =>
-  import("../autoedit/AutoeditPresets").then((module) => ({ default: module.PresetsPage })),
-);
 const ContentFactoryPage = lazy(() =>
   import("../content-factory/ContentFactoryPage").then((module) => ({ default: module.ContentFactoryPage })),
 );
@@ -311,10 +305,6 @@ export function AppShell() {
                   </div>
                 ) : page === "edit" ? (
                   <div className="route-surface route-page"><AutoeditEditPage /></div>
-                ) : page === "presets" ? (
-                  <div className="route-surface route-page"><AutoeditPresetsPage /></div>
-                ) : page === "materials" ? (
-                  <div className="route-surface route-page"><AutoeditMaterialsPage /></div>
                 ) : isContentFactoryPage(page) ? (
                   <div className="route-surface route-page"><ContentFactoryPage page={page} /></div>
                 ) : (

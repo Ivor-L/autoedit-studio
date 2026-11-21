@@ -42,31 +42,35 @@ test("NexCut workspace navigation composes with the 0.23 sidebar and draft home"
         { id: "fixture.disabled", name: "Disabled panel", enabled: false, status: "ready", ui: { panel: "index.html" } },
       ],
     };
-    const render = (settings = {}) => {
-      Object.assign(useAppStore.getInitialState(), seed, { settings });
+    const render = (settings = {}, overrides = {}) => {
+      Object.assign(useAppStore.getInitialState(), seed, { settings }, overrides);
       return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(Sidebar, {
         onToggleSidebar() {}, onNewTask() {}, sidebarToggleShortcut: "", sidebarWidth: 275,
         onWidthChange() {}, onWidthCommit() {}, onResizeCollapse() {},
       })));
     };
     const html = render();
-    for (const nav of ["autoedit-brand", "new-task", "autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "scheduled", "plugins", "settings", "plugin-fixture.ready"]) {
+    for (const nav of ["autoedit-brand", "new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets", "scheduled", "settings"]) {
       assert.equal(html.split(`data-nav="${nav}"`).length - 1, 1, `${nav} occurs exactly once`);
     }
     assert.ok(!html.includes('data-nav="autoedit-chat"'));
     // The version button only appears when an update is ready; NexCut updates are disabled.
     assert.ok(!html.includes('data-nav="build"'));
     assert.ok(!html.includes('data-nav="plugin-fixture.disabled"'));
+    // Plugins (marketplace and panels such as the WeChat BOT) live in Settings, not the sidebar.
+    assert.ok(!html.includes('data-nav="plugins"'));
+    assert.ok(!html.includes('data-nav="plugin-fixture.ready"'));
     assert.match(html, /aria-current="page" data-nav="autoedit-edit"/);
     assert.equal(html.split('aria-current="page"').length - 1, 1, "only the current page is marked");
-    // Sidebar order: the content factory group, then the asset group.
+    // Sidebar: the content factory hub, smart edit, and the asset hub; hubs switch pages with capsule tabs.
     const order = [...html.matchAll(/data-nav="autoedit-([a-z]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(order, ["brand", "inspiration", "scripts", "presenter", "edit", "works", "avatars", "styles", "presets", "materials"]);
-    assert.ok(html.indexOf('role="group" aria-label="Content factory"') < html.indexOf('role="group" aria-label="My assets"'));
-    assert.ok(html.includes('role="group" aria-label="Content factory"'), "the factory group is labelled");
+    assert.deepEqual(order, ["brand", "factory", "edit", "assets"]);
+    for (const [page, entry] of [["presets", "assets"], ["styles", "assets"], ["scripts", "factory"], ["works", "factory"]]) {
+      assert.match(render({}, { page }), new RegExp(`aria-current="page" data-nav="autoedit-${entry}"`), `${page} highlights ${entry}`);
+    }
     const hidden = render({ sidebarModules: { newTask: false, scheduled: false, pluginMarket: false } });
     assert.ok(!hidden.includes('data-nav="new-task"'));
-    for (const nav of ["autoedit-inspiration", "autoedit-scripts", "autoedit-presenter", "autoedit-edit", "autoedit-works", "autoedit-avatars", "autoedit-styles", "autoedit-presets", "autoedit-materials", "settings"]) assert.ok(hidden.includes(`data-nav="${nav}"`));
+    for (const nav of ["autoedit-factory", "autoedit-edit", "autoedit-assets", "settings"]) assert.ok(hidden.includes(`data-nav="${nav}"`));
 
     useAppStore.setState(seed);
     for (const page of ["inspiration", "scripts", "presenter", "edit", "works", "avatars", "styles", "presets", "materials"]) {

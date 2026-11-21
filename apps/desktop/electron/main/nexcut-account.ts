@@ -71,6 +71,11 @@ type TokenResponse = {
   user_id?: string;
 };
 
+export type NexcutProfile = { name: string; avatar: string | null };
+
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const AVATAR_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
 export class NexcutNotLoggedInError extends Error {
   readonly code = "NEXCUT_LOGIN_REQUIRED";
 }
@@ -315,6 +320,64 @@ export class NexcutAccount {
     }
     await this.deps.onChange?.(false);
     return { loggedIn: false };
+  }
+
+  /** A signed-in JSON call that refreshes the access token once when the server rejects it. */
+  private async authed(method: string, path: string, body?: unknown): Promise<{ status: number; json: any }> {
+    let res = await this.http(method, path, body, await this.accessToken());
+    if (res.status === 401) {
+      await this.expireAccessToken();
+      res = await this.http(method, path, body, await this.accessToken());
+    }
+    return res;
+  }
+
+  /** Change the display name and/or avatar (an URL returned by uploadAvatar). Returns the updated user. */
+  async updateProfile(input: { name?: string; avatarUrl?: string }): Promise<NexcutProfile> {
+    const body: { name?: string; avatarUrl?: string } = {};
+    if (typeof input?.name === "string") body.name = input.name;
+    if (typeof input?.avatarUrl === "string") body.avatarUrl = input.avatarUrl;
+    if (!Object.keys(body).length) throw new Error("没有要修改的内容");
+    const res = await this.authed("PATCH", "/api/nexcut/content/profile", body);
+    if (res.status !== 200) throw new Error(errorMessage(res.json, `保存资料失败（HTTP ${res.status}）`));
+    const user = res.json?.data?.user ?? {};
+    await this.deps.onChange?.(true);
+    return { name: String(user.name ?? ""), avatar: typeof user.avatar === "string" ? user.avatar : null };
+  }
+
+  /** Upload a new avatar image (PNG/JPEG/WebP up to 5 MB) and return its public URL. */
+  async uploadAvatar(bytes: Uint8Array, filename: string, contentType: string): Promise<string> {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0) throw new Error("请选择一张图片");
+    if (bytes.byteLength > AVATAR_MAX_BYTES) throw new Error("头像图片不能超过 5MB");
+    if (!AVATAR_TYPES.has(contentType)) throw new Error("头像只支持 PNG、JPG、WebP");
+    const safeName = (String(filename || "avatar").split(/[\\/]/).pop() ?? "avatar").slice(-80) || "avatar";
+    const send = async (token: string) => {
+      const form = new FormData();
+      form.append("kind", "image");
+      form.append("file", new Blob([Uint8Array.from(bytes)], { type: contentType }), safeName);
+      try {
+        const res = await this.fetch(`${await this.apiBase()}/api/nexcut/content/uploads`, {
+          method: "POST",
+          headers: { "User-Agent": "NexCut-Desktop/1.0", Authorization: `Bearer ${token}` },
+          body: form,
+          signal: AbortSignal.timeout(60_000),
+        });
+        let json: any = {};
+        try { json = await res.json(); } catch { json = {}; }
+        return { status: res.status, json };
+      } catch (error) {
+        throw new Error(`连不上 NexCut 账号服务：${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    let res = await send(await this.accessToken());
+    if (res.status === 401) {
+      await this.expireAccessToken();
+      res = await send(await this.accessToken());
+    }
+    const url = res.json?.data?.url;
+    // The upload endpoint answers 201 Created.
+    if (res.status < 200 || res.status >= 300 || typeof url !== "string") throw new Error(errorMessage(res.json, `上传头像失败（HTTP ${res.status}）`));
+    return url;
   }
 
   /** Account state for the renderer; never throws (offline: loggedIn stays true, balance null + error). */
