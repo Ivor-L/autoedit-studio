@@ -55,12 +55,35 @@ export interface EffectItem {
   usedBy: string[];
 }
 
+/** Caption look a user can change per preset; applies to the burned-in captions and the JianYing draft. */
+export interface CaptionLook {
+  font: string;
+  size: number;              // px on a 1080×1920 frame
+  color: string;             // #RRGGBB
+  y: number;                 // top of the caption box, share of frame height
+  stroke: { color: string; width: number };
+  background: string;        // #RRGGBB or "none"
+  backgroundOpacity: number;
+  shadow: boolean;
+  maxLines?: number;
+}
+
+export interface CaptionInfo {
+  value: CaptionLook;        // in effect (with the user's changes)
+  original: CaptionLook;     // the preset as shipped
+  customized: boolean;
+  editable: boolean;
+  previewImage: string | null;
+  fonts: { id: string; name: string; url: string }[];
+}
+
 export interface PresetDetail extends PresetSummary {
   font: string;
   palette: Record<string, string>;
   rhythm: { presenterShare?: number[]; changesPerMinute?: number };
   jianying: { captionFont?: string; textFont?: string; animations: Record<string, string>; sfx: Record<string, string> };
   effects: EffectItem[];
+  caption?: CaptionInfo;     // missing on older engines
 }
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "planned" | "draft" | "review";
@@ -388,6 +411,9 @@ export interface PresetInput {
 export const createPreset = (body: PresetInput) => call("POST", "/api/presets", body);
 export const updatePreset = (id: string, body: Partial<PresetInput>) =>
   call("PATCH", `/api/presets/${encodeURIComponent(id)}`, body);
+/** Save only the fields that differ from the preset as shipped; null restores it. */
+export const setPresetCaption = (id: string, caption: Partial<CaptionLook> | null) =>
+  call("PATCH", `/api/presets/${encodeURIComponent(id)}/caption`, { caption }) as unknown as Promise<PresetDetail>;
 export const deletePreset = (id: string) => call("DELETE", `/api/presets/${encodeURIComponent(id)}`);
 export const updateEffect = (id: string, body: { name?: string }) => call("PATCH", `/api/effects/${encodeURIComponent(id)}`, body);
 export const deleteEffect = (id: string) => call("DELETE", `/api/effects/${encodeURIComponent(id)}`);
