@@ -11,6 +11,7 @@ import {
 } from "../../../lib/composer-models";
 import { providerDisplayName } from "../../../lib/provider-display";
 import type { ComposerModelSection } from "./hooks/useComposerModelMenu";
+import { useAccount } from "../../autoedit/AutoeditAccount";
 
 export type ComposerModelGroup = {
   provider: ProviderPublic;
@@ -27,10 +28,12 @@ type ModelRowProps = {
   active: boolean;
   /** Rows outside a provider section name their source instead of capabilities. */
   showProvider: boolean;
+  /** NexCut gateway price relative to the base model (shown as 0.36x); replaces the context size. */
+  multiplier?: number;
   selectModel: (provider: ProviderPublic, modelId: string) => void | Promise<void>;
 };
 
-function ModelRow({ t, provider, model, index, highlighted, active, showProvider, selectModel }: ModelRowProps) {
+function ModelRow({ t, provider, model, index, highlighted, active, showProvider, multiplier, selectModel }: ModelRowProps) {
   const optionTitle = model.modelId;
   const alias = composerModelBinding(provider, model.modelId)?.alias?.trim();
   const optionDisplayName = composerModelDisplayName(provider, model.modelId);
@@ -54,7 +57,9 @@ function ModelRow({ t, provider, model, index, highlighted, active, showProvider
           {alias || optionDisplayName}
         </span>
         <span className="composer-model-option-meta">
-          {showProvider ? (
+          {multiplier !== undefined ? (
+            <span className="composer-model-option-multiplier">{multiplier.toFixed(2)}x</span>
+          ) : showProvider ? (
             <span className="composer-model-option-provider">{providerDisplayName(provider)}</span>
           ) : (
             <>
@@ -125,6 +130,8 @@ export function ComposerModelList({
   selectedModelId?: string;
   selectModel: (provider: ProviderPublic, modelId: string) => void | Promise<void>;
 }) {
+  const account = useAccount().data;
+  const multipliers = new Map((account?.models ?? []).map((m) => [m.id, m.multiplier]));
   const isActive = (provider: ProviderPublic, model: ModelInfo) =>
     selectedProviderId === provider.id && sameComposerModelId(selectedModelId ?? "", model.modelId);
   const flatCount = recentEntries.length + modelGroups.reduce((sum, group) => sum + group.models.length, 0);
@@ -249,6 +256,7 @@ export function ComposerModelList({
                     highlighted={modelHighlight === index}
                     active={isActive(group.provider, model)}
                     showProvider={false} selectModel={selectModel}
+                    multiplier={multipliers.get(model.modelId)}
                   />
                 );
               })}

@@ -17,7 +17,7 @@
 import { IPC } from "@pi-desktop/shared";
 
 export const NEXCUT_PROVIDER_ID = "plugin:autoedit.studio:nexcut";
-export const NEXCUT_DEFAULT_MODEL_ID = "claude-sonnet-5-5";
+export const NEXCUT_DEFAULT_MODEL_ID = "deepseek-v4.1-flash";
 
 export function nexcutGatewayEnforced(): boolean {
   return process.env.NEXCUT_ENFORCE_GATEWAY !== "0";

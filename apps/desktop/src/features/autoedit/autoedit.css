@@ -2732,3 +2732,54 @@
   margin-left: auto;
   padding: 0;
 }
+
+/* 侧边栏整体滚动：中间一个滚动区，里面的分块（置顶、最近会话、项目）不再各自限高滚动 */
+.sidebar-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 0 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.sidebar-scroll > * {
+  flex-shrink: 0;
+}
+
+.sidebar-scroll .sidebar-session-group-body.standalone,
+.sidebar-scroll .sidebar-session-group-body.pinned,
+.sidebar-scroll .sidebar-standalone-sessions.is-fill .sidebar-session-group-body.standalone {
+  max-height: none;
+  overflow: visible;
+}
+
+.sidebar-scroll .sidebar-standalone-sessions.is-fill {
+  flex: 0 0 auto;
+}
+
+.sidebar-scroll .sidebar-session-groups {
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+/* 选模型：右边显示倍率（相对价格），不显示上下文长度 */
+.composer-model-option-multiplier {
+  margin-left: auto;
+  color: var(--ds-text-tertiary, var(--ds-text-muted));
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* NexCut 的模型名来自内置网关（不是用户起的别名）：按普通文字显示，不要别名底色 */
+.composer-model-menu .composer-model-label.is-alias {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
