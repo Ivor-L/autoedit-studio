@@ -29,6 +29,7 @@ import { PortalVisibilityProvider } from "../../lib/portal-visibility";
 import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
+import { AccountTitleBadge } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
 
 const SettingsPage = lazy(() =>
@@ -230,6 +231,11 @@ export function AppShell() {
                         />
                       </div>
                     )}
+                    {page !== "settings" ? (
+                      <div className="main-titlebar-right">
+                        <AccountTitleBadge />
+                      </div>
+                    ) : null}
                   </div>
                 )}
                 {page !== "settings" ? <UpdateBanner /> : null}

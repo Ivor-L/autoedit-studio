@@ -2602,3 +2602,38 @@
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/* 标题栏里的账号角标：聊天页放在新建 / 搜索按钮左边，其他页放在右上角（让开工作面板开关） */
+.autoedit-account-slot {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.main-titlebar-right {
+  pointer-events: auto;
+  margin-left: auto;
+  margin-right: 44px;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.autoedit-account-slot .autoedit-account-chip {
+  padding: 3px 10px 3px 3px;
+  font-size: var(--text-xs);
+}
+
+.autoedit-account-slot .autoedit-account-login {
+  padding: 4px 12px;
+  font-size: var(--text-xs);
+}
+
+.autoedit-account-slot .autoedit-account-avatar {
+  width: 22px;
+  height: 22px;
+}
+
+.autoedit-account-slot .autoedit-account-card {
+  z-index: 80;
+}

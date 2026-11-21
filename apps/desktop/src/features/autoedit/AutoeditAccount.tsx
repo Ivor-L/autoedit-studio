@@ -1,16 +1,53 @@
 // NexCut account: top-right badge (balance, top up, sign out) and the device-code sign-in dialog.
 // The engine holds the tokens (auto-edit-lab/tools/account.py); the app only sees the user, balance and the code to show.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { IconCheck, IconClose, IconCopy, IconExternal } from "../../components/icons";
 import {
   logout,
   pollLogin,
   startLogin,
+  useEngine,
   useEscape,
   type AccountState,
   type LoginStart,
 } from "./engine";
-import type { AutoeditText } from "./text";
+import { useAutoeditText, type AutoeditText } from "./text";
+import "./autoedit.css";   // 聊天页也会显示角标和登录弹窗，样式不能只靠剪辑页加载
+
+const ACCOUNT_EVENT = "nexcut-account-changed";
+
+/** Tell every account view in the window to refresh (after sign-in / sign-out / a job that spent credits). */
+export function notifyAccountChanged() {
+  window.dispatchEvent(new Event(ACCOUNT_EVENT));
+}
+
+/** The engine's account state, refreshed every minute and whenever notifyAccountChanged() fires. */
+export function useAccount() {
+  const account = useEngine<AccountState>("/api/account", 60000);
+  const { reload } = account;
+  useEffect(() => {
+    const onChange = () => void reload();
+    window.addEventListener(ACCOUNT_EVENT, onChange);
+    return () => window.removeEventListener(ACCOUNT_EVENT, onChange);
+  }, [reload]);
+  return account;
+}
+
+/** Title-bar badge on every page (chat and the other pages): sign in, balance, top up, sign out. */
+export function AccountTitleBadge() {
+  const tx = useAutoeditText();
+  const account = useAccount();
+  const [loginOpen, setLoginOpen] = useState(false);
+  return (
+    <div className="autoedit-account-slot no-drag">
+      <AccountBadge account={account.data} tx={tx} onLogin={() => setLoginOpen(true)} onChanged={notifyAccountChanged} />
+      {loginOpen ? (
+        <LoginModal tx={tx} onClose={() => setLoginOpen(false)} onDone={() => { setLoginOpen(false); notifyAccountChanged(); }} />
+      ) : null}
+    </div>
+  );
+}
 
 const formatCredits = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString());
 
@@ -120,8 +157,8 @@ export function LoginModal({ tx, onClose, onDone }: { tx: AutoeditText; onClose:
     return () => window.clearInterval(timer);
   }, [phase, onDone, tx]);
 
-  return (
-    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
+  return createPortal(
+    <div className="autoedit-modal-backdrop no-drag" onClick={onClose} role="presentation">
       <div className="autoedit-dialog autoedit-login-dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={tx.loginTitle}>
         <div className="autoedit-dialog-head">
           <strong>{tx.loginTitle}</strong>
@@ -159,6 +196,7 @@ export function LoginModal({ tx, onClose, onDone }: { tx: AutoeditText; onClose:
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
