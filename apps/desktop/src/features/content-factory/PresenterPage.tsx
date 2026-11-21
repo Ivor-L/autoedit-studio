@@ -25,7 +25,7 @@ export function PresenterPage() {
   const tx = useFactoryText();
   const { state, focus } = useFactory();
   const [unfinished, setUnfinished] = useState(false);
-  const jobs = usePolled(() => cloud.listPresenterJobs(), unfinished ? POLL_MS : 0);
+  const jobs = usePolled(() => cloud.listPresenterJobs(), unfinished ? POLL_MS : 0, "presenter-jobs");
   useEffect(() => {
     setUnfinished((jobs.data ?? []).some((job) => !isFinished(job.status)));
   }, [jobs.data]);

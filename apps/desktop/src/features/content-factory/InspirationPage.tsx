@@ -22,7 +22,7 @@ export function InspirationPage() {
   const [filter, setFilter] = useState<SourceFilter>("all");
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
-  const list = usePolled(() => cloud.listInspirations());
+  const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
   const items = (list.data ?? []).filter((item) => filter === "all" || inspirationSource(item) === filter);
   const remove = async (id: string) => {
     setActionError(null);

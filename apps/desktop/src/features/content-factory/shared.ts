@@ -2,16 +2,47 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "../autoedit/draftHome";
+import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { cloudErrorText } from "./cloud";
 
-/** Load async data, optionally polling; never writes after unmount. */
-export function usePolled<T>(fetcher: (() => Promise<T>) | null, pollMs = 0) {
-  const [data, setData] = useState<T | null>(null);
+// Last loaded value per cache key, so a page opened again (e.g. switching hub tabs) shows it
+// at once while it refreshes. Cleared when the signed-in account changes.
+const lastLoaded = new Map<string, unknown>();
+if (typeof window !== "undefined") window.addEventListener(ACCOUNT_EVENT, () => lastLoaded.clear());
+
+/** Test hooks: seed or forget cached values. */
+export function primePolledCache(key: string, value: unknown) {
+  lastLoaded.set(key, value);
+}
+
+export function clearPolledCache() {
+  lastLoaded.clear();
+}
+
+/**
+ * Load async data, optionally polling; never writes after unmount.
+ * With a cacheKey the last value is shown immediately on remount and refreshed in the background.
+ */
+export function usePolled<T>(fetcher: (() => Promise<T>) | null, pollMs = 0, cacheKey?: string) {
+  const cached = cacheKey !== undefined && lastLoaded.has(cacheKey) ? (lastLoaded.get(cacheKey) as T) : null;
+  const [data, setDataState] = useState<T | null>(cached);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(fetcher));
+  const [loading, setLoading] = useState(Boolean(fetcher) && cached === null);
   const alive = useRef(true);
   const fetchRef = useRef(fetcher);
   fetchRef.current = fetcher;
+  const keyRef = useRef(cacheKey);
+  keyRef.current = cacheKey;
+  const setData = useCallback((next: T | null | ((prev: T | null) => T | null)) => {
+    setDataState((prev) => {
+      const value = typeof next === "function" ? (next as (prev: T | null) => T | null)(prev) : next;
+      if (keyRef.current !== undefined) {
+        if (value === null) lastLoaded.delete(keyRef.current);
+        else lastLoaded.set(keyRef.current, value);
+      }
+      return value;
+    });
+  }, []);
   const load = useCallback(async () => {
     const run = fetchRef.current;
     if (!run) return;
@@ -23,7 +54,7 @@ export function usePolled<T>(fetcher: (() => Promise<T>) | null, pollMs = 0) {
     } finally {
       if (alive.current) setLoading(false);
     }
-  }, []);
+  }, [setData]);
   const enabled = fetcher !== null;
   useEffect(() => {
     alive.current = true;

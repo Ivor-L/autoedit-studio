@@ -27,7 +27,7 @@ export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, 
   onClose: () => void;
   onSubmitted: () => void;
 }) {
-  const avatars = usePolled(() => cloud.listAvatars());
+  const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
   const [script, setScript] = useState(initialScript);
   const [avatarId, setAvatarId] = useState(initialAvatarId ?? "");
   const [language, setLanguage] = useState<Language>("zh-CN");
