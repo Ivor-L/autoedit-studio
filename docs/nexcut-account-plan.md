@@ -2,16 +2,26 @@
 
 2026-11-20。范围：注册登录、充值、积分、系统更新、官方预设管理。只是规划，没有改代码。
 
-## 进度（2026-11-21）
+## 进度（2026-11-21，已上线）
 
-P1 已开发完成并通过测试，**云端还没上线**：
-- 云端（NexSkill `a91f72e`）：设备码登录新增 `nexcut-desktop` 客户端（只有 `nexcut:account` / `nexcut:credits` 范围，令牌只能用于
-  `/api/nexcut/*`）；`/api/nexcut/account`、`prices`、`quote`、`charges`、`charges/{id}/refund`；价格在后台「技能配置」
-  （`nexcut.roughcut` / `direct` / `image` / `publish` / `render` / `draft`，`scripts/seed_nexcut_credits.py` 建行）。
-- 引擎（auto-edit-lab `3ca4ec1`）：`tools/account.py` 登录、令牌保存与刷新、报价、按阶段扣 / 退、断网补退。
-- 桌面端（`a46b825`）：右上角余额与账号卡片、设备码登录弹窗、积分不足提示和充值入口、任务卡片显示消耗。
-- 和最初规划的差别：账号和积分直接用 SubscriptionSystem（老积分库已并入），不用新表；设备令牌用 OAuth 刷新令牌（可在
-  `/oauth/revoke` 注销）而不是新发 API Key；导演仍用用户在 NexCut 里选的模型，`nexcut.direct` 目前收的是平台服务费。
+线上版本 `nexskill-api:nexcut-gateway-20261121-r1`（回滚：同目录 `rollback.runtime.json`，回到 `credits-adjust-20261121-r1`）。
+- **登录**：一打开软件就是整屏登录页（只有图标、标题、登录按钮），设备码登录（`nexcut-desktop` 客户端，令牌只能用于
+  `/api/nexcut/*`）。桌面端和剪辑引擎共用 `~/.config/auto-edit-lab/account.json`（0600），刷新令牌会轮换，两边用
+  `account.json.lock` 跨进程加锁。
+- **模型统一走网关**：所有推理（聊天、子代理、插件、引擎的导演 / 口误 / 文案 / 打标签 / 生图）都走
+  `https://skill-api.atomx.top/api/nexcut/llm/v1`（OpenAI 兼容），上游 OpenLux，**一把 Key 只在服务器上**
+  （`OPENLUX_API_KEY`，分组 default，令牌名 Nexcut）。用户不能自己加 / 改模型服务（相关 IPC 被拦，`NEXCUT_ENFORCE_GATEWAY=0` 开发时关闭）。
+  可选模型：Claude Sonnet 5.5（默认）、Claude Opus 5.5、GPT-6.2、Gemini 3.1 Pro、DeepSeek V4.1 Flash。
+- **计费**：对话按实际用量扣（价格表 `model_billing_policies` id `nexcut-openlux`，上游美元成本 × 2 × 720 积分 / 美元，
+  不足 1 积分的零头累计）。OpenLux 的 default 分组会把同一模型路由到不同渠道，实测分组倍率：Claude 0.176–0.294、
+  GPT-6 0.014–0.037、Gemini 3.1 Pro 0.956、DeepSeek 0.50；价格表按各家族可能的最高倍率定（Claude-Code-2 /
+  Codex-Gpt-3 / Aistudio-Gemini-4 / Self-Deployed-3），实际毛利 ≥ 2 倍。改价：`scripts/sync_nexcut_openlux_prices.py … --apply`。
+  生图按张 `nexcut.image` 60 积分（1536×1024 中等质量上游约 $0.028），高质量按 3 张计；默认 `gpt-image-2.5-flare`。
+  粗剪 / 导演 / 文案的平台服务费改为 0（模型按用量另计），成片 / 草稿导出 0。
+- **实测**：桌面端一句话对话（系统提示约 1 万 token）扣 8 积分，首字节前网关耗时约 0.4 秒；OpenLux 不返回缓存命中，
+  每轮都按全量输入计费——长对话成本主要在系统提示，后续可考虑压缩系统提示或换支持缓存的渠道。
+- **界面**：积分在侧边栏左下角一行（头像 + 硬币图标 + 余额，右边设置齿轮），悬停出账号卡片（充值、退出登录）；
+  设置里「模型」「语音」页和引导里的选模型步骤在 NexCut 隐藏。
 
 ## 0. 总原则
 
