@@ -1,4 +1,4 @@
-import { NEXCUT_DEFAULT_MODEL_ID, NEXCUT_PROVIDER_ID, nexcutGatewayEnforced, onlyNexcutProviders } from "../nexcut-gateway";
+import { NEXCUT_DEFAULT_MODEL_ID, NEXCUT_PROVIDER_ID, nexcutGatewayEnforced, onlyNexcutProviders, rememberNexcutEngineModel } from "../nexcut-gateway";
 import { join } from "node:path";
 import {
   capabilitiesFromModelConfig,
@@ -411,6 +411,8 @@ export function createSessionLaunchRuntime({
         errorCode: ErrorCodes.MODEL_NOT_CONFIGURED,
       });
     }
+    // 剪辑引擎跟着用户在 NexCut 里选的模型走（引擎读 settings.json 的 nexcutModel）
+    if (provider.id === NEXCUT_PROVIDER_ID) void rememberNexcutEngineModel(modelId).catch(() => undefined);
     // The authenticated collection owns a vendor account's available model IDs
     // and wire endpoint. models.dev owns metadata; one account can span multiple
     // wire APIs and gateway catalogs.

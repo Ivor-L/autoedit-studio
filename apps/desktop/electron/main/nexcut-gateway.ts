@@ -14,6 +14,9 @@
  * A placeholder OAuth credential is stored for the provider while signed in so the existing
  * readiness checks (`hasOauth` / `hasSecret`) treat it as configured; it carries no token.
  */
+import { promises as fs } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { IPC } from "@pi-desktop/shared";
 
 export const NEXCUT_PROVIDER_ID = "plugin:autoedit.studio:nexcut";
@@ -56,5 +59,28 @@ export async function syncNexcutProviderMarker(call: HostCall, loggedIn: boolean
     await call("secrets.set", { secretRef, value: JSON.stringify({ nexcutAccount: true }) });
   } else if (!loggedIn && has) {
     await call("secrets.delete", { secretRef });
+  }
+}
+
+/**
+ * The engine (auto-edit-lab) has no model picker of its own: it uses the model the user last chose in the app.
+ * Every NexCut launch records that model as `nexcutModel` in the settings file the engine reads
+ * (`~/.config/auto-edit-lab/settings.json`, read by tools/model_gateway.py); other keys are kept.
+ */
+export async function rememberNexcutEngineModel(modelId: string, dir = join(homedir(), ".config", "auto-edit-lab")): Promise<void> {
+  if (!modelId) return;
+  const file = join(dir, "settings.json");
+  let settings: Record<string, unknown> = {};
+  try {
+    const parsed = JSON.parse(await fs.readFile(file, "utf8")) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) settings = parsed as Record<string, unknown>;
+  } catch {
+    // missing or unreadable: start a fresh file
+  }
+  if (settings.nexcutModel !== modelId) {
+    await fs.mkdir(dir, { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, `${JSON.stringify({ ...settings, nexcutModel: modelId }, null, 2)}\n`, "utf8");
+    await fs.rename(tmp, file);
   }
 }
