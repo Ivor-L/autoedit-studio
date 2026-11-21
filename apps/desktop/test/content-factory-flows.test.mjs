@@ -10,50 +10,97 @@ async function rejection(promise) {
   assert.fail("expected the promise to reject");
 }
 
-test("写文案 from an idea links a project and a draft, then opens the draft in scripts", async (t) => {
+test("clicking an idea opens its one project, creating it with a linked draft the first time", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
   ssr.store.resetFactoryForTests();
   ssr.useAppStore.setState({ page: "inspiration", navStack: [{ page: "inspiration" }], navIndex: 0 });
 
-  const { projectId, scriptId } = await flows.startScriptFromInspiration({ id: "insp-1", title: "三秒开头公式" });
+  const projectId = await flows.openInspiration({ id: "insp-1", title: "三秒开头公式" });
   const { state, focus } = ssr.snapshot();
-  assert.deepEqual(focus, { scriptId });
-  assert.equal(ssr.useAppStore.getState().page, "scripts");
+  assert.deepEqual(focus, { projectId, from: "inspiration" }, "Back returns to the idea list");
+  assert.equal(ssr.useAppStore.getState().page, "projects");
   const [project] = state.projects;
   const [draft] = state.scripts;
   assert.deepEqual(
-    { id: project.id, inspirationId: project.inspirationId, inspirationTitle: project.inspirationTitle, scriptId: project.scriptId },
-    { id: projectId, inspirationId: "insp-1", inspirationTitle: "三秒开头公式", scriptId },
+    { id: project.id, title: project.title, inspirationId: project.inspirationId, inspirationTitle: project.inspirationTitle, scriptId: project.scriptId },
+    { id: projectId, title: "三秒开头公式", inspirationId: "insp-1", inspirationTitle: "三秒开头公式", scriptId: draft.id },
   );
   assert.deepEqual(
-    { id: draft.id, title: draft.title, body: draft.body, inspirationId: draft.inspirationId, projectId: draft.projectId },
-    { id: scriptId, title: "三秒开头公式", body: "", inspirationId: "insp-1", projectId },
+    { title: draft.title, body: draft.body, inspirationId: draft.inspirationId, projectId: draft.projectId },
+    { title: "三秒开头公式", body: "", inspirationId: "insp-1", projectId },
   );
 
-  // 做口播 from that draft reuses its project and hands the text to the presenter page.
-  const written = { ...draft, body: "大家好，今天讲开头。" };
-  assert.equal(await flows.presenterFromScript(written, state.projects), projectId);
-  assert.deepEqual(ssr.snapshot().focus, { presenterScript: "大家好，今天讲开头。", presenterProjectId: projectId });
-  assert.equal(ssr.useAppStore.getState().page, "presenter");
+  // One idea, one project: opening it again reuses the project.
+  assert.equal(await flows.openInspiration({ id: "insp-1", title: "改过的标题" }), projectId);
   assert.equal(ssr.snapshot().state.projects.length, 1);
+  assert.equal(ssr.snapshot().state.scripts.length, 1);
 });
 
-test("做口播 from a loose draft creates the project that follows it", async (t) => {
+test("projects start from a sentence, a script, a style or an avatar", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
-  ssr.store.resetFactoryForTests({ version: 1, scripts: [{ id: "s1", title: "独立稿", body: "正文", updatedAt: at }], projects: [] });
-  const projectId = await flows.presenterFromScript({ id: "s1", title: "独立稿", body: "正文", updatedAt: at }, []);
-  const { state } = ssr.snapshot();
-  assert.equal(state.projects[0].id, projectId);
-  assert.equal(state.projects[0].scriptId, "s1");
-  assert.equal(state.scripts.find((item) => item.id === "s1").projectId, projectId, "the draft remembers its project");
+  ssr.store.resetFactoryForTests();
 
-  const styled = await flows.startScriptWithStyle("公众号");
-  const next = ssr.snapshot();
-  assert.equal(next.state.scripts[0].styleName, "公众号");
-  assert.deepEqual(next.focus, { scriptId: styled });
-  assert.equal(ssr.useAppStore.getState().page, "scripts");
+  const fromTopic = await flows.createProject({ topic: "  普通人怎么用 AI 做口播，三个步骤讲清楚并且给出例子  " });
+  let { state } = ssr.snapshot();
+  const topicProject = state.projects.find((item) => item.id === fromTopic);
+  assert.equal(topicProject.topic, "普通人怎么用 AI 做口播，三个步骤讲清楚并且给出例子");
+  assert.equal(topicProject.title, "普通人怎么用 AI 做口播，三个步骤讲清楚并且给…", "the title is the sentence, shortened");
+  assert.equal(state.scripts.find((item) => item.id === topicProject.scriptId).body, "", "the script is generated in the project");
+
+  const fromScript = await flows.createProject({ body: "大家好，今天聊开头。\n第二段。" });
+  ({ state } = ssr.snapshot());
+  const scriptProject = state.projects.find((item) => item.id === fromScript);
+  assert.equal(scriptProject.title, "大家好，今天聊开头。");
+  assert.equal(scriptProject.topic, undefined);
+  assert.equal(state.scripts.find((item) => item.id === scriptProject.scriptId).body, "大家好，今天聊开头。\n第二段。");
+
+  const styled = await flows.startProjectWithStyle("公众号");
+  ({ state } = ssr.snapshot());
+  assert.equal(state.scripts.find((item) => item.projectId === styled).styleName, "公众号");
+  assert.deepEqual(ssr.snapshot().focus, { projectId: styled });
+  assert.equal(ssr.useAppStore.getState().page, "projects");
+
+  const withAvatar = await flows.startProjectWithAvatar("avatar-9");
+  assert.equal(ssr.snapshot().state.projects.find((item) => item.id === withAvatar).avatarId, "avatar-9");
+  assert.equal(ssr.snapshot().state.projects.length, 4);
+
+  // A new presenter job replaces the old one and resets the edit step.
+  ssr.store.patchProject(fromScript, { presenterJobId: "old", presenterStatus: "completed", editJobId: "e1", editStatus: "done", editVideo: "v" });
+  await flows.recordPresenterJob(fromScript, "new");
+  const redone = ssr.snapshot().state.projects.find((item) => item.id === fromScript);
+  assert.deepEqual(
+    [redone.presenterJobId, redone.presenterStatus, redone.editJobId, redone.editStatus, redone.editVideo],
+    ["new", "queued", undefined, undefined, undefined],
+  );
+
+  // Deleting a project deletes its script.
+  ssr.store.deleteProject(fromScript);
+  assert.ok(!ssr.snapshot().state.scripts.some((item) => item.id === scriptProject.scriptId));
+});
+
+test("scripts from the old 文案 page are adopted as projects, once", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const store = await ssr.load("/src/features/content-factory/store.ts");
+  const loaded = store.normalizeFactory({
+    version: 1,
+    scripts: [
+      { id: "loose", title: "独立稿", body: "正文", updatedAt: at },
+      { id: "linked", title: "有项目", body: "x", projectId: "p-old", updatedAt: at },
+      { id: "owned", title: "已归属", body: "y", updatedAt: at },
+    ],
+    projects: [
+      { id: "p-old", title: "旧项目", createdAt: at, presenterJobId: "pj" },
+      { id: "p-owner", title: "拥有者", createdAt: at, scriptId: "owned" },
+    ],
+  });
+  assert.equal(loaded.projects.length, 3, "one new project for the loose script");
+  const adopted = loaded.projects.find((item) => item.id === "project-of-loose");
+  assert.deepEqual({ title: adopted.title, scriptId: adopted.scriptId }, { title: "独立稿", scriptId: "loose" });
+  assert.equal(loaded.scripts.find((item) => item.id === "loose").projectId, "project-of-loose");
+  assert.equal(loaded.projects.find((item) => item.id === "p-old").scriptId, "linked", "a project that lost its script link gets it back");
+  assert.deepEqual(store.normalizeFactory(loaded), loaded, "loading again changes nothing");
 });
 
 test("送去剪辑 imports the presenter video and starts an edit job with the editing defaults", async (t) => {

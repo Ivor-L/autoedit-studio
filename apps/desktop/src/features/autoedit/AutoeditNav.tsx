@@ -10,7 +10,7 @@ import "./autoedit.css";
 
 /** Pages owned by the NexCut workspace: the two hubs' tabs and smart edit. */
 export type AutoeditPage =
-  | "inspiration" | "scripts" | "presenter" | "edit" | "works"
+  | "inspiration" | "projects" | "edit"
   | "avatars" | "styles" | "presets" | "materials";
 type NavIcon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 

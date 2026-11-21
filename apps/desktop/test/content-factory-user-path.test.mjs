@@ -9,9 +9,9 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const PAGES = ["inspiration", "scripts", "presenter", "works", "avatars", "styles"];
+const PAGES = ["inspiration", "projects", "project", "avatars", "styles"];
 
-test("content factory: idea → script → presenter → works, with confirmations and degraded cloud", { timeout: 90000 }, async () => {
+test("content factory: an idea becomes a project run on one page — script, presenter, edit — with confirmations and degraded cloud", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "content-factory-ui-"));
   await mkdir(join(temp, "home"));
   const source = await readFile(join(root, "scripts/e2e/content-factory.tsx"), "utf8");
@@ -76,7 +76,7 @@ app.whenReady().then(async () => {
     ideas: true,
     linkPolled: true,
     confirmDelete: true,
-    draftLinked: true,
+    projectFlow: true,
     presenterBody: { avatarId: "a1", script: "大家好，今天讲讲口播开头怎么写。", language: "zh-CN", voiceUrl: null, keyed: true },
     oldEngine: true,
     loginHint: true,

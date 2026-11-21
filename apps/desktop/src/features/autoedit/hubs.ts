@@ -4,7 +4,7 @@ import { createContext, useContext, type ReactNode } from "react";
 export type HubId = "factory" | "assets";
 
 export const HUB_PAGES = {
-  factory: ["inspiration", "scripts", "presenter", "works"],
+  factory: ["inspiration", "projects"],
   assets: ["avatars", "styles", "presets", "materials"],
 } as const;
 

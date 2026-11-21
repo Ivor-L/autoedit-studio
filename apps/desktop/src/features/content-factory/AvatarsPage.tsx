@@ -5,9 +5,9 @@ import { IconMic, IconPerson, IconPlus } from "../../components/icons";
 import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud, type Avatar } from "./cloud";
 import { ConfirmDelete, ErrorNote, Modal, PageHead, useHoverVideo } from "./FactoryParts";
-import { avatarThumb } from "./PresenterModal";
-import { goToPage, usePolled } from "./shared";
-import { setFactoryFocus } from "./store";
+import { avatarThumb } from "./PresenterForm";
+import { usePolled } from "./shared";
+import { startProjectWithAvatar } from "./flows";
 import { useFactoryText, type FactoryText } from "./text";
 
 type AvatarType = Avatar["sourceType"];
@@ -74,10 +74,7 @@ function AvatarCard({ avatar, tx, onDelete }: { avatar: Avatar; tx: FactoryText;
           <button
             type="button"
             className="autoedit-act primary"
-            onClick={() => {
-              setFactoryFocus({ avatarId: avatar.id });
-              goToPage("presenter");
-            }}
+            onClick={() => void startProjectWithAvatar(avatar.id)}
           >
             <IconMic size={14} aria-hidden /> {tx.toPresenter}
           </button>

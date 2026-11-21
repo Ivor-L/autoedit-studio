@@ -6,6 +6,7 @@ import { initReactI18next } from "react-i18next";
 import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { ContentFactoryPage } from "../../apps/desktop/src/features/content-factory/ContentFactoryPage";
 import { isContentFactoryPage } from "../../apps/desktop/src/features/content-factory/pages";
+import { currentFactory, setFactoryFocus } from "../../apps/desktop/src/features/content-factory/store";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 
 // Content-factory user path in a real renderer: real pages, store, cloud client and engine
@@ -129,6 +130,13 @@ const card = (title: string) => [...document.querySelectorAll<HTMLElement>(".cf-
 const page = () => useAppStore.getState().page;
 
 (window as unknown as { setFactoryPage: (value: string) => void }).setFactoryPage = (value) => {
+  // "project" shows the first project's page (for the screenshot of the whole flow on one page).
+  if (value === "project") {
+    const first = currentFactory().projects[0];
+    if (first) setFactoryFocus({ projectId: first.id });
+    flushSync(() => useAppStore.getState().setPage("projects"));
+    return;
+  }
   flushSync(() => useAppStore.getState().setPage(value as never));
 };
 
@@ -157,38 +165,43 @@ const page = () => useAppStore.getState().page;
   click(remove);
   await until(() => !card("链接里的爆款"), "idea deleted after confirming");
 
-  // 3. 写文案 → scripts opens the linked draft; typing autosaves and updates the length.
-  click(buttonWith("写文案", card("三秒开头")!));
-  await until(() => page() === "scripts" && document.querySelector<HTMLInputElement>('input[aria-label="标题"]')?.value === "三秒开头", "draft opened");
-  assert(document.querySelector(".cf-linked")?.textContent?.includes("三秒开头"), "linked idea shown");
-  await until(() => [...document.querySelectorAll("option")].some((node) => node.textContent === "公众号"), "distilled styles offered");
+  // 3. Clicking the idea card opens its project; the script is written on the project page.
+  click(card("三秒开头")!.querySelector<HTMLButtonElement>(".cf-idea-open")!);
+  await until(() => page() === "projects" && document.querySelector<HTMLInputElement>('input[aria-label="项目名"]')?.value === "三秒开头", "project opened from the idea");
+  const step = (id: string) => document.querySelector<HTMLElement>(`[data-step="${id}"]`)!;
+  await until(() => step("inspiration")?.textContent?.includes("开头先抛问题"), "the idea is summarized on the project page");
+  await until(() => [...step("script").querySelectorAll("option")].some((node) => node.textContent === "公众号"), "distilled styles offered");
   assert(![...document.querySelectorAll("option")].some((node) => node.textContent === "朋友圈"), "undistilled styles are not offered");
+  assert(step("presenter").classList.contains("locked"), "presenter waits for a script");
   const script = "大家好，今天讲讲口播开头怎么写。";
-  type(document.querySelector<HTMLTextAreaElement>('textarea[aria-label="正文"]')!, script);
+  type(step("script").querySelector<HTMLTextAreaElement>('textarea[aria-label="正文"]')!, script);
   await until(() => text().includes("16 字 · 约 4 秒"), "length estimate");
+  await until(() => !step("presenter").classList.contains("locked"), "presenter opens once there is a script");
 
-  // 4. 做口播 → presenter form opens prefilled; an avatar without a voice blocks submit.
-  click(buttonWith("做口播"));
-  await until(() => page() === "presenter" && dialog()?.querySelector("textarea")?.value === script, "presenter form prefilled");
-  await until(() => dialog()?.textContent?.includes("无声"), "avatars listed");
-  click(buttonWith("无声", dialog()!));
-  assert(dialog()!.textContent!.includes("这个形象还没有声音，请上传一段声音"), "voice hint for a silent avatar");
-  assert(buttonWith("提交", dialog()!).disabled, "submit blocked without a voice");
-  click(buttonWith("小林", dialog()!));
-  assert(!buttonWith("提交", dialog()!).disabled, "submit enabled with the avatar's voice");
-  click(buttonWith("提交", dialog()!));
-  await until(() => !dialog(), "presenter submitted");
+  // 4. The presenter step on the same page: an avatar without a voice blocks submit.
+  await until(() => step("presenter").textContent?.includes("无声"), "avatars listed");
+  const submitButton = () => step("presenter").querySelector<HTMLButtonElement>('[data-action="submit-presenter"]')!;
+  click(buttonWith("无声", step("presenter")));
+  assert(step("presenter").textContent!.includes("这个形象还没有声音，请上传一段声音"), "voice hint for a silent avatar");
+  assert(submitButton().disabled, "submit blocked without a voice");
+  click(buttonWith("小林", step("presenter")));
+  assert(!submitButton().disabled, "submit enabled with the avatar's voice");
+  click(submitButton());
+  await until(() => requests.some((item) => item.method === "POST" && item.path.endsWith("/presenter/jobs")), "presenter submitted");
   const submitted = requests.find((item) => item.method === "POST" && item.path.endsWith("/presenter/jobs"))!.body!;
-  await until(() => document.querySelector(".cf-video-card"), "presenter job listed");
+  await until(() => step("presenter").classList.contains("done") && step("presenter").querySelector("video"), "presenter video shown in the project", 8000);
 
-  // 5. 成片 follows the project; 送去剪辑 on an engine without the import endpoint offers the download.
-  flushSync(() => useAppStore.getState().setPage("works"));
-  await until(() => document.querySelectorAll(".cf-stage.done").length === 3, "idea, script and presenter done");
-  click(buttonWith("送去剪辑"));
+  // 5. The edit step opens; 送去剪辑 on an engine without the import endpoint offers the download.
+  await until(() => !step("edit").classList.contains("locked"), "edit opens once the presenter video is ready");
+  click(buttonWith("送去剪辑", step("edit")));
   await until(() => text().includes("剪辑引擎版本过旧，暂不支持直接导入口播视频"), "old engine explained");
-  click(buttonWith("下载视频"));
+  click(buttonWith("下载视频", step("edit")));
   assert(opened.includes("https://cdn.invalid/pj1.mp4"), "video download offered");
   await until(() => (saved.at(-1)?.projects as Json[] | undefined)?.some((item) => item.presenterJobId === "pj1"), "project saved with its presenter job");
+
+  // Back returns to the idea list, where the card now shows the project's progress.
+  click(document.querySelector<HTMLButtonElement>('[data-action="project-back"]')!);
+  await until(() => page() === "inspiration" && card("三秒开头")?.querySelectorAll(".cf-dot.done").length === 3, "idea card shows idea, script, presenter done");
 
   // 6. A signed-out account degrades to one inline hint.
   backend.loginRequired = true;
@@ -201,7 +214,7 @@ const page = () => useAppStore.getState().page;
     ideas: true,
     linkPolled: linkRequests >= 2,
     confirmDelete: true,
-    draftLinked: true,
+    projectFlow: true,
     presenterBody: { avatarId: submitted.avatarId, script: submitted.script, language: submitted.language, voiceUrl: submitted.voiceUrl ?? null, keyed: typeof submitted.idempotencyKey === "string" },
     oldEngine: true,
     loginHint: true,
