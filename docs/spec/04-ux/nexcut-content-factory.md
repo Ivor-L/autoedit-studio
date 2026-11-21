@@ -9,7 +9,7 @@ The sidebar shows three NexCut entries under New task:
 
 | Entry | Opens | Notes |
 | --- | --- | --- |
-| 内容工厂 (Content factory) | the last-used tab, else 灵感 | Hub with capsule tabs 灵感 / 文案 / 口播 / 成片 (`inspiration`, `scripts`, `presenter`, `works`) |
+| 内容工厂 (Content factory) | the last-used tab, else 灵感 | Hub with capsule tabs 灵感 / 项目 (`inspiration`, `projects`) |
 | 智能剪辑 (Smart edit) | `edit` | Existing page, unchanged |
 | 我的资产 (My assets) | the last-used tab, else 数字人形象 | Hub with capsule tabs 数字人形象 / 写作风格 / 预设 / 我的素材 (`avatars`, `styles`, `presets`, `materials`) |
 
@@ -17,7 +17,7 @@ A hub entry stays highlighted on any of its tabs; the last tab per hub is kept i
 `localStorage` (`nexcut.hub.last.<hub>`). Inside a hub the capsule tabs take the place of
 the page title in the page header row, next to the page's own actions (`HubContext`).
 
-All NexCut pages hide the work panel (`isAutoeditPage`). The eight hub pages load through
+All NexCut pages hide the work panel (`isAutoeditPage`). The six hub pages load through
 one lazy `ContentFactoryPage` route so `AppShell.tsx` changes stay small.
 
 Plugins are not in the sidebar: Settings → 插件市场 (`plugins`) lists enabled plugins
@@ -28,6 +28,33 @@ The sidebar footer's account row shows the avatar and name. Its card holds the c
 balance, top-up, sign-out, and profile editing (name 1-24 characters; avatar PNG/JPEG/WebP
 up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
 `POST /api/nexcut/content/uploads` with the device-login token; the renderer never holds it.
+
+## Projects: one page runs the whole flow
+
+A content project is one piece of content from idea to finished cut. One idea has at most
+one project (`projectForInspiration`): clicking an idea card opens its project, creating it
+on first use, and Back returns to the idea list. Under 项目, 新项目 starts a project from one
+sentence (the script is expanded from it in the project) or from a pasted script. 用它写文案
+on a writing style and 做口播 on an avatar also start a project with that style or avatar.
+
+The project page (`ProjectPage.tsx`) is one column of four steps; a step opens once the one
+before it is done:
+
+| Step | Content |
+| --- | --- |
+| 灵感 / 主题 | The idea's summary and source link, or the editable one-line topic |
+| 文案 | `ScriptEditor`: the script body, AI generation from the idea or topic with a local writing style, duration, requirement and 1-3 versions |
+| 口播 | `PresenterForm` (avatar, language, voice) for the project's script; then the video, progress, or error, with 重做口播 |
+| 剪辑 | `EditActions`: send the presenter video to smart edit (editing defaults, no storyboard stop), progress, play, download, 打开剪映 |
+
+`useProjectProgress` polls the presenter and edit jobs only while they run and caches the
+last states and media on the project, so the project cards and the idea cards show progress
+(four dots) and the finished cut without asking every job again. Patching a project keeps its
+place in the list. Scripts saved before projects owned every script (the former 文案 page)
+are adopted as projects on load (`adoptLooseScripts`, id `project-of-<scriptId>`).
+
+Only projects made here are listed: smart-edit runs started from 智能剪辑 and presenter
+videos made in the mini program are not.
 
 ## Data ownership
 
@@ -90,5 +117,7 @@ primary actions stay visible.
 
 `apps/desktop/test/`: `nexcut-local.test.mjs` (Main service and IPC),
 `content-factory-cloud`, `-store`, `-schedule`, `-flows`, `-pages` (SSR, zh/en),
-`content-factory-user-path` (real Electron renderer with stubbed IPC and fetch),
+`content-factory-user-path` (real Electron renderer with stubbed IPC and fetch: an idea
+opens its project, the script, presenter and edit steps run on that page, Back shows the
+idea's progress),
 and the updated `nexcut-navigation*` tests.

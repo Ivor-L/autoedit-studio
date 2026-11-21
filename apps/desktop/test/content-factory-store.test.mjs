@@ -42,7 +42,8 @@ test("normalizeFactory keeps well-formed entries and drops malformed ones", () =
     projects: [{ id: "p1", title: "", createdAt: "" }, { title: "no id" }, null, 5],
   });
   assert.deepEqual(result.scripts.map((item) => item.id), ["a", "b"]);
-  assert.deepEqual(result.projects.map((item) => item.id), ["p1"]);
+  // Scripts without a project (from the old 文案 page) are adopted as projects of their own.
+  assert.deepEqual(result.projects.map((item) => item.id), ["project-of-a", "project-of-b", "p1"]);
   assert.deepEqual(normalizeFactory({ version: 1, scripts: "nope", projects: {} }), { version: 1, scripts: [], projects: [] });
 });
 
@@ -80,8 +81,10 @@ test("upsert puts the newest item first and stamps scripts; patch merges; delete
   assert.deepEqual(doc.projects, [{ id: "p1", title: "one", createdAt: "", presenterJobId: "job-1" }]);
 });
 
-test("patching an older project moves it to the front", () => {
-  const store = loadStore(fakeApi());
+test("patching a project keeps its place; a patch that changes nothing is not saved", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const api = fakeApi();
+  const store = loadStore(api);
   store.resetFactoryForTests({
     version: 1,
     scripts: [],
@@ -89,19 +92,23 @@ test("patching an older project moves it to the front", () => {
   });
   store.patchProject("old", { editJobId: "edit-1" });
   const { state } = store.useFactory();
-  assert.deepEqual(state.projects.map((item) => [item.id, item.editJobId]), [["old", "edit-1"], ["new", undefined]]);
+  assert.deepEqual(state.projects.map((item) => [item.id, item.editJobId]), [["new", undefined], ["old", "edit-1"]],
+    "progress updates (polling) must not reorder the project list");
+  const before = store.useFactory().state;
+  store.patchProject("old", { editJobId: "edit-1" });
+  assert.strictEqual(store.useFactory().state, before, "an unchanged patch is a no-op");
 });
 
 test("focus is read once and cleared", () => {
   const store = loadStore(fakeApi());
   store.resetFactoryForTests();
-  store.setFactoryFocus({ scriptId: "s1" });
-  assert.deepEqual(store.useFactory().focus, { scriptId: "s1" });
-  assert.deepEqual(store.takeFactoryFocus(), { scriptId: "s1" });
+  store.setFactoryFocus({ projectId: "p1" });
+  assert.deepEqual(store.useFactory().focus, { projectId: "p1" });
+  assert.deepEqual(store.takeFactoryFocus(), { projectId: "p1" });
   assert.deepEqual(store.takeFactoryFocus(), {});
   assert.deepEqual(store.useFactory().focus, {}, "pages see the cleared focus");
-  store.setFactoryFocus({ presenterScript: "台词", presenterProjectId: "p1" });
-  assert.deepEqual(store.takeFactoryFocus(), { presenterScript: "台词", presenterProjectId: "p1" });
+  store.setFactoryFocus({ projectId: "p2", from: "inspiration" });
+  assert.deepEqual(store.takeFactoryFocus(), { projectId: "p2", from: "inspiration" });
 });
 
 test("a stored document loads once; a failed load blocks saving over the file", async (t) => {

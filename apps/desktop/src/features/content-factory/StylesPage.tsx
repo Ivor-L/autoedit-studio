@@ -10,7 +10,7 @@ import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud } from "./cloud";
 import { parseLinks, styleDistillPrompt } from "./contentModel";
 import { ErrorNote, Modal, PageHead, errorText } from "./FactoryParts";
-import { startScriptWithStyle } from "./flows";
+import { startProjectWithStyle } from "./flows";
 import { startAgentTask, usePolled } from "./shared";
 import { useFactoryText, type FactoryText } from "./text";
 
@@ -103,7 +103,7 @@ function StyleCard({ style, tx, onReveal }: { style: NexcutLocalStyle; tx: Facto
         >
           <IconSparkles size={14} aria-hidden /> {style.distilled ? tx.redistill : tx.distill}
         </button>
-        <button type="button" className="autoedit-act" onClick={() => void startScriptWithStyle(style.name)}>
+        <button type="button" className="autoedit-act" onClick={() => void startProjectWithStyle(style.name)}>
           <IconPencil size={14} aria-hidden /> {tx.useStyle}
         </button>
         <button type="button" className="autoedit-act" disabled={!style.distilled || syncing} onClick={() => void sync()}>
