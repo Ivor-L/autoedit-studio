@@ -2613,6 +2613,13 @@ export function Sidebar({
 
       <div className="sidebar-body no-drag">
         <AutoeditBrand />
+        {/* NexCut：导航、置顶、最近会话、项目放在同一个滚动区里整体滚动（不再分块各自滚）；品牌和底部账号行固定 */}
+        <div
+          className="sidebar-scroll"
+          onScroll={() => {
+            if (sessionMenu || projectMenu || sectionMenu || sortOpen) closeMenus(false);
+          }}
+        >
         <SidebarPrimaryNav
           onNewTask={onNewTask}
           onBeforeNavigate={() => closeMenus(false)}
@@ -2804,6 +2811,7 @@ export function Sidebar({
             </div>
           </>
         ) : null}
+        </div>
 
         <SidebarFooter />
       </div>

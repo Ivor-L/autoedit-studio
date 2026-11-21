@@ -157,6 +157,8 @@ export function useComposerModelMenu({
     [providers, providerModels, imageGenerationCandidates],
   );
   const recentEntries = useMemo(() => {
+    // 只有一个模型来源（NexCut 统一网关）时不分「最近 / 供应商」两层，直接一个列表
+    if (modelGroups.length <= 1) return [];
     const entries = modelGroups.flatMap(group => group.models.map(model => ({ provider: group.provider, model })));
     return (recentModels ?? []).flatMap(recent => {
       const entry = entries.find(entry => sameRecentModel(recent, {

@@ -244,10 +244,10 @@ test("an alias is told apart from the catalog name, and capabilities are icons",
   assert.match(listSource, /chat\.modelBadgeVision/);
 });
 
-test("the Composer model menu links to Models settings and closes on the way out", async () => {
+test("the Composer model menu has no Models settings link in NexCut; the picker still supports one", async () => {
   const toolbarSource = await readComposerModule("ComposerToolbar.tsx");
-  // Only the Composer passes the link; a picker hosted inside Settings omits it.
-  assert.match(toolbarSource, /onOpenModelSettings=\{\(\) => useAppStore\.getState\(\)\.setSettingsTab\("agent"\)\}/);
+  // NexCut hides the Models settings page (one built-in gateway), so the Composer passes no link.
+  assert.doesNotMatch(toolbarSource, /onOpenModelSettings=/);
   assert.match(pickerSource, /onOpenModelSettings \? \(\) => \{\s*setOpen\(false\);\s*onOpenModelSettings\(\);\s*\} : undefined/);
   assert.match(listSource, /\{onOpenModelSettings \? \(\s*<TooltipButton[\s\S]*?className="composer-model-settings"[\s\S]*?tooltip=\{t\("chat\.manageModels"\)\}[\s\S]*?ariaLabel=\{t\("chat\.manageModels"\)\}/);
 });

@@ -96,6 +96,7 @@ export interface AccountState {
   rechargeUrl?: string;
   error?: string;
   pending?: boolean;
+  models?: Array<{ id: string; multiplier: number }>;   // 模型倍率（服务端价格表算的相对价格）
 }
 
 export interface CreditsShortage {

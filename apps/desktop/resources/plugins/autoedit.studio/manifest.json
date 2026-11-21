@@ -37,6 +37,13 @@
         "authKind": "oauth",
         "models": [
           {
+            "id": "deepseek-v4.1-flash",
+            "name": "DeepSeek V4.1 Flash",
+            "contextWindow": 128000,
+            "maxTokens": 32000,
+            "supportsImages": false
+          },
+          {
             "id": "claude-sonnet-5-5",
             "name": "Claude Sonnet 5.5",
             "contextWindow": 1000000,
@@ -51,8 +58,22 @@
             "supportsImages": true
           },
           {
+            "id": "claude-opus-4-6",
+            "name": "Claude Opus 4.6",
+            "contextWindow": 200000,
+            "maxTokens": 32000,
+            "supportsImages": true
+          },
+          {
             "id": "gpt-6.2-sol",
             "name": "GPT-6.2",
+            "contextWindow": 400000,
+            "maxTokens": 64000,
+            "supportsImages": true
+          },
+          {
+            "id": "gpt-6.1-sol",
+            "name": "GPT-6.1",
             "contextWindow": 400000,
             "maxTokens": 64000,
             "supportsImages": true
@@ -63,13 +84,6 @@
             "contextWindow": 1000000,
             "maxTokens": 65536,
             "supportsImages": true
-          },
-          {
-            "id": "deepseek-v4.1-flash",
-            "name": "DeepSeek V4.1 Flash",
-            "contextWindow": 128000,
-            "maxTokens": 32000,
-            "supportsImages": false
           }
         ]
       }

@@ -27,6 +27,8 @@ export type NexcutAccountState = {
   rechargeUrl?: string;
   error?: string;
   pending?: boolean;
+  /** Relative price per gateway model (1x = the server's base model), from the billing policy. */
+  models?: Array<{ id: string; multiplier: number }>;
 };
 
 export type NexcutLoginStart = {
@@ -321,6 +323,7 @@ export class NexcutAccount {
         user: data.user ?? null,
         balance: data.balance ?? null,
         rechargeUrl: data.rechargeUrl ?? NEXCUT_RECHARGE_URL,
+        models: Array.isArray(data.models) ? data.models : [],
       };
     } catch (error) {
       if (error instanceof NexcutNotLoggedInError) return { billing: true, loggedIn: false, error: error.message };
