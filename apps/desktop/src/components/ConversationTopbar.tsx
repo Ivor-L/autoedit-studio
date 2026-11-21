@@ -27,6 +27,7 @@ import {
   IconSearch,
 } from "./icons";
 import { TooltipButton } from "./ui";
+import { AccountTitleBadge } from "../features/autoedit/AutoeditAccount";
 
 function projectName(path?: string | null, name?: string | null) {
   if (name) return name;
@@ -321,6 +322,7 @@ export function ConversationTopbar({
       </div>
 
       <div className="ct-right">
+        <AccountTitleBadge />
         <div className="ct-actions">
           <TooltipButton
             type="button"

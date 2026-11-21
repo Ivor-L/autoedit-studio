@@ -30,6 +30,7 @@ import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
 import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
+import { AccountTitleBadge } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
 
 const ScheduledPage = lazy(() =>
@@ -225,6 +226,10 @@ export function AppShell() {
                       />
                     </div>
                   )}
+                  {/* Settings is a dialog in v0.23, so the account badge shows on every page. */}
+                  <div className="main-titlebar-right">
+                    <AccountTitleBadge />
+                  </div>
                 </div>
               )}
               <UpdateBanner />

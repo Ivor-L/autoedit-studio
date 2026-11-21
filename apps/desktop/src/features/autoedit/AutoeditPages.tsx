@@ -38,9 +38,8 @@ import {
   replanJob,
   type StoryboardScene,
   EngineError,
-  type AccountState,
 } from "./engine";
-import { AccountBadge, LoginModal, openExternal } from "./AutoeditAccount";
+import { LoginModal, notifyAccountChanged, openExternal, useAccount } from "./AutoeditAccount";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
 import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
@@ -81,12 +80,11 @@ export function EditPage() {
   const tx = useAutoeditText();
   const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
-  const account = useEngine<AccountState>("/api/account", 60000);
+  const account = useAccount();   // 账号角标在标题栏（AccountTitleBadge）；这里只用来判断提交前要不要先登录
   const [loginOpen, setLoginOpen] = useState(false);
   // 有任务完成或失败（扣费 / 退回）时刷新余额
   const settled = (jobs.data ?? []).filter((j) => j.status === "done" || j.status === "failed").length;
-  const reloadAccount = account.reload;
-  useEffect(() => { void reloadAccount(); }, [settled, reloadAccount]);
+  useEffect(() => { notifyAccountChanged(); }, [settled]);
   const [rechargeUrl, setRechargeUrl] = useState<string | null>(null);   // 积分不足时提交按钮下给充值入口
   const [preset, setPresetState] = useState<string | null>(() => localStorage.getItem(LAST_PRESET_KEY));
   const [pickingPreset, setPickingPreset] = useState(false);
@@ -142,14 +140,14 @@ export function EditPage() {
       });
       setFile(null);
       void jobs.reload();
-      void account.reload();
+      notifyAccountChanged();
     } catch (err) {
       if (err instanceof EngineError && err.code === "LOGIN_REQUIRED") {
         setLoginOpen(true);
-        void account.reload();
+        notifyAccountChanged();
       } else if (err instanceof EngineError && err.code === "INSUFFICIENT_CREDITS") {
         setRechargeUrl(String(err.data.rechargeUrl ?? account.data?.rechargeUrl ?? ""));
-        void account.reload();
+        notifyAccountChanged();
       }
       setSubmitError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -173,10 +171,9 @@ export function EditPage() {
             <h1 className="page-title">{tx.editTitle}</h1>
             <p className="dest-row-meta">{tx.editDesc}</p>
           </div>
-          <AccountBadge account={account.data} tx={tx} onLogin={() => setLoginOpen(true)} onChanged={() => void account.reload()} />
         </div>
         {loginOpen ? (
-          <LoginModal tx={tx} onClose={() => setLoginOpen(false)} onDone={() => { setLoginOpen(false); setSubmitError(null); void account.reload(); }} />
+          <LoginModal tx={tx} onClose={() => setLoginOpen(false)} onDone={() => { setLoginOpen(false); setSubmitError(null); notifyAccountChanged(); }} />
         ) : null}
         {engineDown ? <EngineDown tx={tx} onRetry={() => { void presets.reload(); void jobs.reload(); }} /> : null}
 
