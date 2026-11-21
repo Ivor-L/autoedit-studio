@@ -2,22 +2,53 @@
 import { useMemo, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import type { PluginSummary } from "@pi-desktop/shared";
-import { IconFolder, IconPalette, IconPlug, IconSparkles } from "../../components/icons";
+import { IconFileText, IconFolder, IconMic, IconPalette, IconPencil, IconPerson, IconPlug, IconSparkles, IconVideo, IconZap } from "../../components/icons";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "./draftHome";
 import { NexCutWordmark } from "./NexCutWordmark";
-import { useAutoeditText } from "./text";
+import { useAutoeditText, type AutoeditText } from "./text";
 import "./autoedit.css";
 
-export type AutoeditPage = "edit" | "presets" | "materials";
+/** Pages owned by the NexCut workspace: the content factory and the asset library. */
+export type AutoeditPage =
+  | "inspiration" | "scripts" | "presenter" | "edit" | "works"
+  | "avatars" | "styles" | "presets" | "materials";
 type NavPage = AutoeditPage;
+type NavIcon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+type NavLabel =
+  | "navInspiration" | "navScripts" | "navPresenter" | "navEdit" | "navWorks"
+  | "navAvatars" | "navStyles" | "navPresets" | "navMaterials";
 
-const ITEMS: { page: NavPage; label: "navEdit" | "navPresets" | "navMaterials"; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
-  { page: "edit", label: "navEdit", icon: IconSparkles },
-  { page: "presets", label: "navPresets", icon: IconPalette },
-  { page: "materials", label: "navMaterials", icon: IconFolder },
+/** Both groups stay expanded, so every page is one click from the sidebar. */
+const GROUPS: { label: "navGroupFactory" | "navGroupAssets"; items: { page: NavPage; label: NavLabel; icon: NavIcon }[] }[] = [
+  {
+    label: "navGroupFactory",
+    items: [
+      { page: "inspiration", label: "navInspiration", icon: IconZap },
+      { page: "scripts", label: "navScripts", icon: IconFileText },
+      { page: "presenter", label: "navPresenter", icon: IconMic },
+      { page: "edit", label: "navEdit", icon: IconSparkles },
+      { page: "works", label: "navWorks", icon: IconVideo },
+    ],
+  },
+  {
+    label: "navGroupAssets",
+    items: [
+      { page: "avatars", label: "navAvatars", icon: IconPerson },
+      { page: "styles", label: "navStyles", icon: IconPencil },
+      { page: "presets", label: "navPresets", icon: IconPalette },
+      { page: "materials", label: "navMaterials", icon: IconFolder },
+    ],
+  },
 ];
+
+/** Every NexCut page, in sidebar order; the shell uses it to hide the work panel. */
+export const AUTOEDIT_PAGES: readonly AutoeditPage[] = GROUPS.flatMap((group) => group.items.map((item) => item.page));
+
+export function isAutoeditPage(page: string): page is AutoeditPage {
+  return (AUTOEDIT_PAGES as readonly string[]).includes(page);
+}
 
 /** Resolve localized panel titles, falling back to the plugin name. */
 function panelTitle(p: PluginSummary, lang: string): string {
@@ -67,23 +98,42 @@ export function AutoeditBrand() {
   );
 }
 
+function NavGroup({ title, items, page, onNavigate, tx }: {
+  title: string;
+  items: { page: NavPage; label: NavLabel; icon: NavIcon }[];
+  page: string;
+  onNavigate: (page: NavPage) => void;
+  tx: AutoeditText;
+}) {
+  return (
+    <div className="autoedit-nav-group" role="group" aria-label={title}>
+      <div className="autoedit-nav-group-title" aria-hidden>{title}</div>
+      {items.map(({ page: target, label, icon: Icon }) => {
+        const active = page === target;
+        return (
+          <button
+            key={target}
+            type="button"
+            className={`sidebar-primary-item ${active ? "active" : ""}`}
+            aria-current={active ? "page" : undefined}
+            data-nav={`autoedit-${target}`}
+            onClick={() => onNavigate(target)}
+          >
+            <Icon size={15} aria-hidden />
+            <span className="sidebar-primary-label">{tx[label]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: NavPage) => void }) {
   const tx = useAutoeditText();
-  const isActive = (target: NavPage) => page === target;
   return (
     <div className="autoedit-nav" role="group" aria-label={tx.navLabel}>
-      {ITEMS.map(({ page: target, label, icon: Icon }) => (
-        <button
-          key={target}
-          type="button"
-          className={`sidebar-primary-item ${isActive(target) ? "active" : ""}`}
-          aria-current={isActive(target) ? "page" : undefined}
-          data-nav={`autoedit-${target}`}
-          onClick={() => onNavigate(target)}
-        >
-          <Icon size={15} aria-hidden />
-          <span className="sidebar-primary-label">{tx[label]}</span>
-        </button>
+      {GROUPS.map((group) => (
+        <NavGroup key={group.label} title={tx[group.label]} items={group.items} page={page} onNavigate={onNavigate} tx={tx} />
       ))}
       <PluginPanelLinks />
     </div>

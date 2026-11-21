@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "nexcut.writing-dna",
+  "name": "写作风格",
+  "version": "0.1.0",
+  "description": "在本机从自己的文章、文档或文章链接提炼写作风格（Writing DNA），按风格写作并清理 AI 痕迹。样稿只保存在本机。",
+  "license": "LicenseRef-Lieflat-Writing-DNA-Commercial",
+  "i18n": {
+    "en": {
+      "name": "Writing Style",
+      "description": "Distill a Writing DNA locally from your own articles, documents, or article links, write in that style, and clean up AI tells. Samples stay on this computer."
+    },
+    "zh-CN": {
+      "name": "写作风格",
+      "description": "在本机从自己的文章、文档或文章链接提炼写作风格（Writing DNA），按风格写作并清理 AI 痕迹。样稿只保存在本机。"
+    }
+  },
+  "main": "main.cjs",
+  "contributes": {
+    "skills": [
+      { "path": "skills/nexcut-writing-style.md", "id": "nexcut-writing-style" },
+      {
+        "path": "skills/writing-dna/SKILL.md",
+        "id": "writing-dna-skill",
+        "description": "写作蒸馏器：从作者的历史文章蒸馏可复用的写作 DNA（语言、结构、选题逻辑、素材策略、认知框架、视觉风格），生成 Writing-DNA.md；按该 DNA 写作前读取全部蒸馏产物和 5 篇相关原文。"
+      },
+      { "path": "skills/writing-dna/skills/lieflat-less-ai-tone/SKILL.md", "id": "lieflat-less-ai-tone" }
+    ]
+  },
+  "permissions": [
+    "agent.prompt.inject"
+  ]
+}

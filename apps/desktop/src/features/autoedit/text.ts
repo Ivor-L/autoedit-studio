@@ -3,6 +3,14 @@
 import { useTranslation } from "react-i18next";
 
 const zh = {
+  navGroupFactory: "内容工厂",
+  navGroupAssets: "我的资产",
+  navInspiration: "灵感",
+  navScripts: "文案",
+  navPresenter: "口播",
+  navWorks: "成片",
+  navAvatars: "数字人形象",
+  navStyles: "写作风格",
   navEdit: "智能剪辑",
   navPresets: "预设",
   homeTitle: "今天想创作什么？",
@@ -195,6 +203,14 @@ const zh = {
 };
 
 const en: typeof zh = {
+  navGroupFactory: "Content factory",
+  navGroupAssets: "My assets",
+  navInspiration: "Ideas",
+  navScripts: "Scripts",
+  navPresenter: "Presenter",
+  navWorks: "Finished",
+  navAvatars: "Avatars",
+  navStyles: "Writing styles",
   navEdit: "Smart edit",
   navPresets: "Presets",
   homeTitle: "What will you create today?",

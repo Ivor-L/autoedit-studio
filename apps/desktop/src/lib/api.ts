@@ -1,5 +1,6 @@
 import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
+import type { NexcutFactoryDocument, NexcutLocalStyle, NexcutLocalStyleProfile } from "@pi-desktop/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
@@ -1081,6 +1082,13 @@ export const api = {
     invoke<{ workspace: ProjectWorkspace | null }>(IPC.invoke.projectGet),
   getSidebarPreferences: () => invoke<unknown>(IPC.invoke.sidebarPreferencesGet),
   setSidebarPreferences: (value: unknown) => invoke<void>(IPC.invoke.sidebarPreferencesSet, value),
+  listNexcutStyles: () => invoke<NexcutLocalStyle[]>(IPC.invoke.nexcutStylesList),
+  readNexcutStyle: (name: string) => invoke<NexcutLocalStyleProfile>(IPC.invoke.nexcutStylesRead, name),
+  revealNexcutStyles: (name?: string) => invoke<void>(IPC.invoke.nexcutStylesReveal, name ?? ""),
+  createNexcutStyle: (name: string) => invoke<string>(IPC.invoke.nexcutStylesCreate, name),
+  addNexcutStyleText: (name: string, title: string, text: string) => invoke<string>(IPC.invoke.nexcutStylesAddText, name, title, text),
+  loadNexcutFactory: () => invoke<NexcutFactoryDocument | null>(IPC.invoke.nexcutFactoryLoad),
+  saveNexcutFactory: (value: NexcutFactoryDocument) => invoke<void>(IPC.invoke.nexcutFactorySave, value),
   listProjects: () =>
     invoke<{ projects: ProjectRecord[] }>(IPC.invoke.projectList),
   listProjectGroups: () =>
