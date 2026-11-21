@@ -15,7 +15,7 @@ const TYPES: AvatarType[] = ["IMAGE", "VIDEO"];
 
 export function AvatarsPage() {
   const tx = useFactoryText();
-  const avatars = usePolled(() => cloud.listAvatars());
+  const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const remove = async (id: string) => {

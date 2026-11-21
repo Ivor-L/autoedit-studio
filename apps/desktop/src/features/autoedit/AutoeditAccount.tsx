@@ -10,7 +10,7 @@ import { useEscape, type AccountState, type LoginStart } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
 import "./autoedit.css";   // 聊天页也会显示角标和登录弹窗，样式不能只靠剪辑页加载
 
-const ACCOUNT_EVENT = "nexcut-account-changed";
+export const ACCOUNT_EVENT = "nexcut-account-changed";
 
 /** Tell every account view in the window to refresh (after sign-in / sign-out / a job that spent credits). */
 export function notifyAccountChanged() {

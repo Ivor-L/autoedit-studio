@@ -102,7 +102,7 @@ function ChipEditor({ label, values, suggestions, tx, onChange }: {
 }
 
 export function RadarPanel({ tx, onRan }: { tx: FactoryText; onRan: () => void }) {
-  const radar = usePolled(() => cloud.radar());
+  const radar = usePolled(() => cloud.radar(), 0, "radar");
   const [form, setForm] = useState<RadarForm | null>(null);
   const [intro, setIntro] = useState("");
   const [suggestion, setSuggestion] = useState<RadarSuggestion>({ keywords: [], creators: [] });

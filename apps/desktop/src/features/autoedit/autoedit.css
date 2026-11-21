@@ -839,6 +839,11 @@
 }
 
 /* ---------- modal ---------- */
+/* The shared overlay root ignores the pointer; dialogs portaled into it must take clicks back. */
+#pi-desktop-overlays > .autoedit-modal-backdrop {
+  pointer-events: auto;
+}
+
 .autoedit-modal-backdrop {
   position: fixed;
   inset: 0;
