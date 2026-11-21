@@ -2791,3 +2791,92 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+
+/* Sidebar account row: avatar + name; credits, top-up and profile editing live in the card. */
+.autoedit-account-chip.is-sidebar {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.autoedit-account-chip-name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autoedit-account-avatar.is-large {
+  width: 56px;
+  height: 56px;
+  font-size: var(--text-lg);
+}
+
+.autoedit-profile-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.autoedit-profile-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.autoedit-profile-avatar-label {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.autoedit-profile-avatar:hover .autoedit-profile-avatar-label {
+  color: var(--ds-text-primary);
+}
+
+.autoedit-profile-name {
+  padding: 6px 10px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ds-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+/* Settings → Plugins (NexCut) */
+.nexcut-settings-plugins {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nexcut-settings-plugin-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.nexcut-settings-plugin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.nexcut-settings-plugin-row + .nexcut-settings-plugin-row {
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.nexcut-settings-plugin-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ds-text-primary);
+}

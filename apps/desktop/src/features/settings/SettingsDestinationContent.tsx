@@ -19,6 +19,7 @@ import { ConversationSettings } from "./pages/ConversationSettings";
 import { SystemSettings } from "./pages/SystemSettings";
 import { ModesSettingsPage } from "../modes/ModesSettingsPage";
 import { useSettingsPersistence } from "./useSettingsPersistence";
+import { SettingsPluginsSection } from "../autoedit/SettingsPluginsSection";
 
 export type SettingsTab = ReturnType<typeof useAppStore.getState>["settingsTab"];
 
@@ -127,6 +128,7 @@ export function SettingsDestinationContent({
       {tab === "instructions" && <AgentInstructionsSection />}
 
       {tab === "projects" && <ProjectsPage />}
+      {tab === "plugins" && <SettingsPluginsSection />}
 
       {tab === "sync" && !tabHidden && <ConfigSyncPage />}
 

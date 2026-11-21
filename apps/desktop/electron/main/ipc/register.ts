@@ -288,6 +288,9 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
   handle(IPC.invoke.nexcutLoginStart, () => nexcutAccount.startLogin());
   handle(IPC.invoke.nexcutLoginPoll, () => nexcutAccount.pollLogin());
   handle(IPC.invoke.nexcutLogout, () => nexcutAccount.logout());
+  handle(IPC.invoke.nexcutUpdateProfile, (input: { name?: string; avatarUrl?: string }) => nexcutAccount.updateProfile(input));
+  handle(IPC.invoke.nexcutUploadAvatar, (bytes: Uint8Array, filename: string, contentType: string) =>
+    nexcutAccount.uploadAvatar(bytes, filename, contentType));
 
   registerAppIpc({
     registrar,
