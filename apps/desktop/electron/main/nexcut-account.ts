@@ -29,6 +29,16 @@ export type NexcutAccountState = {
   pending?: boolean;
   /** Relative price per gateway model (1x = the server's base model), from the billing policy. */
   models?: Array<{ id: string; multiplier: number }>;
+  /** Set when this app is older than the server's minimum version: the app shows a full-screen update page. */
+  upgrade?: NexcutUpgrade;
+};
+
+export type NexcutUpgrade = {
+  currentVersion: string;
+  minVersion: string;
+  latestVersion?: string;
+  downloadUrl: string;
+  notes?: string;
 };
 
 export type NexcutLoginStart = {
@@ -67,6 +77,8 @@ export class NexcutNotLoggedInError extends Error {
 
 export type NexcutAccountDeps = {
   openExternal: (url: string) => Promise<void>;
+  /** This app's version, sent as X-NexCut-Version; the server refuses versions below its minimum (426). */
+  appVersion?: string;
   /** Called after sign-in / sign-out so the provider readiness marker and the renderer follow. */
   onChange?: (loggedIn: boolean) => void | Promise<void>;
   fetchImpl?: typeof fetch;
@@ -113,6 +125,7 @@ export class NexcutAccount {
         headers: {
           "Content-Type": "application/json",
           "User-Agent": "NexCut-Desktop/1.0",
+          ...(this.deps.appVersion ? { "X-NexCut-Version": this.deps.appVersion } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -305,7 +318,35 @@ export class NexcutAccount {
   }
 
   /** Account state for the renderer; never throws (offline: loggedIn stays true, balance null + error). */
+  private versionChecked = 0;
+  private upgradeInfo: NexcutUpgrade | null = null;
+
+  /** Minimum-version check (public endpoint, cached 10 min; forced after a 426). Network errors never block. */
+  async upgradeRequired(force = false): Promise<NexcutUpgrade | null> {
+    const version = this.deps.appVersion;
+    if (!version) return null;
+    // 正常时 10 分钟查一次；正处在「需要更新」时每分钟查一次（服务器调低最低版本后能自己恢复）
+    const ttl = this.upgradeInfo ? 60_000 : 10 * 60_000;
+    if (!force && Date.now() - this.versionChecked < ttl) return this.upgradeInfo;
+    try {
+      const res = await this.http("GET", "/api/nexcut/version");
+      const data = res.json?.data;
+      if (res.status === 200 && data) {
+        this.upgradeInfo = data.upgradeRequired
+          ? { currentVersion: version, minVersion: String(data.minVersion), latestVersion: data.latestVersion || undefined,
+              downloadUrl: String(data.downloadUrl), notes: data.notes || undefined }
+          : null;
+        this.versionChecked = Date.now();
+      }
+    } catch {
+      // offline: keep the last answer
+    }
+    return this.upgradeInfo;
+  }
+
   async status(): Promise<NexcutAccountState> {
+    const upgrade = await this.upgradeRequired();
+    if (upgrade) return { billing: true, loggedIn: await this.loggedIn(), upgrade };
     if (!(await this.loggedIn())) return { billing: true, loggedIn: false, pending: Boolean(this.pending) };
     try {
       let token = await this.accessToken();
@@ -314,6 +355,10 @@ export class NexcutAccount {
         await this.expireAccessToken();
         token = await this.accessToken();
         res = await this.http("GET", "/api/nexcut/account", undefined, token);
+      }
+      if (res.status === 426) {
+        const upgrade = await this.upgradeRequired(true);
+        if (upgrade) return { billing: true, loggedIn: true, upgrade };
       }
       if (res.status !== 200) throw new Error(errorMessage(res.json, `读取账号失败（HTTP ${res.status}）`));
       const data = res.json?.data ?? {};

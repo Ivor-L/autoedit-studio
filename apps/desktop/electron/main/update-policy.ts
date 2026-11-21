@@ -7,10 +7,14 @@ export type UpdateDeliveryPolicy =
   | { readonly enabled: false; readonly releasesUrl: null }
   | { readonly enabled: true; readonly releasesUrl: string };
 
-// No NexCut release feed has been confirmed. Never fall back to upstream.
+// NexCut's own feed: electron-builder's generic provider (package.json build.publish) pointing at
+// https://oss.atomx.top/nexcut/updates (latest*.yml + installers, uploaded by scripts/publish-nexcut-release.sh).
+// The manual "download" link goes to the generated download page. Never falls back to upstream.
+export const NEXCUT_UPDATE_FEED_URL = "https://oss.atomx.top/nexcut/updates";
+export const NEXCUT_DOWNLOAD_PAGE_URL = "https://oss.atomx.top/nexcut/download.html";
 export const PRODUCT_UPDATE_DELIVERY: UpdateDeliveryPolicy = Object.freeze({
-  enabled: false,
-  releasesUrl: null,
+  enabled: true,
+  releasesUrl: NEXCUT_DOWNLOAD_PAGE_URL,
 });
 
 export const PRODUCT_UPDATES_DISABLED_REASON =

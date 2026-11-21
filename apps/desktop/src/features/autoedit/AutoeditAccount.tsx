@@ -64,6 +64,30 @@ export function AccountSidebarRow() {
 }
 
 /**
+ * Full-screen page when this app is older than the server's minimum version (pricing or API changed):
+ * nothing else is usable until the user installs the new version.
+ */
+export function UpgradeGate({ upgrade }: { upgrade: NonNullable<AccountState["upgrade"]> }) {
+  const tx = useAutoeditText();
+  return (
+    <div className="nexcut-login-gate" role="dialog" aria-label={tx.upgradeTitle}>
+      <div className="nexcut-login-card">
+        <div className="nexcut-login-brand" aria-hidden>
+          <BrandLogo size={56} />
+        </div>
+        <h1 className="nexcut-login-title">{tx.upgradeTitle}</h1>
+        <p className="nexcut-upgrade-versions">
+          {tx.upgradeVersions.replace("{current}", upgrade.currentVersion).replace("{min}", upgrade.minVersion)}
+        </p>
+        <button type="button" className="nexcut-login-primary" onClick={() => openExternal(upgrade.downloadUrl)}>
+          {tx.upgradeDownload}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Full-screen sign-in shown at launch until the account is signed in (AppShell). NexCut's models and
  * editing are billed in credits, so nothing is usable before signing in.
  */

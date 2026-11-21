@@ -288,6 +288,7 @@ const modelsDevCatalog = new ModelsDevCatalog({
 // NexCut 账号（启动即登录、余额、模型网关的令牌）。令牌文件和本机剪辑引擎共用，刷新时互斥。
 const nexcutAccount = new NexcutAccount({
   openExternal: (url) => safeOpenExternal(url),
+  appVersion: app.getVersion(),
   onChange: async (loggedIn) => {
     const currentHost = getHost();
     if (currentHost) {

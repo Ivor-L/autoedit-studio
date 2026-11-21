@@ -87,7 +87,13 @@
     "directories": {
       "output": "release"
     },
-    "publish": null,
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://oss.atomx.top/nexcut/updates",
+        "channel": "latest"
+      }
+    ],
     "extraMetadata": {
       "piDistribution": "installed"
     },

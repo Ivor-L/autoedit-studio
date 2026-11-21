@@ -97,6 +97,8 @@ export interface AccountState {
   error?: string;
   pending?: boolean;
   models?: Array<{ id: string; multiplier: number }>;   // 模型倍率（服务端价格表算的相对价格）
+  /** 版本低于服务器的最低版本：整屏提示更新（UpgradeGate） */
+  upgrade?: { currentVersion: string; minVersion: string; latestVersion?: string; downloadUrl: string; notes?: string };
 }
 
 export interface CreditsShortage {

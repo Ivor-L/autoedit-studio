@@ -30,7 +30,7 @@ import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
 import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
-import { LoginGate, useAccount } from "../autoedit/AutoeditAccount";
+import { LoginGate, UpgradeGate, useAccount } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
 import { isContentFactoryPage } from "../content-factory/pages";
 
@@ -160,7 +160,9 @@ export function AppShell() {
   const accountPending = !nexcutAccount.data && !nexcutAccount.error;
 
   let shell: ReactNode = null;
-  if (ready && needsSignIn) {
+  if (ready && nexcutAccount.data?.upgrade) {
+    shell = <UpgradeGate upgrade={nexcutAccount.data.upgrade} />;   // 版本过旧：先更新，登录页之前
+  } else if (ready && needsSignIn) {
     shell = <LoginGate error={nexcutAccount.data ? null : nexcutAccount.error} onRetry={() => void nexcutAccount.reload()} />;
   } else if (ready && !accountPending) {
     shell = (

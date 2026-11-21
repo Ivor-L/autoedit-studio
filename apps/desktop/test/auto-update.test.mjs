@@ -250,10 +250,11 @@ test("check-for-updates is reachable from the application menu", () => {
   }
 });
 
-test("NexCut packaging retains the updater architecture without publishing or shipping a feed", async () => {
+test("NexCut packaging points the updater at its own generic feed and never self-publishes", async () => {
   const pkg = JSON.parse(pkgSource);
   assert.ok(pkg.dependencies["electron-updater"], "electron-updater dependency");
-  assert.equal(pkg.build.publish, null, "explicit null prevents repository-based provider inference");
+  // Our own feed (OSS); an explicit provider also prevents repository-based provider inference.
+  assert.deepEqual(pkg.build.publish, [{ provider: "generic", url: "https://oss.atomx.top/nexcut/updates", channel: "latest" }]);
   for (const config of [pkg.build, pkg.build.win, pkg.build.mac, pkg.build.linux]) {
     assert.ok((config.extraResources ?? []).every((entry) =>
       !JSON.stringify(entry).includes("app-update.yml")), "no packaged feed resource");

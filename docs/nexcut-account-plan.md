@@ -190,3 +190,15 @@ P1 是最小可收费版本，做完就能给外部用户试用。
 3. 导演模型：默认用我们的模型收积分，还是继续用用户自己的 Key？
 4. 新用户送多少试用积分？
 5. 要不要会员？会员独享哪些预设 / 功能？
+
+## 发版与最低版本（2026-11-21 已上线）
+
+- **更新源**：我们自己的 OSS，`https://oss.atomx.top/nexcut/updates/`（electron-builder generic provider，`package.json` 的
+  `build.publish`）；下载页 `https://oss.atomx.top/nexcut/download.html`。应用内自动更新已打开（打包版本；开发版不检查）。
+  Mac 自动更新要求应用签名 + 公证，**签名证书还没办**：没签名前 Mac 只能手动下载安装。
+- **发版**：打包后一条命令（文件经服务器传到 OSS，凭证不出服务器；先传安装包、最后传 latest*.yml；生成下载页；登记最新版本）：
+  `scripts/publish-nexcut-release.sh apps/desktop/release 0.24.0 [--notes "…"] [--min-version 0.24.0] [--dry-run]`
+- **最低版本**：服务器 `/api/nexcut/version`（公开）返回最低版本、最新版本、下载地址；客户端所有账号接口带 `X-NexCut-Version`，
+  低于最低版本返回 426。应用启动和每次刷新账号时检查，过旧就整屏「NexCut 需要更新」+ 下载按钮（处在这个页面时每分钟再查一次，
+  服务器调低后自动恢复）。改最低版本：发版脚本 `--min-version`，或后台 `PUT /api/nexcut/admin/release`（运营账号，不用发版）。
+  先发新版、确认能下载，再提最低版本。没带版本号的请求（老版本 / 引擎）放行。

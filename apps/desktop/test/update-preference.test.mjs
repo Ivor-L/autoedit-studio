@@ -33,17 +33,17 @@ const resolveDefaultUpdatePreference = (platform, packaged, env = {}, distributi
 const resolveUpdateMode = (platform, packaged, env = {}, distribution, preference) =>
   policy.resolveUpdateMode(platform, packaged, env, distribution, preference, delivery);
 
-test("NexCut product policy disables discovery and automatic delivery regardless of package or preferences", () => {
-  assert.deepEqual(policy.PRODUCT_UPDATE_DELIVERY, { enabled: false, releasesUrl: null });
+test("NexCut product policy delivers from its own feed: packaged builds update, dev runs stay disabled", () => {
+  assert.deepEqual(policy.PRODUCT_UPDATE_DELIVERY, { enabled: true, releasesUrl: "https://oss.atomx.top/nexcut/download.html" });
+  assert.equal(policy.NEXCUT_UPDATE_FEED_URL, "https://oss.atomx.top/nexcut/updates");
   assert.equal(Object.isFrozen(policy.PRODUCT_UPDATE_DELIVERY), true);
+  const env = { APPIMAGE: "/fixture/NexCut.AppImage" };
   for (const platform of ["darwin", "win32", "linux"]) {
-    for (const packaged of [true, false]) {
-      const env = { APPIMAGE: "/fixture/NexCut.AppImage" };
-      assert.equal(policy.supportsAutomaticUpdates(platform, packaged, env), false);
-      assert.equal(policy.resolveDefaultUpdatePreference(platform, packaged, env), "manual");
-      for (const preference of [undefined, "automatic", "manual"]) {
-        assert.equal(policy.resolveUpdateMode(platform, packaged, env, "installed", preference), "disabled");
-      }
+    assert.equal(policy.supportsAutomaticUpdates(platform, true, env), true);
+    assert.equal(policy.resolveUpdateMode(platform, true, env, "installed", "automatic"), "in-app");
+    assert.equal(policy.supportsAutomaticUpdates(platform, false, env), false);
+    for (const preference of [undefined, "automatic", "manual"]) {
+      assert.equal(policy.resolveUpdateMode(platform, false, env, "installed", preference), "disabled");
     }
   }
 });

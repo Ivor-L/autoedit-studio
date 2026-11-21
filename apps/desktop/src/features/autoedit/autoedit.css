@@ -2783,3 +2783,11 @@
   background: none;
   color: inherit;
 }
+
+/* 版本过旧整屏页：版本号一行小字 */
+.nexcut-upgrade-versions {
+  margin: -6px 0 4px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}

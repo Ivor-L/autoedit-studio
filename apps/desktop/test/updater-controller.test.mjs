@@ -149,7 +149,10 @@ test("an explicitly enabled test policy retains discovery, download, install, an
   assert.equal(controller.isInstallingUpdate(), true);
 });
 
-test("packaged NexCut disarms the default updater singleton before startup", async (t) => {
+// A disabled delivery policy (no feed) must fail closed everywhere; NexCut's product policy now has a feed.
+const NO_FEED = Object.freeze({ enabled: false, releasesUrl: null });
+
+test("a disabled delivery policy disarms the default updater singleton before startup", async (t) => {
   const { autoUpdater } = await import("./helpers/updater-electron-updater-stub.mjs");
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -159,6 +162,7 @@ test("packaged NexCut disarms the default updater singleton before startup", asy
     currentVersion: "0.23.0",
     isPackaged: true,
     platform: "darwin",
+    deliveryPolicy: NO_FEED,
   });
   t.after(() => controller.dispose());
   assert.equal(controller.getState().mode, "disabled");
@@ -177,7 +181,7 @@ for (const target of [
   { name: "Linux AppImage", platform: "linux", appImage: "/fixture/NexCut.AppImage" },
   { name: "Linux system package", platform: "linux" },
 ]) {
-  test(`packaged NexCut disables every update entry point on ${target.name}`, async (t) => {
+  test(`a disabled delivery policy disables every update entry point on ${target.name}`, async (t) => {
     const previousAppImage = process.env.APPIMAGE;
     if (target.appImage) process.env.APPIMAGE = target.appImage;
     else delete process.env.APPIMAGE;
@@ -203,7 +207,8 @@ for (const target of [
       isPackaged: true,
       autoUpdater: updater,
       updateCacheDirOverride: "/fixture/nexcut-update-cache",
-      // Existing PI-Desktop settings must not enable the NexCut updater.
+      deliveryPolicy: NO_FEED,
+      // Existing settings must not enable an updater whose delivery is disabled.
       readUpdateSettings: async () => ({ updatePreference: "automatic" }),
     });
     t.after(() => controller.dispose());
