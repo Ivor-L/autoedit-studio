@@ -2971,3 +2971,34 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- official breakdown requests (release builds) ---- */
+.autoedit-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.autoedit-breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.autoedit-breakdown-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.autoedit-breakdown-status {
+  flex: none;
+  color: var(--text-secondary, #8a8f98);
+}
+.autoedit-breakdown-status.is-published {
+  color: #4ade80;
+}
+.autoedit-breakdown-status.is-rejected {
+  color: #f87171;
+}

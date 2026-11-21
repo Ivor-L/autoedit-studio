@@ -411,6 +411,27 @@ export interface PresetInput {
 export const createPreset = (body: PresetInput) => call("POST", "/api/presets", body);
 export const updatePreset = (id: string, body: Partial<PresetInput>) =>
   call("PATCH", `/api/presets/${encodeURIComponent(id)}`, body);
+/** Release builds have no local director or decomposition; users request an official breakdown instead. */
+export interface EngineHealth {
+  ok: boolean;
+  features?: { localDirector: boolean; localExtract: boolean };
+}
+
+export type BreakdownStatus = "pending" | "accepted" | "published" | "rejected";
+
+export interface BreakdownRequest {
+  id: string;
+  url: string;
+  note: string;
+  status: BreakdownStatus;
+  adminNote?: string | null;
+  presetId?: string | null;
+  createdAt: string;
+}
+
+export const requestBreakdown = (body: { url: string; note: string }) =>
+  call("POST", "/api/breakdown-requests", body) as unknown as Promise<BreakdownRequest>;
+
 /** Save only the fields that differ from the preset as shipped; null restores it. */
 export const setPresetCaption = (id: string, caption: Partial<CaptionLook> | null) =>
   call("PATCH", `/api/presets/${encodeURIComponent(id)}/caption`, { caption }) as unknown as Promise<PresetDetail>;

@@ -25,12 +25,15 @@ import {
   deleteEffect,
   deletePreset,
   engineUrl,
+  requestBreakdown,
   setPresetCaption,
   updatePreset,
   uploadVideo,
   useEngine,
   useEscape,
   type BaseStyle,
+  type BreakdownRequest,
+  type EngineHealth,
   type CaptionInfo,
   type CaptionLook,
   type EffectItem,
@@ -251,6 +254,8 @@ export function PresetsPage() {
   const [openPreset, setOpenPreset] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [extracting, setExtracting] = useState(false);
+  const health = useEngine<EngineHealth>("/api/health");
+  const officialOnly = health.data?.features?.localExtract === false;   // release build: no local decomposition
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const reload = () => {
     void presets.reload();
@@ -273,7 +278,8 @@ export function PresetsPage() {
           }}
         />
       ) : null}
-      {extracting ? (
+      {extracting && officialOnly ? <BreakdownModal tx={tx} onClose={() => setExtracting(false)} /> : null}
+      {extracting && !officialOnly ? (
         <ExtractModal
           tx={tx}
           onClose={() => setExtracting(false)}
@@ -319,7 +325,7 @@ export function PresetsPage() {
             </Button>
           ) : (
             <Button variant="primary" onClick={() => setExtracting(true)}>
-              <IconSparkles size={14} aria-hidden /> {tx.extractVideo}
+              <IconSparkles size={14} aria-hidden /> {officialOnly ? tx.requestBreakdown : tx.extractVideo}
             </Button>
           )}
         </div>
@@ -534,6 +540,58 @@ function ExtractModal({ tx, onClose, onSubmitted }: { tx: AutoeditText; onClose:
         onChange={(event) => setName(event.currentTarget.value)}
       />
       {error ? <p className="autoedit-error">{error}</p> : null}
+    </Modal>
+  );
+}
+
+function BreakdownModal({ tx, onClose }: { tx: AutoeditText; onClose: () => void }) {
+  const mine = useEngine<BreakdownRequest[]>("/api/breakdown-requests");
+  const [url, setUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ready = /^https?:\/\/\S+$/.test(url.trim()) && !busy;
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await requestBreakdown({ url: url.trim(), note: note.trim() });
+      setUrl("");
+      setNote("");
+      await mine.reload();
+    } catch (err) {
+      setError(errorText(err));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal
+      title={tx.requestBreakdown}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{tx.cancel}</Button>
+          <Button variant="primary" disabled={!ready} onClick={() => void submit()}>
+            <IconSparkles size={14} aria-hidden /> {tx.breakdownSubmit}
+          </Button>
+        </>
+      }
+    >
+      <input className="autoedit-input" placeholder={tx.breakdownLink} value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
+      <input className="autoedit-input" placeholder={tx.breakdownNote} value={note} maxLength={500}
+        onChange={(e) => setNote(e.currentTarget.value)} />
+      {error ? <p className="autoedit-error">{error}</p> : null}
+      {mine.data?.length ? (
+        <div className="autoedit-breakdown-list">
+          <span className="dest-row-meta">{tx.breakdownMine}</span>
+          {mine.data.map((r) => (
+            <div key={r.id} className="autoedit-breakdown-row" title={r.adminNote ?? undefined}>
+              <span className="autoedit-breakdown-url">{r.url}</span>
+              <span className={`autoedit-breakdown-status is-${r.status}`}>{tx.breakdownStatus[r.status] ?? r.status}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </Modal>
   );
 }
