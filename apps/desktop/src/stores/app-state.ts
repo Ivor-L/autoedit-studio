@@ -199,7 +199,7 @@ export type AppState = {
   unreadNotificationCount: number;
   page:
     | "chat" | "scheduled" | "plugins"
-    | "inspiration" | "scripts" | "presenter" | "edit" | "works"
+    | "inspiration" | "projects" | "edit"
     | "avatars" | "styles" | "presets" | "materials";
   /**
    * Settings is a modal dialog over the current page, not a route. The dialog

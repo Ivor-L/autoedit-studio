@@ -1,14 +1,17 @@
 // 灵感: the idea list (manual notes, parsed links, radar results) and the trend radar.
+// Each idea is one project: clicking its card opens that project's page.
 import { useEffect, useRef, useState } from "react";
 import { Button, SegmentedControl } from "../../components/ui";
-import { IconExternal, IconPencil, IconPlus } from "../../components/icons";
+import { IconExternal, IconPlus } from "../../components/icons";
 import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud, type Inspiration } from "./cloud";
-import { inspirationSnippet, inspirationSource, jobState, type InspirationSource } from "./contentModel";
+import { inspirationSnippet, inspirationSource, jobState, pipelineStages, type InspirationSource } from "./contentModel";
 import { ConfirmDelete, ErrorNote, Modal, PageHead, openExternal } from "./FactoryParts";
-import { startScriptFromInspiration } from "./flows";
+import { openInspiration } from "./flows";
+import { StageDots } from "./ProjectsPage";
 import { RadarPanel } from "./RadarPanel";
 import { URL_PATTERN, usePolled } from "./shared";
+import { useFactory, type ContentProject, type ScriptDraft } from "./store";
 import { useFactoryText, type FactoryText } from "./text";
 
 type Tab = "list" | "radar";
@@ -23,6 +26,7 @@ export function InspirationPage() {
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
+  const factory = useFactory().state;
   const items = (list.data ?? []).filter((item) => filter === "all" || inspirationSource(item) === filter);
   const remove = async (id: string) => {
     setActionError(null);
@@ -75,7 +79,14 @@ export function InspirationPage() {
             {list.data && items.length === 0 ? <p className="dest-row-meta cf-empty">{tx.empty}</p> : null}
             <div className="cf-grid">
               {items.map((item) => (
-                <InspirationCard key={item.id} item={item} tx={tx} onDelete={() => void remove(item.id)} />
+                <InspirationCard
+                  key={item.id}
+                  item={item}
+                  project={factory.projects.find((project) => project.inspirationId === item.id)}
+                  scripts={factory.scripts}
+                  tx={tx}
+                  onDelete={() => void remove(item.id)}
+                />
               ))}
             </div>
           </>
@@ -104,35 +115,49 @@ export function InspirationPage() {
   );
 }
 
-function InspirationCard({ item, tx, onDelete }: { item: Inspiration; tx: FactoryText; onDelete: () => void }) {
+function InspirationCard({ item, project, scripts, tx, onDelete }: {
+  item: Inspiration;
+  project?: ContentProject;
+  scripts: readonly ScriptDraft[];
+  tx: FactoryText;
+  onDelete: () => void;
+}) {
   const source = inspirationSource(item);
   const meta = [item.platform, item.author].filter(Boolean).join(" · ");
   const snippet = inspirationSnippet(item);
+  const stages = project
+    ? pipelineStages({
+      project,
+      script: scripts.find((script) => script.id === project.scriptId),
+      presenterStatus: project.presenterStatus,
+      editStatus: project.editStatus,
+    })
+    : null;
   return (
-    <article className="cf-card cf-idea" tabIndex={-1}>
-      {item.coverUrl ? (
-        <div className="cf-idea-cover">
-          <img src={item.coverUrl} alt="" loading="lazy" />
-        </div>
-      ) : null}
-      <div className="cf-card-body">
-        <div className="cf-card-tags">
-          <span className="autoedit-chip">{tx.sources[source]}</span>
-          {meta ? <span className="cf-meta">{meta}</span> : null}
-        </div>
-        <strong className="cf-card-title">{item.title || tx.untitled}</strong>
-        {snippet ? <p className="cf-snippet">{snippet}</p> : null}
-      </div>
-      <div className="cf-card-actions">
-        <button type="button" className="autoedit-act primary" onClick={() => void startScriptFromInspiration(item)}>
-          <IconPencil size={14} aria-hidden /> {tx.writeScript}
-        </button>
+    <article className="cf-card cf-idea" data-inspiration={item.id}>
+      <button type="button" className="cf-idea-open" aria-label={item.title || tx.untitled} onClick={() => void openInspiration(item)}>
+        {item.coverUrl ? (
+          <span className="cf-idea-cover">
+            <img src={item.coverUrl} alt="" loading="lazy" />
+          </span>
+        ) : null}
+        <span className="cf-card-body">
+          <span className="cf-card-tags">
+            <span className="autoedit-chip">{tx.sources[source]}</span>
+            {meta ? <span className="cf-meta">{meta}</span> : null}
+          </span>
+          <strong className="cf-card-title">{item.title || tx.untitled}</strong>
+          {snippet ? <span className="cf-snippet">{snippet}</span> : null}
+          {stages ? <StageDots stages={stages} tx={tx} /> : null}
+        </span>
+      </button>
+      <div className="cf-card-corner">
         {item.sourceUrl ? (
-          <button type="button" className="autoedit-act" onClick={() => openExternal(item.sourceUrl)}>
-            <IconExternal size={14} aria-hidden /> {tx.openSource}
+          <button type="button" className="autoedit-icon-btn" aria-label={tx.openSource} title={tx.openSource} onClick={() => openExternal(item.sourceUrl)}>
+            <IconExternal size={14} aria-hidden />
           </button>
         ) : null}
-        <ConfirmDelete tx={tx} onConfirm={onDelete} />
+        <ConfirmDelete tx={tx} compact onConfirm={onDelete} />
       </div>
     </article>
   );

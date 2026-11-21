@@ -1,22 +1,29 @@
-// Cross-page workflows of the content factory: they create local drafts / projects, set
-// the focus the next page opens with, and hand a finished presenter video to the editor.
+// Content-factory workflows: create projects (from an idea, a sentence, a script, a style or
+// an avatar), open a project's page, and hand a finished presenter video to the editor.
 // Every flow first waits for the stored document: the first load replaces the in-memory
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
 import type { Inspiration } from "./cloud";
 import { goToPage } from "./shared";
 import {
+  currentFactory,
   ensureFactoryLoaded,
   newId,
   patchProject,
   setFactoryFocus,
   upsertProject,
   upsertScript,
-  type ContentProject,
   type ScriptDraft,
 } from "./store";
 
 const now = () => new Date().toISOString();
+const TITLE_MAX = 24;
+
+/** A short project title from a sentence or a script: its first line, trimmed. */
+export function titleFrom(text: string): string {
+  const line = text.trim().split(/\r?\n/)[0]?.trim() ?? "";
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX)}…` : line;
+}
 
 /** Create (and save) an empty script draft. */
 export async function createScriptDraft(init: Partial<Omit<ScriptDraft, "id" | "updatedAt">> = {}): Promise<ScriptDraft> {
@@ -26,62 +33,92 @@ export async function createScriptDraft(init: Partial<Omit<ScriptDraft, "id" | "
   return draft;
 }
 
-/** 写文案 on an inspiration: a project that follows it, a linked draft, and the scripts page. */
-export async function startScriptFromInspiration(item: Pick<Inspiration, "id" | "title">): Promise<{ projectId: string; scriptId: string }> {
-  const title = item.title ?? "";
-  const projectId = newId("project");
-  const draft = await createScriptDraft({ title, inspirationId: item.id, inspirationTitle: title, projectId });
-  upsertProject({ id: projectId, title, createdAt: now(), inspirationId: item.id, inspirationTitle: title, scriptId: draft.id });
-  setFactoryFocus({ scriptId: draft.id });
-  goToPage("scripts");
-  return { projectId, scriptId: draft.id };
+/** Show a project's page; Back returns to `from` (the idea list) or the project list. */
+export function openProject(projectId: string, from?: "inspiration"): void {
+  setFactoryFocus({ projectId, ...(from ? { from } : {}) });
+  goToPage("projects");
 }
 
-/** 用它写文案 on a writing style: a new draft with the style preselected. */
-export async function startScriptWithStyle(styleName: string): Promise<string> {
-  const draft = await createScriptDraft({ styleName });
-  setFactoryFocus({ scriptId: draft.id });
-  goToPage("scripts");
-  return draft.id;
-}
-
-/** 做口播 from a draft: make sure a project follows it, then open the presenter form prefilled. */
-export async function presenterFromScript(draft: ScriptDraft, projects: readonly ContentProject[]): Promise<string> {
+/** Create a project with its script draft. Returns the project id. */
+export async function createProject(init: {
+  inspirationId?: string;
+  inspirationTitle?: string;
+  topic?: string;
+  body?: string;
+  styleName?: string;
+  avatarId?: string;
+} = {}): Promise<string> {
   await ensureFactoryLoaded();
-  let projectId = draft.projectId && projects.some((item) => item.id === draft.projectId) ? draft.projectId : "";
-  if (!projectId) {
-    projectId = newId("project");
-    upsertProject({
-      id: projectId,
-      title: draft.title,
-      createdAt: now(),
-      inspirationId: draft.inspirationId,
-      inspirationTitle: draft.inspirationTitle,
-      scriptId: draft.id,
-    });
-    upsertScript({ ...draft, projectId });
-  } else if (draft.title) {
-    patchProject(projectId, { title: draft.title, scriptId: draft.id });
-  }
-  setFactoryFocus({ presenterScript: draft.body, presenterProjectId: projectId });
-  goToPage("presenter");
-  return projectId;
+  const topic = init.topic?.trim() || undefined;
+  const body = init.body?.trim() ?? "";
+  const title = init.inspirationTitle?.trim() || titleFrom(topic ?? body);
+  const id = newId("project");
+  const draft = await createScriptDraft({
+    title,
+    body,
+    inspirationId: init.inspirationId,
+    inspirationTitle: init.inspirationTitle,
+    styleName: init.styleName,
+    projectId: id,
+  });
+  const at = now();
+  upsertProject({
+    id,
+    title,
+    createdAt: at,
+    updatedAt: at,
+    inspirationId: init.inspirationId,
+    inspirationTitle: init.inspirationTitle,
+    topic,
+    avatarId: init.avatarId,
+    scriptId: draft.id,
+  });
+  return id;
 }
 
-/** Record a submitted presenter job on the project it was made for. */
+/** The project of an idea (one idea, one project): the existing one, else a new one. */
+export async function projectForInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
+  await ensureFactoryLoaded();
+  const existing = currentFactory().projects.find((project) => project.inspirationId === item.id);
+  if (existing) return existing.id;
+  return createProject({ inspirationId: item.id, inspirationTitle: item.title ?? "" });
+}
+
+/** Clicking an idea card: open its project, creating it on first use. */
+export async function openInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
+  const id = await projectForInspiration(item);
+  openProject(id, "inspiration");
+  return id;
+}
+
+/** 用它写文案 on a writing style: a new project whose script uses that style. */
+export async function startProjectWithStyle(styleName: string): Promise<string> {
+  const id = await createProject({ styleName });
+  openProject(id);
+  return id;
+}
+
+/** 做口播 on an avatar: a new project that will speak with that avatar. */
+export async function startProjectWithAvatar(avatarId: string): Promise<string> {
+  const id = await createProject({ avatarId });
+  openProject(id);
+  return id;
+}
+
+/** Record a submitted presenter job on its project (a new job replaces the old one). */
 export async function recordPresenterJob(projectId: string, jobId: string): Promise<void> {
   await ensureFactoryLoaded();
-  patchProject(projectId, { presenterJobId: jobId });
-}
-
-/** The project that follows a presenter job; jobs made outside the factory flow get a new one. */
-export async function projectForPresenterJob(jobId: string, title: string, projects: readonly ContentProject[]): Promise<string> {
-  await ensureFactoryLoaded();
-  const existing = projects.find((item) => item.presenterJobId === jobId);
-  if (existing) return existing.id;
-  const id = newId("project");
-  upsertProject({ id, title, createdAt: now(), presenterJobId: jobId });
-  return id;
+  patchProject(projectId, {
+    presenterJobId: jobId,
+    presenterStatus: "queued",
+    presenterVideo: undefined,
+    presenterCover: undefined,
+    editJobId: undefined,
+    editStatus: undefined,
+    editVideo: undefined,
+    editThumb: undefined,
+    updatedAt: now(),
+  });
 }
 
 export type EditHandoffFailure = "unsupported" | "engine" | "preset" | "failed";
@@ -158,6 +195,6 @@ export async function importPresenterVideo(videoUrl: string, title: string): Pro
 export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string): Promise<JobSummary> {
   const job = await importPresenterVideo(videoUrl, title);
   await ensureFactoryLoaded();
-  patchProject(projectId, { editJobId: job.id });
+  patchProject(projectId, { editJobId: job.id, editStatus: job.status, editVideo: undefined, editThumb: undefined, updatedAt: now() });
   return job;
 }

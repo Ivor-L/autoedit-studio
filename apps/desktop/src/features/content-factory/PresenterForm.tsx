@@ -1,9 +1,9 @@
-// 新建口播: script, avatar, language and voice → one paid presenter job.
+// The presenter step of a project: avatar, language and voice for the project's script → one paid presenter job.
 import { useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { IconPerson } from "../../components/icons";
+import { IconMic, IconPerson } from "../../components/icons";
 import { cloud, type Avatar } from "./cloud";
-import { ErrorNote, Modal } from "./FactoryParts";
+import { ErrorNote } from "./FactoryParts";
 import { goToPage, idempotencyKey, usePolled } from "./shared";
 import { recordPresenterJob } from "./flows";
 import type { FactoryText } from "./text";
@@ -19,16 +19,16 @@ export function avatarThumb(avatar: Avatar): { image?: string; video?: string } 
   return avatar.videoUrl ? { video: avatar.videoUrl } : {};
 }
 
-export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, onClose, onSubmitted }: {
+export function PresenterForm({ tx, script, initialAvatarId, projectId, onAvatarChange, onSubmitted }: {
   tx: FactoryText;
-  initialScript: string;
+  /** The project's script; edited in the script step above. */
+  script: string;
   initialAvatarId?: string;
-  projectId?: string;
-  onClose: () => void;
-  onSubmitted: () => void;
+  projectId: string;
+  onAvatarChange?: (avatarId: string) => void;
+  onSubmitted: (jobId: string) => void;
 }) {
   const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
-  const [script, setScript] = useState(initialScript);
   const [avatarId, setAvatarId] = useState(initialAvatarId ?? "");
   const [language, setLanguage] = useState<Language>("zh-CN");
   const [voice, setVoice] = useState<VoiceMode>("avatar");
@@ -41,6 +41,8 @@ export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, 
   // The key belongs to this form's inputs: resubmitting after a failure reuses it, any edit renews it.
   const key = useRef(idempotencyKey());
   const renew = () => { key.current = idempotencyKey(); };
+  const sentScript = useRef(script);
+  if (sentScript.current !== script) { sentScript.current = script; renew(); }
   const list = avatars.data ?? [];
   const avatar = list.find((item) => item.id === avatarId);
   const chosen = avatar ? avatarId : "";
@@ -64,42 +66,21 @@ export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, 
         ...(voiceUrl ? { voiceUrl } : {}),
         idempotencyKey: key.current,
       });
-      if (projectId) await recordPresenterJob(projectId, job.jobId);
-      onSubmitted();
+      await recordPresenterJob(projectId, job.jobId);
+      onSubmitted(job.jobId);
     } catch (err) {
       setError(err);
+    } finally {
       setBusy(false);
     }
   };
   return (
-    <Modal
-      title={tx.newPresenter}
-      tx={tx}
-      wide
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose}>{tx.cancel}</Button>
-          <Button variant="primary" disabled={!canSubmit} onClick={() => void submit()}>
-            {busy ? tx.submitting : tx.submit}
-          </Button>
-        </>
-      }
-    >
-      <label className="autoedit-field">
-        <span>{tx.presenterScript}</span>
-        <textarea
-          className="autoedit-input cf-textarea"
-          rows={7}
-          value={script}
-          onChange={(event) => { setScript(event.currentTarget.value); renew(); }}
-        />
-      </label>
+    <div className="cf-presenter-form">
       <div className="autoedit-field">
         <span>{tx.presenterAvatar}</span>
         <ErrorNote error={avatars.error} tx={tx} />
         {avatars.data && list.length === 0 ? (
-          <button type="button" className="cf-link" onClick={() => { onClose(); goToPage("avatars"); }}>
+          <button type="button" className="cf-link" onClick={() => goToPage("avatars")}>
             {tx.goAddAvatar}
           </button>
         ) : null}
@@ -113,7 +94,7 @@ export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, 
                 role="radio"
                 aria-checked={chosen === avatar.id}
                 className={chosen === avatar.id ? "selected" : ""}
-                onClick={() => { setAvatarId(avatar.id); renew(); }}
+                onClick={() => { setAvatarId(avatar.id); onAvatarChange?.(avatar.id); renew(); }}
               >
                 <span className="cf-avatar-thumb">
                   {thumb.image ? <img src={thumb.image} alt="" loading="lazy" /> : null}
@@ -182,6 +163,17 @@ export function PresenterModal({ tx, initialScript, initialAvatarId, projectId, 
       </div>
       {voiceMissing ? <p className="dest-row-meta" role="status">{tx.voiceMissing}</p> : null}
       <ErrorNote error={error} tx={tx} />
-    </Modal>
+      <div className="cf-step-foot">
+        <Button
+          variant="primary"
+          disabled={!canSubmit}
+          title={script.trim() ? undefined : tx.needsScript}
+          data-action="submit-presenter"
+          onClick={() => void submit()}
+        >
+          <IconMic size={14} aria-hidden /> {busy ? tx.submitting : tx.toPresenter}
+        </Button>
+      </div>
+    </div>
   );
 }

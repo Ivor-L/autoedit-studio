@@ -65,7 +65,7 @@ test("NexCut workspace navigation composes with the 0.23 sidebar and draft home"
     // Sidebar: the content factory hub, smart edit, and the asset hub; hubs switch pages with capsule tabs.
     const order = [...html.matchAll(/data-nav="autoedit-([a-z]+)"/g)].map((match) => match[1]);
     assert.deepEqual(order, ["brand", "factory", "edit", "assets"]);
-    for (const [page, entry] of [["presets", "assets"], ["styles", "assets"], ["scripts", "factory"], ["works", "factory"]]) {
+    for (const [page, entry] of [["presets", "assets"], ["styles", "assets"], ["projects", "factory"], ["inspiration", "factory"]]) {
       assert.match(render({}, { page }), new RegExp(`aria-current="page" data-nav="autoedit-${entry}"`), `${page} highlights ${entry}`);
     }
     const hidden = render({ sidebarModules: { newTask: false, scheduled: false, pluginMarket: false } });
@@ -73,7 +73,7 @@ test("NexCut workspace navigation composes with the 0.23 sidebar and draft home"
     for (const nav of ["autoedit-factory", "autoedit-edit", "autoedit-assets", "settings"]) assert.ok(hidden.includes(`data-nav="${nav}"`));
 
     useAppStore.setState(seed);
-    for (const page of ["inspiration", "scripts", "presenter", "edit", "works", "avatars", "styles", "presets", "materials"]) {
+    for (const page of ["inspiration", "projects", "edit", "avatars", "styles", "presets", "materials"]) {
       useAppStore.getState().setPage(page);
       const stack = useAppStore.getState().navStack;
       useAppStore.getState().openSettings();

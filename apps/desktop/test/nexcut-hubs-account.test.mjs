@@ -6,7 +6,8 @@ import { contentFactorySsr } from "./helpers/content-factory-ssr.mjs";
 test("hub helpers map pages to hubs and remember the last tab per hub", async (t) => {
   const ssr = await contentFactorySsr(t);
   const hubs = await ssr.load("/src/features/autoedit/hubs.ts");
-  assert.equal(hubs.hubOf("scripts"), "factory");
+  assert.equal(hubs.hubOf("projects"), "factory");
+  assert.equal(hubs.hubOf("scripts"), null, "文案 / 口播 / 成片 are steps of a project now");
   assert.equal(hubs.hubOf("presets"), "assets");
   assert.equal(hubs.hubOf("edit"), null, "smart edit is its own sidebar entry");
   const memory = new Map();
@@ -14,10 +15,10 @@ test("hub helpers map pages to hubs and remember the last tab per hub", async (t
   globalThis.localStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)) };
   t.after(() => { if (previous === undefined) delete globalThis.localStorage; else globalThis.localStorage = previous; });
   assert.equal(hubs.lastHubPage("factory"), "inspiration", "a hub opens on its first tab");
-  hubs.rememberHubPage("works");
+  hubs.rememberHubPage("projects");
   hubs.rememberHubPage("materials");
   hubs.rememberHubPage("edit");
-  assert.equal(hubs.lastHubPage("factory"), "works");
+  assert.equal(hubs.lastHubPage("factory"), "projects");
   assert.equal(hubs.lastHubPage("assets"), "materials");
   memory.set("nexcut.hub.last.factory", "presets");
   assert.equal(hubs.lastHubPage("factory"), "inspiration", "a tab from another hub is ignored");

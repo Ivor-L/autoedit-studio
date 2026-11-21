@@ -1,22 +1,22 @@
-// The script editor: title + body (autosaved to the local store), AI generation with an
-// optional local writing style, and the hand-off to the presenter page.
+// The script step of a project: the body (autosaved to the local store) and AI generation
+// from the project's idea or one-line topic, with an optional local writing style.
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { IconChat, IconMic, IconSparkles, IconZap } from "../../components/icons";
+import { IconChat, IconSparkles } from "../../components/icons";
 import { api } from "../../lib/api";
 import { cloud, type ScriptVersion } from "./cloud";
 import { chatScriptPrompt, DURATIONS, scriptStats } from "./contentModel";
 import { ErrorNote } from "./FactoryParts";
-import { presenterFromScript } from "./flows";
 import { idempotencyKey, startAgentTask } from "./shared";
-import { upsertScript, type ContentProject, type ScriptDraft } from "./store";
+import { upsertScript, type ScriptDraft } from "./store";
 import type { FactoryText } from "./text";
 
 const VERSION_COUNTS = [1, 2, 3] as const;
 
-export function ScriptEditor({ draft, projects, styleNames, tx }: {
+export function ScriptEditor({ draft, topic, styleNames, tx }: {
   draft: ScriptDraft;
-  projects: readonly ContentProject[];
+  /** What to write about when there is no idea: the project's one-line topic or its title. */
+  topic: string;
   /** Names of the distilled local writing styles. */
   styleNames: readonly string[];
   tx: FactoryText;
@@ -34,7 +34,8 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
   }, []);
   const edit = (patch: Partial<ScriptDraft>) => upsertScript({ ...draft, ...patch });
   const stats = scriptStats(draft.body);
-  const canGenerate = Boolean(draft.inspirationId || draft.title.trim()) && !busy;
+  const subject = topic.trim();
+  const canGenerate = Boolean(draft.inspirationId || subject) && !busy;
   const generate = async () => {
     // One key per click: a retried request of this click is not charged twice.
     const key = idempotencyKey();
@@ -44,7 +45,7 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
       const style = draft.styleName ? (await api.readNexcutStyle(draft.styleName)).profile : undefined;
       const result = await cloud.generateScripts({
         inspirationId: draft.inspirationId,
-        topic: draft.title.trim() || undefined,
+        topic: subject || undefined,
         style,
         durationSeconds: duration,
         requirement: requirement.trim() || undefined,
@@ -60,7 +61,7 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
   };
   const writeInChat = () => {
     void startAgentTask(chatScriptPrompt({
-      title: draft.title,
+      title: subject || draft.title,
       inspirationTitle: draft.inspirationTitle,
       body: draft.body,
       styleName: draft.styleName,
@@ -72,18 +73,6 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
     <div className="cf-editor">
       <section className="cf-form-panel cf-editor-main" aria-label={tx.scriptBody}>
         <div className="cf-form-body">
-          <input
-            className="autoedit-input cf-title-input"
-            aria-label={tx.scriptTitle}
-            placeholder={tx.scriptTitlePh}
-            value={draft.title}
-            onChange={(event) => edit({ title: event.currentTarget.value })}
-          />
-          {draft.inspirationTitle ? (
-            <div className="cf-linked" aria-label={tx.scriptInspiration}>
-              <IconZap size={12} aria-hidden /> {draft.inspirationTitle}
-            </div>
-          ) : null}
           <textarea
             className="autoedit-input cf-textarea cf-body-input"
             aria-label={tx.scriptBody}
@@ -92,13 +81,6 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
             onChange={(event) => edit({ body: event.currentTarget.value })}
           />
           <span className="dest-row-meta cf-stats">{tx.scriptStats(stats.chars, stats.seconds)}</span>
-        </div>
-        <div className="cf-form-foot">
-          <div className="cf-foot-actions">
-            <Button variant="primary" disabled={!draft.body.trim()} onClick={() => void presenterFromScript(draft, projects)}>
-              <IconMic size={14} aria-hidden /> {tx.toPresenter}
-            </Button>
-          </div>
         </div>
       </section>
       <aside className="cf-form-panel cf-editor-side" aria-label={tx.generate}>
@@ -158,7 +140,7 @@ export function ScriptEditor({ draft, projects, styleNames, tx }: {
             <Button
               variant="primary"
               disabled={!canGenerate}
-              title={draft.inspirationId || draft.title.trim() ? undefined : tx.generateNeeds}
+              title={draft.inspirationId || subject ? undefined : tx.generateNeeds}
               onClick={() => void generate()}
             >
               <IconSparkles size={14} aria-hidden /> {busy ? tx.generating : tx.generate}

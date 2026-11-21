@@ -78,7 +78,8 @@ export function pipelineStages(input: {
     return state === "queued" ? "running" : state;
   };
   return {
-    inspiration: project.inspirationId ? "done" : "missing",
+    // The first step is the idea, or for a project started without one its topic or pasted script.
+    inspiration: project.inspirationId || project.topic?.trim() || script?.body.trim() ? "done" : "missing",
     script: script?.body.trim() ? "done" : script ? "running" : "missing",
     presenter: live(project.presenterJobId, input.presenterStatus),
     edit: live(project.editJobId, input.editStatus),
