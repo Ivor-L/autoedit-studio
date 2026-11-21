@@ -2,7 +2,7 @@
 import { useMemo, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import type { PluginSummary } from "@pi-desktop/shared";
-import { IconFolder, IconNewSession, IconPalette, IconPlug, IconSparkles } from "../../components/icons";
+import { IconFolder, IconPalette, IconPlug, IconSparkles } from "../../components/icons";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "./draftHome";
@@ -11,16 +11,15 @@ import { useAutoeditText } from "./text";
 import "./autoedit.css";
 
 export type AutoeditPage = "edit" | "presets" | "materials";
-type NavPage = AutoeditPage | "chat";
+type NavPage = AutoeditPage;
 
-const ITEMS: { page: NavPage; label: "navNewTask" | "navEdit" | "navPresets" | "navMaterials"; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
-  { page: "chat", label: "navNewTask", icon: IconNewSession },
+const ITEMS: { page: NavPage; label: "navEdit" | "navPresets" | "navMaterials"; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
   { page: "edit", label: "navEdit", icon: IconSparkles },
   { page: "presets", label: "navPresets", icon: IconPalette },
   { page: "materials", label: "navMaterials", icon: IconFolder },
 ];
 
-/** 插件面板标题：按当前语言取 ui.title（可能是多语言对象），没有就用插件名。 */
+/** Resolve localized panel titles, falling back to the plugin name. */
 function panelTitle(p: PluginSummary, lang: string): string {
   const title = p.ui?.title;
   if (typeof title === "string" && title) return title;
@@ -32,7 +31,7 @@ function panelTitle(p: PluginSummary, lang: string): string {
   return p.name;
 }
 
-/** 装好的、带面板的插件（如微信 BOT）：原版只能用 Alt+Space 启动器打开，这里在导航下面直接给入口。 */
+/** Keep enabled plugin panels directly reachable from the workspace navigation. */
 function PluginPanelLinks() {
   const { i18n } = useTranslation();
   const plugins = useAppStore((s) => s.plugins);
@@ -48,42 +47,45 @@ function PluginPanelLinks() {
         <button
           key={p.id}
           type="button"
-          className="autoedit-nav-item"
+          className="sidebar-primary-item"
           data-nav={`plugin-${p.id}`}
           onClick={() => void api.openPluginPanel(p.id)}
         >
           <IconPlug size={15} aria-hidden />
-          <span>{panelTitle(p, lang)}</span>
+          <span className="sidebar-primary-label">{panelTitle(p, lang)}</span>
         </button>
       ))}
     </div>
   );
 }
 
+export function AutoeditBrand() {
+  return (
+    <button type="button" className="autoedit-brand" data-nav="autoedit-brand" aria-label="NexCut" onClick={() => openDraftHome()}>
+      <NexCutWordmark height={17} />
+    </button>
+  );
+}
+
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: NavPage) => void }) {
   const tx = useAutoeditText();
-  // 「新建任务」只在还没发消息的空白首页时算选中；打开某个已有会话时它不亮。
-  const drafting = useAppStore((s) => s.page === "chat" && !s.activeSessionId);
-  const isActive = (target: NavPage) => (target === "chat" ? drafting : page === target);
+  const isActive = (target: NavPage) => page === target;
   return (
-    <nav className="autoedit-nav" aria-label={tx.navLabel}>
-      <button type="button" className="autoedit-brand" data-nav="autoedit-brand" aria-label="NexCut" onClick={() => openDraftHome()}>
-        <NexCutWordmark height={17} />
-      </button>
+    <div className="autoedit-nav" role="group" aria-label={tx.navLabel}>
       {ITEMS.map(({ page: target, label, icon: Icon }) => (
         <button
           key={target}
           type="button"
-          className={`autoedit-nav-item ${isActive(target) ? "active" : ""}`}
+          className={`sidebar-primary-item ${isActive(target) ? "active" : ""}`}
           aria-current={isActive(target) ? "page" : undefined}
           data-nav={`autoedit-${target}`}
-          onClick={() => (target === "chat" ? openDraftHome() : onNavigate(target))}
+          onClick={() => onNavigate(target)}
         >
           <Icon size={15} aria-hidden />
-          <span>{tx[label]}</span>
+          <span className="sidebar-primary-label">{tx[label]}</span>
         </button>
       ))}
       <PluginPanelLinks />
-    </nav>
+    </div>
   );
 }

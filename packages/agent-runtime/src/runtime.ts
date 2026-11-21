@@ -49,6 +49,7 @@ import {
   type PrepareNextTurnContext,
 } from "@earendil-works/pi-agent-core";
 import {
+  cleanupSessionResources,
   isContextOverflow,
   getCurrentTools,
   getToolStateChanges,
@@ -4556,6 +4557,13 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       // a graceful Stop does.
       endTurn: () => {
         this.gracefulStopRequested = true;
+      },
+      failTurn: (failure) => {
+        this.terminateParentTurn();
+        this.gracefulStopRequested = true;
+        const error = { ...classifyAgentError(new Error(failure.message)), code: failure.code, retriable: false };
+        this.finalizeCurrentAssistant("error", error);
+        this.emit({ type: "error", error });
       },
     });
   }
@@ -9840,5 +9848,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
     if (this.compactionInProgress) this.compactionAborted = true;
     this.compactionAbort?.abort();
     await closingExtensions;
+    // Release pi-ai's per-session provider state (Anthropic message-thread
+    // continuation, strict-tool downgrades) once nothing can send for it.
+    cleanupSessionResources(this.sessionId);
   }
 }

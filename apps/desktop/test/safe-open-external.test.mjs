@@ -144,5 +144,5 @@ test("main, plugins, preview, and updater share the allowlist before openExterna
     /openExternal\(\): void \{[\s\S]*void shell\.openExternal\(url\);/,
   );
 
-  assert.match(updaterSource, /parseAllowedExternalUrl\(RELEASES_URL\)/);
+  assert.match(updaterSource, /parseAllowedExternalUrl\(this\.state\.releasesUrl\)/);
 });

@@ -8,6 +8,7 @@ import { isRemoteSession } from "../../lib/remote-session-safety";
 
 export function openDraftHome(): void {
   const state = useAppStore.getState();
+  state.closeSettings();
   const active = state.sessions.find((s) => s.id === state.activeSessionId);
   if (isRemoteSession(active)) {
     // Remote projects need their own session request; keep the host's behaviour there.

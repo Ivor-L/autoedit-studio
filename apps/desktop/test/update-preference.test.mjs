@@ -23,11 +23,30 @@ const [
 ]);
 
 const {
-  resolveDefaultUpdatePreference,
   resolveEffectiveUpdatePreference,
   resolveStoredUpdatePreference,
-  resolveUpdateMode,
 } = policy;
+// Preserve generic upstream platform tests behind an explicit Main-owned policy.
+const delivery = { enabled: true, releasesUrl: "https://updates.example.test/releases" };
+const resolveDefaultUpdatePreference = (platform, packaged, env = {}, distribution) =>
+  policy.resolveDefaultUpdatePreference(platform, packaged, env, distribution, delivery);
+const resolveUpdateMode = (platform, packaged, env = {}, distribution, preference) =>
+  policy.resolveUpdateMode(platform, packaged, env, distribution, preference, delivery);
+
+test("NexCut product policy disables discovery and automatic delivery regardless of package or preferences", () => {
+  assert.deepEqual(policy.PRODUCT_UPDATE_DELIVERY, { enabled: false, releasesUrl: null });
+  assert.equal(Object.isFrozen(policy.PRODUCT_UPDATE_DELIVERY), true);
+  for (const platform of ["darwin", "win32", "linux"]) {
+    for (const packaged of [true, false]) {
+      const env = { APPIMAGE: "/fixture/NexCut.AppImage" };
+      assert.equal(policy.supportsAutomaticUpdates(platform, packaged, env), false);
+      assert.equal(policy.resolveDefaultUpdatePreference(platform, packaged, env), "manual");
+      for (const preference of [undefined, "automatic", "manual"]) {
+        assert.equal(policy.resolveUpdateMode(platform, packaged, env, "installed", preference), "disabled");
+      }
+    }
+  }
+});
 const { ManualUpdateReminderTracker } = reminders;
 const { persistUpdatePreference } = settingsPreference;
 

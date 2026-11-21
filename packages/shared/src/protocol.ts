@@ -4,7 +4,7 @@ export const APP_ID = "net.aiuo.pi-desktop";
 export const APP_NAME = "NexCut";
 /** Name the local data folders were created under; kept so a rename never relocates user data. */
 export const DATA_FOLDER_NAME = "PI-Desktop";
-export const APP_VERSION = "0.23.0-beta.1";
+export const APP_VERSION = "0.23.0";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -437,6 +437,7 @@ export const IPC = {
     subagentReveal: "pi-desktop/subagent/reveal",
     marketRefresh: "pi-desktop/market/refresh",
     marketSearch: "pi-desktop/market/search",
+    marketBrowse: "pi-desktop/market/browse",
     marketGetDetail: "pi-desktop/market/getDetail",
     marketInstall: "pi-desktop/market/install",
     marketCheckUpdates: "pi-desktop/market/checkUpdates",

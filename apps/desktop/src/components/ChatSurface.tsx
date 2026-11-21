@@ -211,7 +211,6 @@ export const ChatSurface = memo(function ChatSurface({
                 onClick={() => {
                   const store = useAppStore.getState();
                   store.setSettingsTab("agent");
-                  store.setPage("settings");
                 }}
               >
                 {t("errors.action.openSettings")}

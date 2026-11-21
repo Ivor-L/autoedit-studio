@@ -64,6 +64,7 @@
 - [10-workbuddy-benchmark-ux.md](04-ux/10-workbuddy-benchmark-ux.md)
 - [11-asktool-question-card.md](04-ux/11-asktool-question-card.md)
 - [12-prompt-enhancement.md](04-ux/12-prompt-enhancement.md)
+- [nexcut-pi023-integration.md](04-ux/nexcut-pi023-integration.md)
 
 ## 5. Security
 - [README.md](05-security/README.md)
@@ -76,6 +77,14 @@
 - [02-acceptance-criteria.md](06-delivery/02-acceptance-criteria.md)
 - [03-ai-development-workflow.md](06-delivery/03-ai-development-workflow.md)
 - [04-e2e-test-plan.md](06-delivery/04-e2e-test-plan.md)
+  - [e2e/release-and-platform.md](06-delivery/e2e/release-and-platform.md)
+  - [e2e/providers-and-models.md](06-delivery/e2e/providers-and-models.md)
+  - [e2e/conversation.md](06-delivery/e2e/conversation.md)
+  - [e2e/tools-and-workspace.md](06-delivery/e2e/tools-and-workspace.md)
+  - [e2e/plugins-and-extensions.md](06-delivery/e2e/plugins-and-extensions.md)
+  - [e2e/plans-goals-automation.md](06-delivery/e2e/plans-goals-automation.md)
+  - [e2e/ui-shell.md](06-delivery/e2e/ui-shell.md)
+  - [e2e/live-and-remote.md](06-delivery/e2e/live-and-remote.md)
 - [05-change-checklist.md](06-delivery/05-change-checklist.md)
 - [06-release-runbook.md](06-delivery/06-release-runbook.md)
 - [plugin-reviews-test-plan.md](06-delivery/plugin-reviews-test-plan.md)

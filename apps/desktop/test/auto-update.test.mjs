@@ -139,11 +139,8 @@ test("updater gates delivery mode by platform and delivery policy", () => {
     /state\.status === "downloaded"[\s\S]*return this\.state/,
   );
   assert.match(updaterSource, /autoUpdater\.on\("error"/);
-  assert.match(
-    updaterSource,
-    /github\.com\/vastsa\/PI-Desktop\/releases/,
-    "releases fallback URL",
-  );
+  assert.doesNotMatch(updaterSource, /github\.com\/vastsa\/PI-Desktop\/releases/,
+    "NexCut must not retain an upstream releases fallback");
   assert.match(
     updaterSource,
     /formatChangelogNotes/,
@@ -253,37 +250,16 @@ test("check-for-updates is reachable from the application menu", () => {
   }
 });
 
-test("packaging publishes an electron-updater feed for GitHub Releases", async () => {
+test("NexCut packaging retains the updater architecture without publishing or shipping a feed", async () => {
   const pkg = JSON.parse(pkgSource);
   assert.ok(pkg.dependencies["electron-updater"], "electron-updater dependency");
-  assert.equal(pkg.build.publish[0].provider, "github");
-  assert.equal(pkg.build.publish[0].owner, "vastsa");
-  assert.equal(pkg.build.publish[0].repo, "PI-Desktop");
-  const windowsUpdateConfigResource = pkg.build.win.extraResources.find(
-    ({ from }) => from === "resources/app-update.yml",
-  );
-  assert.deepEqual(windowsUpdateConfigResource, {
-    from: "resources/app-update.yml",
-    to: "app-update.yml",
-  }, "Windows packages carry the updater config needed by manual ZIP checks");
-  const updateConfig = Object.fromEntries(
-    (await read("../resources/app-update.yml"))
-      .trim()
-      .split(/\r?\n/)
-      .map((line) => {
-        const separator = line.indexOf(":");
-        return [
-          line.slice(0, separator),
-          line.slice(separator + 1).trim().replace(/^['"]|['"]$/g, ""),
-        ];
-      }),
-  );
-  assert.deepEqual(updateConfig, {
-    provider: pkg.build.publish[0].provider,
-    owner: pkg.build.publish[0].owner,
-    repo: pkg.build.publish[0].repo,
-    updaterCacheDirName: `${pkg.name.replaceAll("/", "")}-updater`,
-  });
+  assert.equal(pkg.build.publish, null, "explicit null prevents repository-based provider inference");
+  for (const config of [pkg.build, pkg.build.win, pkg.build.mac, pkg.build.linux]) {
+    assert.ok((config.extraResources ?? []).every((entry) =>
+      !JSON.stringify(entry).includes("app-update.yml")), "no packaged feed resource");
+    if (config !== pkg.build) assert.equal(config.publish, undefined);
+  }
+  await assert.rejects(read("../resources/app-update.yml"), { code: "ENOENT" });
   const macTargets = pkg.build.mac.target.map((entry) => entry.target);
   assert.ok(macTargets.includes("zip"), "mac zip target (Squirrel.Mac feed)");
   // electron-builder must never self-publish (implicit tag publishing would

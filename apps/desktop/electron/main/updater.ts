@@ -1,5 +1,7 @@
 /**
- * App auto-update via electron-updater against GitHub Releases.
+ * App auto-update via electron-updater, gated by product delivery policy.
+ * NexCut has no confirmed release feed: all delivery remains disabled.
+ * The platform behavior below applies only to an explicitly enabled policy.
  *
  * The feed (latest*.yml + installers) is attached to each GitHub Release by
  * .github/workflows/release.yml. Discovery always tracks the latest stable
@@ -43,6 +45,9 @@ import {
   UPDATE_CHECK_TIMEOUT_CODE,
 } from "./update-timeout";
 import {
+  PRODUCT_UPDATE_DELIVERY,
+  PRODUCT_UPDATES_DISABLED_REASON,
+  type UpdateDeliveryPolicy,
   resolveDefaultUpdatePreference,
   resolveEffectiveUpdatePreference,
   resolveStoredUpdatePreference,
@@ -71,8 +76,6 @@ function createRelocatedUpdater(
 ): AppUpdater | null {
   return platform === "win32" ? new RelocatedNsisUpdater(baseCachePath) : null;
 }
-
-export const RELEASES_URL = "https://github.com/vastsa/PI-Desktop/releases/latest";
 
 const AUTO_CHECK_INITIAL_DELAY_MS = 15_000;
 const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -107,6 +110,8 @@ export type UpdaterOptions = {
    * download cache out of the user cache directory. Empty keeps the default.
    */
   updateCacheDirOverride?: string | null;
+  /** Main-owned policy override for controller tests; never read from IPC/settings/env. */
+  deliveryPolicy?: UpdateDeliveryPolicy;
   /** Overrides for tests. */
   platform?: NodeJS.Platform;
   isPackaged?: boolean;
@@ -117,6 +122,7 @@ export class AppUpdaterController {
   private readonly logger: Logger;
   private readonly send: (channel: string, payload: unknown) => void;
   private readonly getLocale: () => string | null | undefined;
+  private readonly deliveryPolicy: UpdateDeliveryPolicy;
   private readonly platform: NodeJS.Platform;
   private readonly isPackaged: boolean;
   private readonly env: NodeJS.ProcessEnv;
@@ -188,6 +194,7 @@ export class AppUpdaterController {
     this.logger = options.logger;
     this.send = options.send;
     this.getLocale = options.getLocale ?? (() => "en");
+    this.deliveryPolicy = options.deliveryPolicy ?? PRODUCT_UPDATE_DELIVERY;
     const platform = options.platform ?? process.platform;
     const isPackaged = options.isPackaged ?? app.isPackaged;
     const distribution =
@@ -204,12 +211,14 @@ export class AppUpdaterController {
       isPackaged,
       this.env,
       distribution,
+      this.deliveryPolicy,
     );
     this.preference = this.defaultPreference;
     this.automaticSupported = supportsAutomaticUpdates(
       platform,
       isPackaged,
       this.env,
+      this.deliveryPolicy,
     );
     this.readUpdateSettings = options.readUpdateSettings;
     this.persistLastNotifiedVersion = options.persistLastNotifiedVersion;
@@ -220,6 +229,7 @@ export class AppUpdaterController {
       this.env,
       distribution,
       this.preference,
+      this.deliveryPolicy,
     );
     const defaultCacheBasePath = defaultUpdateCacheBasePath({
       platform,
@@ -247,6 +257,9 @@ export class AppUpdaterController {
       );
     }
     this.autoUpdater = options.autoUpdater ?? relocated ?? autoUpdater;
+    // Also disarm library defaults for disabled products before any startup work.
+    this.autoUpdater.autoDownload = false;
+    this.autoUpdater.autoInstallOnAppQuit = false;
     this.cacheMaintenance = new UpdateCacheMaintenance({
       resourcesPath: process.resourcesPath,
       activeBasePath,
@@ -261,7 +274,7 @@ export class AppUpdaterController {
       manualReminder: false,
       status: "idle",
       currentVersion: options.currentVersion,
-      releasesUrl: RELEASES_URL,
+      releasesUrl: this.deliveryPolicy.enabled ? this.deliveryPolicy.releasesUrl : "",
     };
     if (mode !== "disabled") this.attachListeners();
   }
@@ -348,6 +361,7 @@ export class AppUpdaterController {
       this.env,
       this.distribution,
       effectivePreference,
+      this.deliveryPolicy,
     );
     const preferenceChanged =
       effectivePreference !== this.preference || mode !== previousMode;
@@ -597,7 +611,9 @@ export class AppUpdaterController {
   async check(options: { manual?: boolean } = {}): Promise<UpdateState> {
     await this.ensureSettingsLoaded();
     if (this.state.mode === "disabled") {
-      throw new Error("updates are disabled in development builds");
+      throw new Error(this.deliveryPolicy.enabled
+        ? "updates are disabled in development builds"
+        : PRODUCT_UPDATES_DISABLED_REASON);
     }
     if (
       this.state.status === "checking" ||
@@ -686,7 +702,8 @@ export class AppUpdaterController {
   }
 
   async openReleases(): Promise<void> {
-    const url = parseAllowedExternalUrl(RELEASES_URL);
+    if (!this.deliveryPolicy.enabled) throw new Error(PRODUCT_UPDATES_DISABLED_REASON);
+    const url = parseAllowedExternalUrl(this.state.releasesUrl);
     if (!url) throw new Error("DISALLOWED_EXTERNAL_URL");
     await shell.openExternal(url);
   }
