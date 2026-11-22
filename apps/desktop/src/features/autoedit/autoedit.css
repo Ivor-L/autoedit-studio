@@ -2462,11 +2462,11 @@
   width: 24px;
   height: 24px;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ds-accent, #4f6bff);
   color: #fff;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .autoedit-account-avatar img {
@@ -2519,8 +2519,8 @@
 
 .autoedit-account-big {
   margin: 8px 0 10px;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2556,7 +2556,7 @@
   background: var(--ds-bg-under);
   color: var(--ds-text-primary);
   font: 600 26px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--tracking-wide);
   cursor: pointer;
 }
 
@@ -2649,20 +2649,20 @@
 .nexcut-login-brand .brand-logo {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
+  border-radius: var(--radius-md-plus);
 }
 
 .nexcut-login-title {
   margin: 4px 0 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
 }
 
 .nexcut-login-sub {
   margin: 0 0 6px;
   color: var(--ds-text-secondary);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-prose);
 }
 
 .nexcut-login-primary {
@@ -2674,7 +2674,7 @@
   color: var(--ds-bg-elevated);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
@@ -2898,7 +2898,7 @@
   flex: none;
   width: 240px;
   height: 426px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   background: #111;
 }
@@ -2913,9 +2913,9 @@
   left: 6%;
   width: 88%;
   text-align: center;
-  line-height: 1.25;
-  letter-spacing: 0.5px;
-  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-wide);
+  font-weight: var(--font-weight-semibold);
 }
 .autoedit-caption-line span {
   display: inline-block;
@@ -2934,8 +2934,8 @@
 }
 .autoedit-caption-head h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-base-plus);
+  font-weight: var(--font-weight-semibold);
 }
 .autoedit-caption-head .dest-row-meta {
   flex: 1;
@@ -2944,7 +2944,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 .autoedit-caption-row > span {
   width: 44px;
@@ -2983,7 +2983,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 .autoedit-breakdown-url {
   flex: 1;
