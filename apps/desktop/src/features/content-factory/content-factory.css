@@ -888,11 +888,6 @@
   gap: 10px;
 }
 
-.cf-composer-count {
-  color: var(--ds-text-faint);
-  font-size: var(--text-xs);
-}
-
 /* ---------- ideas: status and media ---------- */
 .cf-status {
   align-self: flex-start;

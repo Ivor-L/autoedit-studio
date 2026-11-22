@@ -22,8 +22,7 @@ const zh = {
   tabList: "灵感列表",
   tabRadar: "爆款雷达",
   newInspiration: "新灵感",
-  inspirationInputPh: "粘贴视频 / 笔记链接，或写下一个想法（至少 20 字），回车添加",
-  ideaNeedsChars: (count: number) => `还差 ${count} 字`,
+  inspirationInputPh: "粘贴视频 / 笔记链接，或写下一个想法，回车添加",
   ideaStatuses: {
     new: "未开始",
     scriptDraft: "待写文案",
@@ -186,8 +185,7 @@ const en: FactoryText = {
   tabList: "Ideas",
   tabRadar: "Trend radar",
   newInspiration: "New idea",
-  inspirationInputPh: "Paste a video / post link, or write an idea (20+ characters); Enter to add",
-  ideaNeedsChars: (count: number) => `${count} more characters`,
+  inspirationInputPh: "Paste a video / post link, or write an idea; Enter to add",
   ideaStatuses: {
     new: "Not started",
     scriptDraft: "Script to write",

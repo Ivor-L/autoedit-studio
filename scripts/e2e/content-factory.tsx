@@ -54,7 +54,7 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const path = url.slice(CLOUD.length);
     if (method === "GET" && path.startsWith("/inspirations") && !path.includes("link-jobs")) return ok({ items: backend.inspirations });
     if (path === "/inspirations/text") {
-      if ([...String(body?.text ?? "")].length < 20) return reply(422, { detail: [{ type: "string_too_short", loc: ["body", "text"] }] });
+      if (!String(body?.text ?? "").trim()) return reply(422, { detail: { code: "ERR_TEXT_EMPTY", message: "请输入灵感内容" } });
       const item = { id: "i-text", title: String(body?.text).slice(0, 12), body: body?.text, sourceType: "MANUAL" };
       backend.inspirations.unshift(item);
       return ok({ inspiration: item, created: true });
@@ -147,8 +147,11 @@ const page = () => useAppStore.getState().page;
   const composer = () => document.querySelector<HTMLTextAreaElement>(".cf-composer-input")!;
   const addButton = () => document.querySelector<HTMLButtonElement>('[data-action="add-idea"]')!;
   assert(!dialog(), "ideas are added inline, without a dialog");
+  assert(addButton().disabled, "an empty box cannot be submitted");
   type(composer(), "讲开头");
-  assert(addButton().disabled && text().includes("还差 17 字"), "short text waits for 20 characters");
+  assert(!addButton().disabled, "a few words are enough");
+  click(addButton());
+  await until(() => card("讲开头") && composer().value === "", "a short idea is added and the box cleared");
   type(composer(), "做一期讲开头的口播，先抛问题再给答案，最后留个钩子");
   click(addButton());
   await until(() => card("做一期讲开头的口播") && composer().value === "", "text idea added and the box cleared");
