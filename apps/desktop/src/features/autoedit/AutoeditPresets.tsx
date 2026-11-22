@@ -3,7 +3,7 @@
 // - 动效 (effects): the whole effect library as one list, filtered by tags (category, style, source video).
 //   Decomposing a reference video merges its effects into this list under a “参考 · <video>” source tag.
 // Official presets and effects are read-only. Effect samples play only while hovered.
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, SegmentedControl } from "../../components/ui";
 import {
@@ -25,11 +25,17 @@ import {
   deleteEffect,
   deletePreset,
   engineUrl,
+  requestBreakdown,
+  setPresetCaption,
   updatePreset,
   uploadVideo,
   useEngine,
   useEscape,
   type BaseStyle,
+  type BreakdownRequest,
+  type EngineHealth,
+  type CaptionInfo,
+  type CaptionLook,
   type EffectItem,
   type ExtractionJob,
   type PresetDetail,
@@ -248,6 +254,8 @@ export function PresetsPage() {
   const [openPreset, setOpenPreset] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [extracting, setExtracting] = useState(false);
+  const health = useEngine<EngineHealth>("/api/health");
+  const officialOnly = health.data?.features?.localExtract === false;   // release build: no local decomposition
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const reload = () => {
     void presets.reload();
@@ -270,7 +278,8 @@ export function PresetsPage() {
           }}
         />
       ) : null}
-      {extracting ? (
+      {extracting && officialOnly ? <BreakdownModal tx={tx} onClose={() => setExtracting(false)} /> : null}
+      {extracting && !officialOnly ? (
         <ExtractModal
           tx={tx}
           onClose={() => setExtracting(false)}
@@ -316,7 +325,7 @@ export function PresetsPage() {
             </Button>
           ) : (
             <Button variant="primary" onClick={() => setExtracting(true)}>
-              <IconSparkles size={14} aria-hidden /> {tx.extractVideo}
+              <IconSparkles size={14} aria-hidden /> {officialOnly ? tx.requestBreakdown : tx.extractVideo}
             </Button>
           )}
         </div>
@@ -535,6 +544,58 @@ function ExtractModal({ tx, onClose, onSubmitted }: { tx: AutoeditText; onClose:
   );
 }
 
+function BreakdownModal({ tx, onClose }: { tx: AutoeditText; onClose: () => void }) {
+  const mine = useEngine<BreakdownRequest[]>("/api/breakdown-requests");
+  const [url, setUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ready = /^https?:\/\/\S+$/.test(url.trim()) && !busy;
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await requestBreakdown({ url: url.trim(), note: note.trim() });
+      setUrl("");
+      setNote("");
+      await mine.reload();
+    } catch (err) {
+      setError(errorText(err));
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal
+      title={tx.requestBreakdown}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{tx.cancel}</Button>
+          <Button variant="primary" disabled={!ready} onClick={() => void submit()}>
+            <IconSparkles size={14} aria-hidden /> {tx.breakdownSubmit}
+          </Button>
+        </>
+      }
+    >
+      <input className="autoedit-input" placeholder={tx.breakdownLink} value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
+      <input className="autoedit-input" placeholder={tx.breakdownNote} value={note} maxLength={500}
+        onChange={(e) => setNote(e.currentTarget.value)} />
+      {error ? <p className="autoedit-error">{error}</p> : null}
+      {mine.data?.length ? (
+        <div className="autoedit-breakdown-list">
+          <span className="dest-row-meta">{tx.breakdownMine}</span>
+          {mine.data.map((r) => (
+            <div key={r.id} className="autoedit-breakdown-row" title={r.adminNote ?? undefined}>
+              <span className="autoedit-breakdown-url">{r.url}</span>
+              <span className={`autoedit-breakdown-status is-${r.status}`}>{tx.breakdownStatus[r.status] ?? r.status}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </Modal>
+  );
+}
+
 // ---------------------------------------------------------------- preset editor
 
 function PresetEditor({ initial, effects, tx, onClose, onSaved }: {
@@ -693,6 +754,7 @@ function PresetDetailView({ id, tx, onBack, onEdit, onDeleted }: {
         />
         {preset.error ? <EngineDown tx={tx} onRetry={() => void preset.reload()} /> : null}
         {!p && !preset.error ? <SkeletonGrid count={6} gridClass="autoedit-sample-grid" cardClass="autoedit-skel-sample" /> : null}
+        {p?.caption ? <CaptionPanel presetId={p.id} info={p.caption} tx={tx} /> : null}
         {p ? (
           <div className="autoedit-sample-grid">
             {p.effects.map((e) => (
@@ -702,5 +764,146 @@ function PresetDetailView({ id, tx, onBack, onEdit, onDeleted }: {
         ) : null}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- captions
+
+const PREVIEW_H = 426;   // 9:16 preview, 240 px wide
+const loadedFonts = new Set<string>();
+
+function useCaptionFont(font: CaptionInfo["fonts"][number] | undefined): string {
+  const family = font ? `nexcut-cap-${font.id}` : "sans-serif";
+  useEffect(() => {
+    if (!font || loadedFonts.has(font.id)) return;
+    loadedFonts.add(font.id);
+    const face = new FontFace(`nexcut-cap-${font.id}`, `url(${engineUrl(font.url)})`);
+    face.load().then((f) => document.fonts.add(f)).catch(() => loadedFonts.delete(font.id));
+  }, [font]);
+  return family;
+}
+
+const hexAlpha = (hex: string, alpha: number) => `${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
+
+/** Only the fields that differ from the preset as shipped. */
+function captionDiff(value: CaptionLook, original: CaptionLook): Partial<CaptionLook> | null {
+  const out: Partial<CaptionLook> = {};
+  if (value.font !== original.font) out.font = value.font;
+  if (value.size !== original.size) out.size = value.size;
+  if (value.color !== original.color) out.color = value.color;
+  if (value.y !== original.y) out.y = value.y;
+  if (value.shadow !== original.shadow) out.shadow = value.shadow;
+  if (value.stroke.width !== original.stroke.width || value.stroke.color !== original.stroke.color) out.stroke = value.stroke;
+  if (value.background !== original.background || value.backgroundOpacity !== original.backgroundOpacity) {
+    out.background = value.background;
+    out.backgroundOpacity = value.backgroundOpacity;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function CaptionPreview({ look, info, text }: { look: CaptionLook; info: CaptionInfo; text: string }) {
+  const family = useCaptionFont(info.fonts.find((f) => f.id === look.font));
+  const k = PREVIEW_H / 1920;
+  const boxed = look.background !== "none";
+  const line: CSSProperties = {
+    fontFamily: `${family}, "PingFang SC", sans-serif`,
+    fontSize: look.size * k,
+    color: look.color,
+    WebkitTextStroke: look.stroke.width ? `${look.stroke.width * k * 2}px ${look.stroke.color}` : undefined,
+    paintOrder: "stroke fill",
+    textShadow: look.shadow ? `0 ${2 * k}px ${8 * k}px rgba(0,0,0,0.6)` : undefined,
+    background: boxed ? hexAlpha(look.background, look.backgroundOpacity) : undefined,
+    padding: boxed ? `${14 * k}px ${28 * k}px` : undefined,
+    borderRadius: boxed ? 18 * k : undefined,
+  };
+  return (
+    <div className="autoedit-caption-preview">
+      {info.previewImage ? <img src={engineUrl(info.previewImage)} alt="" /> : null}
+      <div className="autoedit-caption-line" style={{ top: `${look.y * 100}%` }}>
+        <span style={line}>{text}</span>
+      </div>
+    </div>
+  );
+}
+
+function CaptionPanel({ presetId, info, tx }: { presetId: string; info: CaptionInfo; tx: AutoeditText }) {
+  const [look, setLook] = useState<CaptionLook>(info.value);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
+  const saved = useRef(JSON.stringify(info.value));
+  const set = (patch: Partial<CaptionLook>) => setLook((cur) => ({ ...cur, ...patch }));
+  useEffect(() => {
+    const key = JSON.stringify(look);
+    if (key === saved.current) return;
+    const timer = window.setTimeout(() => {
+      setState("saving");
+      setPresetCaption(presetId, captionDiff(look, info.original))
+        .then(() => {
+          saved.current = key;
+          setState("saved");
+        })
+        .catch((err: unknown) => setState(errorText(err)));
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [look, presetId, info.original]);
+  const dirty = captionDiff(look, info.original) !== null;
+  return (
+    <section className="autoedit-caption-panel">
+      <CaptionPreview look={look} info={info} text={tx.captionSample} />
+      <div className="autoedit-caption-controls">
+        <div className="autoedit-caption-head">
+          <h2>{tx.captionTitle}</h2>
+          <span className="dest-row-meta">
+            {state === "saved" ? tx.captionSaved : state === "idle" || state === "saving" ? "" : state}
+          </span>
+          {dirty ? (
+            <Button onClick={() => setLook(info.original)}>{tx.captionReset}</Button>
+          ) : null}
+        </div>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionFontPick}</span>
+          <select className="autoedit-input" value={look.font} onChange={(e) => set({ font: e.currentTarget.value })}>
+            {info.fonts.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionSize}</span>
+          <input type="range" min={40} max={110} step={2} value={look.size} onChange={(e) => set({ size: Number(e.currentTarget.value) })} />
+          <em>{look.size}</em>
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionColor}</span>
+          <input type="color" value={look.color} onChange={(e) => set({ color: e.currentTarget.value.toUpperCase() })} />
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionStroke}</span>
+          <input type="color" value={look.stroke.color} onChange={(e) => set({ stroke: { ...look.stroke, color: e.currentTarget.value.toUpperCase() } })} />
+          <input type="range" min={0} max={8} step={0.5} value={look.stroke.width}
+            onChange={(e) => set({ stroke: { ...look.stroke, width: Number(e.currentTarget.value) } })} />
+          <em>{look.stroke.width}</em>
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionBackground}</span>
+          <input type="checkbox" checked={look.background !== "none"}
+            onChange={(e) => set({ background: e.currentTarget.checked ? (info.original.background !== "none" ? info.original.background : "#16181D") : "none" })} />
+          {look.background !== "none" ? (
+            <>
+              <input type="color" value={look.background} onChange={(e) => set({ background: e.currentTarget.value.toUpperCase() })} />
+              <input type="range" min={0.2} max={1} step={0.05} value={look.backgroundOpacity}
+                onChange={(e) => set({ backgroundOpacity: Number(e.currentTarget.value) })} />
+            </>
+          ) : null}
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionPosition}</span>
+          <input type="range" min={0.55} max={0.9} step={0.005} value={look.y} onChange={(e) => set({ y: Number(e.currentTarget.value) })} />
+        </label>
+        <label className="autoedit-caption-row">
+          <span>{tx.captionShadow}</span>
+          <input type="checkbox" checked={look.shadow} onChange={(e) => set({ shadow: e.currentTarget.checked })} />
+        </label>
+      </div>
+    </section>
   );
 }
