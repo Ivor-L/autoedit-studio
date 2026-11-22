@@ -86,9 +86,6 @@ export function pipelineStages(input: {
   };
 }
 
-/** The backend keeps text ideas of at least this many characters (shorter ones are rejected). */
-export const IDEA_TEXT_MIN = 20;
-
 export type IdeaStatus =
   | "new" | "scriptDraft" | "scriptReady"
   | "presenterRunning" | "presenterFailed" | "presenterReady"

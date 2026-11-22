@@ -7,7 +7,6 @@ import { IconClose, IconExternal } from "../../components/icons";
 import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud, type Inspiration } from "./cloud";
 import {
-  IDEA_TEXT_MIN,
   ideaStatus,
   inspirationSnippet,
   inspirationSource,
@@ -146,7 +145,7 @@ export function InspirationPage() {
 
 /**
  * The add box at the top of the list. A link becomes a background parse (a pending card);
- * text is saved at once. Enter submits, Shift+Enter starts a new line.
+ * text of any length is saved at once. Enter submits, Shift+Enter starts a new line.
  */
 export function IdeaComposer({ tx, onText, onLink }: {
   tx: FactoryText;
@@ -163,8 +162,7 @@ export function IdeaComposer({ tx, onText, onLink }: {
   }, []);
   const text = value.trim();
   const isLink = URL_PATTERN.test(text);
-  const missing = !text || isLink ? 0 : Math.max(0, IDEA_TEXT_MIN - [...text].length);
-  const canSubmit = Boolean(text) && missing === 0 && !busy;
+  const canSubmit = Boolean(text) && !busy;
   const submit = async () => {
     if (!canSubmit) return;
     setBusy(true);
@@ -202,7 +200,6 @@ export function IdeaComposer({ tx, onText, onLink }: {
           }}
         />
         <div className="cf-composer-foot">
-          {missing > 0 ? <span className="cf-composer-count" aria-live="polite">{tx.ideaNeedsChars(missing)}</span> : null}
           <Button variant="primary" disabled={!canSubmit} data-action="add-idea" onClick={() => void submit()}>
             {busy ? tx.submitting : tx.inspirationAdd}
           </Button>
