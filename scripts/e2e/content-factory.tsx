@@ -54,6 +54,7 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const path = url.slice(CLOUD.length);
     if (method === "GET" && path.startsWith("/inspirations") && !path.includes("link-jobs")) return ok({ items: backend.inspirations });
     if (path === "/inspirations/text") {
+      if ([...String(body?.text ?? "")].length < 20) return reply(422, { detail: [{ type: "string_too_short", loc: ["body", "text"] }] });
       const item = { id: "i-text", title: String(body?.text).slice(0, 12), body: body?.text, sourceType: "MANUAL" };
       backend.inspirations.unshift(item);
       return ok({ inspiration: item, created: true });
@@ -143,16 +144,18 @@ const page = () => useAppStore.getState().page;
 (window as unknown as { uiProbe: () => Promise<Json> }).uiProbe = async () => {
   // 1. Ideas: the list loads; a text idea and a link idea are added from the top-right modal.
   await until(() => card("三秒开头"), "idea list loaded");
-  click(buttonWith("新灵感"));
-  assert(dialog(), "new idea modal");
-  type(dialog()!.querySelector("textarea")!, "做一期讲开头的口播");
-  click(buttonWith("添加", dialog()!));
-  await until(() => !dialog() && card("做一期讲开头的口播"), "text idea added");
-  click(buttonWith("新灵感"));
-  type(dialog()!.querySelector("textarea")!, "https://v.douyin.com/abc");
-  click(buttonWith("添加", dialog()!));
-  await until(() => dialog()?.textContent?.includes("正在解析链接"), "link progress shown");
-  await until(() => !dialog() && card("链接里的爆款"), "link idea parsed", 8000);
+  const composer = () => document.querySelector<HTMLTextAreaElement>(".cf-composer-input")!;
+  const addButton = () => document.querySelector<HTMLButtonElement>('[data-action="add-idea"]')!;
+  assert(!dialog(), "ideas are added inline, without a dialog");
+  type(composer(), "讲开头");
+  assert(addButton().disabled && text().includes("还差 17 字"), "short text waits for 20 characters");
+  type(composer(), "做一期讲开头的口播，先抛问题再给答案，最后留个钩子");
+  click(addButton());
+  await until(() => card("做一期讲开头的口播") && composer().value === "", "text idea added and the box cleared");
+  type(composer(), "https://v.douyin.com/abc");
+  click(addButton());
+  await until(() => document.querySelector('[data-link-job="lj1"]')?.textContent?.includes("正在解析链接") && composer().value === "", "link parses in the background as a pending card");
+  await until(() => !document.querySelector('[data-link-job="lj1"]') && card("链接里的爆款"), "link idea parsed", 8000);
   const linkRequests = requests.filter((item) => item.path.includes("link-jobs")).length;
 
   // 2. Card hover actions: open the source, delete with confirmation.
@@ -201,7 +204,8 @@ const page = () => useAppStore.getState().page;
 
   // Back returns to the idea list, where the card now shows the project's progress.
   click(document.querySelector<HTMLButtonElement>('[data-action="project-back"]')!);
-  await until(() => page() === "inspiration" && card("三秒开头")?.querySelectorAll(".cf-dot.done").length === 3, "idea card shows idea, script, presenter done");
+  await until(() => page() === "inspiration" && card("三秒开头")?.querySelector('[data-idea-status="presenterReady"]'), "idea card shows its presenter video is ready");
+  assert(card("三秒开头")!.querySelector("video")?.getAttribute("src") === "https://cdn.invalid/pj1.mp4", "the card previews the presenter video");
 
   // 6. A signed-out account degrades to one inline hint.
   backend.loginRequired = true;

@@ -845,3 +845,91 @@
 .cf-snippet-long {
   -webkit-line-clamp: 6;
 }
+
+/* ---------- ideas: inline add box ---------- */
+.cf-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cf-composer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+}
+
+.cf-composer-box:focus-within {
+  border-color: var(--ds-border-strong);
+}
+
+.cf-composer-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.cf-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cf-composer-count {
+  color: var(--ds-text-faint);
+  font-size: var(--text-xs);
+}
+
+/* ---------- ideas: status and media ---------- */
+.cf-status {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.cf-status.running {
+  color: var(--ds-warning);
+}
+
+.cf-status.done {
+  color: var(--ds-success);
+}
+
+.cf-status.failed {
+  color: var(--ds-error);
+}
+
+.cf-idea-cover video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cf-idea-pending {
+  border-style: dashed;
+}
+
+.cf-link-text {
+  word-break: break-all;
+}
+
+.cf-card-corner.cf-visible {
+  opacity: 1;
+}
