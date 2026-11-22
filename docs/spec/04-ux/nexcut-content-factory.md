@@ -31,6 +31,12 @@ up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
 
 ## Projects: one page runs the whole flow
 
+Ideas are added inline at the top of 灵感 (no dialog): text is saved at once (the backend
+keeps text of 20+ characters; the box counts down the missing ones), and a pasted link
+becomes a pending card that parses in the background while more ideas can be added.
+Each idea card shows its project's status (未开始, 文案已完成, 口播生成中, 已成片, …) and,
+once there is one, the presenter video or the finished cut as its cover, playing on hover.
+
 A content project is one piece of content from idea to finished cut. One idea has at most
 one project (`projectForInspiration`): clicking an idea card opens its project, creating it
 on first use, and Back returns to the idea list. Under 项目, 新项目 starts a project from one

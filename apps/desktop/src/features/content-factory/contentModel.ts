@@ -86,6 +86,27 @@ export function pipelineStages(input: {
   };
 }
 
+/** The backend keeps text ideas of at least this many characters (shorter ones are rejected). */
+export const IDEA_TEXT_MIN = 20;
+
+export type IdeaStatus =
+  | "new" | "scriptDraft" | "scriptReady"
+  | "presenterRunning" | "presenterFailed" | "presenterReady"
+  | "editRunning" | "editFailed" | "finished";
+
+/** One word for where an idea's project stands: the furthest step that has started. */
+export function ideaStatus(stages: Record<StageId, StageState>): IdeaStatus {
+  if (stages.edit === "done") return "finished";
+  if (stages.edit === "running") return "editRunning";
+  if (stages.edit === "failed") return "editFailed";
+  if (stages.presenter === "done") return "presenterReady";
+  if (stages.presenter === "running") return "presenterRunning";
+  if (stages.presenter === "failed") return "presenterFailed";
+  if (stages.script === "done") return "scriptReady";
+  if (stages.script === "running") return "scriptDraft";
+  return "new";
+}
+
 /** Non-empty http(s) lines of a textarea, de-duplicated in order. */
 export function parseLinks(text: string): string[] {
   const seen = new Set<string>();

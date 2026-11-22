@@ -19,11 +19,13 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   assert.ok(!inspiration.includes('<h1 class="page-title">'), "pages inside a hub drop their own title");
   for (const tab of ["inspiration", "projects"]) assert.ok(inspiration.includes(`data-hub-tab="${tab}"`), tab);
   for (const gone of ["scripts", "presenter", "works"]) assert.ok(!inspiration.includes(`data-hub-tab="${gone}"`), gone);
-  assert.ok(inspiration.includes("新灵感"));
+  assert.match(inspiration, /class="cf-composer-input"[^>]*aria-label="新灵感"[^>]*placeholder="粘贴视频 \/ 笔记链接，或写下一个想法（至少 20 字），回车添加"/, "ideas are added inline");
+  assert.match(inspiration, /<button[^>]*disabled=""[^>]*data-action="add-idea"[^>]*>添加<\/button>/, "an empty box cannot be submitted");
+  assert.ok(!inspiration.includes('role="dialog"'), "no dialog for adding ideas");
   for (const label of ["灵感列表", "爆款雷达", "全部", "手动", "链接", "雷达"]) assert.ok(inspiration.includes(label), label);
   assert.ok(inspiration.includes('aria-busy="true"'), "the list shows a skeleton while loading");
 
-  assert.ok(page("inspiration", "en").includes("New idea"));
+  assert.ok(page("inspiration", "en").includes("write an idea (20+ characters)"));
   assert.match(page("avatars"), /class="nexcut-hub-tab active" data-hub-tab="avatars">数字人形象<\/button>[\s\S]*新建形象/);
   const presets = page("presets");
   for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`data-hub-tab="${tab}"`), tab);
@@ -123,8 +125,9 @@ test("an idea card opens its project and shows its progress", async (t) => {
     projects: [{ id: "p1", title: "x", createdAt: at, inspirationId: "i1", scriptId: "s1" }],
   });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
-  assert.match(html, /data-inspiration="i1"><button type="button" class="cf-idea-open" aria-label="有项目的灵感"/);
-  assert.equal(count(html, 'class="cf-dots"'), 1, "only the idea with a project shows progress");
+  assert.match(html, /data-inspiration="i1" data-status="scriptReady"><button type="button" class="cf-idea-open" aria-label="有项目的灵感"/);
+  assert.match(html, /data-inspiration="i1" data-status="scriptReady"[\s\S]*?data-idea-status="scriptReady">文案已完成</, "the idea shows where its project stands");
+  assert.match(html, /data-inspiration="i2" data-status="new"[\s\S]*?data-idea-status="new">未开始</);
   assert.equal(count(html, 'aria-label="原链接"'), 1, "the source link sits in the hover corner");
   assert.ok(!html.includes("写文案"), "the whole card is the way in");
 });
