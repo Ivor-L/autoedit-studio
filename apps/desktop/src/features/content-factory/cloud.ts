@@ -243,6 +243,35 @@ export const cloud = {
     cloudRequest<{ jobId: string; jobIds: string[]; segmentCount: number }>("/presenter/jobs", { method: "POST", body: input }),
 };
 
+export type ScriptRequest = Parameters<typeof cloud.generateScripts>[0];
+
+/**
+ * The script is still being written: a gateway gave up waiting (Cloudflare 524 after ~100 s, or a
+ * 502/504 without the backend's own code), or the backend says this key is still running. The
+ * backend keeps going, and the same idempotency key returns the result once it is done.
+ */
+export function stillGenerating(error: unknown): boolean {
+  if (!(error instanceof CloudError)) return false;
+  if (error.status === 409) return error.code === "NEXCUT_SCRIPT_RUNNING";
+  return [408, 502, 504, 520, 522, 524].includes(error.status) && !error.code;
+}
+
+/** Generate scripts, asking again with the same key while the backend is still writing them. */
+export async function generateScriptsUntilDone(
+  input: ScriptRequest,
+  { pollMs = 5000, timeoutMs = 6 * 60_000, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), now = Date.now } = {},
+): Promise<{ versions: ScriptVersion[] }> {
+  const deadline = now() + timeoutMs;
+  for (;;) {
+    try {
+      return await cloud.generateScripts(input);
+    } catch (error) {
+      if (!stillGenerating(error) || now() + pollMs > deadline) throw error;
+      await sleep(pollMs);
+    }
+  }
+}
+
 /** One-line Chinese explanation for a failed cloud call. */
 export function cloudErrorText(error: unknown): string {
   if (error instanceof CloudError) {
@@ -251,8 +280,10 @@ export function cloudErrorText(error: unknown): string {
       case "login": return "请先登录 NexCut 账号";
       case "credits": return "积分不足，请先充值";
       case "missing": return "内容不存在或已删除";
-      case "invalid": return error.message || "输入不符合要求";
-      default: return error.message || "服务暂时不可用";
+      case "invalid":
+        return stillGenerating(error) ? "还在生成，稍后再点一次（不会重复扣费）" : error.message || "输入不符合要求";
+      default:
+        return stillGenerating(error) ? "还在生成，稍后再点一次（不会重复扣费）" : error.message || "服务暂时不可用";
     }
   }
   return error instanceof Error ? error.message : String(error);

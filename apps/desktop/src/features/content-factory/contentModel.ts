@@ -58,6 +58,13 @@ export function shortTime(iso: string | null | undefined): string {
 
 export const DURATIONS = [30, 60, 90, 120, 180] as const;
 
+export const SCRIPT_MODES = ["ai", "own"] as const;
+
+/** AI 生成 or 我有文案: the one picked, else 我有文案 once there is a script, else AI 生成. */
+export function scriptMode(draft: Pick<ScriptDraft, "mode" | "body">): "ai" | "own" {
+  return draft.mode ?? (draft.body.trim() ? "own" : "ai");
+}
+
 /** The backend rejects any style field longer than this. */
 export const STYLE_FIELD_MAX = 1200;
 /** The backend's shortest accepted topic. */

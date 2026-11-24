@@ -185,12 +185,6 @@
   white-space: nowrap;
 }
 
-.cf-modal-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 /* ---------- form panel with a sticky action bar ---------- */
 .cf-form-panel {
   display: flex;
@@ -499,12 +493,6 @@
   }
 }
 
-@media (max-width: 820px) {
-  .cf-modal-row {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Inline "sign in again" action inside a login error note */
 .cf-link-btn {
   margin-left: 8px;
@@ -689,7 +677,7 @@
   -webkit-line-clamp: 2;
 }
 
-/* ---------- project page: one column of steps ---------- */
+/* ---------- project page: steps left to right ---------- */
 .cf-project-head {
   display: flex;
   align-items: center;
@@ -709,14 +697,25 @@
   border-color: var(--ds-border-default);
 }
 
+/*
+ * Three columns: idea above script | avatar | final cut. The DOM keeps the step order,
+ * so the narrow-window fallback below is just one column of the same steps.
+ */
 .cf-steps {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: 14px;
+  align-items: stretch;
   margin: 0;
   padding: 0 0 40px;
   list-style: none;
 }
+
+.cf-steps > [data-step="inspiration"] { grid-area: 1 / 1; }
+.cf-steps > [data-step="script"] { grid-area: 2 / 1; }
+.cf-steps > [data-step="presenter"] { grid-area: 1 / 2 / 3 / 3; }
+.cf-steps > [data-step="edit"] { grid-area: 1 / 3 / 3 / 4; }
 
 .cf-step {
   display: flex;
@@ -773,16 +772,187 @@
   pointer-events: none;
 }
 
+/* Script inside its column: the body, then its generation controls in one compact block. */
 .cf-step-body .cf-editor {
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .cf-step-body .cf-form-panel {
-  background: var(--ds-bg-primary);
+  border: 0;
+  background: transparent;
+}
+
+.cf-step-body .cf-form-body {
+  gap: 8px;
+  padding: 0;
+}
+
+.cf-step-body .cf-editor-side .cf-form-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.cf-step-body .cf-editor-side .cf-form-body > :not(.cf-field):not(.cf-field-head),
+.cf-step-body .cf-field-wide {
+  grid-column: 1 / -1;
 }
 
 .cf-step-body .cf-body-input {
-  min-height: 32vh;
+  min-height: 26vh;
+}
+
+.cf-step-switch {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+
+.cf-step-switch button {
+  padding: 3px 12px;
+  font-size: var(--text-xs);
+}
+
+.cf-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-steps .cf-avatar-pick {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cf-avatar-pick-all {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.cf-avatar-more .cf-avatar-thumb {
+  border: 1px dashed var(--ds-border-default);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-md);
+}
+
+/*
+ * The project page fills the window like the smart edit page: the page does not scroll, each
+ * column scrolls on its own, and 生成成片 stays at the bottom of the middle column.
+ */
+.route-scroll.cf-project-route {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cf-project-route > .page-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cf-project-route .cf-steps {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 20px;
+}
+
+.cf-project-route .cf-step {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cf-project-route .cf-step-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cf-project-route [data-step="presenter"] .cf-step-body {
+  overflow: hidden;
+}
+
+.cf-presenter-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.cf-presenter-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cf-presenter-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.cf-make-btn {
+  justify-content: center;
+  width: 100%;
+}
+
+.cf-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The cut fits the column's height as well as its width, so it is never cropped. */
+.cf-final .cf-step-video {
+  width: min(100%, 340px, calc((100vh - 360px) * 9 / 16));
+  max-width: none;
+}
+
+/* The script's AI 生成 stays at the bottom of its column too, full width. */
+.cf-project-route [data-step="script"] .cf-side-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 10px;
+  background: var(--ds-bg-secondary);
+}
+
+.cf-project-route [data-step="script"] .cf-side-actions .btn {
+  justify-content: center;
+}
+
+/* The script fills its column: the body stretches, the controls and AI 生成 sit at the bottom. */
+.cf-project-route [data-step="script"] .cf-editor {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.cf-project-route [data-step="script"] .cf-editor-main,
+.cf-project-route [data-step="script"] .cf-editor-main .cf-form-body {
+  flex: 1 0 auto;
+}
+
+.cf-project-route .cf-step-body .cf-body-input {
+  flex: 1 0 auto;
+  min-height: 160px;
+  height: 0;
+  resize: none;
+}
+
+.cf-final .cf-step-actions {
+  justify-content: center;
 }
 
 .cf-step-actions,
@@ -800,24 +970,35 @@
 }
 
 .cf-step-video {
-  width: 220px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 260px;
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-md);
   background: var(--ds-bg-chip);
   object-fit: cover;
 }
 
-.cf-presenter-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* Where the final cut appears; empty until there is one. */
+.cf-video-slot {
+  border: 1px dashed var(--ds-border-default);
+  background: transparent;
 }
 
-.cf-presenter-result {
+.cf-video-slot {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cf-slot-status {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.cf-slot-status.failed {
+  color: var(--ds-error);
 }
 
 .cf-idea-summary {
@@ -828,7 +1009,7 @@
 
 .cf-idea-summary-cover {
   flex: none;
-  width: 96px;
+  width: 72px;
   aspect-ratio: 3 / 4;
   border-radius: var(--radius-md);
   object-fit: cover;
@@ -927,4 +1108,32 @@
 
 .cf-card-corner.cf-visible {
   opacity: 1;
+}
+
+@media (max-width: 1100px) {
+  .cf-steps {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .cf-steps > .cf-step {
+    grid-area: auto;
+  }
+
+  /* One column: the page scrolls again and the columns take their natural height. */
+  .route-scroll.cf-project-route {
+    overflow-y: auto;
+  }
+
+  .cf-project-route .cf-step,
+  .cf-project-route .cf-step-body,
+  .cf-project-route [data-step="presenter"] .cf-step-body,
+  .cf-presenter-scroll {
+    overflow: visible;
+  }
+
+  .cf-project-route .cf-step-body .cf-body-input {
+    height: auto;
+    min-height: 36vh;
+  }
 }
