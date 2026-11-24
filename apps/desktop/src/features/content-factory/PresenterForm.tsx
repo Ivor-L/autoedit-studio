@@ -1,17 +1,21 @@
-// The presenter step of a project: avatar, language and voice for the project's script → one paid presenter job.
+// The middle column of a project: the avatar (it speaks with its own voice) and the smart-edit
+// options, with one wide 生成成片 button pinned to the bottom. It submits the presenter job and
+// records the options; the edit starts by itself once the presenter video is ready.
 import { useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { IconMic, IconPerson } from "../../components/icons";
+import { IconPerson, IconPlus, IconSparkles } from "../../components/icons";
+import { EditOptions, type useEditChoices } from "../autoedit/EditOptions";
+import { useAutoeditText } from "../autoedit/text";
 import { cloud, type Avatar } from "./cloud";
-import { ErrorNote } from "./FactoryParts";
-import { goToPage, idempotencyKey, usePolled } from "./shared";
+import { ErrorNote, Modal } from "./FactoryParts";
 import { recordPresenterJob } from "./flows";
+import { NewAvatarModal } from "./NewAvatarModal";
+import { idempotencyKey, usePolled } from "./shared";
+import { setLastAvatar } from "./store";
 import type { FactoryText } from "./text";
 
-type Language = "zh-CN" | "yue";
-type VoiceMode = "avatar" | "upload";
-const LANGUAGES: Language[] = ["zh-CN", "yue"];
-const VOICES: VoiceMode[] = ["avatar", "upload"];
+/** At most this many avatars are shown in the column; the rest are picked from 更多. */
+export const AVATARS_SHOWN = 6;
 
 export function avatarThumb(avatar: Avatar): { image?: string; video?: string } {
   if (avatar.imageUrl) return { image: avatar.imageUrl };
@@ -19,24 +23,34 @@ export function avatarThumb(avatar: Avatar): { image?: string; video?: string } 
   return avatar.videoUrl ? { video: avatar.videoUrl } : {};
 }
 
-export function PresenterForm({ tx, script, initialAvatarId, projectId, onAvatarChange, onSubmitted }: {
+/** The avatars shown in the column: all of up to six, else five (the chosen one among them) and 更多. */
+export function shownAvatars<T extends { id: string }>(list: readonly T[], chosen: string): { shown: T[]; more: boolean } {
+  if (list.length <= AVATARS_SHOWN) return { shown: [...list], more: false };
+  const head = list.slice(0, AVATARS_SHOWN - 1);
+  const picked = list.find((item) => item.id === chosen);
+  if (picked && !head.includes(picked)) head.splice(head.length - 1, 1, picked);
+  return { shown: head, more: true };
+}
+
+export function PresenterForm({ tx, script, initialAvatarId, projectId, edit, running, hasJob, onAvatarChange }: {
   tx: FactoryText;
-  /** The project's script; edited in the script step above. */
+  /** The project's script; edited in the column beside it. */
   script: string;
   initialAvatarId?: string;
   projectId: string;
+  edit: ReturnType<typeof useEditChoices>;
+  /** A presenter or edit job of this project is still running. */
+  running: boolean;
+  /** The project already made (or tried) a video: the button makes a new one. */
+  hasJob: boolean;
   onAvatarChange?: (avatarId: string) => void;
-  onSubmitted: (jobId: string) => void;
 }) {
+  const atx = useAutoeditText();
   const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
   const [avatarId, setAvatarId] = useState(initialAvatarId ?? "");
-  const [language, setLanguage] = useState<Language>("zh-CN");
-  const [voice, setVoice] = useState<VoiceMode>("avatar");
-  const [sample, setSample] = useState<File | null>(null);
-  // A retried submit reuses the already uploaded sample, so the request body stays identical.
-  const uploaded = useRef<{ file: File; url: string } | null>(null);
-  const sampleInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // The key belongs to this form's inputs: resubmitting after a failure reuses it, any edit renews it.
   const key = useRef(idempotencyKey());
@@ -46,134 +60,109 @@ export function PresenterForm({ tx, script, initialAvatarId, projectId, onAvatar
   const list = avatars.data ?? [];
   const avatar = list.find((item) => item.id === avatarId);
   const chosen = avatar ? avatarId : "";
-  const useSample = voice === "upload";
-  // The avatar's bound voice is used unless a sample is uploaded; without either there is no voice.
-  const voiceMissing = Boolean(avatar && !avatar.voiceUrl && !(useSample && sample));
-  const canSubmit = Boolean(script.trim() && chosen && !voiceMissing && !(useSample && !sample) && !busy);
+  const pick = (id: string) => {
+    setAvatarId(id);
+    setLastAvatar(id);
+    onAvatarChange?.(id);
+    renew();
+  };
+  const { shown, more } = shownAvatars(list, chosen);
+  const voiceMissing = Boolean(avatar && !avatar.voiceUrl);
+  const canSubmit = Boolean(script.trim() && chosen && !voiceMissing && edit.choices.preset && !busy && !running);
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
-      let voiceUrl: string | undefined;
-      if (useSample && sample) {
-        if (uploaded.current?.file !== sample) uploaded.current = { file: sample, url: (await cloud.upload("audio", sample)).url };
-        voiceUrl = uploaded.current.url;
-      }
-      const job = await cloud.submitPresenterJob({
-        avatarId: chosen,
-        script: script.trim(),
-        language,
-        ...(voiceUrl ? { voiceUrl } : {}),
-        idempotencyKey: key.current,
-      });
-      await recordPresenterJob(projectId, job.jobId);
-      onSubmitted(job.jobId);
+      const job = await cloud.submitPresenterJob({ avatarId: chosen, script: script.trim(), language: "zh-CN", idempotencyKey: key.current });
+      await recordPresenterJob(projectId, job.jobId, { ...edit.choices });
+      renew();
     } catch (err) {
       setError(err);
     } finally {
       setBusy(false);
     }
   };
+  const label = busy ? tx.submitting : running ? tx.states.running : hasJob ? tx.remakeFinal : tx.makeFinal;
   return (
     <div className="cf-presenter-form">
-      <div className="autoedit-field">
-        <span>{tx.presenterAvatar}</span>
-        <ErrorNote error={avatars.error} tx={tx} />
-        {avatars.data && list.length === 0 ? (
-          <button type="button" className="cf-link" onClick={() => goToPage("avatars")}>
-            {tx.goAddAvatar}
-          </button>
-        ) : null}
-        <div className="cf-avatar-pick" role="radiogroup" aria-label={tx.presenterAvatar}>
-          {list.map((avatar) => {
-            const thumb = avatarThumb(avatar);
-            return (
-              <button
-                key={avatar.id}
-                type="button"
-                role="radio"
-                aria-checked={chosen === avatar.id}
-                className={chosen === avatar.id ? "selected" : ""}
-                onClick={() => { setAvatarId(avatar.id); onAvatarChange?.(avatar.id); renew(); }}
-              >
-                <span className="cf-avatar-thumb">
-                  {thumb.image ? <img src={thumb.image} alt="" loading="lazy" /> : null}
-                  {thumb.video ? <video src={thumb.video} muted playsInline preload="metadata" /> : null}
-                  {!thumb.image && !thumb.video ? <IconPerson size={18} aria-hidden /> : null}
-                </span>
-                <span className="cf-avatar-name">{avatar.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="cf-modal-row">
+      <div className="cf-presenter-scroll">
         <div className="autoedit-field">
-          <span>{tx.presenterLanguage}</span>
-          <div className="cf-toggles" role="radiogroup" aria-label={tx.presenterLanguage}>
-            {LANGUAGES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={language === value}
-                className={language === value ? "selected" : ""}
-                onClick={() => { setLanguage(value); renew(); }}
-              >
-                {tx.languages[value]}
-              </button>
-            ))}
+          <div className="cf-field-head">
+            <span>{tx.presenterAvatar}</span>
+            <button
+              type="button"
+              className="autoedit-icon-btn"
+              aria-label={tx.newAvatar}
+              title={tx.newAvatar}
+              data-action="new-avatar"
+              onClick={() => setCreating(true)}
+            >
+              <IconPlus size={14} aria-hidden />
+            </button>
           </div>
-        </div>
-        <div className="autoedit-field">
-          <span>{tx.presenterVoice}</span>
-          <div className="cf-toggles" role="radiogroup" aria-label={tx.presenterVoice}>
-            {VOICES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={voice === value}
-                className={voice === value ? "selected" : ""}
-                onClick={() => { setVoice(value); renew(); }}
-              >
-                {tx.voices[value]}
-              </button>
+          <ErrorNote error={avatars.error} tx={tx} />
+          <div className="cf-avatar-pick" role="radiogroup" aria-label={tx.presenterAvatar}>
+            {shown.map((item) => (
+              <AvatarOption key={item.id} avatar={item} selected={chosen === item.id} onPick={() => pick(item.id)} />
             ))}
+            {more ? (
+              <button type="button" className="cf-avatar-more" data-action="more-avatars" onClick={() => setBrowsing(true)}>
+                <span className="cf-avatar-thumb">+{list.length - shown.length}</span>
+                <span className="cf-avatar-name">{tx.moreAvatars}</span>
+              </button>
+            ) : null}
           </div>
-          {useSample ? (
-            <div className="cf-file">
-              <Button onClick={() => sampleInput.current?.click()}>{tx.chooseFile}</Button>
-              <span className="cf-file-name">{sample?.name ?? ""}</span>
-              <input
-                ref={sampleInput}
-                type="file"
-                accept="audio/*"
-                hidden
-                aria-label={tx.voices.upload}
-                onChange={(event) => {
-                  setSample(event.currentTarget.files?.[0] ?? null);
-                  renew();
-                  event.currentTarget.value = "";
-                }}
-              />
-            </div>
-          ) : null}
+          {voiceMissing ? <p className="dest-row-meta" role="status">{tx.voiceMissing}</p> : null}
         </div>
+        <EditOptions state={edit} tx={atx} compact />
       </div>
-      {voiceMissing ? <p className="dest-row-meta" role="status">{tx.voiceMissing}</p> : null}
-      <ErrorNote error={error} tx={tx} />
-      <div className="cf-step-foot">
+      <div className="cf-presenter-foot">
+        <ErrorNote error={error} tx={tx} />
         <Button
           variant="primary"
+          className="cf-make-btn"
           disabled={!canSubmit}
           title={script.trim() ? undefined : tx.needsScript}
           data-action="submit-presenter"
           onClick={() => void submit()}
         >
-          <IconMic size={14} aria-hidden /> {busy ? tx.submitting : tx.toPresenter}
+          <IconSparkles size={14} aria-hidden /> {label}
         </Button>
       </div>
+      {creating ? (
+        <NewAvatarModal
+          tx={tx}
+          onClose={() => setCreating(false)}
+          onCreated={(created) => {
+            setCreating(false);
+            avatars.setData((current) => [created, ...(current ?? []).filter((item) => item.id !== created.id)]);
+            pick(created.id);
+          }}
+        />
+      ) : null}
+      {browsing ? (
+        <Modal title={tx.chooseAvatar} tx={tx} wide onClose={() => setBrowsing(false)} footer={<Button onClick={() => setBrowsing(false)}>{tx.cancel}</Button>}>
+          <div className="cf-avatar-pick cf-avatar-pick-all" role="radiogroup" aria-label={tx.chooseAvatar}>
+            {list.map((item) => (
+              <AvatarOption key={item.id} avatar={item} selected={chosen === item.id} onPick={() => { pick(item.id); setBrowsing(false); }} />
+            ))}
+          </div>
+        </Modal>
+      ) : null}
     </div>
+  );
+}
+
+function AvatarOption({ avatar, selected, onPick }: { avatar: Avatar; selected: boolean; onPick: () => void }) {
+  const thumb = avatarThumb(avatar);
+  return (
+    <button type="button" role="radio" aria-checked={selected} className={selected ? "selected" : ""} onClick={onPick}>
+      <span className="cf-avatar-thumb">
+        {thumb.image ? <img src={thumb.image} alt="" loading="lazy" /> : null}
+        {thumb.video ? <video src={thumb.video} muted playsInline preload="metadata" /> : null}
+        {!thumb.image && !thumb.video ? <IconPerson size={18} aria-hidden /> : null}
+      </span>
+      <span className="cf-avatar-name">{avatar.name}</span>
+    </button>
   );
 }

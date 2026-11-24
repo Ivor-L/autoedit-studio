@@ -29,6 +29,14 @@ export function handoffErrorText(error: unknown, tx: FactoryText): string {
   return error.message;
 }
 
+/** The stored reason an automatic 送去剪辑 failed: a failure kind, or the engine's own message. */
+export function handoffNoteText(value: string, tx: FactoryText): string {
+  if (value === "unsupported") return tx.editImportUnsupported;
+  if (value === "engine") return tx.engineDown;
+  if (value === "preset") return tx.noPreset;
+  return value;
+}
+
 export function ErrorNote({ error, tx, className }: { error: unknown; tx: FactoryText; className?: string }) {
   if (error === null || error === undefined || error === "") return null;
   const text = errorText(error, tx);

@@ -3,6 +3,7 @@
 // Every flow first waits for the stored document: the first load replaces the in-memory
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
+import { DEFAULT_EDIT_CHOICES, type EditChoices } from "../autoedit/EditOptions";
 import type { Inspiration } from "./cloud";
 import { goToPage } from "./shared";
 import {
@@ -12,6 +13,7 @@ import {
   patchProject,
   setFactoryFocus,
   upsertProject,
+  type ContentProject,
   upsertScript,
   type ScriptDraft,
 } from "./store";
@@ -106,10 +108,12 @@ export async function startProjectWithAvatar(avatarId: string): Promise<string> 
 }
 
 /** Record a submitted presenter job on its project (a new job replaces the old one). */
-export async function recordPresenterJob(projectId: string, jobId: string): Promise<void> {
+export async function recordPresenterJob(projectId: string, jobId: string, editChoices?: EditChoices): Promise<void> {
   await ensureFactoryLoaded();
   patchProject(projectId, {
     presenterJobId: jobId,
+    editChoices,
+    editHandoffError: undefined,
     presenterStatus: "queued",
     presenterVideo: undefined,
     presenterCover: undefined,
@@ -157,11 +161,11 @@ async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status
 }
 
 /**
- * Import a presenter video into the editing engine and start a smart-edit job with the
- * editing page's defaults (stock materials, both outputs, full trim, auto music, no hook,
- * no storyboard stop). Engines without /api/uploads/from-url answer 404 → "unsupported".
+ * Import a presenter video into the editing engine and start a smart-edit job with the given
+ * options (else the editing page's defaults), never stopping at the storyboard. Engines
+ * without /api/uploads/from-url answer 404 → "unsupported".
  */
-export async function importPresenterVideo(videoUrl: string, title: string): Promise<JobSummary> {
+export async function importPresenterVideo(videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
   const imported = await engineJson<{ upload?: string; error?: string }>("/api/uploads/from-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -172,18 +176,20 @@ export async function importPresenterVideo(videoUrl: string, title: string): Pro
     throw new EditHandoffError("failed", imported.body?.error ?? `HTTP ${imported.status}`);
   }
   const presets = await engineJson<PresetSummary[]>("/api/presets");
-  const preset = presets.ok && Array.isArray(presets.body) ? pickPreset(presets.body, lastPreset()) : null;
+  const preset = presets.ok && Array.isArray(presets.body) ? pickPreset(presets.body, choices?.preset ?? lastPreset()) : null;
   if (!preset) throw new EditHandoffError("preset");
+  const options = { ...DEFAULT_EDIT_CHOICES, output: "both" as const, ...choices };
   try {
     return await createJob({
       upload: imported.body.upload,
       preset,
       title,
-      materials: "stock",
-      output: "both",
-      trim: "full",
-      bgm: "auto",
-      hook: "none",
+      materials: options.materials,
+      ...(options.materials === "mine" && options.materialsFolder ? { materialsFolder: options.materialsFolder } : {}),
+      output: options.output,
+      trim: options.trim,
+      bgm: options.bgm,
+      hook: options.hook,
       review: false,
     });
   } catch (error) {
@@ -192,9 +198,41 @@ export async function importPresenterVideo(videoUrl: string, title: string): Pro
 }
 
 /** 送去剪辑: import the video, start the edit job, and record it on the project. */
-export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string): Promise<JobSummary> {
-  const job = await importPresenterVideo(videoUrl, title);
+export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
+  const job = await importPresenterVideo(videoUrl, title, choices);
   await ensureFactoryLoaded();
-  patchProject(projectId, { editJobId: job.id, editStatus: job.status, editVideo: undefined, editThumb: undefined, updatedAt: now() });
+  patchProject(projectId, {
+    editJobId: job.id,
+    editStatus: job.status,
+    editVideo: undefined,
+    editThumb: undefined,
+    editHandoffError: undefined,
+    updatedAt: now(),
+  });
   return job;
+}
+
+// Presenter jobs already handed to smart edit in this run of the app (renders and pages repeat).
+const autoHandedOff = new Set<string>();
+
+/**
+ * After 生成成片: the presenter video is ready, so start smart edit with the options chosen then.
+ * Once per presenter job; a failure is kept on the project and 送去剪辑 stays as the fallback.
+ */
+export async function autoSendToEdit(project: ContentProject, videoUrl: string): Promise<void> {
+  const key = project.presenterJobId;
+  if (!key || !project.editChoices || project.editJobId || project.editHandoffError || autoHandedOff.has(key)) return;
+  autoHandedOff.add(key);
+  try {
+    await sendProjectToEdit(project.id, videoUrl, project.title || project.id, project.editChoices);
+  } catch (error) {
+    const kind = error instanceof EditHandoffError ? error.kind : "failed";
+    const message = error instanceof Error ? error.message : String(error);
+    patchProject(project.id, { editHandoffError: kind === "failed" ? message || kind : kind });
+  }
+}
+
+/** Test hook: forget which presenter jobs were handed off. */
+export function resetAutoHandoffForTests() {
+  autoHandedOff.clear();
 }

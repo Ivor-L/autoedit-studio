@@ -128,6 +128,41 @@ test("送去剪辑 imports the presenter video and starts an edit job with the e
   assert.equal(flows.pickPreset([], null), null);
 });
 
+test("生成成片: the ready presenter video goes to smart edit once, with the options chosen", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  flows.resetAutoHandoffForTests();
+  const editChoices = { preset: "serif", trim: "pauses", materials: "mine", materialsFolder: "f1", hook: "spot", output: "video", bgm: "none" };
+  const project = { id: "p9", title: "第九条", createdAt: at, presenterJobId: "pj9", editChoices };
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [project] });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
+    if (url.endsWith("/api/uploads/from-url")) return json(200, { upload: "uploads/p9.mp4" });
+    if (url.endsWith("/api/presets")) return json(200, [{ id: "finance" }, { id: "serif" }]);
+    if (url.endsWith("/api/jobs")) return json(200, { id: "edit-9", status: "queued" });
+    return json(404, {});
+  });
+  await Promise.all([flows.autoSendToEdit(project, "https://cdn.example/p9.mp4"), flows.autoSendToEdit(project, "https://cdn.example/p9.mp4")]);
+  const jobs = calls.filter((call) => call.url.endsWith("/api/jobs"));
+  assert.equal(jobs.length, 1, "handed off once, however often it is asked");
+  assert.deepEqual(jobs[0].body, {
+    upload: "uploads/p9.mp4", preset: "serif", title: "第九条",
+    materials: "mine", materialsFolder: "f1", output: "video", trim: "pauses", bgm: "none", hook: "spot", review: false,
+  });
+  assert.equal(ssr.snapshot().state.projects[0].editJobId, "edit-9");
+
+  // An old engine: the reason is kept on the project and nothing is tried again by itself.
+  flows.resetAutoHandoffForTests();
+  const other = { id: "p10", title: "第十条", createdAt: at, presenterJobId: "pj10", editChoices };
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [other] });
+  t.mock.method(globalThis, "fetch", async () => json(404, {}));
+  await flows.autoSendToEdit(other, "https://cdn.example/p10.mp4");
+  assert.equal(ssr.snapshot().state.projects[0].editHandoffError, "unsupported");
+  await flows.autoSendToEdit(ssr.snapshot().state.projects[0], "https://cdn.example/p10.mp4");
+  assert.equal(ssr.snapshot().state.projects[0].editJobId, undefined);
+});
+
 test("送去剪辑 failures say why: old engine, engine down, no preset", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");

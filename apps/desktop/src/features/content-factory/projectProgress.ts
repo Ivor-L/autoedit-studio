@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { engineUrl, useEngine, type JobSummary } from "../autoedit/engine";
 import { cloud } from "./cloud";
-import { isFinished, pipelineStages, type StageId, type StageState } from "./contentModel";
+import { isFinished, jobState, pipelineStages, type StageId, type StageState } from "./contentModel";
+import { autoSendToEdit } from "./flows";
 import { usePolled } from "./shared";
 import { patchProject, type ContentProject, type ScriptDraft } from "./store";
 
@@ -70,6 +71,12 @@ export function useProjectProgress(project: ContentProject, script: ScriptDraft 
       editThumb: engineUrl(seenEdit.thumb) ?? undefined,
     });
   }, [id, project.editJobId, seenEdit]);
+
+  // 生成成片 chose the edit options already: the ready presenter video goes to smart edit by itself.
+  const presenterDone = jobState(presenterStatus) === "done";
+  useEffect(() => {
+    if (presenterDone && presenterVideo) void autoSendToEdit(project, presenterVideo);
+  }, [presenterDone, presenterVideo, project]);
 
   const progress = presenter.data?.progress;
   return {
