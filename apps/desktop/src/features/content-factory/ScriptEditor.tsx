@@ -5,7 +5,7 @@ import { Button } from "../../components/ui";
 import { IconChat, IconSparkles } from "../../components/icons";
 import { api } from "../../lib/api";
 import { cloud, type ScriptVersion } from "./cloud";
-import { chatScriptPrompt, DURATIONS, scriptStats } from "./contentModel";
+import { boundedStyle, chatScriptPrompt, DURATIONS, scriptStats, scriptSubject } from "./contentModel";
 import { ErrorNote } from "./FactoryParts";
 import { idempotencyKey, startAgentTask } from "./shared";
 import { upsertScript, type ScriptDraft } from "./store";
@@ -35,17 +35,18 @@ export function ScriptEditor({ draft, topic, styleNames, tx }: {
   const edit = (patch: Partial<ScriptDraft>) => upsertScript({ ...draft, ...patch });
   const stats = scriptStats(draft.body);
   const subject = topic.trim();
-  const canGenerate = Boolean(draft.inspirationId || subject) && !busy;
+  const source = scriptSubject(draft.inspirationId, subject);
+  const canGenerate = Boolean(source) && !busy;
   const generate = async () => {
     // One key per click: a retried request of this click is not charged twice.
     const key = idempotencyKey();
+    if (!source) return;
     setBusy(true);
     setError(null);
     try {
-      const style = draft.styleName ? (await api.readNexcutStyle(draft.styleName)).profile : undefined;
+      const style = draft.styleName ? boundedStyle((await api.readNexcutStyle(draft.styleName)).profile) : undefined;
       const result = await cloud.generateScripts({
-        inspirationId: draft.inspirationId,
-        topic: subject || undefined,
+        ...source,
         style,
         durationSeconds: duration,
         requirement: requirement.trim() || undefined,
@@ -140,7 +141,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx }: {
             <Button
               variant="primary"
               disabled={!canGenerate}
-              title={draft.inspirationId || subject ? undefined : tx.generateNeeds}
+              title={source ? undefined : tx.generateNeeds}
               onClick={() => void generate()}
             >
               <IconSparkles size={14} aria-hidden /> {busy ? tx.generating : tx.generate}

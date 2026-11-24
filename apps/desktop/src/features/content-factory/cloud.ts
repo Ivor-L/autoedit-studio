@@ -42,6 +42,16 @@ interface Envelope<T> {
   detail?: unknown;
 }
 
+/** The backend's own (Chinese) rule message from a FastAPI validation list; generic otherwise. */
+function validationMessage(detail: unknown[]): string {
+  for (const item of detail) {
+    const msg = typeof (item as { msg?: unknown })?.msg === "string" ? (item as { msg: string }).msg : "";
+    const own = msg.replace(/^Value error,\s*/, "");
+    if (own !== msg && own.trim()) return own.trim();
+  }
+  return "输入不符合要求";
+}
+
 function errorFields(body: Envelope<unknown> | null): { code: string; message: string } {
   const detail = body?.detail;
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
@@ -49,7 +59,7 @@ function errorFields(body: Envelope<unknown> | null): { code: string; message: s
     return { code: String(record.code ?? ""), message: String(record.message ?? "") };
   }
   if (typeof detail === "string") return { code: "", message: detail };
-  if (Array.isArray(detail)) return { code: "VALIDATION", message: "输入不符合要求" };
+  if (Array.isArray(detail)) return { code: "VALIDATION", message: validationMessage(detail) };
   return { code: body?.error?.code ?? "", message: body?.error?.message ?? "" };
 }
 

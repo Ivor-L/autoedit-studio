@@ -64,6 +64,8 @@ test("FastAPI detail objects, strings and validation arrays become readable erro
   assert.equal(invalid.kind, "invalid");
   assert.equal(invalid.code, "VALIDATION");
   assert.equal(invalid.message, "输入不符合要求");
+  const rule = await rejection(readCloudResponse(json(422, { detail: [{ type: "value_error", loc: ["body"], msg: "Value error, inspirationId 和 topic 只能二选一" }] })));
+  assert.equal(rule.message, "inspirationId 和 topic 只能二选一");
 });
 
 test("statuses map to the kinds a page can act on", async () => {

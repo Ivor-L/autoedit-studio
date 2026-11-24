@@ -173,6 +173,17 @@ test("content rules: sources, job states, spoken length, pipeline, prompts", asy
     assert.equal(model.jobState(status), state, status);
   }
   assert.deepEqual(model.scriptStats("大家 好\n今天讲开头"), { chars: 8, seconds: 2 });
+
+  // The backend takes the idea or a topic, never both (422 "只能二选一"), and topics of 2+ chars.
+  assert.deepEqual(model.scriptSubject("insp-1", "项目标题"), { inspirationId: "insp-1" });
+  assert.deepEqual(model.scriptSubject(undefined, "  三秒开头  "), { topic: "三秒开头" });
+  assert.equal(model.scriptSubject(undefined, "a"), null);
+  assert.equal(model.scriptSubject(undefined, "  "), null);
+  // Style: only the six fields, each cut to the backend's 1200-char limit.
+  const style = model.boundedStyle({ languageDna: "长".repeat(2000), writingDna: "简短", extra: "x", materialStrategy: "" });
+  assert.deepEqual(Object.keys(style).sort(), ["languageDna", "writingDna"]);
+  assert.equal(style.languageDna.length, 1200);
+  assert.equal(model.boundedStyle({ other: "x" }), undefined);
   assert.deepEqual(model.scriptStats("字".repeat(270)), { chars: 270, seconds: 60 });
 
   const project = { id: "p", title: "", createdAt: at, inspirationId: "i", scriptId: "s", presenterJobId: "pj", editJobId: "e" };
