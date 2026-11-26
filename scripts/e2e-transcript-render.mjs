@@ -29,7 +29,7 @@ try {
       "import.meta.env": '{"DEV":false,"MODE":"production"}',
     },
     // Styles are outside the render-count contract; component and hook code is real.
-    loader: { ".css": "empty" },
+    loader: { ".css": "empty", ".png": "dataurl" },
     alias: {
       "@pi-desktop/i18n": join(root, "packages/i18n/src/index.ts"),
       // The fixture lives outside the desktop package; use its React instance.

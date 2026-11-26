@@ -38,6 +38,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Prepare sandboxed Electron test environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes ffmpeg openbox xauth xvfb
+          pnpm --filter @pi-desktop/desktop exec install-electron
+          sandbox=apps/desktop/node_modules/electron/dist/chrome-sandbox
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+
       - name: Build workspace packages
         run: pnpm build:js
 
@@ -57,7 +66,7 @@ jobs:
         run: node --test scripts/pi-patch-hash.test.mjs
 
       - name: Unit tests
-        run: pnpm -r --if-present test
+        run: xvfb-run --auto-servernum pnpm -r --if-present test
 
   rust:
     name: Rust host-core format / lint / test
