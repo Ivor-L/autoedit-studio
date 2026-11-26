@@ -35,26 +35,26 @@ All paths use `/api/nexcut/content` backend and existing `cloudRequest` desktop 
 - title: string (1..200), date: YYYY-MM-DD, time: HH:MM (default 18:00), timezone: IANA string
 - platform: string, notes: string (max 1000), inspirationId?: string, recommendationId?: string, projectId?: string
 - locked: boolean (default true), autoGenerate: boolean (default false), leadHours: integer (0..168, default 24)
-- generation?: {avatarId: string, language: 'zh-CN'|'yue', durationSeconds: integer (15..180, hard maximum accepted audio duration for capped image production), requirement: string (max 1000), maxCredits: integer (positive), dailyCredits: integer, monthlyCredits: integer}
+- generation?: `{avatarId: string, language: 'zh-CN'|'yue', durationSeconds: integer (15..180, hard maximum accepted audio duration for capped image production), requirement: string (max 1000), maxCredits: integer (positive), dailyCredits: integer, monthlyCredits: integer}`
 - inspirationId and recommendationId mutually exclusive; server resolves owned canonical title/brief/evidence, never trusts a client brief. Local projectId is an opaque association, not authorization.
 
-`CalendarItem` = CalendarInput plus {id, revision, directionId: string|null, directionRevision: number|null, topicBrief?: TopicBrief, createdAt, updatedAt, productionAt: ISO UTC|null, status: 'planned'|'generating'|'ready'|'failed'|'blocked'|'uncertain', script?: string, presenterJobId?: string, videoUrl?: string, reason?: string, activeRunId?: string}.
+`CalendarItem` = CalendarInput plus `{id, revision, directionId: string|null, directionRevision: number|null, topicBrief?: TopicBrief, createdAt, updatedAt, productionAt: ISO UTC|null, status: 'planned'|'generating'|'ready'|'failed'|'blocked'|'uncertain', script?: string, presenterJobId?: string, videoUrl?: string, reason?: string, activeRunId?: string}`.
 
-- GET `/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` -> {items: CalendarItem[], workerAvailable: boolean, productionAvailable?: boolean, unavailableCode?: string, reason?: string}. Bounded range, free read.
-- POST `/calendar` {input: CalendarInput, idempotencyKey: string, previewId?: string} -> {item}. Free when autoGenerate false. Stable caller mutation key.
-- PUT `/calendar/{id}` {input, expectedRevision: number, previewId?: string} -> {item}. Revisions required.
-- DELETE `/calendar/{id}?expectedRevision=N` -> success. Cancel preserves underlying source/project and accepted task records; disable future work.
-- POST `/calendar/preview` {input, entryId?: string, expectedRevision?: number} -> {previewId, expiresAt, totalCredits, scriptCredits, videoCredits, balance, workerAvailable, productionAvailable, estimateOnly, consentAvailable, durationIsHardMaximum, supportedAvatarTypes, unavailableCode?, reason?}. Free, no provider dispatch. Estimate-only previews are not generation authorization; confirmation must be disabled. Used for automatic consent or manual production.
-- POST `/calendar/{id}/produce` {expectedRevision, previewId, idempotencyKey} -> {item}. Same path/identity for manual/worker admission, no duplicate charged generation.
-- GET `/calendar/{id}` -> {item}. Polling can read/settle existing provider state, never submit a new provider request.
-- POST `/calendar/{id}/link` {expectedRevision, projectId, presenterJobId?: string} -> {item}. Owned existing presenter job can satisfy/suppress backfill; a local projectId alone is not proof of final video. Active linked job is observed; completed needs real final URL. No arbitrary user URL accepted as cloud production proof.
+- GET `/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` -> `{items: CalendarItem[], workerAvailable: boolean, productionAvailable?: boolean, unavailableCode?: string, reason?: string}`. Bounded range, free read.
+- POST `/calendar` `{input: CalendarInput, idempotencyKey: string, previewId?: string} -> {item}`. Free when autoGenerate false. Stable caller mutation key.
+- PUT `/calendar/`{id}` {input, expectedRevision: number, previewId?: string} -> {item}`. Revisions required.
+- DELETE `/calendar/`{id}`?expectedRevision=N` -> success. Cancel preserves underlying source/project and accepted task records; disable future work.
+- POST `/calendar/preview` `{input, entryId?: string, expectedRevision?: number} -> {previewId, expiresAt, totalCredits, scriptCredits, videoCredits, balance, workerAvailable, productionAvailable, estimateOnly, consentAvailable, durationIsHardMaximum, supportedAvatarTypes, unavailableCode?, reason?}`. Free, no provider dispatch. Estimate-only previews are not generation authorization; confirmation must be disabled. Used for automatic consent or manual production.
+- POST `/calendar/`{id}/produce` {expectedRevision, previewId, idempotencyKey} -> {item}`. Same path/identity for manual/worker admission, no duplicate charged generation.
+- GET `/calendar/`{id}` -> {item}`. Polling can read/settle existing provider state, never submit a new provider request.
+- POST `/calendar/`{id}/link` {expectedRevision, projectId, presenterJobId?: string} -> {item}`. Owned existing presenter job can satisfy/suppress backfill; a local projectId alone is not proof of final video. Active linked job is observed; completed needs real final URL. No arbitrary user URL accepted as cloud production proof.
 
-`CalendarPlanInput` = {startDate: YYYY-MM-DD, days: integer 7..31, perWeek: integer 1..7, weekdays: integer[] (Monday=0), time: HH:MM, timezone: IANA string, instruction: string max1000}.
-- POST `/calendar/plan/quote` {input: CalendarPlanInput} -> DiscoveryQuote {quoteId,totalCredits,balance,expiresAt,modelKey}.
-- POST `/calendar/plan/run` {quoteId,idempotencyKey} -> CalendarPlanJob.
-- GET `/calendar/plans/{jobId}` -> CalendarPlanJob.
-- CalendarPlanJob = {jobId,status:'queued'|'processing'|'completed'|'failed'|'cancelled',credits,error?:string, result?:{draftId:string, directionRevision:number, items: CalendarInput[], warnings:string[]}}. Provider never writes schedule directly.
-- POST `/calendar/plans/{draftId}/confirm` {idempotencyKey} -> {items:CalendarItem[]}. Atomic immutable draft only, one confirmation; reject occupied/changed dates and direction drift. No production consent is implied; all proposals autoGenerate false.
+`CalendarPlanInput` = `{startDate: YYYY-MM-DD, days: integer 7..31, perWeek: integer 1..7, weekdays: integer[] (Monday=0), time: HH:MM, timezone: IANA string, instruction: string max1000}`.
+- POST `/calendar/plan/quote` `{input: CalendarPlanInput} -> DiscoveryQuote {quoteId,totalCredits,balance,expiresAt,modelKey}`.
+- POST `/calendar/plan/run` `{quoteId,idempotencyKey}` -> CalendarPlanJob.
+- GET `/calendar/plans/`{jobId}`` -> CalendarPlanJob.
+- CalendarPlanJob = `{jobId,status:'queued'|'processing'|'completed'|'failed'|'cancelled',credits,error?:string, result?:{draftId:string, directionRevision:number, items: CalendarInput[], warnings:string[]}}`. Provider never writes schedule directly.
+- POST `/calendar/plans/`{draftId}/confirm` {idempotencyKey} -> {items:CalendarItem[]}`. Atomic immutable draft only, one confirmation; reject occupied/changed dates and direction drift. No production consent is implied; all proposals autoGenerate false.
 
 Implementation may add safe details/metadata but must not silently rename this contract. If an existing pricing/submission service cannot enforce unattended budget without duplicate billing, fail closed with actionable capability state and document the actual limitation rather than dispatching unsafe paid work.
 
