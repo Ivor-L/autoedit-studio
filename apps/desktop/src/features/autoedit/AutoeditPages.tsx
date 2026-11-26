@@ -1,7 +1,7 @@
 // Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useEffect, useState } from "react";
-import { Button, Panel } from "../../components/ui";
+import { Badge, Button, Panel } from "../../components/ui";
 import {
   IconChevronLeft,
   IconClose,
@@ -35,6 +35,7 @@ import {
 import { LoginModal, notifyAccountChanged, openExternal, useAccount } from "./AutoeditAccount";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { GlyphBadges } from "./Glyphs";
+import { SelectedVideoPreview } from "./SelectedVideoPreview";
 import { SkeletonGrid } from "./Skeleton";
 import { EditOptions, useEditChoices } from "./EditOptions";
 import { PublishModal } from "./AutoeditPublish";
@@ -160,7 +161,7 @@ export function EditPage() {
                     event.currentTarget.value = "";
                   }}
                 />
-                <GlyphBadges names={["video"]} />
+                {file ? <><SelectedVideoPreview file={file} tx={tx} /><Badge>{tx.videoSelected}</Badge></> : <GlyphBadges names={["video"]} />}
                 <strong>{file?.name ?? tx.dropTitle}</strong>
                 <span>{file ? tx.dropChange : tx.dropFormats}</span>
               </label>

@@ -1,0 +1,62 @@
+.cf-calendar { display: grid; gap: 16px; min-width: 0; }
+.cf-calendar h2, .cf-calendar h3, .cf-calendar h4, .cf-calendar p { margin: 0; }
+.cf-calendar-header, .cf-calendar-toolbar, .cf-calendar-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cf-calendar-header, .cf-calendar-toolbar { justify-content: space-between; }
+.cf-calendar-header > div:first-child { display: grid; gap: 4px; }
+.cf-calendar-header h2 { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); }
+.cf-calendar-muted { color: var(--ds-text-secondary); font-size: var(--text-sm); line-height: var(--leading-relaxed); }
+.cf-calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 20px; align-items: start; }
+.cf-calendar-main { min-width: 0; border: 1px solid var(--ds-border-default); border-radius: var(--radius-xl); padding: 16px; background: var(--ds-bg-primary); }
+.cf-calendar-toolbar { margin-bottom: 16px; }
+.cf-calendar-toolbar h3 { font-size: var(--text-lg); }
+.cf-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cf-calendar-weekday { text-align: center; padding: 6px; color: var(--ds-text-secondary); font-size: var(--text-sm); }
+.cf-calendar-day { min-width: 0; min-height: 126px; padding: 6px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); background: var(--ds-bg-primary); display: flex; flex-direction: column; gap: 5px; }
+.cf-calendar-day.is-outside { background: var(--ds-bg-secondary); }
+.cf-calendar-day.is-selected { border-color: var(--ds-text-secondary); }
+.cf-calendar-day.is-today .cf-calendar-date-number { font-weight: var(--font-weight-semibold); text-decoration: underline; text-underline-offset: 4px; }
+.cf-calendar-day.is-over { outline: 2px solid var(--ds-text-primary); outline-offset: -2px; background: var(--ds-bg-chip); }
+.cf-calendar-day-label.btn { width: 100%; min-width: 0; display: flex; justify-content: space-between; padding: 2px 3px; font-size: var(--text-xs); }
+.cf-calendar-mobile-date { display: none; }
+.cf-calendar-drop-hint { color: var(--ds-text-muted); font-size: var(--text-xs); padding: 8px 2px; opacity: 0; }
+.cf-calendar-day.is-selected .cf-calendar-drop-hint, .cf-calendar-day.is-over .cf-calendar-drop-hint { opacity: 1; }
+.cf-calendar-event.btn { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; white-space: normal; gap: 3px; padding: 7px; text-align: left; background: var(--ds-bg-chip); border-radius: var(--radius-md); }
+.cf-calendar-event strong { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; font-size: var(--text-sm); line-height: var(--leading-normal); }
+.cf-calendar-event time, .cf-calendar-event > span { font-size: var(--text-xs); color: var(--ds-text-secondary); }
+.cf-calendar-event[draggable="true"], .cf-calendar-idea[draggable="true"] { cursor: grab; }
+.cf-calendar-event.is-ready { border-inline-start: 3px solid var(--ds-text-primary); }
+.cf-calendar-event.is-generating { border-inline-start: 3px dashed var(--ds-text-secondary); }
+.cf-calendar-sidebar { min-width: 0; display: grid; gap: 16px; }
+.cf-calendar-sidebar .panel-card { display: grid; gap: 12px; padding: 16px; }
+.cf-calendar-day-items { display: grid; gap: 6px; }
+.cf-calendar-day-items > .btn { white-space: normal; justify-content: flex-start; text-align: left; flex-wrap: wrap; }
+.cf-calendar-ideas { padding: 16px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-xl); display: grid; gap: 12px; }
+.cf-calendar-idea-list { display: grid; gap: 8px; max-height: 560px; overflow: auto; }
+.cf-calendar-idea { min-width: 0; display: grid; gap: 7px; padding: 12px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); background: var(--ds-bg-primary); }
+.cf-calendar-idea strong { overflow-wrap: anywhere; font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
+.cf-calendar-idea .btn { justify-self: start; }
+.cf-calendar-new-idea { display: grid; gap: 8px; border-top: 1px solid var(--ds-border-default); padding-top: 12px; }
+.cf-calendar-editor { min-width: 0; display: grid; gap: 14px; }
+.cf-calendar-editor fieldset { display: grid; gap: 14px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.cf-calendar-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cf-calendar-form-grid > label { min-width: 0; }
+.cf-calendar-production { display: grid; gap: 12px; border-top: 1px solid var(--ds-border-default); padding-top: 12px; }
+.cf-calendar-quote { padding: 14px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); display: grid; gap: 10px; background: var(--ds-bg-secondary); }
+.cf-calendar-quote dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0; }
+.cf-calendar-quote dd { margin: 0; overflow-wrap: anywhere; }
+.cf-calendar-video { display: block; width: 100%; max-height: 340px; border-radius: var(--radius-lg); background: var(--ds-bg-secondary); }
+.cf-calendar-proposals { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.cf-calendar-proposals li { display: grid; gap: 6px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); padding: 12px; }
+@media (max-width: 1050px) { .cf-calendar-layout { grid-template-columns: minmax(0, 1fr); } .cf-calendar-sidebar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .cf-calendar-sidebar, .cf-calendar-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .cf-calendar-main { padding: 10px; }
+  .cf-calendar-grid { grid-template-columns: minmax(0, 1fr); }
+  .cf-calendar-weekday, .cf-calendar-day.is-outside, .cf-calendar-date-number { display: none; }
+  .cf-calendar-mobile-date { display: inline; }
+  .cf-calendar-day { min-height: 70px; }
+  .cf-calendar-drop-hint { opacity: 1; }
+  .cf-calendar-idea-list { max-height: 360px; }
+  .cf-calendar-toolbar .settings-segment { flex-shrink: 0; }
+  .cf-calendar-header .btn, .cf-calendar-toolbar .btn { white-space: normal; }
+}

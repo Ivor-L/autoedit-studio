@@ -132,8 +132,23 @@ test("typed endpoints unwrap pages and single items", async (t) => {
   assert.deepEqual(await cloud.listAvatars(), []);
   assert.deepEqual(await cloud.createTextInspiration("一个想法"), { id: "t1" });
   assert.equal((await cloud.submitPresenterJob({ avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" })).jobId, "pj-1");
-  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations?source=radar`);
+  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations?limit=100&cursor=0&source=radar`);
   assert.deepEqual(JSON.parse(calls[3].init.body), { avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" });
+});
+
+test("the idea list reads every page, up to the cap", async (t) => {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const page = (from, next) => json(200, { ok: true, data: { items: Array.from({ length: 100 }, (_, i) => ({ id: String(from + i) })), nextCursor: next } });
+  const replies = [page(0, "100"), json(200, { ok: true, data: { items: [{ id: "100" }, { id: "101" }], nextCursor: null } })];
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => { urls.push(url); return replies.shift(); });
+  const list = await cloud.listInspirations();
+  assert.equal(list.length, 102);
+  assert.deepEqual(urls.map((url) => new URL(url).search), ["?limit=100&cursor=0", "?limit=100&cursor=100"]);
+
+  let served = 0;
+  t.mock.method(globalThis, "fetch", async () => { served += 1; return page(served * 100, String(served * 100)); });
+  assert.equal((await cloud.listInspirations()).length, cloudModule.MAX_INSPIRATIONS, "stops at the cap");
 });
 
 test("a script that outlasts the gateway (524) is asked for again with the same key until it is done", async (t) => {

@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const PAGES = ["inspiration", "projects", "project", "project-new", "avatars", "styles"];
+const PAGES = ["inspiration", "projects", "project", "project-new", "avatars", "styles", "style-detail", "idea-detail", "radar", "radar-add", "radar-settings"];
 
 test("content factory: an idea becomes a project run on one page — script, presenter, edit — with confirmations and degraded cloud", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "content-factory-ui-"));
@@ -45,6 +45,7 @@ const fs = require("node:fs");
 app.setPath("userData", path.join(__dirname, "profile"));
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1280, height: 820, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+  win.webContents.session.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*"] }, (_details, callback) => callback({ cancel: true }));
   win.webContents.on("console-message", (event) => console.error(event.message));
   try {
     await win.loadFile(path.join(__dirname, "index.html"));
@@ -54,6 +55,11 @@ app.whenReady().then(async () => {
       await win.webContents.executeJavaScript("new Promise((resolve) => setTimeout(resolve, 300))");
       fs.writeFileSync(path.join(__dirname, page + ".png"), (await win.webContents.capturePage()).toPNG());
     }
+    win.setSize(640, 850);
+    await win.webContents.executeJavaScript('window.setFactoryPage("radar")');
+    const narrow = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, cards: document.querySelectorAll("[data-radar-kind]").length })');
+    if (narrow.scroll > narrow.width || !narrow.cards) throw new Error("Narrow radar layout overflow: " + JSON.stringify(narrow));
+    fs.writeFileSync(path.join(__dirname, "radar-narrow.png"), (await win.webContents.capturePage()).toPNG());
     console.log("CONTENT_FACTORY_PROBE " + JSON.stringify(result));
     app.exit(0);
   } catch (error) { console.error(error?.stack ?? error); app.exit(1); }
@@ -74,6 +80,12 @@ app.whenReady().then(async () => {
   const result = JSON.parse(line.slice("CONTENT_FACTORY_PROBE ".length));
   assert.deepEqual(result, {
     ideas: true,
+    radarManagement: true,
+    manualProjects: true,
+    localStyleDetails: true,
+    recommendationProject: true,
+    alternativeProject: true,
+    automationNotice: true,
     linkPolled: true,
     confirmDelete: true,
     projectFlow: true,

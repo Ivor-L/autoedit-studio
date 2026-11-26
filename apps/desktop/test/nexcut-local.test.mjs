@@ -44,8 +44,8 @@ test("listing reports samples, distillation, and skips hidden folders and symlin
   await symlink(outside, join(root, "外链"));
 
   assert.deepEqual(local.listLocalStyles(root), [
-    { name: "朋友圈", sampleCount: 0, distilled: false, summary: "", updatedAt: null },
-    { name: "公众号", sampleCount: 1, distilled: true, summary: "冷静克制", updatedAt: "2026-11-21" },
+    { name: "朋友圈", sampleCount: 0, distilled: false, summary: "", updatedAt: null, builtin: false },
+    { name: "公众号", sampleCount: 1, distilled: true, summary: "冷静克制", updatedAt: "2026-11-21", builtin: false },
   ].sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN")));
 });
 
@@ -124,4 +124,60 @@ test("NexCut local IPC rejects untrusted senders and serves the library to the t
   await assert.rejects(call(IPC.invoke.nexcutStylesReveal, trusted, "../.."), error => error.errorCode === "INVALID_ARGUMENT");
   await call(IPC.invoke.nexcutFactorySave, trusted, { version: 1, scripts: [] });
   assert.deepEqual(await call(IPC.invoke.nexcutFactoryLoad, trusted), { version: 1, scripts: [] });
+});
+
+test("built-in styles are seeded once, refreshed when newer, and never brought back after deletion", async t => {
+  const dir = await scratch(t, "nexcut-builtin-");
+  const root = join(dir, "写作风格");
+  const dataDir = join(dir, "data");
+  const shipped = join(dir, "shipped");
+  await mkdir(shipped);
+  const style = (version, text) => ({ name: "财经博主", version, summary: `v${version}`, sampleCount: 6,
+    profile: Object.fromEntries(WRITING_DNA_FIELDS.map(key => [key, `${key} ${text}`])) });
+  await writeFile(join(shipped, "finance.json"), JSON.stringify(style(1, "一")));
+  await writeFile(join(shipped, "broken.json"), "{ not json");
+  await writeFile(join(shipped, "partial.json"), JSON.stringify({ name: "缺字段", version: 1, profile: { languageDna: "x" } }));
+
+  const builtins = local.readBuiltinStyles(shipped);
+  assert.deepEqual(builtins.map(item => item.name), ["财经博主"], "malformed files are skipped");
+  assert.deepEqual(local.seedBuiltinStyles(root, dataDir, builtins), ["财经博主"]);
+  const [listed] = local.listLocalStyles(root);
+  assert.deepEqual(listed, { name: "财经博主", sampleCount: 0, distilled: true, summary: "v1", updatedAt: listed.updatedAt, builtin: true });
+  assert.equal(local.readLocalStyle(root, "财经博主").profile.languageDna, "languageDna 一");
+  assert.deepEqual(local.seedBuiltinStyles(root, dataDir, builtins), [], "seeding again changes nothing");
+
+  // A newer shipped version refreshes the seeded profile.
+  assert.deepEqual(local.seedBuiltinStyles(root, dataDir, [style(2, "二")]), ["财经博主"]);
+  assert.equal(local.readLocalStyle(root, "财经博主").profile.languageDna, "languageDna 二");
+
+  // Re-distilled by the user (no builtin marker): a newer version leaves it alone.
+  await writeFile(join(root, "财经博主", "profile.json"), JSON.stringify({ profile: fullProfile, summary: "我的" }));
+  assert.deepEqual(local.seedBuiltinStyles(root, dataDir, [style(3, "三")]), []);
+  assert.equal(local.listLocalStyles(root)[0].builtin, false);
+  assert.equal(local.readLocalStyle(root, "财经博主").summary, "我的");
+
+  // Deleted by the user: not brought back, even by a newer version.
+  await rm(join(root, "财经博主"), { recursive: true });
+  assert.deepEqual(local.seedBuiltinStyles(root, dataDir, [style(4, "四")]), []);
+  assert.deepEqual(local.listLocalStyles(root), []);
+  assert.deepEqual(local.readBuiltinStyles(null), []);
+});
+
+test("the shipped built-in styles are complete and name no real creator", async () => {
+  const shipped = join(import.meta.dirname, "..", "resources", "nexcut-styles");
+  const styles = local.readBuiltinStyles(shipped);
+  assert.deepEqual(styles.map(item => item.name).sort(), ["AI 博主", "个人观点速评", "女性成长", "财经博主"].sort());
+  const files = (await readdir(shipped)).filter(name => name.endsWith(".json"));
+  assert.equal(files.length, styles.length, "every shipped file parses");
+  for (const item of styles) {
+    assert.equal(item.version >= 1, true);
+    assert.ok(item.summary && item.summary.length <= 40, item.name);
+    for (const key of WRITING_DNA_FIELDS) {
+      assert.ok(item.profile[key].length >= 200 && item.profile[key].length <= 1200, `${item.name} ${key}`);
+    }
+    const text = JSON.stringify(item);
+    for (const name of ["秋芝", "林亦", "瑞哥", "红发魔女", "小Lin", "巫师", "崔璀", "王潇", "林超", "半佛", "博主A", "博主B"]) {
+      assert.ok(!text.includes(name), `${item.name} mentions ${name}`);
+    }
+  }
 });

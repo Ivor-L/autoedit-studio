@@ -15,6 +15,14 @@ function loadStore(api) {
     // Outside React, useFactory() just reads the current snapshot.
     react: { useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() },
     "../../lib/api": { api },
+    "./topicBrief": (() => {
+      const source = readFileSync(new URL("../src/features/content-factory/topicBrief.ts", import.meta.url), "utf8");
+      const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const loaded = { exports: {} };
+      new Function("require", "exports", "module", output)(() => assert.fail("topicBrief is pure"), loaded.exports, loaded);
+      return loaded.exports;
+    })(),
+
   };
   new Function("require", "exports", "module", outputText)((id) => {
     assert.ok(Object.hasOwn(imports, id), `unexpected import ${id}`);

@@ -18,7 +18,8 @@ test("hub helpers map pages to hubs and remember the last tab per hub", async (t
   hubs.rememberHubPage("projects");
   hubs.rememberHubPage("materials");
   hubs.rememberHubPage("edit");
-  assert.equal(hubs.lastHubPage("factory"), "projects");
+  assert.equal(hubs.lastHubPage("factory"), "inspiration", "a project detail does not become a hub landing tab");
+  assert.deepEqual([...hubs.HUB_PAGES.factory], ["inspiration"], "the library has no redundant project tab");
   assert.equal(hubs.lastHubPage("assets"), "materials");
   memory.set("nexcut.hub.last.factory", "presets");
   assert.equal(hubs.lastHubPage("factory"), "inspiration", "a tab from another hub is ignored");

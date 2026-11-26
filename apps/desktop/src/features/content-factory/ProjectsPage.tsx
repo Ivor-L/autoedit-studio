@@ -1,26 +1,21 @@
-// 项目: every content project as a card (an idea's project, or one started from a sentence or a
-// script). Opening a card shows the project page, where the whole flow runs on one page.
-import { useEffect, useState } from "react";
-import { Button } from "../../components/ui";
-import { IconPlus, IconVideo } from "../../components/icons";
-import { STAGES, type StageId, type StageState } from "./contentModel";
-import { ConfirmDelete, ErrorNote, Modal, PageHead, useHoverVideo } from "./FactoryParts";
-import { createProject, openProject } from "./flows";
+// One project grid below the inline composer. Manual sources are projects, not a second library.
+import { useEffect, useState, type ReactNode } from "react";
+import { IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, IconVideo } from "../../components/icons";
+import type { Inspiration } from "./cloud";
+import { STAGES, inspirationSource, type StageId, type StageState } from "./contentModel";
+import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
+import { openProject } from "./flows";
+import { useIdeaMedia } from "./ideaMedia";
 import { ProjectPage } from "./ProjectPage";
 import { useProjectProgress } from "./projectProgress";
 import { goToPage } from "./shared";
-import { deleteProject, takeFactoryFocus, useFactory, type ContentProject, type ScriptDraft } from "./store";
+import { takeFactoryFocus, useFactory, type ContentProject, type ScriptDraft } from "./store";
 import { useFactoryText, type FactoryText } from "./text";
-
-type Mode = "topic" | "script";
-const MODES: Mode[] = ["topic", "script"];
 
 export function ProjectsPage() {
   const tx = useFactoryText();
-  const { state, focus, status } = useFactory();
+  const { state, focus } = useFactory();
   const [open, setOpen] = useState<{ id: string; from?: "inspiration" } | null>(null);
-  const [creating, setCreating] = useState(false);
-  // Opened from elsewhere (an idea card, a style, an avatar): show that project, then drop the focus.
   useEffect(() => {
     if (!focus.projectId) return;
     const taken = takeFactoryFocus();
@@ -28,157 +23,109 @@ export function ProjectsPage() {
   }, [focus.projectId]);
   const wanted = focus.projectId ? { id: focus.projectId, from: focus.from } : open;
   const project = wanted ? state.projects.find((item) => item.id === wanted.id) : undefined;
-  const scriptOf = (item: ContentProject) => state.scripts.find((script) => script.id === item.scriptId);
-  if (project && wanted) {
-    return (
-      <ProjectPage
-        key={project.id}
-        project={project}
-        script={scriptOf(project)}
-        tx={tx}
-        onBack={() => {
-          setOpen(null);
-          if (wanted.from === "inspiration") goToPage("inspiration");
-        }}
-      />
-    );
-  }
-  return (
-    <div className="route-scroll">
-      <div className="page-frame autoedit-frame-wide">
-        <PageHead title={tx.projectsTitle}>
-          <Button variant="primary" data-action="new-project" onClick={() => setCreating(true)}>
-            <IconPlus size={14} aria-hidden /> {tx.newProject}
-          </Button>
-        </PageHead>
-        <ErrorNote error={status.error} tx={tx} />
-        {status.ready && state.projects.length === 0 ? <p className="dest-row-meta cf-empty">{tx.projectsEmpty}</p> : null}
-        <div className="cf-project-grid">
-          {state.projects.map((item) => (
-            <ProjectCard key={item.id} project={item} script={scriptOf(item)} tx={tx} onOpen={() => setOpen({ id: item.id })} />
-          ))}
-        </div>
-      </div>
-      {creating ? (
-        <NewProjectModal
-          tx={tx}
-          onClose={() => setCreating(false)}
-          onCreate={async (mode, text) => {
-            const id = await createProject(mode === "topic" ? { topic: text } : { body: text });
-            setCreating(false);
-            openProject(id);
-          }}
-        />
-      ) : null}
-    </div>
-  );
+  const showList = !project && !focus.projectId;
+  useEffect(() => { if (showList) goToPage("inspiration"); }, [showList]);
+  if (!project) return null;
+  return <ProjectPage key={project.id} project={project} script={state.scripts.find((script) => script.id === project.scriptId)} tx={tx}
+    onBack={() => { setOpen(null); goToPage("inspiration"); }} />;
 }
 
-function ProjectCard({ project, script, tx, onOpen }: {
-  project: ContentProject;
-  script?: ScriptDraft;
+export type ProjectEntry = { project?: ContentProject; source?: Inspiration };
+
+/** Keep every local project; show unlinked historical manual sources once in the same grid. */
+export function projectEntries(projects: ContentProject[], sources: Inspiration[]): ProjectEntry[] {
+  const linked = new Set(projects.map((project) => project.inspirationId).filter(Boolean));
+  const byId = new Map(sources.map((item) => [item.id, item]));
+  return [
+    ...projects.map((project) => ({ project, source: project.inspirationId ? byId.get(project.inspirationId) : undefined })),
+    ...sources.filter((item) => inspirationSource(item) !== "radar" && !linked.has(item.id)).map((source) => ({ source })),
+  ];
+}
+
+export function ProjectsSection({ tx, sources = [], children, pending = false, onOpenSource, onDelete }: {
   tx: FactoryText;
-  onOpen: () => void;
+  sources?: Inspiration[];
+  children?: ReactNode;
+  pending?: boolean;
+  onOpenSource: (source: Inspiration) => void;
+  onDelete: (entry: ProjectEntry) => Promise<void>;
 }) {
-  const progress = useProjectProgress(project, script);
+  const { state, status } = useFactory();
+  const entries = projectEntries(state.projects, sources);
+  return <section className="cf-section" aria-label={tx.projectsTitle} data-section="projects">
+    <ErrorNote error={status.error} tx={tx} />
+    {status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
+    <div className="cf-grid" data-project-grid>
+      {children}
+      {entries.map((entry) => <ProjectCard key={entry.project ? `project:${entry.project.id}` : `source:${entry.source!.id}`}
+        entry={entry} script={state.scripts.find((script) => script.id === entry.project?.scriptId)} tx={tx}
+        onOpen={() => entry.project ? openProject(entry.project.id, "inspiration") : onOpenSource(entry.source!)}
+        onDelete={() => onDelete(entry)} />)}
+    </div>
+  </section>;
+}
+
+const STAGE_ICONS: Record<StageId, ReactNode> = {
+  inspiration: <IconSparkles size={26} aria-hidden />,
+  script: <IconPencil size={26} aria-hidden />,
+  presenter: <IconPerson size={26} aria-hidden />,
+  edit: <IconVideo size={26} aria-hidden />,
+};
+
+export function currentStage(stages: Record<StageId, StageState>): StageId | null {
+  return STAGES.find((stage) => stages[stage] === "running")
+    ?? STAGES.find((stage) => stages[stage] === "failed")
+    ?? STAGES.find((stage) => stages[stage] !== "done") ?? null;
+}
+
+function ProjectCard({ entry, script, tx, onOpen, onDelete }: {
+  entry: ProjectEntry; script?: ScriptDraft; tx: FactoryText; onOpen: () => void; onDelete: () => Promise<void>;
+}) {
+  const { project, source } = entry;
+  const placeholder: ContentProject = { id: `source-${source?.id}`, title: source?.title || "", inspirationId: source?.id, createdAt: source?.createdAt || "" };
+  const progress = useProjectProgress(project ?? placeholder, script);
+  const media = useIdeaMedia(source ?? { id: project!.id });
   const hover = useHoverVideo();
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const video = progress.finalVideo ?? progress.presenterVideo;
-  const title = project.title || script?.title || tx.untitled;
-  return (
-    <article className="cf-project-card" data-project={project.id} onMouseEnter={hover.onMouseEnter} onMouseLeave={hover.onMouseLeave}>
-      <button type="button" className="cf-project-open" aria-label={title} onClick={onOpen}>
-        <span className="cf-project-thumb">
-          {video ? (
-            <video ref={hover.ref} src={video} poster={progress.thumb ?? undefined} muted loop playsInline preload="metadata" />
-          ) : progress.thumb ? (
-            <img src={progress.thumb} alt="" loading="lazy" />
-          ) : (
-            <IconVideo size={20} aria-hidden />
-          )}
-        </span>
-        <span className="cf-project-body">
-          <strong className="cf-project-name">{title}</strong>
-          <StageDots stages={progress.stages} tx={tx} />
-        </span>
-      </button>
-      <div className="cf-project-corner">
-        <ConfirmDelete tx={tx} compact onConfirm={() => deleteProject(project.id)} />
-      </div>
-    </article>
-  );
+  const cover = progress.thumb ?? media.cover;
+  const title = project?.title || source?.title || script?.title || tx.untitled;
+  const stage = currentStage(progress.stages);
+  const stageText = stage ? `${tx.stages[stage]} · ${tx.states[progress.stages[stage]]}` : tx.states.done;
+  const remove = async () => {
+    if (removing) return;
+    setRemoving(true); setError(null);
+    try { await onDelete(); } catch (err) { setError(err); setRemoving(false); }
+  };
+  return <article className="cf-card cf-idea cf-project-card" data-project={project?.id}
+    data-inspiration={source?.id ?? project?.inspirationId} data-stage={stage ?? "done"}
+    onMouseEnter={hover.onMouseEnter} onMouseLeave={hover.onMouseLeave}>
+    <button type="button" className="cf-idea-open" aria-label={title} disabled={removing} onClick={onOpen}>
+      <span className={`cf-idea-cover ${video ? "is-video" : ""}`}>
+        {video ? <video ref={hover.ref} src={video} poster={cover ?? undefined} muted loop playsInline preload="metadata" />
+          : cover ? <img src={cover} onError={() => media.onError("cover", cover)} alt="" loading="lazy" />
+          : <span className={`cf-stage-cover ${stage ? progress.stages[stage] : "done"}`}>
+            {stage ? STAGE_ICONS[stage] : <IconCircleCheck size={26} aria-hidden />}
+          </span>}
+      </span>
+      <span className="cf-card-body">
+        <strong className="cf-card-title">{title}</strong>
+        <span className="cf-meta">{stageText}</span>
+        <StageDots stages={progress.stages} tx={tx} />
+      </span>
+    </button>
+    <ErrorNote error={error} tx={tx} />
+    <div className="cf-card-corner">
+      {source?.sourceUrl ? <button type="button" className="autoedit-icon-btn" aria-label={tx.openSource} title={tx.openSource} onClick={() => openExternal(source.sourceUrl)}>
+        <IconExternal size={14} aria-hidden />
+      </button> : null}
+      <ConfirmDelete tx={tx} compact disabled={removing} onConfirm={() => void remove()} />
+    </div>
+  </article>;
 }
 
 export function StageDots({ stages, tx }: { stages: Record<StageId, StageState>; tx: FactoryText }) {
-  return (
-    <span className="cf-dots" role="list">
-      {STAGES.map((stage) => (
-        <span
-          key={stage}
-          role="listitem"
-          className={`cf-dot ${stages[stage]}`}
-          data-stage={stage}
-          title={`${tx.stages[stage]} · ${tx.states[stages[stage]]}`}
-          aria-label={`${tx.stages[stage]} ${tx.states[stages[stage]]}`}
-        />
-      ))}
-    </span>
-  );
-}
-
-function NewProjectModal({ tx, onClose, onCreate }: {
-  tx: FactoryText;
-  onClose: () => void;
-  onCreate: (mode: Mode, text: string) => Promise<void>;
-}) {
-  const [mode, setMode] = useState<Mode>("topic");
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const create = async () => {
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    setError(null);
-    try { await onCreate(mode, text.trim()); } catch (err) { setError(err); setBusy(false); }
-  };
-  return (
-    <Modal
-      title={tx.newProject}
-      tx={tx}
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose}>{tx.cancel}</Button>
-          <Button variant="primary" disabled={!text.trim() || busy} data-action="create-project" onClick={() => void create()}>
-            {tx.create}
-          </Button>
-        </>
-      }
-    >
-      <div className="cf-toggles" role="radiogroup" aria-label={tx.newProject}>
-        {MODES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={mode === value}
-            className={mode === value ? "selected" : ""}
-            data-mode={value}
-            onClick={() => setMode(value)}
-          >
-            {tx.projectModes[value]}
-          </button>
-        ))}
-      </div>
-      <textarea
-        className="autoedit-input cf-textarea"
-        rows={mode === "topic" ? 3 : 10}
-        autoFocus
-        aria-label={tx.projectModes[mode]}
-        placeholder={mode === "topic" ? tx.projectTopicPh : tx.projectScriptPh}
-        value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
-      />
-      <ErrorNote error={error} tx={tx} />
-    </Modal>
-  );
+  return <span className="cf-dots" role="list">{STAGES.map((stage) => <span key={stage} role="listitem" className={`cf-dot ${stages[stage]}`}
+    data-stage={stage} title={`${tx.stages[stage]} · ${tx.states[stages[stage]]}`} aria-label={`${tx.stages[stage]} ${tx.states[stages[stage]]}`} />)}</span>;
 }

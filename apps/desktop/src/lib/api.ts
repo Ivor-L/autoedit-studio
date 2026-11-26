@@ -1,6 +1,6 @@
 import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
-import type { NexcutFactoryDocument, NexcutLocalStyle, NexcutLocalStyleProfile } from "@pi-desktop/shared";
+import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile } from "@pi-desktop/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
@@ -1093,6 +1093,9 @@ export const api = {
   addNexcutStyleText: (name: string, title: string, text: string) => invoke<string>(IPC.invoke.nexcutStylesAddText, name, title, text),
   loadNexcutFactory: () => invoke<NexcutFactoryDocument | null>(IPC.invoke.nexcutFactoryLoad),
   saveNexcutFactory: (value: NexcutFactoryDocument) => invoke<void>(IPC.invoke.nexcutFactorySave, value),
+  saveNexcutIdeaMedia: (id: string, sources: { cover?: string; video?: string }) =>
+    invoke<NexcutIdeaMedia>(IPC.invoke.nexcutIdeaMediaSave, id, sources),
+  removeNexcutIdeaMedia: (id: string) => invoke<void>(IPC.invoke.nexcutIdeaMediaRemove, id),
   listProjects: () =>
     invoke<{ projects: ProjectRecord[] }>(IPC.invoke.projectList),
   listProjectGroups: () =>

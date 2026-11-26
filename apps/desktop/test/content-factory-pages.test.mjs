@@ -15,18 +15,18 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const page = (id, lng) => ssr.render(createElement(ContentFactoryPage, { page: id }), lng);
 
   const inspiration = page("inspiration");
-  assert.match(inspiration, /class="nexcut-hub-tab active" data-hub-tab="inspiration">灵感<\/button>/, "the selected capsule names the page");
-  assert.ok(!inspiration.includes('<h1 class="page-title">'), "pages inside a hub drop their own title");
-  for (const tab of ["inspiration", "projects"]) assert.ok(inspiration.includes(`data-hub-tab="${tab}"`), tab);
+  assert.ok(!inspiration.includes("data-hub-tab="), "one page in the factory: a plain title, no tabs");
+  assert.ok(!inspiration.includes('<h1 class="page-title">'), "the idea page starts with the add box, no title");
   for (const gone of ["scripts", "presenter", "works"]) assert.ok(!inspiration.includes(`data-hub-tab="${gone}"`), gone);
-  assert.match(inspiration, /class="cf-composer-input"[^>]*aria-label="新灵感"[^>]*placeholder="粘贴视频 \/ 笔记链接，或写下一个想法，回车添加"/, "ideas are added inline");
+  assert.match(inspiration, /class="cf-composer-input"[^>]*aria-label="新项目想法"[^>]*placeholder="粘贴视频 \/ 笔记链接，或写下一个想法，回车添加"/, "ideas are added inline");
   assert.match(inspiration, /<button[^>]*disabled=""[^>]*data-action="add-idea"[^>]*>添加<\/button>/, "an empty box cannot be submitted");
   assert.ok(!inspiration.includes('role="dialog"'), "no dialog for adding ideas");
-  for (const label of ["灵感列表", "爆款雷达", "全部", "手动", "链接", "雷达"]) assert.ok(inspiration.includes(label), label);
+  for (const label of ["项目", "爆款雷达"]) assert.ok(inspiration.includes(label), label);
   assert.ok(inspiration.includes('aria-busy="true"'), "the list shows a skeleton while loading");
 
   assert.ok(page("inspiration", "en").includes("write an idea; Enter to add"));
   assert.match(page("avatars"), /class="nexcut-hub-tab active" data-hub-tab="avatars">数字人形象<\/button>[\s\S]*新建形象/);
+  assert.ok(!page("avatars").includes('<h1 class="page-title">'), "pages inside a tabbed hub drop their own title");
   const presets = page("presets");
   for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`data-hub-tab="${tab}"`), tab);
   assert.match(presets, /class="nexcut-hub-tab active" data-hub-tab="presets">/);
@@ -35,11 +35,46 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const styles = page("styles");
   assert.match(styles, /class="nexcut-hub-tab active" data-hub-tab="styles">写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  const projects = page("projects");
-  assert.match(projects, /class="nexcut-hub-tab active" data-hub-tab="projects">项目<\/button>[\s\S]*新项目/);
-  assert.ok(projects.includes("点一条灵感，或新建一个项目"));
-  assert.ok(!projects.includes('role="dialog"'), "the new-project form opens only on request");
-  assert.ok(page("projects", "en").includes("New project"));
+  assert.match(inspiration, /cf-composer[\s\S]*data-section="projects"[\s\S]*data-project-grid/);
+  for (const gone of ['data-action="new-project"', 'data-action="create-project"', '<h2>灵感</h2>', 'class="cf-filters"']) assert.ok(!inspiration.includes(gone), gone);
+  assert.ok(!page("inspiration", "en").includes('data-action="new-project"'));
+  const projectsRoute = page("projects");
+  assert.ok(!projectsRoute.includes('data-section="projects"') && !projectsRoute.includes("cf-project-card"),
+    "the projects route shows one project only; without one it goes back to the idea page");
+});
+
+test("smart edit and factory share text-only rough-cut and material options without source hints", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { EditPage } = await ssr.load("/src/features/autoedit/AutoeditPages.tsx");
+  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  const { useAutoeditText } = await ssr.load("/src/features/autoedit/text.ts");
+  t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
+  ssr.store.resetFactoryForTests({
+    version: 1,
+    scripts: [{ id: "s-options", title: "", body: "Hello", projectId: "p-options", updatedAt: at }],
+    projects: [{ id: "p-options", title: "Options", scriptId: "s-options", createdAt: at }],
+  });
+  ssr.store.setFactoryFocus({ projectId: "p-options" });
+  for (const lng of ["zh-CN", "en"]) {
+    let tx;
+    function TextProbe() { tx = useAutoeditText(); return null; }
+    ssr.render(createElement(TextProbe), lng);
+    for (const element of [createElement(EditPage), createElement(ContentFactoryPage, { page: "projects" })]) {
+      const html = ssr.render(element, lng).replaceAll("&amp;", "&");
+      for (const [label, options, chosen] of [
+        [tx.colTrim, Object.values(tx.trims), tx.trims.full],
+        [tx.colMaterials, Object.values(tx.sources), tx.sources.stock],
+      ]) {
+        const group = html.match(new RegExp(`<div[^>]*role="radiogroup" aria-label="${label}">([\\s\\S]*?)</div>`))?.[1];
+        assert.ok(group, label);
+        assert.ok(!group.includes("<svg"), `${label} has text labels, not leading glyphs`);
+        assert.equal(count(group, 'aria-checked="true"'), 1);
+        for (const option of options) assert.ok(group.includes(`>${option}</button>`), option);
+        assert.ok(group.includes(`aria-checked="true" class="settings-segment-item active">${chosen}</button>`));
+      }
+      for (const hint of Object.values(tx.sourceHints)) assert.ok(!html.includes(hint), "no material-source explanation");
+    }
+  }
 });
 
 test("a project page runs the whole flow: idea, script, presenter, edit", async (t) => {
@@ -53,7 +88,7 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   });
   ssr.store.setFactoryFocus({ projectId: "p1", from: "inspiration" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.match(html, /class="nexcut-hub-tab active" data-hub-tab="projects">项目<\/button>/);
+  assert.ok(!html.includes("data-hub-tab="), "a project page has no hub tabs");
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
   const steps = [...html.matchAll(/data-step="(\w+)"/g)].map((match) => match[1]);
   assert.deepEqual(steps, ["inspiration", "script", "presenter", "edit"]);
@@ -103,45 +138,79 @@ test("projects list every project as a card with its four-step progress", async 
       { id: "p2", title: "第二条", createdAt: at, presenterJobId: "job-1" },
     ],
   });
-  const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.ok(!html.includes('cf-page-head in-hub"></div>'), "an empty header is not rendered inside a hub");
-  assert.equal(count(html, 'class="cf-project-card"'), 2);
+  const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
+  assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2, "projects use the idea card");
+  assert.match(html, /data-project="p2" data-stage="presenter"[\s\S]*?cf-stage-cover running/, "no media yet: the icon of the step it is at");
   assert.ok(html.includes('src="http://127.0.0.1:47321/files/e1.mp4"'), "a finished project previews its cut from cache");
   assert.equal(count(html, 'class="cf-dot done"'), 4, "p1: all four; p2: none yet");
   assert.equal(count(html, 'class="cf-dot running"'), 1, "p2's presenter job is still loading");
   assert.equal(count(html, 'aria-label="删除"'), 2, "every card can be deleted (with confirmation)");
 });
 
-test("an idea card opens its project and shows its progress", async (t) => {
+test("manual sources and projects share one grid, without duplicates or an extra idea section", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  const { projectEntries } = await ssr.load("/src/features/content-factory/ProjectsPage.tsx");
   const shared = await ssr.load("/src/features/content-factory/shared.ts");
   t.after(() => shared.clearPolledCache());
-  shared.primePolledCache("inspirations", [
+  const sources = [
     { id: "i1", title: "有项目的灵感", body: "正文", sourceType: "link", sourceUrl: "https://xhslink.com/a" },
-    { id: "i2", title: "新灵感", body: "正文", sourceType: "text" },
-  ]);
-  ssr.store.resetFactoryForTests({
-    version: 1,
-    scripts: [{ id: "s1", title: "", body: "写好了", projectId: "p1", updatedAt: at }],
-    projects: [{ id: "p1", title: "x", createdAt: at, inspirationId: "i1", scriptId: "s1" }],
-  });
+    { id: "i2", title: "手动想法", body: "正文", sourceType: "text" },
+    { id: "radar-unused", title: "未选用的雷达结果", body: "", sourceType: "keyword" },
+  ];
+  shared.primePolledCache("inspirations", sources);
+  const projects = [{ id: "p1", title: "我的项目", createdAt: at, inspirationId: "i1", scriptId: "s1" }];
+  ssr.store.resetFactoryForTests({ version: 1,
+    scripts: [{ id: "s1", title: "", body: "写好了", projectId: "p1", updatedAt: at }], projects });
+  const entries = projectEntries(projects, sources);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].project.id, "p1");
+  assert.equal(entries[1].source.id, "i2");
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
-  assert.match(html, /data-inspiration="i1" data-status="scriptReady"><button type="button" class="cf-idea-open" aria-label="有项目的灵感"/);
-  assert.match(html, /data-inspiration="i1" data-status="scriptReady"[\s\S]*?data-idea-status="scriptReady">文案已完成</, "the idea shows where its project stands");
-  assert.match(html, /data-inspiration="i2" data-status="new"[\s\S]*?data-idea-status="new">未开始</);
-  assert.equal(count(html, 'aria-label="原链接"'), 1, "the source link sits in the hover corner");
-  assert.ok(!html.includes("写文案"), "the whole card is the way in");
+  assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2);
+  assert.equal(count(html, 'data-inspiration="i1"'), 1, "linked source is shown once");
+  assert.match(html, /data-inspiration="i2"[^>]*data-stage="script"/, "unlinked manual source is a script-stage project entry");
+  assert.ok(!html.includes("未选用的雷达结果"), "unselected radar sources do not enter projects");
+  assert.ok(!html.includes('<h2>灵感</h2>') && !html.includes('data-action="new-project"'));
 });
 
-test("the radar form starts editable with every platform on", async (t) => {
+test("writing style cards open details directly, with local actions only in the detail header", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { StylesPage } = await ssr.load("/src/features/content-factory/StylesPage.tsx");
+  const { StyleDetail } = await ssr.load("/src/features/content-factory/StyleDetail.tsx");
+  const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
+  const shared = await ssr.load("/src/features/content-factory/shared.ts");
+  t.after(() => shared.clearPolledCache());
+  const style = { name: "我的风格", sampleCount: 2, distilled: true, summary: "短句", updatedAt: null };
+  shared.primePolledCache("local-styles", [style]);
+  const html = ssr.render(createElement(StylesPage));
+  assert.match(html, /<button[^>]*class="cf-style-open"[^>]*aria-label="我的风格"[^>]*data-action="view-style"/);
+  for (const absent of ["cf-card-actions", "同步到小程序", 'data-action="use-style"', 'data-action="distill-style"']) assert.ok(!html.includes(absent), absent);
+  for (const lng of ["zh-CN", "en"]) {
+    const detail = ssr.render(createElement(StyleDetail, { style, tx: factoryText(lng), onBack() {}, onUse() {}, onDistill() {}, onReveal() {} }), lng);
+    assert.match(detail, /cf-style-detail-actions[\s\S]*data-action="style-folder"[\s\S]*data-action="distill-style"[\s\S]*data-action="use-style"/);
+    assert.ok(!detail.includes("同步到小程序") && !detail.includes("Sync to mini program"));
+  }
+});
+
+test("radar opens as management cards; forms are only opened on request", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { RadarPanel } = await ssr.load("/src/features/content-factory/RadarPanel.tsx");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
-  const html = ssr.render(createElement(RadarPanel, { tx: factoryText("zh-CN"), onRan() {} }));
-  for (const label of ["自我介绍", "AI 生成关键词", "关键词", "对标博主", "更新频率", "保存", "立即更新"]) assert.ok(html.includes(label), label);
-  assert.equal(count(html, 'aria-pressed="true"'), 3, "小红书 / 抖音 / 视频号");
-  assert.match(html, /disabled=""><svg(?:(?!<button)[\s\S])*<\/svg> 立即更新/, "a run needs keywords or creators");
+  const shared = await ssr.load("/src/features/content-factory/shared.ts");
+  t.after(() => shared.clearPolledCache());
+  shared.primePolledCache("radar", { config: {
+    keywords: ["口播"], creators: [{ id: "c1", name: "老王", platform: "抖音", accountRef: "sec-123" }],
+    platforms: ["抖音"], schedule: "daily@09:00",
+  }, serviceAvailable: true, nextRunAt: null });
+  const items = [{ id: "i-radar", title: "一个开头", body: "", sourceType: "creator", sourceLabel: "老王", platform: "抖音", authorAvatarUrl: "https://cdn.invalid/avatar.jpg" }];
+  const html = ssr.render(createElement(RadarPanel, { tx: factoryText("zh-CN"), items, onRan() {} }));
+  for (const label of ["对标博主", "关键词", "采集设置", "立即更新", "已采集 1 条", "已采集 0 条"]) assert.ok(html.includes(label), label);
+  assert.ok(html.includes('data-action="radar-add"'));
+  assert.ok(html.includes('data-radar-kind="creator" data-radar-label="老王"'));
+  assert.ok(html.includes('src="https://cdn.invalid/avatar.jpg"'));
+  assert.ok(!html.includes("<textarea") && !html.includes('role="dialog"'), "management page has no flat form");
+  assert.ok(ssr.render(createElement(RadarPanel, { tx: factoryText("en"), items, onRan() {} }), "en").includes("1 collected"));
 });
 
 test("cloud failures render as one inline line; login gets the sign-in hint", async (t) => {

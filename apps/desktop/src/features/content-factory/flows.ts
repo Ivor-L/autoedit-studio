@@ -4,10 +4,15 @@
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
 import { DEFAULT_EDIT_CHOICES, type EditChoices } from "../autoedit/EditOptions";
-import type { Inspiration } from "./cloud";
+import { cloud, CloudError, type Inspiration } from "./cloud";
+import { inspirationSource } from "./contentModel";
+import { forgetIdeaMedia } from "./ideaMedia";
+import type { TopicBrief } from "./discovery";
+import { snapshotTopicBrief } from "./topicBrief";
 import { goToPage } from "./shared";
 import {
   currentFactory,
+  deleteProject,
   ensureFactoryLoaded,
   newId,
   patchProject,
@@ -28,8 +33,9 @@ export function titleFrom(text: string): string {
 }
 
 /** Create (and save) an empty script draft. */
-export async function createScriptDraft(init: Partial<Omit<ScriptDraft, "id" | "updatedAt">> = {}): Promise<ScriptDraft> {
+export async function createScriptDraft(init: Partial<Omit<ScriptDraft, "id" | "updatedAt">> = {}, signal?: AbortSignal): Promise<ScriptDraft> {
   await ensureFactoryLoaded();
+  signal?.throwIfAborted();
   const draft: ScriptDraft = { title: "", body: "", ...init, id: newId("script"), updatedAt: now() };
   upsertScript(draft);
   return draft;
@@ -49,11 +55,14 @@ export async function createProject(init: {
   body?: string;
   styleName?: string;
   avatarId?: string;
-} = {}): Promise<string> {
+  topicBrief?: TopicBrief;
+} = {}, signal?: AbortSignal): Promise<string> {
   await ensureFactoryLoaded();
-  const topic = init.topic?.trim() || undefined;
+  signal?.throwIfAborted();
+  const brief = init.topicBrief ? snapshotTopicBrief(init.topicBrief) : undefined;
+  const topic = brief?.title || init.topic?.trim() || undefined;
   const body = init.body?.trim() ?? "";
-  const title = init.inspirationTitle?.trim() || titleFrom(topic ?? body);
+  const title = brief?.title || init.inspirationTitle?.trim() || titleFrom(topic ?? body);
   const id = newId("project");
   const draft = await createScriptDraft({
     title,
@@ -62,7 +71,8 @@ export async function createProject(init: {
     inspirationTitle: init.inspirationTitle,
     styleName: init.styleName,
     projectId: id,
-  });
+  }, signal);
+  signal?.throwIfAborted();
   const at = now();
   upsertProject({
     id,
@@ -72,25 +82,60 @@ export async function createProject(init: {
     inspirationId: init.inspirationId,
     inspirationTitle: init.inspirationTitle,
     topic,
+    ...(brief ? { recommendationId: brief.recommendationId, topicBrief: brief } : {}),
     avatarId: init.avatarId,
     scriptId: draft.id,
   });
   return id;
 }
 
-/** The project of an idea (one idea, one project): the existing one, else a new one. */
+const pendingIdeaProjects = new Map<string, Promise<string>>();
+
+/** One idea owns one project, including concurrent clicks before creation finishes. */
 export async function projectForInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
   await ensureFactoryLoaded();
   const existing = currentFactory().projects.find((project) => project.inspirationId === item.id);
   if (existing) return existing.id;
-  return createProject({ inspirationId: item.id, inspirationTitle: item.title ?? "" });
+  const pending = pendingIdeaProjects.get(item.id);
+  if (pending) return pending;
+  const creating = createProject({ inspirationId: item.id, inspirationTitle: item.title ?? "" });
+  pendingIdeaProjects.set(item.id, creating);
+  try { return await creating; }
+  finally { if (pendingIdeaProjects.get(item.id) === creating) pendingIdeaProjects.delete(item.id); }
 }
 
-/** Clicking an idea card: open its project, creating it on first use. */
+/** Choosing an idea from its detail opens its project, creating it on first use. */
 export async function openInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
   const id = await projectForInspiration(item);
   openProject(id, "inspiration");
   return id;
+}
+
+const pendingRecommendations = new Map<string, Promise<string>>();
+
+/** Deduplicate by recommendation, never by its underlying source id. */
+export async function projectForRecommendation(input: TopicBrief): Promise<string> {
+  const brief = snapshotTopicBrief(input);
+  await ensureFactoryLoaded();
+  const existing = currentFactory().projects.find((project) => project.recommendationId === brief.recommendationId);
+  if (existing) return existing.id;
+  const pending = pendingRecommendations.get(brief.recommendationId);
+  if (pending) return pending;
+  const creating = createProject({ topicBrief: brief, styleName: brief.styleName });
+  pendingRecommendations.set(brief.recommendationId, creating);
+  try { return await creating; }
+  finally { if (pendingRecommendations.get(brief.recommendationId) === creating) pendingRecommendations.delete(brief.recommendationId); }
+}
+
+/** Manual sources and their project are one entry. Radar sources stay in their library. */
+export async function deleteContentProject(project: ContentProject, source?: Inspiration): Promise<void> {
+  const original = source ?? (project.inspirationId ? (await cloud.listInspirations()).find((item) => item.id === project.inspirationId) : undefined);
+  if (original && inspirationSource(original) !== "radar") {
+    try { await cloud.deleteInspiration(original.id); }
+    catch (error) { if (!(error instanceof CloudError && error.kind === "missing")) throw error; }
+    forgetIdeaMedia(original.id);
+  }
+  deleteProject(project.id);
 }
 
 /** 用它写文案 on a writing style: a new project whose script uses that style. */

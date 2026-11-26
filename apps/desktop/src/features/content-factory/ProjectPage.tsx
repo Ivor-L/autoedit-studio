@@ -1,21 +1,25 @@
 // One project, start to finish on one page, laid out left to right: the idea (or a one-line
 // topic) above the script | the avatar and edit options with 生成成片 | the video it makes.
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui";
 import { IconChevronLeft, IconExternal } from "../../components/icons";
 import { useEditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 import { cloud } from "./cloud";
 import { inspirationSnippet, SCRIPT_MODES, scriptMode, type StageId, type StageState } from "./contentModel";
-import { ConfirmDelete, ErrorNote, PageHead, openExternal } from "./FactoryParts";
-import { createScriptDraft } from "./flows";
+import { ConfirmDelete, ErrorNote, openExternal } from "./FactoryParts";
+import { createScriptDraft, deleteContentProject } from "./flows";
 import { PresenterForm } from "./PresenterForm";
 import { EditActions } from "./ProjectEdit";
 import { useProjectProgress } from "./projectProgress";
 import { ScriptEditor } from "./ScriptEditor";
 import { usePolled } from "./shared";
-import { deleteProject, patchProject, upsertScript, useFactory, type ContentProject, type ScriptDraft } from "./store";
+import { patchProject, upsertScript, useFactory, type ContentProject, type ScriptDraft } from "./store";
 import type { FactoryText } from "./text";
+import { TopicBriefSummary } from "./TopicBriefSummary";
+import { useCalendarText } from "./calendarText";
+import { setFactoryFocus } from "./store";
+import { goToPage } from "./shared";
 
 // Projects whose missing script draft is being created (effects may run twice in StrictMode).
 const draftingFor = new Set<string>();
@@ -26,6 +30,15 @@ export function ProjectPage({ project, script, tx, onBack }: {
   tx: FactoryText;
   onBack: () => void;
 }) {
+  const { tx: calendarTx } = useCalendarText();
+  const [deleteError, setDeleteError] = useState<unknown>(null);
+  const [deleting, setDeleting] = useState(false);
+  const remove = async () => {
+    if (deleting) return;
+    setDeleting(true); setDeleteError(null);
+    try { await deleteContentProject(project); onBack(); }
+    catch (error) { setDeleteError(error); setDeleting(false); }
+  };
   const progress = useProjectProgress(project, script, true);
   const { stages } = progress;
   const styles = usePolled(() => api.listNexcutStyles(), 0, "local-styles");
@@ -55,7 +68,6 @@ export function ProjectPage({ project, script, tx, onBack }: {
   return (
     <div className="route-scroll cf-project-route">
       <div className="page-frame autoedit-frame-wide">
-        <PageHead title={tx.projectsTitle} />
         <div className="cf-project-head">
           <button type="button" className="autoedit-icon-btn" aria-label={tx.back} data-action="project-back" onClick={onBack}>
             <IconChevronLeft size={16} aria-hidden />
@@ -67,11 +79,12 @@ export function ProjectPage({ project, script, tx, onBack }: {
             value={project.title}
             onChange={(event) => patchProject(project.id, { title: event.currentTarget.value })}
           />
-          <ConfirmDelete tx={tx} onConfirm={() => { deleteProject(project.id); onBack(); }} />
+          <ConfirmDelete tx={tx} disabled={deleting} onConfirm={() => void remove()} />
         </div>
+        <ErrorNote error={deleteError} tx={tx} />
         <ol className="cf-steps">
           <Step stage="inspiration" state={stages.inspiration} label={project.inspirationId ? tx.stages.inspiration : tx.projectTopic} tx={tx}>
-            {project.inspirationId ? (
+            {project.topicBrief ? <TopicBriefSummary brief={project.topicBrief} tx={tx} /> : project.inspirationId ? (
               <IdeaSummary inspirationId={project.inspirationId} fallbackTitle={project.inspirationTitle} tx={tx} />
             ) : (
               <textarea
@@ -92,11 +105,14 @@ export function ProjectPage({ project, script, tx, onBack }: {
             extra={script ? <ScriptModeSwitch draft={script} tx={tx} /> : null}
           >
             {script ? (
-              <ScriptEditor draft={script} topic={project.topic?.trim() || project.title} styleNames={styleNames} tx={tx} />
+              <ScriptEditor draft={script} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx} />
             ) : null}
           </Step>
           <Step stage="presenter" state={stages.presenter} label={tx.stages.presenter} tx={tx}>
-            <PresenterForm
+            {project.calendarEntryId ? <div className="cf-calendar-editor">
+              <p>{calendarTx.autoHint}</p>
+              <Button data-action="project-calendar-production" onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{calendarTx.configure}</Button>
+            </div> : <PresenterForm
               tx={tx}
               script={script?.body ?? ""}
               initialAvatarId={project.avatarId ?? lastAvatarId}
@@ -105,7 +121,7 @@ export function ProjectPage({ project, script, tx, onBack }: {
               running={running}
               hasJob={Boolean(project.presenterJobId)}
               onAvatarChange={(avatarId) => patchProject(project.id, { avatarId })}
-            />
+            />}
           </Step>
           <Step stage="edit" state={finalState} label={tx.stages.edit} tx={tx}>
             <FinalCut project={project} progress={progress} choices={edit.choices} tx={tx} />

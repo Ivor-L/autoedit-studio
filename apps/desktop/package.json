@@ -147,6 +147,10 @@
         "to": "plugins"
       },
       {
+        "from": "resources/nexcut-styles",
+        "to": "nexcut-styles"
+      },
+      {
         "from": "resources/models.dev",
         "to": "models.dev"
       }

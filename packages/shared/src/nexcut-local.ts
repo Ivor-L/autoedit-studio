@@ -7,6 +7,8 @@ export interface NexcutLocalStyle {
   sampleCount: number;
   /** True once profile.json with all six fields exists. */
   distilled: boolean;
+  /** Shipped with NexCut (seeded from resources/nexcut-styles) and not re-distilled by the user. */
+  builtin?: boolean;
   summary: string;
   /** ISO date from profile.json `updatedAt`, when present. */
   updatedAt: string | null;
@@ -25,6 +27,15 @@ export const WRITING_DNA_FIELDS = [
 export type WritingDnaField = (typeof WRITING_DNA_FIELDS)[number];
 
 export type WritingDnaProfile = Record<WritingDnaField, string>;
+
+/** Renderer-visible scheme for locally saved idea media (see electron/main/nexcut-media.ts). */
+export const NEXCUT_MEDIA_SCHEME = "nexcut-media";
+
+/** An idea's locally saved cover and video, as `nexcut-media://` URLs. */
+export interface NexcutIdeaMedia {
+  cover?: string;
+  video?: string;
+}
 
 export interface NexcutLocalStyleProfile {
   name: string;
