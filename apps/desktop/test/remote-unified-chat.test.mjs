@@ -22,8 +22,11 @@ test("remote home and transcript use the regular composer without local workspac
   });
   const { ChatSurface } = await ssr.load("/src/components/ChatSurface.tsx");
   const home = ssr.render(createElement(ChatSurface), { sessionId: null });
-  assert.match(home, /remote-app/);
-  assert.doesNotMatch(home, /LOCAL MUST NOT APPEAR/);
+  assert.match(home, /<h1>What will you create today\?<\/h1>/);
+  assert.match(home, /data-home-session-kind="project"/);
+  assert.doesNotMatch(home, /LOCAL MUST NOT APPEAR|local\/app|remote-app|home-project-switcher/);
+  assert.equal(useAppStore.getInitialState().activeSessionId, remote.id);
+  assert.equal(useAppStore.getInitialState().sessions[0].remoteWorkspaceLabel, "/srv/remote-app");
   assert.match(home, /data-composer-dock="home"/);
   assert.doesNotMatch(home, /remote-conversation/);
   Object.assign(useAppStore.getInitialState(), {

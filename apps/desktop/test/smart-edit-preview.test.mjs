@@ -34,7 +34,7 @@ test("Smart edit shows a real local still frame and releases previews without pa
 const { app, BrowserWindow } = require("electron"), path = require("node:path"), fs = require("node:fs");
 app.setPath("userData", path.join(__dirname, "profile"));
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: process.platform === "linux", width: 1280, height: 900, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   const errors = []; win.webContents.on("console-message", e => { if (e.level === "error") errors.push(e.message); });
   try {
     await win.loadFile(path.join(__dirname, "index.html"));

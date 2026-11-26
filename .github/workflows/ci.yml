@@ -66,6 +66,8 @@ jobs:
         run: node --test scripts/pi-patch-hash.test.mjs
 
       - name: Unit tests
+        env:
+          PI_SCRATCH_DIR: ${{ runner.temp }}
         run: xvfb-run --auto-servernum pnpm -r --if-present test
 
   rust:

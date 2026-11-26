@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url";
 import { ModelsDevCatalog } from "../electron/main/models-dev-catalog.ts";
 
 const runtimeModule = new URL("../electron/main/runtime/provider-catalog.ts", import.meta.url);
-// The production bundler resolves this extensionless TypeScript import.
+// The production bundler resolves these extensionless TypeScript imports.
 const resolution = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (context.parentURL === runtimeModule.href && specifier === "../models-dev-catalog") {
-      return nextResolve("../models-dev-catalog.ts", context);
+    if (context.parentURL === runtimeModule.href &&
+      ["../models-dev-catalog", "../nexcut-gateway"].includes(specifier)) {
+      return nextResolve(`${specifier}.ts`, context);
     }
     return nextResolve(specifier, context);
   },

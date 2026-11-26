@@ -3407,10 +3407,13 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 - **Status**: Runs in the Linux CI integration candidate through
   `pnpm test:e2e:trusted-extensions` under Xvfb, using local
   synthetic OAuth credentials: the API-key and OAuth declared rows, permission
-  projection, Settings sign-in picker, Host-rendered device-code and secret
-  prompt, encrypted-credential handoff, refresh, model request auth,
-  cancellation, and sign-out are exercised through the real Electron renderer
-  and plugin process. Ownership refusal, disable/enable, cleanup, and malformed
+  projection, brokered device-code/secret-prompt events, encrypted-credential
+  handoff, refresh, model request auth, cancellation, and sign-out are exercised
+  through real renderer IPC and the plugin process. NexCut intentionally hides
+  independent model settings; this branded harness asserts that restriction
+  instead of requiring the upstream Settings sign-in picker. A loopback account
+  stub, explicit seeded provider binding and the existing development gateway
+  switch keep the fixture isolated from real accounts and model services. Ownership refusal, disable/enable, cleanup, and malformed
   manifest cases remain covered by host-core checks. No live identity provider
   is used.
 

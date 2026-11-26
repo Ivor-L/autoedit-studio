@@ -6,6 +6,16 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "../../../scripts/e2e/boot.mjs";
 
+// Generic provider fixtures use the development override, not the NexCut gateway.
+const priorGatewayEnforcement = process.env.NEXCUT_ENFORCE_GATEWAY;
+test.before(() => {
+  process.env.NEXCUT_ENFORCE_GATEWAY = "0";
+});
+test.after(() => {
+  if (priorGatewayEnforcement === undefined) delete process.env.NEXCUT_ENFORCE_GATEWAY;
+  else process.env.NEXCUT_ENFORCE_GATEWAY = priorGatewayEnforcement;
+});
+
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 

@@ -7,6 +7,7 @@ import i18n from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { catalogs } from "@pi-desktop/i18n";
 import { createServer } from "vite";
+import { readFile } from "node:fs/promises";
 
 const session = (id, projectPath) => ({
   id,
@@ -32,9 +33,17 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
       "/src/components/settings/SidebarModulesSettings.tsx",
     );
     const { useAppStore } = await server.ssrLoadModule("/src/stores/app-store.ts");
+    const { SettingsPluginsSection } = await server.ssrLoadModule(
+      "/src/features/autoedit/SettingsPluginsSection.tsx",
+    );
+    const { visibleSettingsNav } = await server.ssrLoadModule("/src/lib/settings-search.ts");
     await i18n.init({ lng: "en", resources: { en: { translation: catalogs.en } } });
 
     const seed = {
+      plugins: [
+        { id: "fixture.panel", name: "Fixture panel", enabled: true, status: "ready", ui: { panel: "index.html" } },
+        { id: "disabled.panel", name: "Disabled panel", enabled: false, status: "ready", ui: { panel: "index.html" } },
+      ],
       sessions: [
         session("pinned-in-project", "/open"),
         session("project-row", "/open"),
@@ -85,7 +94,6 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
     const markers = {
       newTask: 'data-nav="new-task"',
       scheduled: 'data-nav="scheduled"',
-      pluginMarket: 'data-nav="plugins"',
       pinnedSessions: 'data-sidebar-session-section="pinned"',
       sessions: 'data-sidebar-session-section="temporary"',
       sessionSort: 'data-action="session-sort"',
@@ -93,7 +101,6 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
       projects: 'data-sidebar-section="projects"',
       newProject: 'data-action="new-project"',
       projectNewTask: 'class="sidebar-session-group-add"',
-      buildVersion: 'data-nav="build"',
     };
     const children = {
       sessions: ["sessionSort", "newSession"],
@@ -105,15 +112,18 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
       html.match(new RegExp(`<button[^>]*role="switch"[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? "";
     const label = (id) => catalogs.en.settings.sidebarModule[id];
 
-    // Default: every module renders and every switch is on.
+    // Default: active sidebar modules render and all stored switches remain on.
+    // NexCut moved plugins into Settings; a version appears only for actionable updates.
+    const storedModuleIds = [...Object.keys(markers), "pluginMarket", "buildVersion"];
     const defaults = renderSidebar({});
     for (const [id, marker] of Object.entries(markers)) {
       assert.ok(defaults.includes(marker), `${id} visible by default`);
     }
     assert.ok(defaults.includes('data-nav="settings"'));
+    assert.doesNotMatch(defaults, /data-nav="plugins"|data-nav="build"/);
     const defaultCard = renderSettings({});
     assert.ok(defaultCard.includes(catalogs.en.settings.sidebarModules));
-    for (const id of Object.keys(markers)) {
+    for (const id of storedModuleIds) {
       assert.match(toggle(defaultCard, label(id)), /aria-checked="true"/, `${id} switch on`);
     }
 
@@ -127,6 +137,25 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
         assert.ok(html.includes(otherMarker), `${other} unaffected by ${id}`);
       }
     }
+
+    // Legacy sidebar preferences remain stored without restoring removed surfaces.
+    assert.ok(visibleSettingsNav(false, false).some((item) => item.id === "plugins"));
+    for (const enabled of [false, true]) {
+      const settings = { sidebarModules: { pluginMarket: enabled, buildVersion: enabled } };
+      const html = renderSidebar(settings);
+      assert.doesNotMatch(html, /data-nav="plugins"|data-nav="build"/);
+      assert.ok(html.includes('data-nav="settings"'));
+      for (const id of ["pluginMarket", "buildVersion"]) {
+        assert.ok(toggle(renderSettings(settings), label(id)).includes(`aria-checked="${enabled}"`));
+      }
+      const plugins = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(SettingsPluginsSection)));
+      assert.match(plugins, /data-action="open-plugin-market"/);
+      assert.match(plugins, /data-plugin="fixture.panel"[\s\S]*data-action="open-plugin-panel"/);
+      assert.doesNotMatch(plugins, /disabled.panel/);
+    }
+    const navigation = await readFile(new URL("../src/components/SidebarNavigation.tsx", import.meta.url), "utf8");
+    assert.match(navigation, /showBuildVersion && updateReady && \(/);
+    assert.match(navigation, /update\?\.status === "available" \|\| update\?\.status === "downloaded"/);
 
     // A hidden pinned section returns pins to their own list instead of losing them.
     const unpinnedView = renderSidebar({ sidebarModules: { pinnedSessions: false } });

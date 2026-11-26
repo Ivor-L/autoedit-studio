@@ -11,14 +11,16 @@ const [chatSurface, switcher, styles] = await Promise.all([
   loadStyles(),
 ]);
 
-test("empty-home project name opens a switcher instead of the folder picker", () => {
-  assert.match(chatSurface, /<HomeProjectSwitcher/);
-  assert.match(chatSurface, /name=\{heroProject\}/);
+test("NexCut empty home replaces the project switcher with a fixed creator title and quick actions", () => {
   const emptyStart = chatSurface.indexOf('data-testid="home-empty"');
   const emptyEnd = chatSurface.indexOf("<SessionPane", emptyStart);
   const emptyBlock = chatSurface.slice(emptyStart, emptyEnd);
   assert.doesNotMatch(emptyBlock, /onClick=\{\(\) => void openProject\(\)\}/);
-  assert.match(emptyBlock, /<HomeProjectSwitcher[\s\S]*\/>/);
+  assert.match(emptyBlock, /<h1>\s*<AutoeditHomeTitle \/>\s*<\/h1>/);
+  assert.match(emptyBlock, /<AutoeditQuickActions \/>/);
+  assert.match(emptyBlock, /<StableComposer variant="home" \/>/);
+  assert.match(emptyBlock, /heroProject \? "project" : isTemporarySession \? "temporary" : "empty"/);
+  assert.doesNotMatch(emptyBlock, /HomeProjectSwitcher|project-underline|newSession\(|cloneProject\(|openProject\(/);
 });
 
 test("home project switcher lists sidebar projects and can clone a git repo", () => {

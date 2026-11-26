@@ -150,8 +150,12 @@ test("remote capabilities and workspace identity fail closed, local defaults sta
   await assert.rejects(api.prompt({ sessionId: session.id, content: "attached", attachments: [{ path: "/local/private" }] }), { code: "CAPABILITY_UNAVAILABLE" });
   assert.equal(calls.length, 0);
   const html = await fixture.render("chat", { session });
-  assert.match(html, /Remote project/);
+  assert.match(html, /<h1>What will you create today\?<\/h1>/);
+  assert.match(html, /data-home-session-kind="project"/);
   assert.match(html, /data-composer-dock="home"/);
+  assert.doesNotMatch(html, /home-project-switcher|Remote project/);
+  assert.equal(useAppStore.getState().activeSessionId, session.id);
+  assert.equal(useAppStore.getState().workspace.path, "/local/private");
   assert.doesNotMatch(html, /Local only|local\/private|attachment-picker|plugin-slot|message-revision/);
 });
 

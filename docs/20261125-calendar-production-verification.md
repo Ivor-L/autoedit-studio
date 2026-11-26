@@ -86,3 +86,39 @@ The user explicitly authorized integrating all current NexCut task changes, comm
 Final desktop acceptance: 213 targeted tests passed, existing dependency packages built, lint/style/type/build and controlled localized desktop/narrow CDP evidence passed. Full VitePress build and 536-page docs checks passed after quoting literal protocol objects; the existing bundled-plugin Rust test was formatted, cargo fmt check passed, and its test passed. Full backend candidate acceptance: 763 passed, 62 historical isolated-PostgreSQL-only cases skipped (not passing). Incoming remote-main miniapp conflicts retain current managed app/pricing/history behavior; provider switching invalidates frozen calendar consent.
 
 PR integration trees matched the tested candidate trees before the documentation/format-only follow-up. Repository PR checks and actual merge/local restart outcomes are tracked on desktop PR #12 and backend PR #15; no backend production deployment is implied by this delivery. The local development update retains its existing data/profile and may resume previously authorized work during normal startup. No newly triggered paid test is part of verification.
+
+
+## CI compatibility follow-up (2026-11-26)
+
+Backend PR #15 has merged into remote main at
+`2dd461e1e29ddbf1078e9d1b47ecd022136c92ff`, without deploying the production
+service or migrating its database. Desktop PR #12 remains gated on its new
+integration candidate. The local development NexCut has restarted from the
+integrated product code, retaining the original SQLite file and browser
+profile; version/bridge/host health checks passed.
+
+The initial repository-wide desktop CI exposed stale pre-NexCut branding,
+home/navigation and protocol/resource assertions, generic model fixtures that
+inherited the branded gateway, and Linux renderer/test scratch setup. The
+follow-up changes only test fixtures, CI environment and this verification
+record. They do not restore removed product screens, weaken production gateway
+or permission checks, or change runtime application behavior.
+
+The complete 34-file failure list was rerun successfully locally with bounded
+concurrency, including calendar/discovery CDP interactions, media lifecycle,
+provider launch, OAuth-related contracts and navigation tests. The generic
+provider subset also passed with an inherited enforced gateway setting; its
+override is scoped and restored within the test process. Trusted-extension
+Electron E2E passed all 54 checks against loopback account/model fixtures and a
+temporary HOME; it checks the real OAuth IPC lifecycle and token isolation
+without re-enabling the intentionally hidden independent Models settings.
+
+Biome lint, style tokens, Desktop TypeScript, architecture budgets, agent-policy
+sync, current-main ancestry, both docs checks (536 pages) and diff whitespace
+checks passed. Evidence: `all-ci-failed-regression.log`,
+`all-ci-contract-repairs.log`, `all-ci-repair-static.log` and
+`all-trusted-extensions-e2e.log` in the session scratch. Linux CI outcomes must
+still be observed on the new pushed head before merging; local macOS results
+are not claimed as a substitute. PostgreSQL-only, real paid provider, signed
+packaged application and backend production deployment boundaries remain
+unchanged.

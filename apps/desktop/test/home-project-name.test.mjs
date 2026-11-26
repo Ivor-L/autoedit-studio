@@ -9,10 +9,9 @@ import { catalogs } from "@pi-desktop/i18n";
 import { createServer } from "vite";
 
 /**
- * The empty home names the project the user is working in. Opening a project
- * creates no session, so the hero has to fall back to the active workspace
- * instead of showing the generic title; a session on screen still wins, which
- * is what keeps a temporary session temporary.
+ * NexCut's empty home keeps a fixed creator title rather than a project-title
+ * switcher. Project and temporary identity still belong to the active session:
+ * an opened workspace must not turn a temporary session into a project session.
  *
  * ChatSurface renders the real composer, which reads browser globals at render
  * time, so this process provides the few it needs. Server rendering runs no
@@ -36,11 +35,12 @@ globalThis.requestAnimationFrame ??= (callback) => setTimeout(callback, 0);
 globalThis.cancelAnimationFrame ??= (handle) => clearTimeout(handle);
 
 const emptyStateOf = (html) => ({
+  html,
   kind: html.match(/data-home-session-kind="([^"]*)"/)?.[1],
   title: html.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? "",
 });
 
-test("the empty home names the project even before its first session exists", async (t) => {
+test("NexCut creator home preserves project and temporary identity without a project-title switcher", async (t) => {
   const server = await createServer({
     root: fileURLToPath(new URL("..", import.meta.url)),
     configFile: false,
@@ -78,22 +78,35 @@ test("the empty home names the project even before its first session exists", as
     );
   };
 
-  // A freshly opened project owns the empty home: the title names it and the
-  // switcher offers the same project path.
+  const assertCreatorHome = ({ html, title }) => {
+    assert.equal(title, "What will you create today?");
+    assert.match(html, /data-composer-dock="home"/);
+    assert.match(html, /aria-label="Quick actions"/);
+    assert.deepEqual([...html.matchAll(/data-quick="([^"]+)"/g)].map((match) => match[1]),
+      ["video", "script", "presenter", "edit"]);
+    assert.doesNotMatch(html, /home-project-switcher|switch project:|Demo App|demo-app|work\/demo-app/i);
+  };
+
+  // Opening a project keeps its classification but not a project-specific title.
   const opened = render({
     workspace: { path: "/work/demo-app", name: "Demo App" },
     activeProjectPath: "/work/demo-app",
   });
   assert.equal(opened.kind, "project");
-  assert.match(opened.title, /^What can we build in /);
-  assert.match(opened.title, /switch project: Demo App/i);
-  assert.match(opened.title, /title="\/work\/demo-app"/);
-  assert.doesNotMatch(opened.title, /What can I help you build\?/);
+  assertCreatorHome(opened);
 
-  // Without a project name the hero still names the folder it opened.
+  // An unnamed project does not expose its folder in the creator home either.
   const unnamed = render({ workspace: { path: "/work/demo-app" } });
   assert.equal(unnamed.kind, "project");
-  assert.match(unnamed.title, /class="project-underline-name">demo-app<\/span>/);
+  assertCreatorHome(unnamed);
+
+  const projectSession = render({
+    activeSessionId: "project-session",
+    sessions: [{ id: "project-session", title: "New task", projectPath: "/work/demo-app" }],
+    workspace: { path: "/work/demo-app", name: "Demo App" },
+  });
+  assert.equal(projectSession.kind, "project");
+  assertCreatorHome(projectSession);
 
   // A session on screen decides: a temporary session stays temporary even when
   // a workspace is still open.
@@ -104,14 +117,10 @@ test("the empty home names the project even before its first session exists", as
     activeProjectPath: "/work/demo-app",
   });
   assert.equal(temporary.kind, "temporary");
-  assert.equal(
-    temporary.title,
-    catalogs.en.chat.emptyTitleTemporary,
-    "a temporary session must not inherit the open project's name",
-  );
+  assertCreatorHome(temporary);
 
-  // With no project and no session the generic home title is still correct.
+  // A bare home uses the same creator entry points without inventing a session.
   const bare = render({});
   assert.equal(bare.kind, "empty");
-  assert.equal(bare.title, catalogs.en.chat.emptyTitle);
+  assertCreatorHome(bare);
 });

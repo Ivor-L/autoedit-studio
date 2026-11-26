@@ -6,6 +6,16 @@ import { capabilitiesFromModelConfig } from "@pi-desktop/agent-runtime";
 import { composerModelsForProvider } from "../src/lib/composer-models.ts";
 import { defaultModelOptions } from "../src/components/settings/default-model.ts";
 
+// Generic provider fixtures use the development override, not the NexCut gateway.
+const priorGatewayEnforcement = process.env.NEXCUT_ENFORCE_GATEWAY;
+test.before(() => {
+  process.env.NEXCUT_ENFORCE_GATEWAY = "0";
+});
+test.after(() => {
+  if (priorGatewayEnforcement === undefined) delete process.env.NEXCUT_ENFORCE_GATEWAY;
+  else process.env.NEXCUT_ENFORCE_GATEWAY = priorGatewayEnforcement;
+});
+
 /**
  * Two classes of image-marked model, which #2253 separates:
  * - a pure image-generation endpoint (`gpt-image-2.5`) has no conversation

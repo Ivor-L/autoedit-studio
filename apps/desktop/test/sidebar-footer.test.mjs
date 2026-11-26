@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadStyles } from "./helpers/styles.mjs";
+import { createElement } from "react";
+import { slotSsr } from "./helpers/slot-ssr.mjs";
 
 const sidebarSource =
   (await readFile(new URL("../src/components/Sidebar.tsx", import.meta.url), "utf8")) +
@@ -17,8 +19,9 @@ const enLocale = await readFile(
   "utf8",
 );
 
-test("the sidebar footer is an action bar, not a fabricated identity", () => {
-  // The app has no accounts; an avatar with a name implied one that never existed.
+test("the sidebar footer uses the NexCut account instead of a fabricated local profile", () => {
+  assert.match(footerSource, /<AccountSidebarRow \/>/);
+  // The old invented local identity must not return alongside the real account.
   assert.doesNotMatch(sidebarSource, /footer-profile/);
   assert.doesNotMatch(sidebarSource, /profile-menu/);
   assert.doesNotMatch(sidebarSource, /sidebar-profile-menu/);
@@ -31,13 +34,15 @@ test("the sidebar footer is an action bar, not a fabricated identity", () => {
   }
 });
 
-test("footer keeps only Settings and the version chip", () => {
+test("footer keeps the account row, accessible Settings and an update-only version chip", () => {
   assert.deepEqual(
     [...footerSource.matchAll(/data-nav="([^"]+)"/g)].map((match) => match[1]),
-    ["settings", "build"],
+    ["build", "settings"],
   );
-  // Settings is a labelled entry that opens the Settings dialog.
-  assert.match(footerSource, /className=\{cx\("footer-settings", settingsOpen && "active"\)\}/);
+  // The icon-only Settings entry keeps an accessible name and dialog state.
+  assert.match(footerSource, /className=\{cx\("footer-settings", "footer-settings-icon", settingsOpen && "active"\)\}/);
+  assert.match(footerSource, /ariaLabel=\{t\("nav\.settings"\)\}/);
+  assert.match(footerSource, /aria-expanded=\{settingsOpen\}/);
   assert.match(footerSource, /aria-haspopup="dialog"/);
   assert.match(footerSource, /onClick=\{\(\) => openSettings\(\)\}/);
   assert.match(footerSource, /t\("nav\.settings"\)/);
@@ -64,7 +69,8 @@ test("footer Settings entry shares the 32px control line", () => {
   assert.doesNotMatch(globalStyles, /\.footer-action\s*\{/);
 });
 
-test("build chip surfaces the version and only dots an actionable update", () => {
+test("build chip and its dot appear only for an actionable update", () => {
+  assert.match(footerSource, /\{showBuildVersion && updateReady && \(/);
   assert.match(sidebarSource, /const update = useUpdateState\(\)/);
   assert.match(
     sidebarSource,
@@ -77,4 +83,40 @@ test("build chip surfaces the version and only dots an actionable update", () =>
   assert.match(sidebarSource, /api\.updatesCheck\(\)/);
   const dot = globalStyles.match(/\.footer-build-dot\s*\{[^}]+\}/)?.[0] ?? "";
   assert.match(dot, /background:\s*var\(--ds-accent\)/);
+});
+
+test("footer renders Settings without an update and only shows authenticated account identity", async (t) => {
+  const ssr = await slotSsr(t);
+  const { useAppStore } = await ssr.load("/src/stores/app-store.ts");
+  const { SidebarFooter } = await ssr.load("/src/components/SidebarNavigation.tsx");
+  const { AccountBadge } = await ssr.load("/src/features/autoedit/AutoeditAccount.tsx");
+  const { useAutoeditText } = await ssr.load("/src/features/autoedit/text.ts");
+  Object.assign(useAppStore.getInitialState(), {
+    settings: {}, settingsOpen: false, version: { version: "0.23.0" },
+  });
+  const footer = ssr.render(createElement(SidebarFooter));
+  assert.match(footer, /autoedit-account-sidebar/);
+  assert.match(footer, /data-nav="settings"/);
+  const settingsButton = footer.match(/<button[^>]*data-nav="settings"[^>]*>/)?.[0] ?? "";
+  assert.match(settingsButton, /aria-label="Settings"/);
+  assert.match(settingsButton, /aria-haspopup="dialog"/);
+  assert.match(settingsButton, /aria-expanded="false"/);
+  assert.doesNotMatch(footer, /data-nav="build"|footer-build-dot|v0\.23\.0/);
+  Object.assign(useAppStore.getInitialState(), { settingsOpen: true });
+  assert.match(ssr.render(createElement(SidebarFooter)), /aria-expanded="true"/);
+
+  let tx;
+  function TextProbe() { tx = useAutoeditText(); return null; }
+  ssr.render(createElement(TextProbe));
+  const account = { billing: true, loggedIn: true, balance: 1234, user: { id: "fixture-user", name: "Fixture creator" } };
+  const badge = (state) => ssr.render(createElement(AccountBadge, {
+    account: state, tx, onLogin() {}, onChanged() {}, variant: "sidebar",
+  }));
+  assert.equal(badge(null), "");
+  assert.equal(badge({ ...account, loggedIn: false }), "");
+  assert.equal(badge({ ...account, billing: false }), "");
+  const signedIn = badge(account);
+  assert.match(signedIn, /aria-expanded="false" aria-label="Fixture creator"/);
+  assert.match(signedIn, /autoedit-account-chip-name">Fixture creator</);
+  assert.doesNotMatch(signedIn, /role="dialog"|1,234|autoedit-account-balance/);
 });

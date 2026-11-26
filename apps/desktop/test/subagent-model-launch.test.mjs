@@ -5,6 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { capabilitiesFromModelConfig, modelConfigWithBinding } from "@pi-desktop/agent-runtime";
+// Generic provider fixtures use the development override, not the NexCut gateway.
+const priorGatewayEnforcement = process.env.NEXCUT_ENFORCE_GATEWAY;
+test.before(() => {
+  process.env.NEXCUT_ENFORCE_GATEWAY = "0";
+});
+test.after(() => {
+  if (priorGatewayEnforcement === undefined) delete process.env.NEXCUT_ENFORCE_GATEWAY;
+  else process.env.NEXCUT_ENFORCE_GATEWAY = priorGatewayEnforcement;
+});
+
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { createSessionLaunchRuntime } = await import("../electron/main/runtime/session-launch.ts");
 
