@@ -18,6 +18,8 @@ const [
   styles,
   mascotLogo,
   rendererLanguage,
+  creatorHome,
+  creatorText,
 ] = await Promise.all([
     read("../../../packages/i18n/src/locales/en/index.ts"),
     read("../../../packages/i18n/src/locales/zh-CN/index.ts"),
@@ -30,15 +32,19 @@ const [
     loadStyles(),
     read("../src/components/HomeMascotLogo.tsx"),
     read("../src/lib/renderer-language.ts"),
+    read("../src/features/autoedit/AutoeditQuickActions.tsx"),
+    read("../src/features/autoedit/text.ts"),
   ]);
 
-test("renderer surfaces the PI-Desktop brand instead of the Codex shell brand", () => {
-  assert.match(english, /shellName:\s*"PI-Desktop"/);
-  assert.match(chinese, /shellName:\s*"PI-Desktop"/);
-  assert.match(english, /placeholder:\s*"Ask PI-Desktop to help with anything"/);
-  assert.match(chinese, /placeholder:\s*"让 PI-Desktop 帮你做任何事"/);
-  assert.doesNotMatch(english, /shellName:\s*"Codex"/);
-  assert.doesNotMatch(chinese, /shellName:\s*"Codex"/);
+test("renderer surfaces NexCut creator branding instead of the upstream shell identity", () => {
+  assert.match(english, /shellName:\s*"NexCut"/);
+  assert.match(chinese, /shellName:\s*"NexCut"/);
+  assert.match(english, /tagline:\s*"Creator assistant for self-media"/);
+  assert.match(chinese, /tagline:\s*"自媒体创作助手"/);
+  assert.match(english, /placeholder:\s*"Ask NexCut to help with anything"/);
+  assert.match(chinese, /placeholder:\s*"让 NexCut 帮你做任何事"/);
+  assert.doesNotMatch(english, /shellName:\s*"(?:Codex|PI-Desktop)"/);
+  assert.doesNotMatch(chinese, /shellName:\s*"(?:Codex|PI-Desktop)"/);
   // Codex remains a supported external import source, not the app identity.
   assert.match(english, /importSourceCodex:\s*"Codex"/);
   assert.match(chinese, /importSourceCodex:\s*"Codex"/);
@@ -60,7 +66,14 @@ test("app chrome uses the shared brand asset without branding the composer input
   await assert.rejects(
     () => access(new URL("../src/assets/home-mascot-groups.png", import.meta.url)),
   );
-  assert.match(chatSurface, /<HomeMascotLogo \/>/);
+  // NexCut uses a plain, localized creator heading, not the upstream mascot/project hero.
+  assert.match(chatSurface, /<h1>\s*<AutoeditHomeTitle \/>\s*<\/h1>/);
+  assert.match(chatSurface, /<AutoeditQuickActions \/>/);
+  assert.match(creatorHome, /return <>\{useAutoeditText\(\)\.homeTitle\}<\/>/);
+  assert.match(creatorText, /homeTitle: "What will you create today\?"/);
+  assert.match(creatorText, /homeTitle: "今天想创作什么？"/);
+  assert.doesNotMatch(chatSurface, /<HomeMascotLogo|<HomeProjectSwitcher/);
+  // The retained standalone mascot still honors theme and reduced-motion accessibility.
   assert.match(mascotLogo, /import mascotMotionDarkUrl from\s*"\.\.\/assets\/home-mascot-dark\.gif"/);
   assert.match(mascotLogo, /import mascotMotionLightUrl from\s*"\.\.\/assets\/home-mascot-light\.gif"/);
   assert.match(mascotLogo, /import mascotStillDarkUrl from\s*"\.\.\/assets\/home-mascot-still-dark\.png"/);

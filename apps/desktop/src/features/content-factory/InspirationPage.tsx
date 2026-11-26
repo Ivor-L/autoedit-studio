@@ -1,8 +1,6 @@
-// 灵感: an inline box to add an idea (text, or a link parsed in the background), the idea list
-// (manual notes, parsed links, radar results), and the trend radar. Each idea is one project:
-// clicking its card opens that project's page; the card shows where the project stands.
+// Manual input is a project immediately. Radar sources stay read-before-use inside the radar tab.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, SegmentedControl } from "../../components/ui";
+import { Button } from "../../components/ui";
 import { IconClose, IconExternal } from "../../components/icons";
 import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud, type Inspiration } from "./cloud";
@@ -12,19 +10,23 @@ import {
   inspirationSource,
   jobState,
   type IdeaStatus,
-  type InspirationSource,
 } from "./contentModel";
-import { ConfirmDelete, ErrorNote, PageHead, openExternal, useHoverVideo } from "./FactoryParts";
-import { openInspiration } from "./flows";
+import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
+import { deleteContentProject, openInspiration, openProject, projectForInspiration, projectForRecommendation } from "./flows";
+import { forgetIdeaMedia, useIdeaMedia } from "./ideaMedia";
+import { InspirationDetail } from "./InspirationDetail";
+import { ProjectsSection, type ProjectEntry } from "./ProjectsPage";
 import { useProjectProgress } from "./projectProgress";
 import { RadarPanel } from "./RadarPanel";
+import { matchesRadarTarget, type RadarTarget } from "./radarModel";
 import { URL_PATTERN, usePolled } from "./shared";
 import { useFactory, type ContentProject, type ScriptDraft } from "./store";
 import { useFactoryText, type FactoryText } from "./text";
+import { discovery, type TopicBrief } from "./discovery";
+import { DiscoveryWorkspace } from "./DiscoveryWorkspace";
+import { takeFactoryFocus } from "./store";
 
-type Tab = "list" | "radar";
-type SourceFilter = "all" | InspirationSource;
-const FILTERS: SourceFilter[] = ["all", "manual", "link", "radar"];
+type Tab = "projects" | "recommendations" | "calendar" | "radar";
 const LINK_POLL_MS = 2000;
 
 /** A pasted link the backend is still parsing into an idea. */
@@ -36,108 +38,122 @@ interface PendingLink {
 
 export function InspirationPage() {
   const tx = useFactoryText();
-  const [tab, setTab] = useState<Tab>("list");
-  const [filter, setFilter] = useState<SourceFilter>("all");
+  const [tab, setTab] = useState<Tab>("projects");
+  const [radarTarget, setRadarTarget] = useState<RadarTarget | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [pending, setPending] = useState<PendingLink[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
   const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
-  const factory = useFactory().state;
-  const items = (list.data ?? []).filter((item) => filter === "all" || inspirationSource(item) === filter);
-  const reload = list.reload;
+  const { state: factory, focus } = useFactory();
+  const [calendarEntryId, setCalendarEntryId] = useState<string | null>(null);
+  useEffect(() => {
+    if (focus.calendarEntryId) {
+      const value = takeFactoryFocus();
+      setCalendarEntryId(value.calendarEntryId ?? null); setTab("calendar");
+    }
+  }, [focus.calendarEntryId]);
+  const items = (list.data ?? []).filter((item) => inspirationSource(item) === "radar" && (!radarTarget || matchesRadarTarget(item, radarTarget)));
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const remove = async (id: string) => {
     setActionError(null);
     try {
       await cloud.deleteInspiration(id);
+      forgetIdeaMedia(id);
+      if (!alive.current) return;
+      if (openId === id) setOpenId(null);
       list.setData((current) => (current ?? []).filter((item) => item.id !== id));
-    } catch (error) {
-      setActionError(error);
+    } catch (error) { if (alive.current) setActionError(error); }
+  };
+  const openManual = async (item: Inspiration) => {
+    setActionError(null);
+    try { await openInspiration(item); } catch (error) { if (alive.current) setActionError(error); }
+  };
+  const removeProject = async ({ project, source }: ProjectEntry) => {
+    if (project) await deleteContentProject(project, source);
+    else if (source) { await cloud.deleteInspiration(source.id); forgetIdeaMedia(source.id); }
+    if (source && inspirationSource(source) !== "radar" && alive.current) {
+      list.setData((current) => (current ?? []).filter((item) => item.id !== source.id));
     }
   };
-  const settle = useCallback((jobId: string, error?: string) => {
-    setPending((current) => (error
-      ? current.map((item) => (item.jobId === jobId ? { ...item, error } : item))
-      : current.filter((item) => item.jobId !== jobId)));
-    if (!error) void reload();
-  }, [reload]);
+  const settle = useCallback(async (jobId: string, error?: string, inspirationIds: string[] = []) => {
+    if (error) {
+      setPending((current) => current.map((item) => item.jobId === jobId ? { ...item, error } : item));
+      return;
+    }
+    const sources = await cloud.listInspirations();
+    const parsed = sources.filter((item) => inspirationIds.includes(item.id));
+    if (!parsed.length) throw new Error(tx.linkFailed);
+    await Promise.all(parsed.map(projectForInspiration));
+    if (!alive.current) return;
+    list.setData(sources);
+    setPending((current) => current.filter((item) => item.jobId !== jobId));
+  }, [list.setData, tx.linkFailed]);
+  const createRecommended = async (brief: TopicBrief) => {
+    const projectId = await projectForRecommendation(brief);
+    try { await discovery.feedback(brief.recommendationId, "selected"); }
+    catch (error) { if (alive.current) setActionError(error); }
+    openProject(projectId, "inspiration");
+  };
+  const opened = openId ? (list.data ?? []).find((item) => item.id === openId) : undefined;
+  if (opened) {
+    return (
+      <div className="route-scroll">
+        <div className="page-frame autoedit-frame-wide">
+          <ErrorNote error={actionError} tx={tx} />
+          <InspirationDetail
+            item={opened}
+            tx={tx}
+            hasProject={factory.projects.some((entry) => entry.inspirationId === opened.id)}
+            onBack={() => setOpenId(null)}
+            onUse={() => void openManual(opened)}
+            onDelete={() => void remove(opened.id)}
+          />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
-        <PageHead title={tx.inspirationTitle} />
-        <SegmentedControl<Tab>
-          value={tab}
-          onChange={setTab}
-          role="tablist"
-          label={tx.inspirationTitle}
-          className="autoedit-tabs"
-          options={[
-            { value: "list", label: tx.tabList },
-            { value: "radar", label: tx.tabRadar },
-          ]}
-        />
-        {tab === "list" ? (
-          <>
-            <IdeaComposer
-              tx={tx}
-              onText={(item) => {
-                list.setData((current) => [item, ...(current ?? []).filter((entry) => entry.id !== item.id)]);
-              }}
-              onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])}
-            />
-            <div className="cf-filters" role="radiogroup" aria-label={tx.tabList}>
-              {FILTERS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={filter === value}
-                  className={filter === value ? "selected" : ""}
-                  onClick={() => setFilter(value)}
-                >
-                  {tx.sources[value]}
-                </button>
-              ))}
+        <DiscoveryWorkspace view={tab} onViewChange={setTab} onOpenRadar={() => setTab("radar")} calendarEntryId={calendarEntryId}
+          onCreateTopic={createRecommended} existingTopics={factory.projects.map((project) => ({ title: project.title, angle: project.topicBrief?.angle || "" }))}>
+        {tab === "projects" ? <>
+          <IdeaComposer tx={tx}
+            onText={async (item) => {
+              list.setData((current) => [item, ...(current ?? []).filter((entry) => entry.id !== item.id)]);
+              await projectForInspiration(item);
+            }}
+            onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])} />
+          <ErrorNote error={list.error ?? actionError} tx={tx} />
+          {list.loading ? <SkeletonGrid count={8} gridClass="cf-grid" cardClass="cf-skel-card" /> : null}
+          <ProjectsSection tx={tx} sources={list.data ?? []} pending={list.loading || pending.length > 0}
+            onOpenSource={(item) => void openManual(item)} onDelete={removeProject}>
+            {pending.map((item) => <PendingLinkCard key={item.jobId} item={item} tx={tx} onSettled={settle}
+              onDismiss={() => setPending((current) => current.filter((entry) => entry.jobId !== item.jobId))} />)}
+          </ProjectsSection>
+        </> : <>
+          <RadarPanel tx={tx} items={list.data ?? []}
+            onShow={(target) => setRadarTarget(target)}
+            onRan={() => { setRadarTarget(null); void list.reload(); }} />
+          <section className="cf-section" aria-label={tx.radarResults} data-radar-results>
+            <div className="cf-section-head"><h2>{radarTarget ? tx.radarShowing(radarTarget.label) : tx.radarResults}</h2>
+              {radarTarget ? <Button size="sm" data-action="clear-radar-filter" onClick={() => setRadarTarget(null)}>{tx.radarClearFilter}</Button> : null}
             </div>
             <ErrorNote error={list.error ?? actionError} tx={tx} />
-            {list.loading ? <SkeletonGrid count={8} gridClass="cf-grid" cardClass="cf-skel-card" /> : null}
-            {list.data && items.length === 0 && pending.length === 0 ? <p className="dest-row-meta cf-empty">{tx.empty}</p> : null}
+            {list.data && !items.length ? <p className="dest-row-meta">{tx.empty}</p> : null}
             <div className="cf-grid">
-              {pending.map((item) => (
-                <PendingLinkCard
-                  key={item.jobId}
-                  item={item}
-                  tx={tx}
-                  onSettled={settle}
-                  onDismiss={() => setPending((current) => current.filter((entry) => entry.jobId !== item.jobId))}
-                />
-              ))}
               {items.map((item) => {
                 const project = factory.projects.find((entry) => entry.inspirationId === item.id);
-                const onDelete = () => void remove(item.id);
-                return project ? (
-                  <IdeaCardWithProject
-                    key={item.id}
-                    item={item}
-                    tx={tx}
-                    onDelete={onDelete}
-                    project={project}
-                    script={factory.scripts.find((script) => script.id === project.scriptId)}
-                  />
-                ) : (
-                  <IdeaCard key={item.id} item={item} tx={tx} onDelete={onDelete} status="new" />
-                );
+                const props = { item, tx, onDelete: () => void remove(item.id), onOpen: () => setOpenId(item.id) };
+                return project ? <IdeaCardWithProject key={item.id} {...props} project={project} script={factory.scripts.find((script) => script.id === project.scriptId)} />
+                  : <IdeaCard key={item.id} {...props} status="new" />;
               })}
             </div>
-          </>
-        ) : (
-          <RadarPanel
-            tx={tx}
-            onRan={() => {
-              setTab("list");
-              setFilter("radar");
-              void list.reload();
-            }}
-          />
-        )}
+          </section>
+        </>}
+        </DiscoveryWorkspace>
+
       </div>
     </div>
   );
@@ -149,12 +165,13 @@ export function InspirationPage() {
  */
 export function IdeaComposer({ tx, onText, onLink }: {
   tx: FactoryText;
-  onText: (item: Inspiration) => void;
+  onText: (item: Inspiration) => Promise<void>;
   onLink: (jobId: string, url: string) => void;
 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const locked = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -164,7 +181,8 @@ export function IdeaComposer({ tx, onText, onLink }: {
   const isLink = URL_PATTERN.test(text);
   const canSubmit = Boolean(text) && !busy;
   const submit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || locked.current) return;
+    locked.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -172,12 +190,13 @@ export function IdeaComposer({ tx, onText, onLink }: {
         const { jobId } = await cloud.createLinkInspiration(text);
         onLink(jobId, text);
       } else {
-        onText(await cloud.createTextInspiration(text));
+        await onText(await cloud.createTextInspiration(text));
       }
       if (alive.current) setValue("");
     } catch (err) {
       if (alive.current) setError(err);
     } finally {
+      locked.current = false;
       if (alive.current) setBusy(false);
     }
   };
@@ -213,7 +232,7 @@ export function IdeaComposer({ tx, onText, onLink }: {
 function PendingLinkCard({ item, tx, onSettled, onDismiss }: {
   item: PendingLink;
   tx: FactoryText;
-  onSettled: (jobId: string, error?: string) => void;
+  onSettled: (jobId: string, error?: string, inspirationIds?: string[]) => Promise<void>;
   onDismiss: () => void;
 }) {
   const { jobId, error } = item;
@@ -227,8 +246,8 @@ function PendingLinkCard({ item, tx, onSettled, onDismiss }: {
         const job = await cloud.linkJob(jobId);
         if (stopped) return;
         const state = jobState(job.status);
-        if (state === "done") { onSettled(jobId); return; }
-        if (state === "failed") { onSettled(jobId, job.error || failedText); return; }
+        if (state === "done") { await onSettled(jobId, undefined, job.inspirationIds); return; }
+        if (state === "failed") { await onSettled(jobId, job.error || failedText); return; }
       } catch {
         // A failed poll (network hiccup) just waits for the next one.
       }
@@ -255,12 +274,13 @@ function PendingLinkCard({ item, tx, onSettled, onDismiss }: {
   );
 }
 
-function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
+function IdeaCardWithProject({ item, project, script, tx, onDelete, onOpen }: {
   item: Inspiration;
   project: ContentProject;
   script?: ScriptDraft;
   tx: FactoryText;
   onDelete: () => void;
+  onOpen: () => void;
 }) {
   const progress = useProjectProgress(project, script);
   return (
@@ -268,6 +288,7 @@ function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
       item={item}
       tx={tx}
       onDelete={onDelete}
+      onOpen={onOpen}
       status={ideaStatus(progress.stages)}
       video={progress.finalVideo ?? progress.presenterVideo}
       image={progress.thumb}
@@ -275,10 +296,12 @@ function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
   );
 }
 
-function IdeaCard({ item, tx, onDelete, status, video, image }: {
+function IdeaCard({ item, tx, onDelete, onOpen, status, video, image }: {
   item: Inspiration;
   tx: FactoryText;
   onDelete: () => void;
+  /** Opens the idea's detail; nothing is created until it is chosen there. */
+  onOpen: () => void;
   status: IdeaStatus;
   video?: string | null;
   image?: string | null;
@@ -287,7 +310,8 @@ function IdeaCard({ item, tx, onDelete, status, video, image }: {
   const source = inspirationSource(item);
   const meta = [item.platform, item.author].filter(Boolean).join(" · ");
   const snippet = inspirationSnippet(item);
-  const cover = image ?? item.coverUrl ?? null;
+  const saved = useIdeaMedia(item);
+  const cover = image ?? saved.cover;
   return (
     <article
       className="cf-card cf-idea"
@@ -296,13 +320,13 @@ function IdeaCard({ item, tx, onDelete, status, video, image }: {
       onMouseEnter={hover.onMouseEnter}
       onMouseLeave={hover.onMouseLeave}
     >
-      <button type="button" className="cf-idea-open" aria-label={item.title || tx.untitled} onClick={() => void openInspiration(item)}>
+      <button type="button" className="cf-idea-open" aria-label={item.title || tx.untitled} onClick={onOpen}>
         {video || cover ? (
           <span className={`cf-idea-cover ${video ? "is-video" : ""}`}>
             {video ? (
               <video ref={hover.ref} src={video} poster={cover ?? undefined} muted loop playsInline preload="metadata" />
             ) : (
-              <img src={cover ?? undefined} alt="" loading="lazy" />
+              <img src={cover ?? undefined} onError={() => saved.onError("cover", cover)} alt="" loading="lazy" />
             )}
           </span>
         ) : null}

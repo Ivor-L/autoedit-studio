@@ -39,6 +39,14 @@ createServer((req, res) => {
   let body = "";
   req.on("data", (d) => (body += d));
   req.on("end", () => {
+    if (req.url === "/api/nexcut/version" || req.url === "/api/nexcut/account") {
+      const data = req.url.endsWith("/version")
+        ? { upgradeRequired: false, minVersion: "0.0.0" }
+        : { user: { id: "fixture-account", name: "Fixture creator" }, balance: 100, models: [] };
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true, data }));
+      return;
+    }
     if (!req.url.endsWith("/chat/completions")) {
       res.writeHead(404); res.end("{}"); return;
     }

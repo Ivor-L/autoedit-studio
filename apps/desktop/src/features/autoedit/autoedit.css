@@ -1550,6 +1550,64 @@
   color: var(--ds-text-primary);
 }
 
+/* Openings: a 9:16 preview per choice; the clip plays only while hovered. */
+.autoedit-hook-previews {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 8px;
+}
+
+.autoedit-hook-previews button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.autoedit-hook-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-chip);
+}
+
+.autoedit-hook-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.autoedit-hook-previews button:hover .autoedit-hook-thumb {
+  border-color: var(--ds-border-strong);
+}
+
+.autoedit-hook-previews button.selected {
+  color: var(--ds-text-primary);
+}
+
+.autoedit-hook-previews button.selected .autoedit-hook-thumb {
+  border-color: var(--ds-text-primary);
+}
+
+.autoedit-hook-name {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .autoedit-source-hint {
   flex: none;
   margin: 6px 0 0;
@@ -1985,6 +2043,53 @@
   margin-left: -8px;
 }
 
+/* A selected local video is visually distinct from the empty upload invitation. */
+.autoedit-drop.has-file {
+  gap: 8px;
+  padding: 14px;
+}
+
+.autoedit-selected-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-under);
+  pointer-events: none;
+}
+
+.autoedit-selected-preview video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+.autoedit-selected-preview video[hidden] {
+  display: none;
+}
+
+.autoedit-preview-note {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-drop.has-file > strong {
+  max-width: 100%;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- option groups as a pill tab bar (icon + label, raised selection) ---------- */
 .autoedit-source-pick {
   gap: 2px;
@@ -2022,6 +2127,52 @@
 
 .autoedit-source-pick .ae-glyph {
   flex: none;
+}
+
+/* Text-only edit choices share an even, flat capsule instead of nested raised tiles. */
+.settings-segment.autoedit-text-pick {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+}
+
+.settings-segment.autoedit-trim-pick {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.autoedit-text-pick .settings-segment-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--ds-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-align: center;
+  cursor: pointer;
+}
+
+.autoedit-text-pick .settings-segment-item.active {
+  background: color-mix(in srgb, var(--ds-text-primary) 14%, var(--ds-bg-secondary));
+  box-shadow: none;
+  color: var(--ds-text-primary);
+}
+
+.autoedit-text-pick .settings-segment-item:focus-visible {
+  outline: 2px solid var(--ds-text-primary);
+  outline-offset: -2px;
 }
 
 /* ---------- titles & covers (publish) ---------- */
@@ -2749,7 +2900,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  scrollbar-width: thin;
+  /* No scrollbar-width here: it would switch off the quiet 6px scrollbar from base.css and
+   * bring back the system one with its own track. */
 }
 
 .sidebar-scroll > * {

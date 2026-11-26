@@ -10,21 +10,24 @@ const [chatSurface, en, zh] = await Promise.all([
   read("../../../packages/i18n/src/locales/zh-CN/index.ts"),
 ]);
 
-test("temporary empty home has a distinct session state without project actions", () => {
+test("temporary empty home keeps session isolation beneath NexCut's fixed creator title", () => {
   assert.match(chatSurface, /activeSessionId[\s\S]*sessions\.find/);
   assert.match(
     chatSurface,
     /const isTemporarySession = Boolean\([\s\S]*!activeSession\.projectPath\?\.trim\(\)/,
   );
   assert.match(chatSurface, /data-home-session-kind/);
-  assert.match(chatSurface, /t\("chat\.emptyTitleTemporary"\)/);
+  assert.match(chatSurface, /!isRemoteSession\(activeSession\) && !activeSession\.projectPath\?\.trim\(\)/);
+  assert.match(chatSurface, /<h1>\s*<AutoeditHomeTitle \/>\s*<\/h1>/);
+  assert.match(chatSurface, /<AutoeditQuickActions \/>/);
+  assert.doesNotMatch(chatSurface, /HomeProjectSwitcher|t\("chat\.emptyTitleTemporary"\)/);
   assert.doesNotMatch(
     chatSurface,
     /empty-hero-subtitle|emptySubtitle(?:Temporary)?/,
   );
   assert.match(
     chatSurface,
-    /heroProject \? \([\s\S]*?\) : isTemporarySession \? \([\s\S]*?emptyTitleTemporary/,
+    /heroProject \? "project" : isTemporarySession \? "temporary" : "empty"/,
   );
   assert.match(en, /emptyTitleTemporary:/);
   assert.doesNotMatch(en, /emptySubtitle(?:Temporary)?:/);

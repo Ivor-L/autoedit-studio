@@ -19,6 +19,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -231,6 +232,9 @@ function isolatedEnv(extra = {}) {
     XDG_CACHE_HOME: join(homeDir, ".cache"),
     PI_DESKTOP_DATA_DIR: dataDir,
     PI_CODING_AGENT_DIR: agentDir,
+    // This isolated harness must use its local deterministic provider, never
+    // the real account-owned gateway selected by the branded app by default.
+    NEXCUT_ENFORCE_GATEWAY: "0",
   };
 }
 
@@ -250,6 +254,15 @@ async function main() {
   const stubPort = await freePort(allocatedPorts);
   const mcpPort = await freePort(allocatedPorts);
   const cdpPort = await freePort(allocatedPorts);
+  const fixtureAccountBase = `http://127.0.0.1:${stubPort}`;
+  const accountDir = join(homeDir, ".config", "auto-edit-lab");
+  mkdirSync(accountDir, { recursive: true });
+  // Synthetic values are valid only against this run's loopback account stub.
+  writeFileSync(join(accountDir, "account.json"), JSON.stringify({
+    base: fixtureAccountBase, accessToken: "fixture-account-access",
+    refreshToken: "fixture-account-refresh", expiresAt: Math.floor(Date.now() / 1000) + 3600,
+    userId: "fixture-account",
+  }), { mode: 0o600 });
 
   await runCommand(
     "trusted-extension-seed",
@@ -287,6 +300,7 @@ async function main() {
         PI_DESKTOP_MCP_PORT: String(mcpPort),
         ELECTRON_RENDERER_URL: "",
         PI_DESKTOP_START_MAXIMIZED: "0",
+        NEXCUT_API_BASE: fixtureAccountBase,
       }),
     },
   );

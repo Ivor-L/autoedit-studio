@@ -1,7 +1,7 @@
 // Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useEffect, useState } from "react";
-import { Button, Panel } from "../../components/ui";
+import { Badge, Button, Panel } from "../../components/ui";
 import {
   IconChevronLeft,
   IconClose,
@@ -25,14 +25,7 @@ import {
   useEngine,
   useEscape,
   type JobDetail,
-  type MaterialFolder,
-  type MaterialSource,
-  type OutputMode,
-  type HookChoice,
-  type TrimMode,
-  type BgmMode,
   type JobSummary,
-  type PresetSummary,
   confirmRender,
   editScene,
   replanJob,
@@ -41,8 +34,10 @@ import {
 } from "./engine";
 import { LoginModal, notifyAccountChanged, openExternal, useAccount } from "./AutoeditAccount";
 import { useAutoeditText, type AutoeditText } from "./text";
-import { Glyph, GlyphBadges, type GlyphName } from "./Glyphs";
-import { SkeletonBlock, SkeletonGrid } from "./Skeleton";
+import { GlyphBadges } from "./Glyphs";
+import { SelectedVideoPreview } from "./SelectedVideoPreview";
+import { SkeletonGrid } from "./Skeleton";
+import { EditOptions, useEditChoices } from "./EditOptions";
 import { PublishModal } from "./AutoeditPublish";
 import "./autoedit.css";
 
@@ -65,20 +60,8 @@ function timeAgo(ms: number): string {
 
 // ---------------------------------------------------------------- Smart edit
 
-const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
-const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
-const TRIM_MODES: TrimMode[] = ["full", "pauses", "none"];
-const TRIM_GLYPH: Record<TrimMode, GlyphName> = { full: "sparkle", pauses: "video", none: "none" };
-const BGM_MODES: BgmMode[] = ["auto", "none"];
-const BGM_GLYPH: Record<BgmMode, GlyphName> = { auto: "sparkle", none: "none" };
-const LAST_PRESET_KEY = "autoedit.lastPreset";
-const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
-const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
-const hookGlyph = (value: HookChoice): GlyphName => (value === "none" ? "none" : value === "auto" ? "sparkle" : "face");
-
 export function EditPage() {
   const tx = useAutoeditText();
-  const presets = useEngine<PresetSummary[]>("/api/presets");
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
   const account = useAccount();   // 积分在侧边栏左下角（AccountSidebarRow）；这里只用来判断提交前要不要先登录
   const [loginOpen, setLoginOpen] = useState(false);
@@ -86,30 +69,9 @@ export function EditPage() {
   const settled = (jobs.data ?? []).filter((j) => j.status === "done" || j.status === "failed").length;
   useEffect(() => { notifyAccountChanged(); }, [settled]);
   const [rechargeUrl, setRechargeUrl] = useState<string | null>(null);   // 积分不足时提交按钮下给充值入口
-  const [preset, setPresetState] = useState<string | null>(() => localStorage.getItem(LAST_PRESET_KEY));
-  const [pickingPreset, setPickingPreset] = useState(false);
-  const setPreset = (id: string) => {
-    setPresetState(id);
-    localStorage.setItem(LAST_PRESET_KEY, id);
-  };
-  // 默认选中：上次用的预设；没有（或已被删）就选第一个
-  useEffect(() => {
-    const list = presets.data;
-    if (list?.length && !list.some((p) => p.id === preset)) setPresetState(list[0].id);
-  }, [presets.data, preset]);
-  const current = presets.data?.find((p) => p.id === preset);
-  const [source, setSource] = useState<MaterialSource>("stock");   // 默认网络素材
-  const [materialFolder, setMaterialFolder] = useState("");
-  const [output, setOutput] = useState<OutputMode>("draft");
-  const [trim, setTrim] = useState<TrimMode>("full");   // 默认去气口和口误
-  const [bgm, setBgm] = useState<BgmMode>("auto");      // 默认按内容自动配乐
-  // 开场是可选项：默认不要；可选“自动”或当前预设推荐的手法。换预设后手法不在新预设里就回到“不要”。
-  const [hook, setHook] = useState<HookChoice>("none");
-  const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
-  useEffect(() => {
-    if (hook !== "none" && hook !== "auto" && !(current?.hooks ?? []).includes(hook)) setHook("none");
-  }, [current, hook]);
-  const folders = useEngine<MaterialFolder[]>(source === "mine" ? "/api/materials/folders" : null);
+  const edit = useEditChoices();
+  const { choices, presets } = edit;
+  const preset = choices.preset;
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -130,12 +92,12 @@ export function EditPage() {
         upload,
         preset,
         title: file.name.replace(/\.[^.]+$/, ""),
-        materials: source,
-        materialsFolder: source === "mine" && materialFolder ? materialFolder : undefined,
-        output,
-        hook,
-        trim,
-        bgm,
+        materials: choices.materials,
+        materialsFolder: choices.materials === "mine" && choices.materialsFolder ? choices.materialsFolder : undefined,
+        output: choices.output,
+        hook: choices.hook,
+        trim: choices.trim,
+        bgm: choices.bgm,
         // 不停下等分镜确认，直接跑完（用户觉得确认这一步没用）；引擎仍支持 review: true
       });
       setFile(null);
@@ -199,120 +161,12 @@ export function EditPage() {
                     event.currentTarget.value = "";
                   }}
                 />
-                <GlyphBadges names={["video"]} />
+                {file ? <><SelectedVideoPreview file={file} tx={tx} /><Badge>{tx.videoSelected}</Badge></> : <GlyphBadges names={["video"]} />}
                 <strong>{file?.name ?? tx.dropTitle}</strong>
                 <span>{file ? tx.dropChange : tx.dropFormats}</span>
               </label>
 
-              <h2 className="autoedit-col-title autoedit-col-gap">② {tx.colTrim}</h2>
-              <div className="autoedit-source-pick autoedit-trim-pick" role="radiogroup" aria-label={tx.colTrim}>
-                {TRIM_MODES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={trim === value}
-                    className={trim === value ? "selected" : ""}
-                    onClick={() => setTrim(value)}
-                  >
-                    <Glyph name={TRIM_GLYPH[value]} size={15} />
-                    {tx.trims[value]}
-                  </button>
-                ))}
-              </div>
-              <h2 className="autoedit-col-title autoedit-col-gap">③ {tx.colPreset}</h2>
-              {current ? (
-                <button type="button" className="autoedit-pick selected autoedit-pick-current" onClick={() => setPickingPreset(true)}>
-                  {current.cover ? <img src={engineUrl(current.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                  <div>
-                    <strong>{current.title}</strong>
-                    <span>{current.tags.join(" · ")}</span>
-                  </div>
-                  <em className="autoedit-pick-switch">{tx.switchPreset}</em>
-                </button>
-              ) : presets.error ? null : (
-                <SkeletonBlock className="autoedit-skel-pick" />
-              )}
-              <h2 className="autoedit-col-title autoedit-col-gap">④ {tx.colMaterials}</h2>
-              <div className="autoedit-source-pick" role="radiogroup" aria-label={tx.colMaterials}>
-                {MATERIAL_SOURCES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={source === value}
-                    className={source === value ? "selected" : ""}
-                    onClick={() => setSource(value)}
-                  >
-                    <Glyph name={SOURCE_GLYPH[value]} size={15} />
-                    {tx.sources[value]}
-                  </button>
-                ))}
-              </div>
-              <p className="dest-row-meta autoedit-source-hint">{tx.sourceHints[source]}</p>
-              {source === "mine" ? (
-                <select
-                  className="autoedit-input autoedit-source-folder"
-                  value={materialFolder}
-                  onChange={(event) => setMaterialFolder(event.currentTarget.value)}
-                >
-                  <option value="">{tx.allMaterials}</option>
-                  {(folders.data ?? []).map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}（{f.count}）
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <h2 className="autoedit-col-title autoedit-col-gap">⑤ {tx.colHook}</h2>
-              <div className="autoedit-source-pick autoedit-hook-pick" role="radiogroup" aria-label={tx.colHook}>
-                {hookChoices.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={hook === value}
-                    className={hook === value ? "selected" : ""}
-                    onClick={() => setHook(value)}
-                  >
-                    <Glyph name={hookGlyph(value)} size={15} />
-                    {tx.hooks[value]}
-                  </button>
-                ))}
-              </div>
-              <h2 className="autoedit-col-title autoedit-col-gap">⑥ {tx.colOutput}</h2>
-              <div className="autoedit-source-pick autoedit-output-pick" role="radiogroup" aria-label={tx.colOutput}>
-                {OUTPUT_MODES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={output === value}
-                    className={output === value ? "selected" : ""}
-                    onClick={() => setOutput(value)}
-                  >
-                    <Glyph name={OUTPUT_GLYPH[value]} size={15} />
-                    {tx.outputModes[value]}
-                  </button>
-                ))}
-              </div>
-              <p className="dest-row-meta autoedit-source-hint">{tx.outputHints[output]}</p>
-              <h2 className="autoedit-col-title autoedit-col-gap">⑦ {tx.colBgm}</h2>
-              <div className="autoedit-source-pick autoedit-bgm-pick" role="radiogroup" aria-label={tx.colBgm}>
-                {BGM_MODES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={bgm === value}
-                    className={bgm === value ? "selected" : ""}
-                    onClick={() => setBgm(value)}
-                  >
-                    <Glyph name={BGM_GLYPH[value]} size={15} />
-                    {tx.bgms[value]}
-                  </button>
-                ))}
-              </div>
+              <EditOptions state={edit} tx={tx} first={2} />
             </div>
             <Button
               variant="primary"
@@ -353,63 +207,6 @@ export function EditPage() {
       </div>
       {playing ? <PlayModal job={playing} onClose={() => setPlaying(null)} /> : null}
       {publishing ? <PublishModal job={publishing} tx={tx} onClose={() => setPublishing(null)} /> : null}
-      {pickingPreset && presets.data ? (
-        <PresetPickModal
-          presets={presets.data}
-          current={preset}
-          tx={tx}
-          onPick={(id) => {
-            setPreset(id);
-            setPickingPreset(false);
-          }}
-          onClose={() => setPickingPreset(false)}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function PresetPickModal({ presets, current, tx, onPick, onClose }: {
-  presets: PresetSummary[];
-  current: string | null;
-  tx: AutoeditText;
-  onPick: (id: string) => void;
-  onClose: () => void;
-}) {
-  useEscape(onClose);
-  return (
-    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
-      <div className="autoedit-dialog autoedit-preset-dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={tx.choosePreset}>
-        <div className="autoedit-dialog-head">
-          <strong>{tx.choosePreset}</strong>
-          <button type="button" className="autoedit-icon-btn" onClick={onClose} aria-label="close">
-            <IconClose size={14} aria-hidden />
-          </button>
-        </div>
-        <div className="autoedit-dialog-body">
-          <div className="autoedit-preset-choices">
-            {presets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`autoedit-preset-choice ${current === p.id ? "selected" : ""}`}
-                aria-pressed={current === p.id}
-                onClick={() => onPick(p.id)}
-              >
-                {p.cover ? <img src={engineUrl(p.cover)} alt="" /> : <div className="autoedit-pick-ph" />}
-                <span className="autoedit-preset-choice-text">
-                  <strong>{p.title}</strong>
-                  <span>{p.tags.join(" · ")}</span>
-                  <em>
-                    {p.official ? `${tx.official} · ` : ""}
-                    {p.sampleCount} {tx.effects}
-                  </em>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // content-factory document (scripts, projects) under the app data directory.
 import { randomUUID } from "node:crypto";
 import {
-  closeSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync,
+  closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync,
   renameSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +14,7 @@ import {
   type NexcutLocalStyleProfile,
   type WritingDnaProfile,
 } from "@pi-desktop/shared";
+import { getModuleDirectory } from "./module-path";
 
 const STYLES_SUBPATH = ["NexCut", "写作风格"] as const;
 const PROFILE_FILE = "profile.json";
@@ -59,6 +60,8 @@ interface ParsedProfile {
   profile: WritingDnaProfile;
   summary: string;
   updatedAt: string | null;
+  /** Version of the built-in style this profile was seeded from; null for the user's own. */
+  builtinVersion: number | null;
 }
 
 /** Read profile.json; `null` when it is missing, oversized, malformed, or incomplete. */
@@ -69,7 +72,9 @@ function readProfile(styleDir: string): ParsedProfile | null {
   if (!stats.isFile() || stats.size > MAX_PROFILE_BYTES) return null;
   let value: unknown;
   try { value = JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
-  const record = value as { profile?: Record<string, unknown>; summary?: unknown; updatedAt?: unknown } | null;
+  const record = value as {
+    profile?: Record<string, unknown>; summary?: unknown; updatedAt?: unknown; builtin?: { version?: unknown };
+  } | null;
   const fields = record?.profile;
   if (!fields || typeof fields !== "object") return null;
   const profile = {} as WritingDnaProfile;
@@ -82,6 +87,7 @@ function readProfile(styleDir: string): ParsedProfile | null {
     profile,
     summary: typeof record?.summary === "string" ? record.summary.trim() : "",
     updatedAt: typeof record?.updatedAt === "string" ? record.updatedAt : null,
+    builtinVersion: typeof record?.builtin?.version === "number" ? record.builtin.version : null,
   };
 }
 
@@ -99,6 +105,7 @@ export function listLocalStyles(root: string): NexcutLocalStyle[] {
       distilled: parsed !== null,
       summary: parsed?.summary ?? "",
       updatedAt: parsed?.updatedAt ?? null,
+      builtin: parsed?.builtinVersion != null,
     });
   }
   return styles.sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
@@ -120,6 +127,103 @@ export function styleFolderToReveal(root: string, name?: unknown): string {
   const dir = join(root, assertStyleName(name));
   if (!isPlainDirectory(dir)) throw codedError("Style not found", "NOT_FOUND");
   return dir;
+}
+
+// ---------------------------------------------------------------- built-in styles
+// The app ships a few distilled styles (resources/nexcut-styles/*.json: profile only, no samples).
+// They are seeded into the user's library as ordinary style folders, so the content factory and
+// the writing skill read them like any other style. A style the user deleted is not brought
+// back; a seeded profile is refreshed when the app ships a newer version, unless the user has
+// re-distilled it (their profile.json no longer carries the `builtin` marker).
+
+export interface BuiltinStyle {
+  name: string;
+  version: number;
+  profile: WritingDnaProfile;
+  summary: string;
+  sampleCount: number;
+}
+
+const BUILTIN_STATE_FILE = "nexcut-builtin-styles.json";
+
+/** Where the shipped styles are: `<resources>/nexcut-styles` when packaged, the source tree otherwise. */
+export function resolveBuiltinStylesDir(): string | null {
+  const candidates = [
+    join(process.resourcesPath || "", "nexcut-styles"),
+    join(getModuleDirectory(import.meta.url), "../../resources/nexcut-styles"),
+    join(getModuleDirectory(import.meta.url), "../../../resources/nexcut-styles"),
+  ];
+  return candidates.find(candidate => candidate && existsSync(candidate)) ?? null;
+}
+
+/** Read the shipped style files; malformed ones are skipped. */
+export function readBuiltinStyles(dir: string | null): BuiltinStyle[] {
+  if (!dir || !isPlainDirectory(dir)) return [];
+  const styles: BuiltinStyle[] = [];
+  for (const file of readdirSync(dir).filter(name => name.endsWith(".json")).sort()) {
+    let value: Partial<BuiltinStyle> & { profile?: Record<string, unknown> };
+    try { value = JSON.parse(readFileSync(join(dir, file), "utf8")); } catch { continue; }
+    let name: string;
+    try { name = assertStyleName(value.name); } catch { continue; }
+    const fields = value.profile;
+    if (!fields || typeof value.version !== "number") continue;
+    const profile = {} as WritingDnaProfile;
+    if (!WRITING_DNA_FIELDS.every(key => typeof fields[key] === "string" && (profile[key] = (fields[key] as string).trim()))) continue;
+    styles.push({
+      name,
+      version: value.version,
+      profile,
+      summary: typeof value.summary === "string" ? value.summary.trim() : "",
+      sampleCount: typeof value.sampleCount === "number" ? value.sampleCount : 0,
+    });
+  }
+  return styles;
+}
+
+function readSeeded(dataDir: string): Record<string, number> {
+  try {
+    const value = JSON.parse(readFileSync(join(dataDir, BUILTIN_STATE_FILE), "utf8")) as { seeded?: unknown };
+    return value.seeded && typeof value.seeded === "object" ? value.seeded as Record<string, number> : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeBuiltinProfile(dir: string, style: BuiltinStyle, now: Date): void {
+  for (const sub of ["raw", "_meta"]) mkdirSync(join(dir, sub), { recursive: true });
+  writeFileAtomic(join(dir, PROFILE_FILE), `${JSON.stringify({
+    profile: style.profile,
+    summary: style.summary,
+    sampleCount: style.sampleCount,
+    updatedAt: now.toISOString().slice(0, 10),
+    builtin: { version: style.version },
+  }, null, 2)}\n`);
+}
+
+/** Put the shipped styles into the library (see above). Returns the names written. */
+export function seedBuiltinStyles(root: string, dataDir: string, styles: BuiltinStyle[], now = new Date()): string[] {
+  if (!styles.length) return [];
+  const seeded = readSeeded(dataDir);
+  const written: string[] = [];
+  for (const style of styles) {
+    const dir = join(root, style.name);
+    const exists = isPlainDirectory(dir);
+    if (!exists && seeded[style.name] !== undefined) continue;             // the user deleted it
+    if (exists) {
+      const current = readProfile(dir);
+      const ours = current?.builtinVersion ?? null;
+      if (ours === null || ours >= style.version) {                       // the user's own, or up to date
+        seeded[style.name] = Math.max(seeded[style.name] ?? 0, ours ?? style.version);
+        continue;
+      }
+    }
+    writeBuiltinProfile(dir, style, now);
+    seeded[style.name] = style.version;
+    written.push(style.name);
+  }
+  mkdirSync(dataDir, { recursive: true });
+  writeFileAtomic(join(dataDir, BUILTIN_STATE_FILE), JSON.stringify({ seeded }));
+  return written;
 }
 
 const MAX_SAMPLE_CHARS = 200_000;
@@ -187,16 +291,21 @@ export function loadFactoryDocument(dataDir: string): NexcutFactoryDocument | nu
   return value as NexcutFactoryDocument;
 }
 
-export function saveFactoryDocument(dataDir: string, value: unknown): void {
-  const json = serializeFactory(value);
-  mkdirSync(dataDir, { recursive: true });
-  const temporary = join(dataDir, `.nexcut-factory-${randomUUID()}.tmp`);
+/** Write through a temporary file in the same folder, so a crash never leaves half a file. */
+function writeFileAtomic(path: string, text: string): void {
+  const temporary = `${path}.${randomUUID()}.tmp`;
   const fd = openSync(temporary, "wx", 0o600);
   try {
-    try { writeFileSync(fd, json); fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temporary, join(dataDir, FACTORY_FILE));
+    try { writeFileSync(fd, text); fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(temporary, path);
   } catch (error) {
     try { unlinkSync(temporary); } catch { /* already renamed or never written */ }
     throw error;
   }
+}
+
+export function saveFactoryDocument(dataDir: string, value: unknown): void {
+  const json = serializeFactory(value);
+  mkdirSync(dataDir, { recursive: true });
+  writeFileAtomic(join(dataDir, FACTORY_FILE), json);
 }

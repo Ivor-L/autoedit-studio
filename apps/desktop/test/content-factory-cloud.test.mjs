@@ -64,6 +64,8 @@ test("FastAPI detail objects, strings and validation arrays become readable erro
   assert.equal(invalid.kind, "invalid");
   assert.equal(invalid.code, "VALIDATION");
   assert.equal(invalid.message, "输入不符合要求");
+  const rule = await rejection(readCloudResponse(json(422, { detail: [{ type: "value_error", loc: ["body"], msg: "Value error, inspirationId 和 topic 只能二选一" }] })));
+  assert.equal(rule.message, "inspirationId 和 topic 只能二选一");
 });
 
 test("statuses map to the kinds a page can act on", async () => {
@@ -130,6 +132,60 @@ test("typed endpoints unwrap pages and single items", async (t) => {
   assert.deepEqual(await cloud.listAvatars(), []);
   assert.deepEqual(await cloud.createTextInspiration("一个想法"), { id: "t1" });
   assert.equal((await cloud.submitPresenterJob({ avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" })).jobId, "pj-1");
-  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations?source=radar`);
+  assert.equal(calls[0].url, `${ENGINE}/api/cloud/content/inspirations?limit=100&cursor=0&source=radar`);
   assert.deepEqual(JSON.parse(calls[3].init.body), { avatarId: "a1", script: "台词", language: "yue", idempotencyKey: "k1" });
+});
+
+test("the idea list reads every page, up to the cap", async (t) => {
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const page = (from, next) => json(200, { ok: true, data: { items: Array.from({ length: 100 }, (_, i) => ({ id: String(from + i) })), nextCursor: next } });
+  const replies = [page(0, "100"), json(200, { ok: true, data: { items: [{ id: "100" }, { id: "101" }], nextCursor: null } })];
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => { urls.push(url); return replies.shift(); });
+  const list = await cloud.listInspirations();
+  assert.equal(list.length, 102);
+  assert.deepEqual(urls.map((url) => new URL(url).search), ["?limit=100&cursor=0", "?limit=100&cursor=100"]);
+
+  let served = 0;
+  t.mock.method(globalThis, "fetch", async () => { served += 1; return page(served * 100, String(served * 100)); });
+  assert.equal((await cloud.listInspirations()).length, cloudModule.MAX_INSPIRATIONS, "stops at the cap");
+});
+
+test("a script that outlasts the gateway (524) is asked for again with the same key until it is done", async (t) => {
+  const { generateScriptsUntilDone, stillGenerating } = cloudModule;
+  const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const replies = [
+    new Response("<html>timeout</html>", { status: 524 }),
+    json(409, { detail: { code: "NEXCUT_SCRIPT_RUNNING", message: "该请求仍在生成中" } }),
+    json(200, { ok: true, data: { versions: [{ title: "版本一", script: "大家好" }] } }),
+  ];
+  const bodies = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => { bodies.push(init.body); return replies.shift(); });
+  const waits = [];
+  const result = await generateScriptsUntilDone(
+    { topic: "三秒开头", durationSeconds: 60, versions: 1, idempotencyKey: "key-0123456789abcdef" },
+    { sleep: async (ms) => { waits.push(ms); } },
+  );
+  assert.equal(result.versions[0].title, "版本一");
+  assert.equal(bodies.length, 3);
+  assert.ok(bodies.every((body) => body === bodies[0]), "every retry is the same request, so it is charged once");
+  assert.deepEqual(waits, [5000, 5000]);
+
+  assert.equal(stillGenerating(new CloudError("server", "HTTP 524", 524)), true);
+  assert.equal(stillGenerating(new CloudError("server", "x", 502, "NEXCUT_SCRIPT_FAILED")), false, "a real failure is not retried");
+  assert.equal(stillGenerating(new CloudError("invalid", "x", 409, "ERR_IDEMPOTENCY_CONFLICT")), false);
+  assert.equal(stillGenerating(new CloudError("credits", "x", 402)), false);
+  assert.match(cloudErrorText(new CloudError("server", "HTTP 524", 524)), /还在生成/);
+});
+
+test("waiting for a script gives up at the deadline with the last error", async (t) => {
+  const { generateScriptsUntilDone } = cloudModule;
+  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 524 }));
+  let clock = 0;
+  const error = await generateScriptsUntilDone(
+    { topic: "三秒开头", durationSeconds: 60, versions: 1, idempotencyKey: "key-0123456789abcdef" },
+    { pollMs: 5000, timeoutMs: 12_000, now: () => clock, sleep: async (ms) => { clock += ms; } },
+  ).then(() => null, (err) => err);
+  assert.equal(error.status, 524);
+  assert.equal(clock, 10_000);
 });

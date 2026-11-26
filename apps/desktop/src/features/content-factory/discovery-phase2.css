@@ -1,0 +1,16 @@
+/* Additive topic-library and alternative-angle layout; all controls use shared primitives. */
+.cf-topic-library, .cf-topic-reangle { display: grid; min-width: 0; gap: 14px; }
+.cf-topic-library[hidden] { display: none; }
+.cf-topic-segments { flex-wrap: wrap; width: fit-content; max-width: 100%; }
+.cf-topic-segments .settings-segment-item { white-space: normal; }
+.cf-topic-evidence, .cf-topic-reangle { overflow-wrap: anywhere; }
+.cf-topic-evidence dd { margin-left: 0; }
+.cf-topic-original { padding: 14px; }
+.cf-topic-original p { white-space: pre-wrap; }
+.cf-topic-reangle .cf-discovery-grid { grid-template-columns: minmax(0, 1fr); }
+.cf-topic-reangle textarea, .cf-topic-reangle select { max-width: 100%; }
+@media (max-width: 600px) {
+  .cf-topic-segments { width: 100%; }
+  .cf-topic-segments .settings-segment-item { flex: 1 1 40%; }
+  .cf-discovery-topic .cf-discovery-row .btn { white-space: normal; }
+}

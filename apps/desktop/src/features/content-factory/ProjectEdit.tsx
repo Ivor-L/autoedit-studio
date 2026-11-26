@@ -4,21 +4,26 @@ import { useState } from "react";
 import { IconClose, IconDownload, IconExternal, IconPlay, IconSparkles } from "../../components/icons";
 import { portalOverlay } from "../../components/ui";
 import { downloadJob, engineUrl, openJianying, useEscape, type JobSummary } from "../autoedit/engine";
-import { handoffErrorText, openExternal } from "./FactoryParts";
+import { handoffErrorText, handoffNoteText, openExternal } from "./FactoryParts";
+import type { EditChoices } from "../autoedit/EditOptions";
 import { EditHandoffError, sendProjectToEdit } from "./flows";
 import { goToPage } from "./shared";
 import type { ContentProject } from "./store";
 import type { FactoryText } from "./text";
 
-export function EditActions({ project, job, presenterVideo, tx }: {
+export function EditActions({ project, job, presenterVideo, choices, tx }: {
   project: ContentProject;
   job: JobSummary | null;
   presenterVideo: string | null;
+  /** Edit options for 送去剪辑 / 重新剪辑 (the column's current ones); else the editing defaults. */
+  choices?: Partial<EditChoices>;
   tx: FactoryText;
 }) {
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [unsupported, setUnsupported] = useState(false);
+  // An automatic hand-off that failed reads as if 送去剪辑 had just failed.
+  const failed = project.editJobId ? undefined : project.editHandoffError;
+  const [note, setNote] = useState<string | null>(failed ? handoffNoteText(failed, tx) : null);
+  const [unsupported, setUnsupported] = useState(failed === "unsupported");
   const [restartAsk, setRestartAsk] = useState(false);
   const [playing, setPlaying] = useState(false);
   const act = async (fn: () => Promise<void>) => {
@@ -37,9 +42,9 @@ export function EditActions({ project, job, presenterVideo, tx }: {
           type="button"
           className="autoedit-act primary"
           disabled={busy}
-          onClick={() => void act(async () => { await sendProjectToEdit(project.id, presenterVideo, project.title || project.id); })}
+          onClick={() => void act(async () => { await sendProjectToEdit(project.id, presenterVideo, project.title || project.id, choices); })}
         >
-          <IconSparkles size={13} aria-hidden /> {busy ? tx.sendingToEdit : tx.sendToEdit}
+          <IconSparkles size={13} aria-hidden /> {busy ? tx.sendingToEdit : project.editHandoffError ? tx.retryEdit : tx.sendToEdit}
         </button>
         {unsupported ? (
           <button type="button" className="autoedit-act" onClick={() => openExternal(presenterVideo)}>
@@ -59,17 +64,15 @@ export function EditActions({ project, job, presenterVideo, tx }: {
             type="button"
             className="autoedit-act primary"
             disabled={busy}
-            onClick={() => void act(async () => { await sendProjectToEdit(project.id, presenterVideo, project.title || project.id); })}
+            onClick={() => void act(async () => { await sendProjectToEdit(project.id, presenterVideo, project.title || project.id, choices); })}
           >
-            <IconSparkles size={13} aria-hidden /> {busy ? tx.sendingToEdit : tx.redoEdit}
+            <IconSparkles size={13} aria-hidden /> {busy ? tx.sendingToEdit : tx.retryEdit}
           </button>
         ) : null}
         <button type="button" className="autoedit-act" onClick={() => goToPage("edit")}>{tx.openEdit}</button>
         {note ? <span className="cf-note" role="alert">{note}</span> : null}
       </>
-    ) : (
-      <span className="cf-note" role="status">{Math.round(job.progress * 100)}% {job.stage}</span>
-    );
+    ) : null;   // progress shows in the video frame
   }
   return (
     <>

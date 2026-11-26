@@ -220,6 +220,8 @@ export const IPC = {
     nexcutStylesAddText: "pi-desktop/nexcut/styles/addText",
     nexcutFactoryLoad: "pi-desktop/nexcut/factory/load",
     nexcutFactorySave: "pi-desktop/nexcut/factory/save",
+    nexcutIdeaMediaSave: "pi-desktop/nexcut/ideaMedia/save",
+    nexcutIdeaMediaRemove: "pi-desktop/nexcut/ideaMedia/remove",
     configSyncGetState: "pi-desktop/configSync/getState",
     backgroundTasksList: "pi-desktop/backgroundTasks/list",
     backgroundTasksOutput: "pi-desktop/backgroundTasks/output",

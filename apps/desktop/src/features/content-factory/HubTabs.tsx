@@ -3,9 +3,8 @@ import { useAppStore } from "../../stores/app-store";
 import { HUB_PAGES, rememberHubPage, type HubId, type HubPage } from "../autoedit/hubs";
 import { useAutoeditText } from "../autoedit/text";
 
-const LABELS: Record<HubPage, "navInspiration" | "navProjects" | "navAvatars" | "navStyles" | "navPresets" | "navMaterials"> = {
+const LABELS: Record<HubPage, "navInspiration" | "navAvatars" | "navStyles" | "navPresets" | "navMaterials"> = {
   inspiration: "navInspiration",
-  projects: "navProjects",
   avatars: "navAvatars",
   styles: "navStyles",
   presets: "navPresets",

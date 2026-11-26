@@ -265,5 +265,6 @@ for (const [name, dir] of Object.entries(pluginDirs)) {
     await call("plugins.setScope", { id: "e2e.proj", scope: { mode: "projects", projects: [realpathSync(project)] } });
   }
 }
+writeFileSync(join(root, "provider-binding.json"), JSON.stringify({ providerId, modelId: "stub-1" }));
 console.log(JSON.stringify({ providerId, project: realpathSync(project), agentDir, dataDir }));
 host.stdin.end(); host.kill();

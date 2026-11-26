@@ -37,6 +37,17 @@ test("clicking an idea opens its one project, creating it with a linked draft th
   assert.equal(ssr.snapshot().state.scripts.length, 1);
 });
 
+test("choosing one idea concurrently creates only one project and script", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const idea = { id: "same-idea", title: "快速选用" };
+  const ids = await Promise.all([flows.projectForInspiration(idea), flows.projectForInspiration(idea)]);
+  assert.equal(ids[0], ids[1]);
+  assert.equal(ssr.snapshot().state.projects.length, 1);
+  assert.equal(ssr.snapshot().state.scripts.length, 1);
+});
+
 test("projects start from a sentence, a script, a style or an avatar", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
@@ -78,6 +89,39 @@ test("projects start from a sentence, a script, a style or an avatar", async (t)
   // Deleting a project deletes its script.
   ssr.store.deleteProject(fromScript);
   assert.ok(!ssr.snapshot().state.scripts.some((item) => item.id === scriptProject.scriptId));
+});
+
+test("deleting a manual project removes its source once; radar sources remain reusable", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => { calls.push([url, init.method]); return json(200, { ok: true, data: null }); });
+  const manual = { id: "manual-source", title: "手动", body: "想法", sourceType: "text" };
+  const id = await flows.projectForInspiration(manual);
+  await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === id), manual);
+  assert.equal(ssr.snapshot().state.projects.length, 0);
+  assert.equal(ssr.snapshot().state.scripts.length, 0);
+  assert.equal(calls.filter(([url, method]) => url.endsWith("/inspirations/manual-source") && method === "DELETE").length, 1);
+  const radar = { id: "radar-source", title: "雷达", body: "", sourceType: "keyword" };
+  const radarId = await flows.projectForInspiration(radar);
+  await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === radarId), radar);
+  assert.ok(!calls.some(([url]) => url.includes("radar-source")), "deleting a project does not delete a radar source");
+});
+
+test("a failed manual-source deletion preserves its project and draft for retry", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const source = { id: "cannot-delete", title: "待重试", body: "", sourceType: "text" };
+  const id = await flows.projectForInspiration(source);
+  t.mock.method(globalThis, "fetch", async () => json(503, { detail: "Temporary failure" }));
+  await assert.rejects(flows.deleteContentProject(ssr.snapshot().state.projects[0], source));
+  assert.equal(ssr.snapshot().state.projects[0].id, id);
+  assert.equal(ssr.snapshot().state.scripts.length, 1);
+  t.mock.method(globalThis, "fetch", async () => json(404, { detail: "Already deleted" }));
+  await flows.deleteContentProject(ssr.snapshot().state.projects[0], source);
+  assert.equal(ssr.snapshot().state.projects.length, 0, "an already removed source does not strand the project");
 });
 
 test("scripts from the old 文案 page are adopted as projects, once", async (t) => {
@@ -128,6 +172,41 @@ test("送去剪辑 imports the presenter video and starts an edit job with the e
   assert.equal(flows.pickPreset([], null), null);
 });
 
+test("生成成片: the ready presenter video goes to smart edit once, with the options chosen", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  flows.resetAutoHandoffForTests();
+  const editChoices = { preset: "serif", trim: "pauses", materials: "mine", materialsFolder: "f1", hook: "spot", output: "video", bgm: "none" };
+  const project = { id: "p9", title: "第九条", createdAt: at, presenterJobId: "pj9", editChoices };
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [project] });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
+    if (url.endsWith("/api/uploads/from-url")) return json(200, { upload: "uploads/p9.mp4" });
+    if (url.endsWith("/api/presets")) return json(200, [{ id: "finance" }, { id: "serif" }]);
+    if (url.endsWith("/api/jobs")) return json(200, { id: "edit-9", status: "queued" });
+    return json(404, {});
+  });
+  await Promise.all([flows.autoSendToEdit(project, "https://cdn.example/p9.mp4"), flows.autoSendToEdit(project, "https://cdn.example/p9.mp4")]);
+  const jobs = calls.filter((call) => call.url.endsWith("/api/jobs"));
+  assert.equal(jobs.length, 1, "handed off once, however often it is asked");
+  assert.deepEqual(jobs[0].body, {
+    upload: "uploads/p9.mp4", preset: "serif", title: "第九条",
+    materials: "mine", materialsFolder: "f1", output: "video", trim: "pauses", bgm: "none", hook: "spot", review: false,
+  });
+  assert.equal(ssr.snapshot().state.projects[0].editJobId, "edit-9");
+
+  // An old engine: the reason is kept on the project and nothing is tried again by itself.
+  flows.resetAutoHandoffForTests();
+  const other = { id: "p10", title: "第十条", createdAt: at, presenterJobId: "pj10", editChoices };
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [other] });
+  t.mock.method(globalThis, "fetch", async () => json(404, {}));
+  await flows.autoSendToEdit(other, "https://cdn.example/p10.mp4");
+  assert.equal(ssr.snapshot().state.projects[0].editHandoffError, "unsupported");
+  await flows.autoSendToEdit(ssr.snapshot().state.projects[0], "https://cdn.example/p10.mp4");
+  assert.equal(ssr.snapshot().state.projects[0].editJobId, undefined);
+});
+
 test("送去剪辑 failures say why: old engine, engine down, no preset", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
@@ -173,6 +252,17 @@ test("content rules: sources, job states, spoken length, pipeline, prompts", asy
     assert.equal(model.jobState(status), state, status);
   }
   assert.deepEqual(model.scriptStats("大家 好\n今天讲开头"), { chars: 8, seconds: 2 });
+
+  // The backend takes the idea or a topic, never both (422 "只能二选一"), and topics of 2+ chars.
+  assert.deepEqual(model.scriptSubject("insp-1", "项目标题"), { inspirationId: "insp-1" });
+  assert.deepEqual(model.scriptSubject(undefined, "  三秒开头  "), { topic: "三秒开头" });
+  assert.equal(model.scriptSubject(undefined, "a"), null);
+  assert.equal(model.scriptSubject(undefined, "  "), null);
+  // Style: only the six fields, each cut to the backend's 1200-char limit.
+  const style = model.boundedStyle({ languageDna: "长".repeat(2000), writingDna: "简短", extra: "x", materialStrategy: "" });
+  assert.deepEqual(Object.keys(style).sort(), ["languageDna", "writingDna"]);
+  assert.equal(style.languageDna.length, 1200);
+  assert.equal(model.boundedStyle({ other: "x" }), undefined);
   assert.deepEqual(model.scriptStats("字".repeat(270)), { chars: 270, seconds: 60 });
 
   const project = { id: "p", title: "", createdAt: at, inspirationId: "i", scriptId: "s", presenterJobId: "pj", editJobId: "e" };

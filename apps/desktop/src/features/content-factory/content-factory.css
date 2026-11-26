@@ -185,12 +185,6 @@
   white-space: nowrap;
 }
 
-.cf-modal-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 /* ---------- form panel with a sticky action bar ---------- */
 .cf-form-panel {
   display: flex;
@@ -499,12 +493,6 @@
   }
 }
 
-@media (max-width: 820px) {
-  .cf-modal-row {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Inline "sign in again" action inside a login error note */
 .cf-link-btn {
   margin-left: 8px;
@@ -575,8 +563,7 @@
   cursor: pointer;
 }
 
-.cf-card-corner,
-.cf-project-corner {
+.cf-card-corner {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -591,9 +578,7 @@
 }
 
 .cf-card:hover .cf-card-corner,
-.cf-card:focus-within .cf-card-corner,
-.cf-project-card:hover .cf-project-corner,
-.cf-project-card:focus-within .cf-project-corner {
+.cf-card:focus-within .cf-card-corner {
   opacity: 1;
 }
 
@@ -623,73 +608,7 @@
   background: var(--ds-error);
 }
 
-/* ---------- projects: portrait cards ---------- */
-.cf-project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 14px;
-}
-
-.cf-project-card {
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--ds-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--ds-bg-secondary);
-}
-
-.cf-project-card:hover {
-  border-color: var(--ds-border-strong);
-}
-
-.cf-project-open {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cf-project-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 9 / 16;
-  overflow: hidden;
-  background: var(--ds-bg-chip);
-  color: var(--ds-text-faint);
-}
-
-.cf-project-thumb img,
-.cf-project-thumb video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cf-project-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
-}
-
-.cf-project-name {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* ---------- project page: one column of steps ---------- */
+/* ---------- project page: steps left to right ---------- */
 .cf-project-head {
   display: flex;
   align-items: center;
@@ -709,14 +628,25 @@
   border-color: var(--ds-border-default);
 }
 
+/*
+ * Three columns: idea above script | avatar | final cut. The DOM keeps the step order,
+ * so the narrow-window fallback below is just one column of the same steps.
+ */
 .cf-steps {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   gap: 14px;
+  align-items: stretch;
   margin: 0;
   padding: 0 0 40px;
   list-style: none;
 }
+
+.cf-steps > [data-step="inspiration"] { grid-area: 1 / 1; }
+.cf-steps > [data-step="script"] { grid-area: 2 / 1; }
+.cf-steps > [data-step="presenter"] { grid-area: 1 / 2 / 3 / 3; }
+.cf-steps > [data-step="edit"] { grid-area: 1 / 3 / 3 / 4; }
 
 .cf-step {
   display: flex;
@@ -773,16 +703,187 @@
   pointer-events: none;
 }
 
+/* Script inside its column: the body, then its generation controls in one compact block. */
 .cf-step-body .cf-editor {
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .cf-step-body .cf-form-panel {
-  background: var(--ds-bg-primary);
+  border: 0;
+  background: transparent;
+}
+
+.cf-step-body .cf-form-body {
+  gap: 8px;
+  padding: 0;
+}
+
+.cf-step-body .cf-editor-side .cf-form-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.cf-step-body .cf-editor-side .cf-form-body > :not(.cf-field):not(.cf-field-head),
+.cf-step-body .cf-field-wide {
+  grid-column: 1 / -1;
 }
 
 .cf-step-body .cf-body-input {
-  min-height: 32vh;
+  min-height: 26vh;
+}
+
+.cf-step-switch {
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+
+.cf-step-switch button {
+  padding: 3px 12px;
+  font-size: var(--text-xs);
+}
+
+.cf-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cf-steps .cf-avatar-pick {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cf-avatar-pick-all {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.cf-avatar-more .cf-avatar-thumb {
+  border: 1px dashed var(--ds-border-default);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-md);
+}
+
+/*
+ * The project page fills the window like the smart edit page: the page does not scroll, each
+ * column scrolls on its own, and 生成成片 stays at the bottom of the middle column.
+ */
+.route-scroll.cf-project-route {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cf-project-route > .page-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cf-project-route .cf-steps {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 20px;
+}
+
+.cf-project-route .cf-step {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cf-project-route .cf-step-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cf-project-route [data-step="presenter"] .cf-step-body {
+  overflow: hidden;
+}
+
+.cf-presenter-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.cf-presenter-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cf-presenter-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.cf-make-btn {
+  justify-content: center;
+  width: 100%;
+}
+
+.cf-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The cut fits the column's height as well as its width, so it is never cropped. */
+.cf-final .cf-step-video {
+  width: min(100%, 340px, calc((100vh - 360px) * 9 / 16));
+  max-width: none;
+}
+
+/* The script's AI 生成 stays at the bottom of its column too, full width. */
+.cf-project-route [data-step="script"] .cf-side-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: 10px;
+  background: var(--ds-bg-secondary);
+}
+
+.cf-project-route [data-step="script"] .cf-side-actions .btn {
+  justify-content: center;
+}
+
+/* The script fills its column: the body stretches, the controls and AI 生成 sit at the bottom. */
+.cf-project-route [data-step="script"] .cf-editor {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.cf-project-route [data-step="script"] .cf-editor-main,
+.cf-project-route [data-step="script"] .cf-editor-main .cf-form-body {
+  flex: 1 0 auto;
+}
+
+.cf-project-route .cf-step-body .cf-body-input {
+  flex: 1 0 auto;
+  min-height: 160px;
+  height: 0;
+  resize: none;
+}
+
+.cf-final .cf-step-actions {
+  justify-content: center;
 }
 
 .cf-step-actions,
@@ -800,24 +901,35 @@
 }
 
 .cf-step-video {
-  width: 220px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 260px;
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-md);
   background: var(--ds-bg-chip);
   object-fit: cover;
 }
 
-.cf-presenter-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* Where the final cut appears; empty until there is one. */
+.cf-video-slot {
+  border: 1px dashed var(--ds-border-default);
+  background: transparent;
 }
 
-.cf-presenter-result {
+.cf-video-slot {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.cf-slot-status {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.cf-slot-status.failed {
+  color: var(--ds-error);
 }
 
 .cf-idea-summary {
@@ -828,7 +940,7 @@
 
 .cf-idea-summary-cover {
   flex: none;
-  width: 96px;
+  width: 72px;
   aspect-ratio: 3 / 4;
   border-radius: var(--radius-md);
   object-fit: cover;
@@ -928,3 +1040,330 @@
 .cf-card-corner.cf-visible {
   opacity: 1;
 }
+
+@media (max-width: 1100px) {
+  .cf-steps {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .cf-steps > .cf-step {
+    grid-area: auto;
+  }
+
+  /* One column: the page scrolls again and the columns take their natural height. */
+  .route-scroll.cf-project-route {
+    overflow-y: auto;
+  }
+
+  .cf-project-route .cf-step,
+  .cf-project-route .cf-step-body,
+  .cf-project-route [data-step="presenter"] .cf-step-body,
+  .cf-presenter-scroll {
+    overflow: visible;
+  }
+
+  .cf-project-route .cf-step-body .cf-body-input {
+    height: auto;
+    min-height: 36vh;
+  }
+}
+
+/* Built-in styles: a quiet note under the summary, not a chip. */
+.cf-builtin-mark {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* ---------- writing style detail ---------- */
+.cf-style-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.cf-style-detail .cf-project-head {
+  margin-bottom: 0;
+}
+
+.cf-style-detail-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-style-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.cf-style-detail-summary {
+  margin: 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--ds-text-primary);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-secondary);
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  line-height: var(--leading-prose);
+}
+
+.cf-dna-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.cf-dna-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+}
+
+.cf-dna-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-key {
+  border-color: var(--ds-border-strong);
+}
+
+.cf-dna-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-prose);
+}
+
+.cf-dna-text p {
+  margin: 0;
+}
+
+.cf-dna-heading {
+  margin: 8px 0 0;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-heading:first-child {
+  margin-top: 0;
+}
+
+.cf-dna-item,
+.cf-dna-check {
+  display: flex;
+  gap: 8px;
+}
+
+.cf-dna-marker {
+  flex: none;
+  min-width: 18px;
+  color: var(--ds-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-box {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.cf-dna-lead strong {
+  margin-right: 4px;
+  color: var(--ds-text-primary);
+}
+
+.cf-dna-example {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-inset);
+  color: var(--ds-text-faint);
+}
+
+@media (max-width: 1000px) {
+  .cf-dna-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- idea page sections (projects above ideas) ---------- */
+.cf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.cf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cf-section .cf-section-head {
+  margin-bottom: 0;
+}
+
+/* A project without media yet: the icon of the step it is at. */
+.cf-stage-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ds-text-faint);
+}
+
+.cf-stage-cover.running {
+  color: var(--ds-warning);
+}
+
+.cf-stage-cover.failed {
+  color: var(--ds-error);
+}
+
+.cf-stage-cover.done {
+  color: var(--ds-success);
+}
+
+/* ---------- idea detail ---------- */
+.cf-idea-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.cf-idea-detail-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.cf-idea-detail-media {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-idea-detail-media .cf-step-video {
+  width: 100%;
+  max-width: none;
+}
+
+.cf-idea-pictures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-idea-pictures img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-chip);
+}
+
+.cf-idea-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--ds-text-faint);
+  font-size: var(--text-xs);
+}
+
+.cf-idea-stats strong {
+  margin-right: 4px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+}
+
+.cf-idea-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cf-idea-detail-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-compact);
+}
+
+.cf-idea-copy {
+  margin: 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-prose);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 900px) {
+  .cf-idea-detail-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-idea-detail-media {
+    position: static;
+  }
+}
+
+/* ---------- radar management ---------- */
+.cf-radar-manager { display: flex; flex-direction: column; gap: 16px; }
+.cf-radar-head, .cf-radar-actions, .cf-radar-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cf-radar-head { justify-content: space-between; }
+.cf-radar-head h2, .cf-radar-manager h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.cf-radar-head > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.cf-radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.cf-radar-card { min-width: 0; }
+.cf-radar-open { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; width: 100%; min-height: 170px; padding: 18px; border: 0; background: transparent; color: var(--ds-text-primary); font: inherit; text-align: left; cursor: pointer; }
+.cf-radar-open:focus-visible { outline: 2px solid var(--ds-text-primary); outline-offset: -3px; border-radius: var(--radius-lg); }
+.cf-radar-avatar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-bottom: 5px; border-radius: var(--radius-full); background: var(--ds-bg-elevated); color: var(--ds-text-secondary); overflow: hidden; }
+.cf-radar-avatar.keyword { border-radius: var(--radius-md); }
+.cf-radar-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.cf-radar-count { font-size: var(--text-xs); color: var(--ds-text-secondary); }
+.cf-radar-filter { justify-content: space-between; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-md); }
+.cf-radar-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-radar-empty { padding: 40px 16px; text-align: center; color: var(--ds-text-secondary); }
+@media (max-width: 640px) {
+  .cf-radar-actions { width: 100%; }
+  .cf-radar-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The complete style card is one native, keyboard-accessible detail link. */
+.cf-style-open { display: flex; flex: 1; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cf-style-open .cf-card-body { width: 100%; }
+.cf-style-open:focus-visible { outline: 2px solid var(--ds-text-primary); outline-offset: -3px; border-radius: var(--radius-lg); }
+
+/* ---------- selected recommendation brief ---------- */
+.cf-topic-brief { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.cf-topic-brief p { margin: 0; }
+.cf-topic-brief ul, .cf-topic-brief ol { margin: 0; padding-left: 20px; }
+.cf-topic-sources { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-xs); color: var(--ds-text-secondary); }
+.cf-topic-sources > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

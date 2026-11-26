@@ -1,7 +1,13 @@
 /** Inspect the real renderer; assertions wait on observable dialog state. */
 export async function connectRenderer(port) {
   const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const target = targets.find((entry) => entry.type === "page" && entry.webSocketDebuggerUrl);
+  const target = targets.find((entry) => {
+    if (entry.type !== "page" || !entry.webSocketDebuggerUrl) return false;
+    try {
+      const url = new URL(entry.url);
+      return ["file:", "http:", "https:"].includes(url.protocol) && !url.searchParams.has("surface");
+    } catch { return false; }
+  });
   if (!target) throw new Error("Missing Electron renderer target");
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {

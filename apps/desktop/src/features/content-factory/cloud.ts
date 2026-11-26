@@ -2,6 +2,7 @@
 // (device-code login) and forwards /api/cloud/<path> to the backend's /api/nexcut/<path>,
 // so the renderer never sees the token and only talks to 127.0.0.1 like the editing pages.
 import type { WritingDnaProfile } from "@pi-desktop/shared";
+import type { TopicBrief } from "./discovery";
 import { ENGINE } from "../autoedit/engine";
 
 export const CLOUD_BASE = `${ENGINE}/api/cloud/content`;
@@ -42,6 +43,16 @@ interface Envelope<T> {
   detail?: unknown;
 }
 
+/** The backend's own (Chinese) rule message from a FastAPI validation list; generic otherwise. */
+function validationMessage(detail: unknown[]): string {
+  for (const item of detail) {
+    const msg = typeof (item as { msg?: unknown })?.msg === "string" ? (item as { msg: string }).msg : "";
+    const own = msg.replace(/^Value error,\s*/, "");
+    if (own !== msg && own.trim()) return own.trim();
+  }
+  return "输入不符合要求";
+}
+
 function errorFields(body: Envelope<unknown> | null): { code: string; message: string } {
   const detail = body?.detail;
   if (detail && typeof detail === "object" && !Array.isArray(detail)) {
@@ -49,7 +60,7 @@ function errorFields(body: Envelope<unknown> | null): { code: string; message: s
     return { code: String(record.code ?? ""), message: String(record.message ?? "") };
   }
   if (typeof detail === "string") return { code: "", message: detail };
-  if (Array.isArray(detail)) return { code: "VALIDATION", message: "输入不符合要求" };
+  if (Array.isArray(detail)) return { code: "VALIDATION", message: validationMessage(detail) };
   return { code: body?.error?.code ?? "", message: body?.error?.message ?? "" };
 }
 
@@ -102,8 +113,16 @@ export interface Inspiration {
   videoUrl?: string;
   summary?: string;
   transcript?: string;
-  analysis?: { hook?: string; structure?: string[]; learnable?: string[] } & Record<string, unknown>;
+  analysis?: { hook?: string; structure?: string[]; learnable?: string[]; dependencies?: string[] } & Record<string, unknown>;
   createdAt?: string;
+  mediaType?: string;
+  /** Image notes: the note's pictures (proxied). */
+  mediaUrls?: string[];
+  publishedAt?: string | null;
+  likes?: number;
+  collects?: number;
+  comments?: number;
+  shares?: number;
 }
 
 export interface CollectionJob {
@@ -116,9 +135,18 @@ export interface CollectionJob {
   error?: string | null;
 }
 
+export interface RadarCreator {
+  id?: string;
+  name: string;
+  platform?: string;
+  accountRef?: string;
+  enabled?: boolean;
+}
+
 export interface RadarConfig {
   keywords: string[];
-  creators: { name: string; platform?: string; accountRef?: string }[];
+  /** The backend requires id, platform, name and accountRef (a profile link, or the name to search by). */
+  creators: RadarCreator[];
   platforms: string[];
   schedule: string;
 }
@@ -139,6 +167,9 @@ export interface RadarRunPlan {
   requestCount: number;
   /** Credits the run will reserve (released if it finds nothing). */
   credits: number;
+  totalCredits?: number | null;
+  balance?: number;
+  enabled?: boolean;
   requiresConfirmation?: boolean;
   jobId?: string;
   status?: string;
@@ -181,9 +212,23 @@ export interface PresenterJob {
 const enc = encodeURIComponent;
 const items = <T>(value: { items?: T[] }) => value.items ?? [];
 
+/** The idea list is paged by the backend (100 per page at most); read pages up to this many items. */
+export const MAX_INSPIRATIONS = 500;
+
+async function allInspirations(source?: string): Promise<Inspiration[]> {
+  const all: Inspiration[] = [];
+  let cursor: string | null = "0";
+  while (cursor !== null && all.length < MAX_INSPIRATIONS) {
+    const query: string = `limit=100&cursor=${enc(cursor)}${source ? `&source=${enc(source)}` : ""}`;
+    const page: { items?: Inspiration[]; nextCursor?: string | null } = await cloudRequest(`/inspirations?${query}`);
+    all.push(...(page.items ?? []));
+    cursor = page.nextCursor ?? null;
+  }
+  return all.slice(0, MAX_INSPIRATIONS);
+}
+
 export const cloud = {
-  listInspirations: (source?: string) =>
-    cloudRequest<{ items: Inspiration[] }>(`/inspirations${source ? `?source=${enc(source)}` : ""}`).then(items),
+  listInspirations: (source?: string) => allInspirations(source),
   createTextInspiration: (text: string, title?: string) =>
     cloudRequest<{ inspiration: Inspiration; created: boolean }>("/inspirations/text", { method: "POST", body: { text, ...(title ? { title } : {}) } })
       .then((value) => value.inspiration),
@@ -195,13 +240,21 @@ export const cloud = {
   radar: () => cloudRequest<RadarState>("/radar"),
   saveRadar: (config: RadarConfig) => cloudRequest<RadarState>("/radar", { method: "PUT", body: config }),
   suggestRadar: (intro: string) => cloudRequest<RadarSuggestion>("/radar/suggest", { method: "POST", body: { intro } }),
-  planRadarRun: () => cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: false } }),
+  planRadarRun: async () => {
+    const quote = await cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: false } });
+    const amount = quote.totalCredits ?? quote.credits;
+    if (quote.enabled === false || typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) {
+      throw new CloudError("server", "雷达积分配置未开放", 503);
+    }
+    return { ...quote, credits: amount };
+  },
   runRadar: () => cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: true } }),
   radarJob: (jobId: string) => cloudRequest<CollectionJob>(`/radar/jobs/${enc(jobId)}`),
 
   generateScripts: (input: {
     inspirationId?: string;
     topic?: string;
+    topicBrief?: TopicBrief;
     style?: WritingDnaProfile;
     durationSeconds?: number;
     requirement?: string;
@@ -233,6 +286,35 @@ export const cloud = {
     cloudRequest<{ jobId: string; jobIds: string[]; segmentCount: number }>("/presenter/jobs", { method: "POST", body: input }),
 };
 
+export type ScriptRequest = Parameters<typeof cloud.generateScripts>[0];
+
+/**
+ * The script is still being written: a gateway gave up waiting (Cloudflare 524 after ~100 s, or a
+ * 502/504 without the backend's own code), or the backend says this key is still running. The
+ * backend keeps going, and the same idempotency key returns the result once it is done.
+ */
+export function stillGenerating(error: unknown): boolean {
+  if (!(error instanceof CloudError)) return false;
+  if (error.status === 409) return error.code === "NEXCUT_SCRIPT_RUNNING";
+  return [408, 502, 504, 520, 522, 524].includes(error.status) && !error.code;
+}
+
+/** Generate scripts, asking again with the same key while the backend is still writing them. */
+export async function generateScriptsUntilDone(
+  input: ScriptRequest,
+  { pollMs = 5000, timeoutMs = 6 * 60_000, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), now = Date.now } = {},
+): Promise<{ versions: ScriptVersion[] }> {
+  const deadline = now() + timeoutMs;
+  for (;;) {
+    try {
+      return await cloud.generateScripts(input);
+    } catch (error) {
+      if (!stillGenerating(error) || now() + pollMs > deadline) throw error;
+      await sleep(pollMs);
+    }
+  }
+}
+
 /** One-line Chinese explanation for a failed cloud call. */
 export function cloudErrorText(error: unknown): string {
   if (error instanceof CloudError) {
@@ -241,8 +323,10 @@ export function cloudErrorText(error: unknown): string {
       case "login": return "请先登录 NexCut 账号";
       case "credits": return "积分不足，请先充值";
       case "missing": return "内容不存在或已删除";
-      case "invalid": return error.message || "输入不符合要求";
-      default: return error.message || "服务暂时不可用";
+      case "invalid":
+        return stillGenerating(error) ? "还在生成，稍后再点一次（不会重复扣费）" : error.message || "输入不符合要求";
+      default:
+        return stillGenerating(error) ? "还在生成，稍后再点一次（不会重复扣费）" : error.message || "服务暂时不可用";
     }
   }
   return error instanceof Error ? error.message : String(error);

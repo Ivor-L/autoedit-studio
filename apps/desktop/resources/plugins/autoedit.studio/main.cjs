@@ -69,4 +69,14 @@ async function onUnload() {
   if (server) { server.close(); server = null; }
 }
 
-module.exports = { onLoad, onUnload };
+// The provider declaration preserves its stable model identity, but the desktop's
+// NexcutAccount owns login and per-request token refresh (VendorOAuth.resolveAuth).
+// Never read account.json or mint a second plugin credential here. Export the
+// required provider hook and fail explicitly if a generic provider flow reaches it.
+async function onProviderOAuth() {
+  const error = new Error("Sign in to NexCut from the account menu; model credentials are managed by the NexCut account.");
+  error.code = "NEXCUT_ACCOUNT_MANAGED";
+  throw error;
+}
+
+module.exports = { onLoad, onUnload, onProviderOAuth };

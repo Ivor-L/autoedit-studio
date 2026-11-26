@@ -4,13 +4,15 @@ import { createContext, useContext, type ReactNode } from "react";
 export type HubId = "factory" | "assets";
 
 export const HUB_PAGES = {
-  factory: ["inspiration", "projects"],
+  // Projects live on the idea page (above the ideas); "projects" is only the route of one project.
+  factory: ["inspiration"],
   assets: ["avatars", "styles", "presets", "materials"],
 } as const;
 
 export type HubPage = (typeof HUB_PAGES)[HubId][number];
 
 export function hubOf(page: string): HubId | null {
+  if (page === "projects") return "factory"; // Detail belongs to the hub, not its tab list.
   for (const hub of Object.keys(HUB_PAGES) as HubId[]) {
     if ((HUB_PAGES[hub] as readonly string[]).includes(page)) return hub;
   }
@@ -31,7 +33,7 @@ export function lastHubPage(hub: HubId): HubPage {
 
 export function rememberHubPage(page: string): void {
   const hub = hubOf(page);
-  if (hub) storage()?.setItem(LAST_KEY + hub, page);
+  if (hub) storage()?.setItem(LAST_KEY + hub, page === "projects" ? "inspiration" : page);
 }
 
 /**

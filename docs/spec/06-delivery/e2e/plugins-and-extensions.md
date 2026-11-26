@@ -75,6 +75,16 @@ matching turn boundary and `turn-process-header.test.mjs` the rendered labels.
 - **Milestone**: M6+
 - **Status**: Automated (`apps/desktop/test/mcp-stdio-launch.test.mjs`)
 
+## E2E-NEXCUT-editing-plugin-account-owned-load
+
+- Load the shipped `autoedit.studio` through real PluginRuntime/child with isolated HOME and
+  fake HTTP MCP boundary. Verify its skill and callable tools; unload clears both and its
+  bridge file. Engine-offline still exposes the skill; a reload discovers available tools.
+- Generic plugin OAuth login/refresh returns `NEXCUT_ACCOUNT_MANAGED`, no fake credential;
+  existing account-owned gateway auth still resolves in Main. Missing-hook manifests remain
+  rejected by the host. No user account token or real provider call is used.
+- Coverage: `apps/desktop/test/bundled-autoedit.test.mjs`, plugin-provider-oauth regressions.
+
 ## Plugin Load / Command / Disable
 
 ## E2E-022: Load local plugin
@@ -3397,10 +3407,13 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 - **Status**: Runs in the Linux CI integration candidate through
   `pnpm test:e2e:trusted-extensions` under Xvfb, using local
   synthetic OAuth credentials: the API-key and OAuth declared rows, permission
-  projection, Settings sign-in picker, Host-rendered device-code and secret
-  prompt, encrypted-credential handoff, refresh, model request auth,
-  cancellation, and sign-out are exercised through the real Electron renderer
-  and plugin process. Ownership refusal, disable/enable, cleanup, and malformed
+  projection, brokered device-code/secret-prompt events, encrypted-credential
+  handoff, refresh, model request auth, cancellation, and sign-out are exercised
+  through real renderer IPC and the plugin process. NexCut intentionally hides
+  independent model settings; this branded harness asserts that restriction
+  instead of requiring the upstream Settings sign-in picker. A loopback account
+  stub, explicit seeded provider binding and the existing development gateway
+  switch keep the fixture isolated from real accounts and model services. Ownership refusal, disable/enable, cleanup, and malformed
   manifest cases remain covered by host-core checks. No live identity provider
   is used.
 

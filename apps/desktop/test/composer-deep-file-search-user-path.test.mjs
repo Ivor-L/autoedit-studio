@@ -224,7 +224,7 @@ const path = require("node:path");
 app.setPath("userData", path.join(__dirname, "profile"));
 app.whenReady().then(async () => {
   // Hidden Windows windows need offscreen painting to advance animation frames.
-  const win = new BrowserWindow({ show: false, width: 900, height: 700,
+  const win = new BrowserWindow({ show: process.platform === "linux", width: 900, height: 700,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
       offscreen: process.platform === "win32" } });
   win.webContents.on("console-message", (event) => console.error(event.message));
