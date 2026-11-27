@@ -17,12 +17,12 @@ export function DirectionChangeDialog({ state, next, applyRadar, busy, error, on
     title: "确认内容方向变更", before: "原设置", after: "新设置", empty: "未填写",
     confirm: "确认保存变更", cancel: "返回修改", additions: "雷达将新增", retained: "雷达继续保留",
     platforms: "新增采集平台", noRadar: "不修改雷达配置", unchanged: "博主、排期和已采集素材保持不变。",
-    impact: "旧推荐将标记为基于先前方向，可继续查看；已有项目与选题简报不会被改写。",
+    impact: "旧推荐将标记为基于先前方向，可继续查看；已有作品与选题简报不会被改写。",
   } : {
     title: "Confirm direction changes", before: "Before", after: "After", empty: "Not provided",
     confirm: "Confirm changes", cancel: "Back to editing", additions: "Radar additions", retained: "Retained radar keywords",
     platforms: "Added collection platforms", noRadar: "Radar configuration will not change", unchanged: "Creators, schedule and collected material stay unchanged.",
-    impact: "Earlier recommendations will be marked stale and remain readable. Existing projects and briefs will not be rewritten.",
+    impact: "Earlier recommendations will be marked stale and remain readable. Existing works and briefs will not be rewritten.",
   };
   const impact = directionImpact(state, next, applyRadar);
   return <Modal title={copy.title} tx={factoryTx} onClose={() => { if (!busy) onCancel(); }} wide footer={<>

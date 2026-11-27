@@ -125,7 +125,9 @@
       "pt-BR",
       "pt_BR"
     ],
+    "beforePack": "../../scripts/check-nexcut-engine-bundle.mjs",
     "extraResources": [
+      { "from": "resources/nexcut-engine", "to": "nexcut-engine" },
       {
         "from": "build/icon.png",
         "to": "tray-icon.png"

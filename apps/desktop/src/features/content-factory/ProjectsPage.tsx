@@ -1,9 +1,11 @@
 // One project grid below the inline composer. Manual sources are projects, not a second library.
 import { useEffect, useState, type ReactNode } from "react";
-import { IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, IconVideo } from "../../components/icons";
+import { IconPlus, IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, IconVideo } from "../../components/icons";
+import { Button } from "../../components/ui";
 import type { Inspiration } from "./cloud";
 import { STAGES, inspirationSource, type StageId, type StageState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { openProject } from "./flows";
 import { useIdeaMedia } from "./ideaMedia";
 import { ProjectPage } from "./ProjectPage";
@@ -14,7 +16,7 @@ import { useFactoryText, type FactoryText } from "./text";
 
 export function ProjectsPage() {
   const tx = useFactoryText();
-  const { state, focus } = useFactory();
+  const { state, focus, status } = useFactory();
   const [open, setOpen] = useState<{ id: string; from?: "inspiration" } | null>(null);
   useEffect(() => {
     if (!focus.projectId) return;
@@ -23,9 +25,10 @@ export function ProjectsPage() {
   }, [focus.projectId]);
   const wanted = focus.projectId ? { id: focus.projectId, from: focus.from } : open;
   const project = wanted ? state.projects.find((item) => item.id === wanted.id) : undefined;
-  const showList = !project && !focus.projectId;
+  const showList = !project && !focus.projectId && (status.ready || Boolean(status.error));
   useEffect(() => { if (showList) goToPage("inspiration"); }, [showList]);
-  if (!project) return null;
+  if (!project) return showInitialSkeleton(!status.ready, false, status.error)
+    ? <div className="route-scroll"><div className="page-frame autoedit-frame-wide"><FactorySkeleton variant="detail" /></div></div> : null;
   return <ProjectPage key={project.id} project={project} script={state.scripts.find((script) => script.id === project.scriptId)} tx={tx}
     onBack={() => { setOpen(null); goToPage("inspiration"); }} />;
 }
@@ -42,7 +45,8 @@ export function projectEntries(projects: ContentProject[], sources: Inspiration[
   ];
 }
 
-export function ProjectsSection({ tx, sources = [], children, pending = false, onOpenSource, onDelete }: {
+export function ProjectsSection({ tx, sources = [], children, pending = false, onAdd, onOpenSource, onDelete }: {
+  onAdd?: () => void;
   tx: FactoryText;
   sources?: Inspiration[];
   children?: ReactNode;
@@ -54,8 +58,13 @@ export function ProjectsSection({ tx, sources = [], children, pending = false, o
   const entries = projectEntries(state.projects, sources);
   return <section className="cf-section" aria-label={tx.projectsTitle} data-section="projects">
     <ErrorNote error={status.error} tx={tx} />
-    {status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
-    <div className="cf-grid" data-project-grid>
+    {!onAdd && status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
+    <div className="cf-grid cf-project-grid" data-project-grid>
+      {onAdd ? <article className="cf-card cf-project-add" data-add-project-card>
+        <Button variant="ghost" className="cf-project-add-button" data-action="focus-project-input" onClick={onAdd}>
+          <IconPlus size={28} aria-hidden /><span>{tx.addProject}</span>
+        </Button>
+      </article> : null}
       {children}
       {entries.map((entry) => <ProjectCard key={entry.project ? `project:${entry.project.id}` : `source:${entry.source!.id}`}
         entry={entry} script={state.scripts.find((script) => script.id === entry.project?.scriptId)} tx={tx}
@@ -126,6 +135,6 @@ function ProjectCard({ entry, script, tx, onOpen, onDelete }: {
 }
 
 export function StageDots({ stages, tx }: { stages: Record<StageId, StageState>; tx: FactoryText }) {
-  return <span className="cf-dots" role="list">{STAGES.map((stage) => <span key={stage} role="listitem" className={`cf-dot ${stages[stage]}`}
-    data-stage={stage} title={`${tx.stages[stage]} · ${tx.states[stages[stage]]}`} aria-label={`${tx.stages[stage]} ${tx.states[stages[stage]]}`} />)}</span>;
+  return <span className="cf-stage-states" role="list">{STAGES.map((stage) => <span key={stage} role="listitem"
+    data-stage={stage} data-state={stages[stage]}>{tx.stages[stage]} · {tx.states[stages[stage]]}</span>)}</span>;
 }
