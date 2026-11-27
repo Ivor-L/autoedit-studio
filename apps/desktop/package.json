@@ -1,6 +1,6 @@
 {
   "name": "@pi-desktop/desktop",
-  "version": "0.23.0",
+  "version": "0.23.1-qwen.1",
   "desktopName": "pi-desktop.desktop",
   "private": true,
   "description": "PI-Desktop Electron application",
@@ -127,7 +127,10 @@
     ],
     "beforePack": "../../scripts/check-nexcut-engine-bundle.mjs",
     "extraResources": [
-      { "from": "resources/nexcut-engine", "to": "nexcut-engine" },
+      {
+        "from": "resources/nexcut-engine",
+        "to": "nexcut-engine"
+      },
       {
         "from": "build/icon.png",
         "to": "tray-icon.png"

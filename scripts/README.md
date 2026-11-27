@@ -21,13 +21,16 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 ## Packaging
 
 NexCut packages require a platform-native `apps/desktop/resources/nexcut-engine/`
-bundle containing its Python/ASR runtime, ffmpeg/ffprobe, fixed model and licenses.
-Build-time assembly: `node scripts/stage-nexcut-engine.mjs --engine /release/engine
---runtime /native/portable-runtime --model /fixed/model --licenses /licenses
---output /new/staging/nexcut-engine`. `runtime.json` declares relative python/ffmpeg/ffprobe
-paths and matching platform/architecture. This does not install dependencies or fetch models.
-The beforePack hook validates inventory/hash/architecture and refuses missing resources;
-no runtime model download is allowed. See docs/20261127-local-transcription-plan.md.
+bundle. Cloud v2 contains portable Python/Jianying dependencies, Node/Hypit,
+Chromium, ffmpeg/ffprobe, compiled macOS helpers and original licenses; it requires
+no Whisper model/MLX. Legacy local-model v1 remains supported. Build-time assembly:
+`node scripts/stage-nexcut-engine.mjs --engine /reviewed/release --runtime
+/portable/native-runtime --licenses /reviewed/licenses --output /new/nexcut-engine`.
+`runtime.json` selects the exact relative runtime paths and backend. Only v1 needs
+`--model /fixed/model`. No installs/downloads occur. The beforePack gate validates
+strict inventory/digests/architecture; macOS staging checks native linkage and
+offline imports. See [the exact v2 input/env contract](../docs/20261128-cloud-runtime-contract.md).
+New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks.
 
 | Script | Alias | Purpose |
 |---|---|---|

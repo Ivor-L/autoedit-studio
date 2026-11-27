@@ -1,3 +1,4 @@
+import { factoryText } from "../content-factory/text";
 import { useTranslation } from "react-i18next";
 import { localVideoDuration, useConfiguredQuote, quotedLabel, quoteCopy } from "../creator/useConfiguredQuote";
 import { CreatorError } from "../creator/CreatorError";
@@ -211,6 +212,7 @@ export function EditPage() {
               <IconSparkles size={14} aria-hidden /> {busy ?? (!file ? qtx.noVideo : quotedLabel(tx.start, quote.quote, i18n.language))}
             </Button>
             {file ? <small className="cf-note">{quote.quote ? `${qtx.service} · ${qtx.separate}` : quote.error || durationError ? qtx.unavailable : qtx.waiting}</small> : null}
+            {file ? <small className="cf-note">{factoryText(i18n.language).editCloudDisclosure}</small> : null}
             {submitError ? <CreatorError error={submitError} /> : null}
             {rechargeUrl ? (
               <button type="button" className="autoedit-act primary autoedit-recharge-btn" onClick={() => openExternal(rechargeUrl)}>

@@ -2,7 +2,7 @@ import { accessSync, constants, lstatSync, readFileSync, realpathSync, statSync 
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { bundledEngineConfig } from "./bundle";
 
-export type EngineLaunchConfig = { root: string; python: string; entry: string; bundled?: { model: string; asrPython: string; ffmpeg: string; ffprobe: string } };
+export type EngineLaunchConfig = { root: string; python: string; entry: string; bundled?: { model?: string; asrPython: string; ffmpeg: string; ffprobe: string; backend?: "qwen-cloud"; manifest?: string; node?: string; hypit?: string; chromium?: string } };
 
 type ConfigInput = {
   dataDir: string;

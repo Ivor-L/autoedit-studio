@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import type { EngineLaunchConfig } from "./config.js";
 
 export type EngineStatus = {
@@ -37,15 +37,28 @@ function milliseconds(value: number | undefined, fallback: number): number {
   if (!Number.isFinite(value) || value < 1 || value > 120_000) throw new Error("Engine timeout must be between 1 and 120000 milliseconds");
   return value;
 }
-function environment(config: EngineLaunchConfig): NodeJS.ProcessEnv {
+export function engineEnvironment(config: EngineLaunchConfig): NodeJS.ProcessEnv {
   const result: NodeJS.ProcessEnv = {};
   // Do not pass credentials, owner tokens, proxies, Python injection, or loader overrides.
   for (const key of ["PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "PATHEXT", "APPDATA", "LOCALAPPDATA"]) {
     if (process.env[key] !== undefined) result[key] = process.env[key];
   }
+  const installed = config.bundled;
+  if (installed) {
+    // Bundled tools win without losing OS utilities (open/ps/osascript etc.). Do
+    // not inherit developer Homebrew/npm/Python paths in an installed engine.
+    const base = process.platform === "win32"
+      ? [join(result.SYSTEMROOT ?? "C:\\Windows", "System32"), result.SYSTEMROOT ?? "C:\\Windows"]
+      : ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+    result.PATH = [...new Set([config.python, installed.ffmpeg, installed.ffprobe, installed.node].filter((path): path is string => !!path).map(dirname).concat(base))].join(delimiter);
+  }
   return { ...result, AUTOEDIT_ROOT: config.root, AUTOEDIT_PY: config.python,
-    ...(config.bundled ? { AUTOEDIT_BUNDLED_RUNTIME: "1", AUTOEDIT_BUNDLED_ASR_MODEL: config.bundled.model,
-      AUTOEDIT_ASR_PYTHON: config.bundled.asrPython, AUTOEDIT_FFMPEG: config.bundled.ffmpeg, AUTOEDIT_FFPROBE: config.bundled.ffprobe } : {}),
+    ...(installed ? { AUTOEDIT_BUNDLED_RUNTIME: "1", AUTOEDIT_ASR_PYTHON: installed.asrPython,
+      AUTOEDIT_FFMPEG: installed.ffmpeg, AUTOEDIT_FFPROBE: installed.ffprobe,
+      PYTHONDONTWRITEBYTECODE: "1", HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
+      ...(installed.backend === "qwen-cloud" ? { AUTOEDIT_BUNDLED_BACKEND: "qwen-cloud", AUTOEDIT_ASR_BACKEND: "cloud", AUTOEDIT_RUNTIME_MANIFEST: installed.manifest,
+        AUTOEDIT_NODE: installed.node, AUTOEDIT_HYPIT: installed.hypit, AUTOEDIT_CHROMIUM: installed.chromium }
+        : { AUTOEDIT_BUNDLED_ASR_MODEL: installed.model, AUTOEDIT_ASR_BACKEND: "local" }) } : {}),
   };
 }
 async function jsonBody(response: Response, signal: AbortSignal): Promise<unknown> {
@@ -241,8 +254,8 @@ export class NexcutEngineSupervisor {
     const config = this.config;
     if (!config || this.lifetime.signal.aborted || this.#owned) return;
     const token = randomBytes(32).toString("hex");
-    const child: ChildProcess = this.spawnImpl(config.python, ["-I", config.entry, "--port", "47321", "--data-root", config.root, "--owner-token-stdin"], {
-      cwd: config.root, env: environment(config), stdio: ["pipe", "ignore", "ignore"], windowsHide: true, detached: true,
+    const child: ChildProcess = this.spawnImpl(config.python, ["-I", ...(config.bundled ? ["-B"] : []), config.entry, "--port", "47321", "--data-root", config.root, "--owner-token-stdin"], {
+      cwd: config.root, env: engineEnvironment(config), stdio: ["pipe", "ignore", "ignore"], windowsHide: true, detached: true,
     });
     // Detached busy engines may outlive the app: output must never depend on
     // a pipe whose reader disappears at app exit (SIGPIPE/BrokenPipeError).

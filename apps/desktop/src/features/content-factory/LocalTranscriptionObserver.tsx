@@ -3,7 +3,7 @@ import { hasEngineBridge } from "../autoedit/engine-client";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { localTranscription, LOCAL_TRANSCRIPT_EVENT } from "./localTranscription";
 
-/** Invisible completion observer. Main/engine own scheduling; models ship with the app. */
+/** Invisible completion observer. GET only: engine owns authorized cloud/legacy local work; this never grants consent. */
 export function LocalTranscriptionObserver() {
   useEffect(() => {
     if (!hasEngineBridge()) return;
@@ -18,7 +18,7 @@ export function LocalTranscriptionObserver() {
         if (!alive || at !== epoch || controller.signal.aborted) return;
         if (completed !== null && state.completedCount > completed) window.dispatchEvent(new Event(LOCAL_TRANSCRIPT_EVENT));
         completed = state.completedCount;
-      } catch { /* No popup or cloud fallback; source-specific status remains truthful. */ }
+      } catch { /* No popup, authorization or paid retry; source-specific status remains truthful. */ }
       finally { if (request === controller) request = null; }
     };
     const changed = () => { epoch++; request?.abort(); request = null; completed = null; void read(); };

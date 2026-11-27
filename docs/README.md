@@ -1,5 +1,13 @@
 # PI-Desktop Docs
 
+- [Qwen standalone internal delivery verification](20261128-qwen-standalone-verification.md): signed native installer, real Qwen/caption/ledger acceptance, guarded API rollout and internal distribution limits.
+
+- [Native runtime acceptance](20261128-native-runtime-acceptance.md): actual read-only relocated package, offline synthetic Chromium render, Jianying export and isolated engine lifecycle evidence.
+
+- [Cloud runtime artifact contract](20261128-cloud-runtime-contract.md): exact v2 manifests, reviewed native inputs, installed paths and isolated assembler acceptance.
+
+- [Qwen ASR and standalone installer plan](20261128-qwen-standalone-plan.md): verified word-timed cloud transcription, configured credits, portable runtime and relocated installer acceptance.
+
 - [Complete source/API delivery verification](20261127-full-delivery-verification.md): release branches, test recovery, verified production API and truthful installer-resource blocker.
 
 - [Full NexCut delivery plan](20261127-full-delivery-plan.md): three-repository source delivery, protected production API rollout and validated native installer gates.

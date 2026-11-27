@@ -127,6 +127,7 @@ export function PresenterForm({ tx, script, initialAvatarId, projectId, edit, ru
       <div className="cf-presenter-foot">
         <ErrorNote error={error} tx={tx} />
         <small className="cf-note">{quote.quote ? qtx.estimate : quote.error ? qtx.unavailable : qtx.waiting}</small>
+        <small className="cf-note">{tx.editCloudDisclosure}</small>
         {editingQuote.quote ? <small className="cf-note">{qtx.service} ≈ {editingQuote.quote.totalCredits} {qtx.credits} · {qtx.separate}</small> : null}
         <Button
           variant="primary"

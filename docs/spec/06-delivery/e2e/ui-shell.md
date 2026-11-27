@@ -4279,9 +4279,9 @@ account/page changes. Successful owned linking remains covered.
   generation, source mutation, backend/schema/price/deployment change.
 
 
-### E2E-NEXCUT-SILENT-LOCAL-ASR: Installer-owned speech extraction
+### E2E-NEXCUT-SILENT-LOCAL-ASR: Installer-owned speech extraction (legacy contract)
 
-- **Preconditions**: isolated engine/API/renderer fixtures, no real account/provider access.
+- **Preconditions**: explicitly configured legacy local engine/API fixtures, no real account/provider access.
 - **Steps**: collect a link/radar item after local capability negotiation; claim one owned
   video; run single cached/bundled ASR; lose/replay result acknowledgement; expire Desktop
   session and switch account; observe updated source; inspect 1280px/390px in both themes.
@@ -4416,3 +4416,24 @@ account/page changes. Successful owned linking remains covered.
 - Baseline reproduces duplicate bare-account keys and bad observer cleanup; fixed
   role/account keys preserve account isolation without masking warnings or data edits.
 - Automated by `discovery-sibling-keys.test.mjs` and `e2e/discovery-key-fixture.tsx`.
+
+
+### E2E-NEXCUT-CLOUD-ASR-CONSENT: Explicit per-source audio upload and configured credits
+
+- **Preconditions**: isolated account/engine/API fixtures, configured Qwen cloud capabilities;
+  no real account, upload or paid provider call. Historical local/free pending source present.
+- **Steps**: open supported material; review the separate source quote; inspect upload,
+  started-minute price, maximum credits and <=5-minute disclosure; cancel; review again and
+  explicitly confirm. Repeat read-only inspection/reload, stale source/revision/price/account,
+  expired quote, unavailable configuration, 402, 409 and interrupted responses. Observe a cloud
+  completion and legacy local status. Check EN/zh and desktop/mobile rendering separately.
+- **Expected**: no automatic authorization on mount/read/reload; only the explicit confirmation
+  sends strict revision/model/maxCredits. Stale data cannot authorize. Missing service/price
+  is unavailable, never free; collection/save remains independent. No automatic paid retry or
+  uncertain-job replacement. Read-only has no actions, observer remains invisible GET-only.
+  Editing disclosure is truthful and Work/chat model/thinking selection stays user-owned.
+- **Specs linked**: `../../04-ux/nexcut-content-factory.md`.
+- **Acceptance criterion**: C / E / F / Security / Quality.
+- **Milestone**: Qwen standalone internal qualification.
+- **Status**: Offline component/service contract tests automated in `source-asr-consent.test.mjs`;
+  parent-owned desktop/mobile browser validation and engine/API integration NOT RUN here.

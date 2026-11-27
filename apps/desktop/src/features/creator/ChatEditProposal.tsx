@@ -1,3 +1,4 @@
+import { factoryText } from "../content-factory/text";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { UiMessage } from "@pi-desktop/shared";
@@ -53,6 +54,7 @@ function Proposal({ proposal, scope }: { proposal: EditProposal; scope: Artifact
   return <div data-chat-edit-proposal><Panel className="work-artifact-card">
     <strong>{title}</strong><EditOptions state={edit} tx={atx} compact />
     <small>{estimate.quote ? tx.separate : estimate.error ? tx.unavailable : tx.waiting}</small>
+    <small>{factoryText(i18n.language).editCloudDisclosure}</small>
     {submitted || unresolved ? <p role="status">{sent}</p> : <Button variant="primary" disabled={busy || !choices.preset || !estimate.quote} data-action="confirm-chat-edit" onClick={() => void submit()}>{quotedLabel(atx.start, estimate.quote, i18n.language)}</Button>}
     <CreatorError error={error} />
   </Panel></div>;

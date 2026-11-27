@@ -85,7 +85,7 @@ test("radar quotes normalize actual totalCredits and block absent/disabled prici
   const ssr = await contentFactorySsr(t);
   const { cloud } = await ssr.load("/src/features/content-factory/cloud.ts");
   let data = { requestCount: 2, totalCredits: 8, enabled: true, balance: 20 };
-  t.mock.method(globalThis, "fetch", async (url) => new Response(JSON.stringify({ ok: true, data: String(url).endsWith("/transcriptions/capabilities") ? { version: 1, execution: "local", available: true } : data }), { status: 200 }));
+  t.mock.method(globalThis, "fetch", async (url) => new Response(JSON.stringify({ ok: true, data: String(url).endsWith("/asr/capabilities") ? { version: 1, execution: "cloud", model: "qwen3-asr-flash-filetrans", available: true } : data }), { status: 200 }));
   assert.equal((await cloud.planRadarRun()).credits, 8);
   data = { requestCount: 2, totalCredits: null, enabled: false };
   await assert.rejects(cloud.planRadarRun(), /积分配置未开放/);

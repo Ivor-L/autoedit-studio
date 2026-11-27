@@ -711,16 +711,34 @@ calculates request framing and rejects a caller-supplied length header. Raw vide
 material and multipart uploads retain content type, byte integrity, cancellation,
 cleanup and no automatic mutation retry.
 
-## Bundled, silent user-computer source transcription
+## Explicit cloud source transcription (legacy local compatible)
 
-The managed local engine transcribes sources on the user's computer. Platform runtime,
-fixed speech model and licenses ship with installation resources. No first-run model
-download, preparation prompt/button or standing transcription status panel is shown.
-A hidden read-only observer refreshes source content on completion; source-specific
-pending/failed speech remains truthful. Missing installation resources do not trigger
-cloud ASR or paid model fallback. Main session expiry stops new background work after
-Desktop exits. Supplier query/billing remains on the backend. Old backend capabilities
-fail closed before new collection. Native runtime artifacts must be qualified separately.
+Default ASR is server-owned Qwen `qwen3-asr-flash-filetrans`. Audio is uploaded to the
+backend/provider; it is not local Whisper inference. Desktop uses the existing bounded
+engine proxy only and never receives provider credentials. Engine status version 1 accepts
+cloud execution with the fixed cloud backend/model, or the legacy local status contract.
+The invisible completion observer remains GET-only; it cannot authorize, submit or retry.
+
+Collection/save and selecting material do not imply paid transcription consent, including
+historical free/local pending queues. Each missing supported video transcript exposes a
+separate **Review cloud transcription quote** action. GET capabilities must be available
+and the source quote must have a positive configured unit price, upload disclosure and a
+300-second maximum with exactly five unit credits as its cap. The review discloses audio
+upload to the server/Qwen, started-minute billing, <=5-minute material and maximum configured
+credits. Only **Agree to audio upload and authorize** sends strict `{revision, model,
+maxCredits}` to the source authorization endpoint. Authorization itself only records consent
+and preflights scope/balance; subsequent worker admission/billing is backend-owned.
+
+Quotes are ephemeral and expire locally after 30 seconds. Confirm rechecks capability,
+source revision, model, price and account identity before POST. Source/account changes,
+cancel, unmount and late results invalidate state; reload never restores consent or replays
+a POST. A 409 (including an already admitted/uncertain job) requires manual refresh/review,
+not replacement authorization. Missing pricing/service is unavailable, never free. Cloud
+capabilities can still allow collection/save without usable ASR pricing or a local model.
+Legacy local capability negotiation is retained only for explicitly local servers; unknown
+server-only modes fail closed. Read-only source inspection exposes no mutation controls.
+Work/chat model and thinking choices are unchanged. Editing quote surfaces also disclose
+cloud audio upload and configured billing without changing director decisions or totals.
 
 
 ### Independent presenter and edited video outputs

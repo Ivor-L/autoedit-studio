@@ -10,6 +10,7 @@ import { inspirationSource } from "./contentModel";
 import { ConfirmDelete, openExternal } from "./FactoryParts";
 import { useIdeaMedia } from "./ideaMedia";
 import type { FactoryText } from "./text";
+import { SourceTranscriptionConsent } from "./SourceTranscriptionConsent";
 import { transcriptStateLabel } from "./localTranscription";
 
 const HASHTAGS_ONLY = /^(\s*#[^#\s]+(\[[^\]]*\])?#?\s*)+$/;
@@ -43,6 +44,7 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
   const meta = [item.platform, item.author, item.publishedAt ? item.publishedAt.slice(0, 10) : null].filter(Boolean).join(" · ");
   const transcript = item.transcript?.trim() ?? "";
   const body = item.body?.trim() ?? "";
+  const cloudSpeech = item.transcriptExecution === "cloud" || (item.transcriptExecution !== "local" && typeof item.transcriptCloudAuthorization === "boolean");
   const speechState = transcriptStateLabel(item.transcriptStatus);
   const analysis = item.analysis ?? {};
   const sections = (["structure", "learnable", "dependencies"] as const)
@@ -89,7 +91,8 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
             {isVideo ? (
               <>
                 <h4 className="cf-dna-heading">{tx.ideaTranscript}</h4>
-                {transcript ? <p className="cf-idea-copy">{transcript}</p> : <p className="dest-row-meta" data-transcript-state={speechState}>{speechState === "pending" ? tx.localTranscriptPending : speechState === "processing" ? tx.localTranscriptProcessing : speechState === "failed" ? tx.localTranscriptFailed : tx.ideaNoTranscript}</p>}
+                {transcript ? <p className="cf-idea-copy">{transcript}</p> : <p className="dest-row-meta" data-transcript-state={speechState}>{speechState === "pending" ? (item.transcriptCloudAuthorization === false ? tx.cloudTranscriptOptional : cloudSpeech ? tx.cloudTranscriptPending : tx.localTranscriptPending) : speechState === "processing" ? (cloudSpeech ? tx.cloudTranscriptProcessing : tx.localTranscriptProcessing) : speechState === "failed" ? (cloudSpeech ? tx.cloudTranscriptFailed : tx.localTranscriptFailed) : tx.ideaNoTranscript}</p>}
+                {!transcript && ["keyword", "creator", "link"].includes(item.sourceType) ? <SourceTranscriptionConsent item={item} tx={tx} readOnly={readOnly} /> : null}
               </>
             ) : null}
             {body ? (

@@ -203,6 +203,7 @@ identify the platform validation still needed.
 
 | Acceptance | Scenarios |
 |---|---|
+| C / E / F / Security / Quality — Explicit cloud source ASR consent | E2E-NEXCUT-CLOUD-ASR-CONSENT |
 | C / E / Quality — Opaque dialog/account panels and contextual account actions | E2E-NEXCUT-opaque-panels-integrated-account |
 | C / E / Quality — Sidebar slot bounds, black-opening local frames and true capsule controls | E2E-NEXCUT-sidebar-bounds-black-opening-and-capsules |
 | C / E / Quality — Project materials, five headlines, revisions and scoped Agent conversation | E2E-NEXCUT-project-authoring-materials-and-discussion |

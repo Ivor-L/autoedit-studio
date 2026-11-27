@@ -6,6 +6,9 @@ import { IconChevronLeft, IconExternal } from "../../components/icons";
 import { useEditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 import { cloud } from "./cloud";
+import { SourceTranscriptionConsent } from "./SourceTranscriptionConsent";
+import { LocalTranscriptionObserver } from "./LocalTranscriptionObserver";
+import { LOCAL_TRANSCRIPT_EVENT } from "./localTranscription";
 import { initialCreationBrief, inspirationSnippet, inspirationSource, SCRIPT_MODES, scriptMode, type StageId, type StageState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal } from "./FactoryParts";
 import { createScriptDraft, deleteContentProject } from "./flows";
@@ -36,6 +39,11 @@ export function ProjectPage({ project, script, tx, onBack }: {
 }) {
   const { tx: calendarTx } = useCalendarText();
   const inspirations = usePolled(project.inspirationId ? () => cloud.listInspirations() : null, 0, "inspirations");
+  useEffect(() => {
+    const refresh = () => { void inspirations.reload(); };
+    window.addEventListener(LOCAL_TRANSCRIPT_EVENT, refresh);
+    return () => window.removeEventListener(LOCAL_TRANSCRIPT_EVENT, refresh);
+  }, [inspirations.reload]);
   const inspiration = inspirations.data?.find(item => item.id === project.inspirationId);
   const initialBrief = initialCreationBrief(project, inspiration);
   const reference = project.topicBrief || project.inspirationId ? <details className="cf-creation-reference" data-creation-reference>
@@ -98,6 +106,7 @@ export function ProjectPage({ project, script, tx, onBack }: {
           />
           <ConfirmDelete tx={tx} disabled={deleting} onConfirm={() => void remove()} />
         </div>
+        {project.inspirationId ? <LocalTranscriptionObserver /> : null}
         <ErrorNote error={deleteError} tx={tx} />
         <ol className="cf-steps">
           <li className={`cf-step ${stages.script} cf-script-column`} data-step="script">
@@ -176,6 +185,7 @@ function IdeaSummary({ item, tx }: { item: import("./cloud").Inspiration; tx: Fa
         <strong>{item.title || tx.untitled}</strong>
         {meta ? <span className="cf-meta">{meta}</span> : null}
         {snippet ? <p className="cf-snippet cf-snippet-long">{snippet}</p> : null}
+        {!item.transcript?.trim() && (item.mediaType === "video" || item.videoUrl) && ["keyword", "creator", "link"].includes(item.sourceType) ? <SourceTranscriptionConsent item={item} tx={tx} /> : null}
         {item.sourceUrl ? (
           <button type="button" className="autoedit-act" onClick={() => openExternal(item.sourceUrl)}>
             <IconExternal size={13} aria-hidden /> {tx.openSource}

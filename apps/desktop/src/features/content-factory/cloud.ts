@@ -137,7 +137,9 @@ export interface Inspiration {
   summary?: string;
   transcript?: string;
   transcriptStatus?: string;
-  transcriptExecution?: "local" | "server";
+  transcriptExecution?: "local" | "server" | "cloud";
+  /** Snapshot hint only; never substitutes for a fresh source quote. */
+  transcriptCloudAuthorization?: boolean;
   transcriptModel?: string;
   analysis?: { hook?: string; structure?: string[]; learnable?: string[]; dependencies?: string[] } & Record<string, unknown>;
   createdAt?: string;
@@ -281,13 +283,20 @@ async function allInspirations(source?: string, options: { signal?: AbortSignal;
   return all.slice(0, MAX_INSPIRATIONS);
 }
 
+/** Collection is not ASR consent. A cloud service with unavailable pricing may still save sources. */
 async function requireLocalTranscription(): Promise<void> {
   try {
-    const value = await cloudRead<{ version: number; execution: string; available: boolean }>("/transcriptions/capabilities");
-    if (value?.version !== 1 || value.execution !== "local" || value.available !== true) throw new Error("Unsupported local transcription capability");
+    const value = await cloudRead<{ version: number; execution: string; model?: string }>("/asr/capabilities");
+    if (value?.version === 1 && value.execution === "cloud" && value.model === "qwen3-asr-flash-filetrans") return;
+    throw new CloudError("invalid", "Transcription capability unavailable", 503, "LOCAL_TRANSCRIPTION_UNAVAILABLE");
   } catch (error) {
-    if (error instanceof CloudError && error.status !== 404) throw error;
-    throw new CloudError("invalid", "当前服务不支持本地转录，请先更新服务；未启动采集，也不会改用云端转录。", 503, "LOCAL_TRANSCRIPTION_UNAVAILABLE");
+    if (!(error instanceof CloudError) || error.status !== 404) throw error;
+  }
+  // Compatibility for explicitly local older servers; never submit to a server-only ASR queue.
+  const value = await cloudRead<{ version: number; execution: string; available: boolean }>("/transcriptions/capabilities")
+    .catch(error => { if (error instanceof CloudError && error.status === 404) return null; throw error; });
+  if (value?.version !== 1 || value.execution !== "local" || value.available !== true) {
+    throw new CloudError("invalid", "Transcription capability unavailable", 503, "LOCAL_TRANSCRIPTION_UNAVAILABLE");
   }
 }
 

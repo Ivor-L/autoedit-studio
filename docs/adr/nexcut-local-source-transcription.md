@@ -3,6 +3,13 @@
 ## Status
 Accepted for implementation; user explicitly requested local execution on 2026-11-27.
 
+Historical local-mode decision, retained for compatibility. The 2026-11-28
+[Qwen standalone plan](../20261128-qwen-standalone-plan.md) supersedes the default
+with server-owned Qwen ASR and explicit per-source upload/configured-cost consent.
+See the current [content-factory spec](../spec/04-ux/nexcut-content-factory.md#explicit-cloud-source-transcription-legacy-local-compatible).
+Old local/free queues are never themselves authorization for cloud billing.
+
+
 ## Context / alternatives
 Server ASR centralizes download/CPU and serializes user requests. Renderer inference
 would block UI or widen native/network authority. The supervised local editing engine
