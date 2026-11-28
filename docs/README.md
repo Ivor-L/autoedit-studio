@@ -1,5 +1,7 @@
 # PI-Desktop Docs
 
+- [Real seven-preset same-input acceptance](20261128-seven-preset-acceptance.md): all outputs, exact timing/cost and retained visual defects.
+
 - [NexCut normal-launch correction](20261128-nexcut-launch-isolation-plan.md): reproduced upstream singleton collision, independent product identity/data roots and default-install acceptance.
 
 - [Two-preset FX installer verification](20261128-preset-fx-verification.md): 80-variant acceptance, old-profile upgrade, signed native render/draft and internal .2 installer.
