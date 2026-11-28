@@ -43,6 +43,7 @@ const windowsIcon = await readFile(
 test("Windows runtime registers the canonical native application identity", () => {
   const appId = protocolSource.match(/APP_ID = "([^"]+)"/)?.[1];
   assert.equal(appId, packageJson.build.appId);
+  assert.equal(appId, "top.atomx.nexcut", "NexCut must not share upstream LaunchServices/AUMID identity");
   assert.ok(startupSource.includes("app.whenReady()"), "main process readiness hook");
   assert.match(installationSource, /app\.setName\(APP_NAME\)/);
   assert.match(

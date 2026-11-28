@@ -1,4 +1,5 @@
 import { app, BrowserWindow, crashReporter, Menu, protocol, safeStorage } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { NEXCUT_MEDIA_SCHEME } from "@pi-desktop/shared";
 import { createScheduledRunner } from "../runtime/scheduled-runner";
 import { onConfirmedQuit } from "./confirmed-quit";
@@ -236,7 +237,7 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
       version: APP_VERSION,
     });
     installApplicationMenu({
-      locale: app.getLocale(),
+      locale: getSystemLocale(app),
       dispatch: dispatchApplicationMenuCommand,
       dispatchNative: dispatchNativeMenuAction,
     });

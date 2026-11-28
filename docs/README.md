@@ -1,5 +1,7 @@
 # PI-Desktop Docs
 
+- [NexCut normal-launch correction](20261128-nexcut-launch-isolation-plan.md): reproduced upstream singleton collision, independent product identity/data roots and default-install acceptance.
+
 - [Two-preset FX installer verification](20261128-preset-fx-verification.md): 80-variant acceptance, old-profile upgrade, signed native render/draft and internal .2 installer.
 
 - [Two-preset motion integration plan](20261128-preset-fx-integration-plan.md): frozen Claude updates, Qwen-safe compiler/runtime integration and internal installer acceptance.

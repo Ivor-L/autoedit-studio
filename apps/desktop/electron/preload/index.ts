@@ -47,7 +47,7 @@ const api = {
   platform: process.platform,
   engineBridge: true,
   engineMediaOrigin: process.argv.find((arg) => arg.startsWith("--nexcut-engine-media="))?.slice("--nexcut-engine-media=".length),
-  // `app.getLocale()` is resolved in the main process and passed as a renderer
+  // The OS preferred locale is resolved in main and passed as a renderer
   // creation argument. This keeps the locale available before first paint
   // without importing Electron's main-only `app` module in the sandbox.
   locale: readOsLocale(),

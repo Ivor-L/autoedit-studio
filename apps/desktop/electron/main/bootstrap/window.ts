@@ -1,4 +1,5 @@
 import { app, BrowserWindow, nativeTheme, screen, type Tray } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -273,7 +274,7 @@ export async function createWindow({
       // module. Pass the display locale at process creation so it remains
       // available synchronously before the renderer's first paint.
       additionalArguments: [
-        `--pi-desktop-locale=${app.getLocale()}`,
+        `--pi-desktop-locale=${getSystemLocale(app)}`,
         ENGINE_MEDIA_ARGUMENT,
         // The boot animation has to be on screen in the renderer's first
         // frame, so the descriptor travels as a creation argument like the

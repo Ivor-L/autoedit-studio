@@ -4437,3 +4437,31 @@ account/page changes. Successful owned linking remains covered.
 - **Milestone**: Qwen standalone internal qualification.
 - **Status**: Offline component/service contract tests automated in `source-asr-consent.test.mjs`;
   parent-owned desktop/mobile browser validation and engine/API integration NOT RUN here.
+
+## NexCut default installation beside upstream PI-Desktop
+
+- Preconditions: PI-Desktop is running from its installed bundle with normal
+profile; installed NexCut .3 has no explicit HOME/data/user-data override.
+- Steps: open /Applications/NexCut.app normally, verify window/Host and separate
+NexCut Chromium lock/.nexcut database, then launch a second NexCut normally.
+- Expected: existing PI-Desktop process/profile remain active and unchanged;
+NexCut starts independently, duplicate NexCut focuses its window, no duplicate
+Host/writer. Quit/reopen normally. Never use forced shutdown or profile deletion.
+- Root-cause regression: the earlier .2 bundle exited0 because upstream owned
+the shared PI-Desktop singleton. Isolated-profile launch alone is insufficient.
+
+## NexCut system language and account-ready model recovery
+
+- Preconditions: normal installed profile, system zh-Hans-CN with Electron bundle
+locale en-US, language absent/auto; existing explicit session/draft bindings.
+- Steps: start with a delayed Host snapshot and account readiness marker; allow
+any OS permission personally, inspect New conversation's model menu, navigate the
+content/asset/editing pages, then switch app language manually and back to auto.
+- Expected: all windows/native custom menus use system preference in auto, manual
+choice wins; the ready account refresh exposes its seven models without changing
+session/draft model/thinking/fast mode. Late foreign/disposed refresh is ignored.
+A recovered bootstrap preserves current page/selection. No account copy, task
+replay, paid retry or bypass of an incompatible external engine.
+- Coverage: system-locale, renderer-locale-loading, nexcut-account-catalog,
+bootstrap-sidebar-recovery and existing composer model/thinking suites; actual
+installed default-profile CDP observations supplement offline fixtures.

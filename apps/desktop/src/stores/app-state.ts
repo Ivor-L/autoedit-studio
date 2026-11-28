@@ -362,6 +362,8 @@ export type AppState = {
   }) => SessionSummary[];
   getSortedProjects: () => ProjectWorkspace[];
   refreshProviders: () => Promise<void>;
+  /** Refresh only the available catalog; preserve user-owned session/draft settings. */
+  refreshModelCatalog: (isCurrent: () => boolean) => Promise<void>;
   /** Load a provider's model list into the cache (no-op when cached). */
   loadProviderModels: (providerId: string) => Promise<void>;
   refreshPlugins: () => Promise<void>;

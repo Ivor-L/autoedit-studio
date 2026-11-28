@@ -425,3 +425,5 @@ git history.
 | nexcut-managed-editing-engine | [Main-owned NexCut editing engine](nexcut-managed-editing-engine.md) | Accepted for implementation |
 
 | nexcut-local-source-transcription | [User-computer source transcription](nexcut-local-source-transcription.md) | Accepted for implementation |
+
+| nexcut-product-installation-isolation | [NexCut product installation isolation](nexcut-product-installation-isolation.md) | Accepted; independent NexCut/upstream lock and data ownership |
