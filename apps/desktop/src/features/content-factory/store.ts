@@ -2,6 +2,8 @@
 // piece of content from idea to finished video). Persisted by Main as one JSON document.
 import { useSyncExternalStore } from "react";
 import type { NexcutFactoryDocument } from "@pi-desktop/shared";
+import type { TopicBrief } from "./discovery";
+import { isTopicBrief } from "./topicBrief";
 import type { EditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 
@@ -31,6 +33,9 @@ export interface ContentProject {
   updatedAt?: string;
   inspirationId?: string;
   inspirationTitle?: string;
+  /** Immutable recommendation identity/brief; multiple angles can cite one source. */
+  recommendationId?: string;
+  topicBrief?: TopicBrief;
   /** The one-sentence idea of a project started without an idea; the script is expanded from it. */
   topic?: string;
   scriptId?: string;
@@ -98,7 +103,12 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
       !!item && typeof item === "object" && typeof (item as ScriptDraft).id === "string"
       && typeof (item as ScriptDraft).body === "string"),
     projects: projects.filter((item): item is ContentProject =>
-      !!item && typeof item === "object" && typeof (item as ContentProject).id === "string"),
+      !!item && typeof item === "object" && typeof (item as ContentProject).id === "string")
+      .map((item) => {
+        if (item.topicBrief === undefined || isTopicBrief(item.topicBrief)) return item;
+        const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = item;
+        return rest;
+      }),
   });
 }
 

@@ -37,6 +37,17 @@ test("clicking an idea opens its one project, creating it with a linked draft th
   assert.equal(ssr.snapshot().state.scripts.length, 1);
 });
 
+test("choosing one idea concurrently creates only one project and script", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const idea = { id: "same-idea", title: "快速选用" };
+  const ids = await Promise.all([flows.projectForInspiration(idea), flows.projectForInspiration(idea)]);
+  assert.equal(ids[0], ids[1]);
+  assert.equal(ssr.snapshot().state.projects.length, 1);
+  assert.equal(ssr.snapshot().state.scripts.length, 1);
+});
+
 test("projects start from a sentence, a script, a style or an avatar", async (t) => {
   const ssr = await contentFactorySsr(t);
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
@@ -78,6 +89,39 @@ test("projects start from a sentence, a script, a style or an avatar", async (t)
   // Deleting a project deletes its script.
   ssr.store.deleteProject(fromScript);
   assert.ok(!ssr.snapshot().state.scripts.some((item) => item.id === scriptProject.scriptId));
+});
+
+test("deleting a manual project removes its source once; radar sources remain reusable", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => { calls.push([url, init.method]); return json(200, { ok: true, data: null }); });
+  const manual = { id: "manual-source", title: "手动", body: "想法", sourceType: "text" };
+  const id = await flows.projectForInspiration(manual);
+  await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === id), manual);
+  assert.equal(ssr.snapshot().state.projects.length, 0);
+  assert.equal(ssr.snapshot().state.scripts.length, 0);
+  assert.equal(calls.filter(([url, method]) => url.endsWith("/inspirations/manual-source") && method === "DELETE").length, 1);
+  const radar = { id: "radar-source", title: "雷达", body: "", sourceType: "keyword" };
+  const radarId = await flows.projectForInspiration(radar);
+  await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === radarId), radar);
+  assert.ok(!calls.some(([url]) => url.includes("radar-source")), "deleting a project does not delete a radar source");
+});
+
+test("a failed manual-source deletion preserves its project and draft for retry", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const flows = await ssr.load("/src/features/content-factory/flows.ts");
+  ssr.store.resetFactoryForTests();
+  const source = { id: "cannot-delete", title: "待重试", body: "", sourceType: "text" };
+  const id = await flows.projectForInspiration(source);
+  t.mock.method(globalThis, "fetch", async () => json(503, { detail: "Temporary failure" }));
+  await assert.rejects(flows.deleteContentProject(ssr.snapshot().state.projects[0], source));
+  assert.equal(ssr.snapshot().state.projects[0].id, id);
+  assert.equal(ssr.snapshot().state.scripts.length, 1);
+  t.mock.method(globalThis, "fetch", async () => json(404, { detail: "Already deleted" }));
+  await flows.deleteContentProject(ssr.snapshot().state.projects[0], source);
+  assert.equal(ssr.snapshot().state.projects.length, 0, "an already removed source does not strand the project");
 });
 
 test("scripts from the old 文案 page are adopted as projects, once", async (t) => {

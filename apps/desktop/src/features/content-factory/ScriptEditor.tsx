@@ -10,6 +10,7 @@ import { ErrorNote } from "./FactoryParts";
 import { idempotencyKey, startAgentTask } from "./shared";
 import { upsertScript, type ScriptDraft } from "./store";
 import type { FactoryText } from "./text";
+import type { TopicBrief } from "./discovery";
 
 const VERSION_COUNTS = [1, 2, 3] as const;
 
@@ -19,10 +20,11 @@ const VERSION_COUNTS = [1, 2, 3] as const;
  */
 const pendingKeys = new Map<string, { body: string; key: string }>();
 
-export function ScriptEditor({ draft, topic, styleNames, tx }: {
+export function ScriptEditor({ draft, topic, styleNames, tx, topicBrief }: {
   draft: ScriptDraft;
   /** What to write about when there is no idea: the project's one-line topic or its title. */
   topic: string;
+  topicBrief?: TopicBrief;
   /** Names of the distilled local writing styles. */
   styleNames: readonly string[];
   tx: FactoryText;
@@ -43,7 +45,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx }: {
   // 我有文案: just the pasted text, none of the generation controls.
   const own = scriptMode(draft) === "own";
   const subject = topic.trim();
-  const source = scriptSubject(draft.inspirationId, subject);
+  const source = scriptSubject(draft.inspirationId, subject, topicBrief);
   const canGenerate = Boolean(source) && !busy;
   const generate = async () => {
     if (!source) return;
@@ -89,6 +91,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx }: {
       styleName: draft.styleName,
       durationSeconds: duration,
       requirement,
+      topicBrief,
     }));
   };
   return (
@@ -183,6 +186,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx }: {
               variant="primary"
               disabled={!canGenerate}
               title={source ? undefined : tx.generateNeeds}
+              data-action="generate-script"
               onClick={() => void generate()}
             >
               <IconSparkles size={14} aria-hidden /> {busy ? tx.generating : tx.generate}

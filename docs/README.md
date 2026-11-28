@@ -39,5 +39,13 @@ remain available in git history.
 - [中文入口](zh-CN/index.md)
 - [Quick guide](guide/index.md)
 - [Specification index](spec/README.md)
+- [Content factory recovery plan](20261125-content-factory-recovery-plan.md)
+- [Content direction and topic discovery design](20261125-content-direction-topic-discovery-design.md)
 - [ADR index](adr/README.md)
 - [Plugin development](plugin-development.md)
+
+- [Content discovery phase-one implementation plan](20261125-content-discovery-implementation-plan.md)
+
+- [Content discovery phase-two plan](20261125-content-discovery-phase2-plan.md)
+
+- [Content discovery phase-three plan](20261125-content-discovery-phase3-plan.md)

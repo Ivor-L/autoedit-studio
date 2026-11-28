@@ -3711,3 +3711,93 @@ PowerShell-launched fixture; activation must not restore the native outline.
   `apps/desktop/test/app-store-sidebar.test.mjs` and
   `apps/desktop/test/project-create-dialog.test.mjs`; full UI scenario remains
   Draft and is run only when explicitly requested in a capable environment.
+
+
+### E2E-NEXCUT-FACTORY-RECOVERY: Combined library and radar management
+
+- **Preconditions**: isolated Electron profile; real factory components/store/cloud client;
+  preload IPC and network are controlled external boundaries; no real provider or paid job.
+- **Steps**: add text and link ideas and assert immediate, deduplicated project association;
+  open a manual project directly, complete script/presenter/edit and return to one project
+  grid without another create action or lower idea list. Open
+  radar; inspect source counts; drill into one source, view details, clear filter. Add
+  keywords, simulate a failed save, retry; add a creator; edit schedule; confirm deletion.
+  Request a quote, cancel; confirm a failing collection; retry, double-click confirmation,
+  and wait for results. Render radar and editors at desktop and 640px width.
+- **Expected**: read-before-use, stable creator metadata, exact attribution, retained failed
+  input, no unconfirmed paid work or duplicate dispatch, visible failure/retry and refreshed
+  results; manual sources require no extra Use step. Style cards open details directly by
+  pointer/keyboard, with local operations in the detail toolbar and no mini-program sync
+  controls/network writes. No horizontal overflow; cache/path security tests remain green.
+- **Specs linked**: [Content factory](../../04-ux/nexcut-content-factory.md).
+- **Acceptance criterion**: NexCut library, persistence and radar interaction contract.
+- **Milestone**: NexCut post-baseline.
+- **Status**: Automated (`content-factory-user-path.test.mjs`, model/SSR/service tests).
+
+
+### E2E-NEXCUT-DISCOVERY-P1: Direction, quoted topics and immutable project brief
+
+- **Preconditions**: isolated Electron profile and controlled IPC/network; backend tests use
+  synthetic owned sources, isolated database and a fake provider; no production/paid calls.
+- **Steps**: prefill/skip onboarding, manually save direction with no AI, review/cancel a
+  plan quote, confirm a plan and explicitly save its draft; opt into radar keyword merging.
+  Read cached/stale topic cards, inspect source provenance, save/dismiss, confirm a fresh
+  recommendation quote and reopen an accepted job without resubmission. Select a candidate
+  twice, inspect its real project brief and generate a script using that exact angle.
+- **Expected**: manual work remains available on old/unavailable server; no collection on
+  save or model call on reads; configured quote precedes dispatch; insufficient credits,
+  conflicts and failed/expired jobs are visible and cannot duplicate charges. Cached batches
+  and jobs stay scoped to account. Briefs preserve selected angle/evidence/revision, survive
+  reload and cannot be replaced by raw-source precedence. Desktop/narrow layouts fit viewport.
+- **Specs linked**: [Content factory](../../04-ux/nexcut-content-factory.md),
+  [Phase-one implementation](../../../20261125-content-discovery-implementation-plan.md).
+- **Acceptance criterion**: personalized discovery, source ownership, billing and project handoff.
+- **Milestone**: NexCut phase-one discovery.
+- **Status**: Automated targeted paths; real model usefulness and production rollout not verified.
+
+
+### E2E-NEXCUT-DISCOVERY-P2: Library, reasoned feedback, reangle and direction review
+
+- **Preconditions**: isolated desktop profile, owned synthetic source/candidate batches,
+  offline provider/IPC/database edges; no real paid collection or provider call.
+- **Steps**: save a candidate, load another batch and reopen the cross-batch library;
+  page and restore feedback; cancel/confirm an optional dismissal reason and recover
+  a failed write. Open reangle, inspect quote, cancel without work, confirm once, reopen
+  the accepted job and inspect alternative evidence/angle. Create an alternative project
+  and ensure the parent project remains unchanged. Edit direction, compare fields/radar
+  effects, cancel with no write, then confirm; simulate revision conflict and retry.
+- **Expected**: owned deterministic paging, persisted saved items, no model on free reads
+  or feedback, configured price before reangle, no duplicate charge/job/project, no new
+  evidence or fabricated experience, distinct alternatives, old projects and radar settings
+  preserved; desktop and narrow layouts remain usable and errors do not erase inputs.
+- **Specs linked**: [Content factory](../../04-ux/nexcut-content-factory.md),
+  [Phase-two plan](../../../20261125-content-discovery-phase2-plan.md).
+- **Acceptance criterion**: topic decision, persistence, evidence and billing contract.
+- **Milestone**: NexCut discovery phase two.
+- **Status**: Targeted automated paths and isolated CDP passed locally; live model
+  quality, PostgreSQL-only ledger qualification and production rollout remain unverified.
+
+
+### E2E-NEXCUT-DISCOVERY-P3: Opt-in automation, budgets and in-app results
+
+- **Preconditions**: isolated profile/database, fake UTC clock and external collection/model
+  boundaries; worker gate remains off outside test opt-in. No production/paid calls.
+- **Steps**: read default state; edit disabled settings, inspect worker/legacy conflicts,
+  request a free enable preview and cancel; confirm exact input/revision once. Race due
+  workers under daily/month credit/request limits; change price/direction/radar, pause
+  before/between accepted stages, restart during external work and inspect safe settlement.
+  Open paged runs/detail, acknowledge notices and open recommendations. Switch accounts
+  during in-flight reads and validate desktop/narrow layouts and console errors.
+- **Expected**: default off; no provider on reads/save/preview; explicit valid consent and
+  atomic server budget admission; active reservations/attempts counted; no duplicate slot,
+  legacy schedule or unknown external retry; partial failures/unused reservations settle
+  safely; run/notice ownership and dedup; manual work preserved. No auto project/script.
+- **Specs linked**: [Content factory](../../04-ux/nexcut-content-factory.md),
+  [Phase-three plan](../../../20261125-content-discovery-phase3-plan.md).
+- **Acceptance criterion**: scheduled work, budget/permission, persistence and UI contract.
+- **Milestone**: NexCut discovery phase three.
+- **Status**: Local targeted Electron and CDP paths passed, including desktop/390px
+  route scrolling, free preview cancellation, history/detail, notice acknowledgement and
+  recommendation entry; no page exceptions/console errors observed. Backend offline suites
+  passed with PostgreSQL-only skips. Production/real-provider/metrics integration and
+  installed-package qualification are not established by isolated verification; see plan.
