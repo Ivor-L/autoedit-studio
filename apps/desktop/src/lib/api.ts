@@ -352,6 +352,9 @@ declare global {
       onLiveVoicePort?: () => () => void;
       channels: typeof IPC;
       platform: NodeJS.Platform;
+      /** Main-owned editing bridge; false/absent only in controlled fixtures. */
+      engineBridge?: boolean;
+      engineMediaOrigin?: string;
       /** Authoritative OS locale passed from the main process at window creation. */
       locale?: string;
       /**

@@ -4,6 +4,7 @@ import { PLUGIN_ASSET_SCHEME_PRIVILEGES } from "./plugin-asset-protocol";
 import { PLUGIN_RENDERER_SCHEME_PRIVILEGES } from "./plugin-renderer-protocol";
 import { STARTUP_ANIMATION_SCHEME_PRIVILEGES } from "./startup-animation-protocol";
 import { NEXCUT_MEDIA_SCHEME_PRIVILEGES } from "./nexcut-media";
+import { ENGINE_MEDIA_SCHEME_PRIVILEGES } from "./nexcut-engine/transport";
 
 /**
  * Reserve every host-owned scheme before the app is ready: the plugin
@@ -22,5 +23,6 @@ export function registerPluginSchemes(): void {
     GEN_UI_SCHEME_PRIVILEGES,
     STARTUP_ANIMATION_SCHEME_PRIVILEGES,
     NEXCUT_MEDIA_SCHEME_PRIVILEGES,
+    ENGINE_MEDIA_SCHEME_PRIVILEGES,
   ]);
 }

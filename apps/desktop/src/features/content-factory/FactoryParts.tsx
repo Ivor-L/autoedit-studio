@@ -2,6 +2,7 @@
 // classes (dialogs, hover actions, chips) so the two workspaces look the same.
 import { useRef, useState, type ReactNode } from "react";
 import { portalOverlay } from "../../components/ui";
+import { ModalLayer } from "../../lib/portal-visibility";
 import { IconClose, IconTrash } from "../../components/icons";
 import { notifyAccountChanged } from "../autoedit/AutoeditAccount";
 import { useEscape } from "../autoedit/engine";
@@ -78,7 +79,7 @@ export function Modal({ title, tx, onClose, children, footer, wide }: {
 }) {
   useEscape(onClose);
   return portalOverlay(
-    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
+    <ModalLayer><div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
       <div
         className={`autoedit-dialog cf-dialog ${wide ? "autoedit-dialog-wide" : ""}`}
         onClick={(event) => event.stopPropagation()}
@@ -95,7 +96,7 @@ export function Modal({ title, tx, onClose, children, footer, wide }: {
         <div className="autoedit-dialog-body">{children}</div>
         <div className="autoedit-dialog-foot">{footer}</div>
       </div>
-    </div>,
+    </div></ModalLayer>,
   );
 }
 

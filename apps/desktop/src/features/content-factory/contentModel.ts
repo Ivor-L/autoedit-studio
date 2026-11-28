@@ -18,10 +18,14 @@ export function inspirationSource(item: Pick<Inspiration, "sourceType">): Inspir
   return "radar";
 }
 
-/** The most useful short line of an inspiration: its hook, else the summary, else the body. */
-export function inspirationSnippet(item: Pick<Inspiration, "analysis" | "summary" | "body">, max = 90): string {
+/** Prefer useful context, not a second copy of the title already visible above it. */
+export function inspirationSnippet(item: Pick<Inspiration, "analysis" | "summary" | "body"> & Partial<Pick<Inspiration, "title">>, max = 90): string {
+  const comparison = (text: string) => text.replace(/\s+/gu, "").replace(/[？?！!。.…]+$/u, "").toLocaleLowerCase();
+  const title = comparison(item.title ?? "");
   const hook = typeof item.analysis?.hook === "string" ? item.analysis.hook : "";
-  const text = (hook || item.summary || item.body || "").replace(/\s+/g, " ").trim();
+  const text = [hook, item.summary, item.body]
+    .map((value) => (value ?? "").replace(/\s+/g, " ").trim())
+    .find((value) => value && (!title || comparison(value) !== title)) ?? "";
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
@@ -60,6 +64,16 @@ export function shortTime(iso: string | null | undefined): string {
 export const DURATIONS = [30, 60, 90, 120, 180] as const;
 
 export const SCRIPT_MODES = ["ai", "own"] as const;
+
+/** UI merges topic and notes; provenance remains in the original project/source fields. */
+export const CREATION_BRIEF_MAX = 1000;
+export function initialCreationBrief(project: Pick<ContentProject, "title" | "topic" | "topicBrief" | "inspirationTitle">, source?: Inspiration): string {
+  if (project.topicBrief) return [project.topicBrief.title, project.topicBrief.angle].filter(Boolean).join("\n");
+  if (project.topic?.trim()) return project.topic;
+  if (source && inspirationSource(source) === "manual" && source.body?.trim()) return source.body;
+  return project.inspirationTitle || source?.title || project.title || "";
+}
+
 
 /** AI 生成 or 我有文案: the one picked, else 我有文案 once there is a script, else AI 生成. */
 export function scriptMode(draft: Pick<ScriptDraft, "mode" | "body">): "ai" | "own" {

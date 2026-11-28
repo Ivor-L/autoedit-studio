@@ -20,6 +20,15 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 
 ## Packaging
 
+NexCut packages require a platform-native `apps/desktop/resources/nexcut-engine/`
+bundle containing its Python/ASR runtime, ffmpeg/ffprobe, fixed model and licenses.
+Build-time assembly: `node scripts/stage-nexcut-engine.mjs --engine /release/engine
+--runtime /native/portable-runtime --model /fixed/model --licenses /licenses
+--output /new/staging/nexcut-engine`. `runtime.json` declares relative python/ffmpeg/ffprobe
+paths and matching platform/architecture. This does not install dependencies or fetch models.
+The beforePack hook validates inventory/hash/architecture and refuses missing resources;
+no runtime model download is allowed. See docs/20261127-local-transcription-plan.md.
+
 | Script | Alias | Purpose |
 |---|---|---|
 | `notarize-and-staple-macos-release-dmg.sh` | `scripts/notarize-and-staple-macos-release-dmg.sh [release-dir]` | Submit the single DMG a native macOS job produced to Apple's notary service (`xcrun notarytool submit --wait`), require `status: Accepted`, then attach and validate the ticket (`xcrun stapler staple` / `validate`); run by the Release workflow when `sign_macos` is set. electron-builder only notarizes the `.app`, so the DMG needs this separate submission |

@@ -247,6 +247,10 @@ test("content rules: sources, job states, spoken length, pipeline, prompts", asy
   assert.equal(model.inspirationSource({ sourceType: "" }), "manual");
   assert.equal(model.inspirationSnippet({ analysis: { hook: "钩子" }, summary: "摘要", body: "正文" }), "钩子");
   assert.equal(model.inspirationSnippet({ body: "很长".repeat(60) }, 10), `${"很长".repeat(5)}…`);
+  assert.equal(model.inspirationSnippet({ title: "AI真的可以剪视频吗", body: "AI真的可以剪视频吗" }), "", "do not repeat the title as a snippet");
+  assert.equal(model.inspirationSnippet({ title: "AI 真的可以剪视频吗？", body: "AI真的可以剪视频吗?" }), "", "ignore whitespace and terminal punctuation for duplication");
+  assert.equal(model.inspirationSnippet({ title: "AI剪辑", analysis: { hook: "AI剪辑" }, summary: "三个具体步骤", body: "完整正文" }), "三个具体步骤", "fall through duplicated hook to useful context");
+  assert.equal(model.inspirationSnippet({ title: "AI剪辑", summary: "AI剪辑", body: "AI剪辑的三个具体步骤" }), "AI剪辑的三个具体步骤", "preserve genuinely additional text");
 
   for (const [status, state] of [["completed", "done"], ["processing", "running"], ["queued", "queued"], ["failed", "failed"], ["cancelled", "failed"], ["review", "running"]]) {
     assert.equal(model.jobState(status), state, status);

@@ -3,7 +3,7 @@ import type { CalendarInput, CalendarItem } from "./calendar";
 
 export type CalendarView = "month" | "week";
 export const CALENDAR_DRAG = "application/x-nexcut-calendar";
-export type CalendarDrag = { kind: "idea" | "topic" | "entry"; id: string };
+export type CalendarDrag = { kind: "project" | "topic" | "entry"; id: string };
 export function parseDate(value: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T12:00:00Z`);
@@ -67,7 +67,7 @@ export function parseCalendarDrag(text: string): CalendarDrag | null {
     const value: unknown = JSON.parse(text);
     if (!value || typeof value !== "object") return null;
     const item = value as Record<string, unknown>;
-    return ["idea", "topic", "entry"].includes(String(item.kind)) && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 200
+    return ["project", "topic", "entry"].includes(String(item.kind)) && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 200
       ? { kind: item.kind as CalendarDrag["kind"], id: item.id } : null;
   } catch { return null; }
 }

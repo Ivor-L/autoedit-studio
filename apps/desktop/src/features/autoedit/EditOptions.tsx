@@ -2,7 +2,7 @@
 // smart edit page and a content-factory project, which edits its presenter video with them.
 import { useEffect, useRef, useState } from "react";
 import { IconClose } from "../../components/icons";
-import { SegmentedControl } from "../../components/ui";
+import { Select, SegmentedControl } from "../../components/ui";
 import {
   engineUrl,
   useEngine,
@@ -94,21 +94,11 @@ function Choices<T extends string>({ label, values, value, glyph, text, classNam
   onPick: (value: T) => void;
 }) {
   return (
-    <div className={`autoedit-source-pick ${className}`} role="radiogroup" aria-label={label}>
-      {values.map((item) => (
-        <button
-          key={item}
-          type="button"
-          role="radio"
-          aria-checked={value === item}
-          className={value === item ? "selected" : ""}
-          onClick={() => onPick(item)}
-        >
-          <Glyph name={glyph(item)} size={15} />
-          {text(item)}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className={`autoedit-source-pick settings-segment-contrast ${className}`}
+      label={label} value={value} onChange={onPick}
+      options={values.map((item) => ({ value: item, label: <><Glyph name={glyph(item)} size={15} />{text(item)}</> }))}
+    />
   );
 }
 
@@ -137,7 +127,7 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
       {title(tx.colTrim, compact || first > 1)}
       <SegmentedControl
         label={tx.colTrim}
-        className="autoedit-text-pick autoedit-trim-pick"
+        className="autoedit-text-pick autoedit-trim-pick settings-segment-contrast"
         options={TRIM_MODES.map((value) => ({ value, label: tx.trims[value] }))}
         value={choices.trim}
         onChange={(trim) => change({ trim })}
@@ -158,13 +148,13 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
       {title(tx.colMaterials)}
       <SegmentedControl
         label={tx.colMaterials}
-        className="autoedit-text-pick"
+        className="autoedit-text-pick settings-segment-contrast"
         options={MATERIAL_SOURCES.map((value) => ({ value, label: tx.sources[value] }))}
         value={choices.materials}
         onChange={(materials) => change({ materials })}
       />
       {choices.materials === "mine" ? (
-        <select
+        <Select aria-label={tx.colMaterials}
           className="autoedit-input autoedit-source-folder"
           value={choices.materialsFolder}
           onChange={(event) => change({ materialsFolder: event.currentTarget.value })}
@@ -175,7 +165,7 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
               {f.name}（{f.count}）
             </option>
           ))}
-        </select>
+        </Select>
       ) : null}
       {title(tx.colHook)}
       <div className="autoedit-hook-previews" role="radiogroup" aria-label={tx.colHook}>

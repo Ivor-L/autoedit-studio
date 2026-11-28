@@ -556,6 +556,7 @@ export function createSessionLaunchRuntime({
     // skill limited to certain projects must be invisible to a session on any
     // other one — not merely refused when called, since a tool the model can see
     // is a tool it will try.
+    await plugins.refreshMcpServers?.("autoedit.studio");
     const userSkills = await activeUserSkills(projectPath);
     await refreshUserMcp(projectPath);
     const userMcpTools = await userMcp.toolsForProject(projectPath ?? null);

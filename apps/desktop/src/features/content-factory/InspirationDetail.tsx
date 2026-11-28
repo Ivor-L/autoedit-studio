@@ -1,6 +1,8 @@
 // One idea, opened from the idea list: the full title, the video (or the note's pictures), the
 // copy (spoken transcript and the post text) and the breakdown. Nothing is created until
 // 选用这个灵感, which starts (or opens) the idea's project.
+import { useLayoutEffect, useRef } from "react";
+import { SourceMeta } from "./SourceMeta";
 import { Button } from "../../components/ui";
 import { IconChevronLeft, IconExternal, IconPencil } from "../../components/icons";
 import type { Inspiration } from "./cloud";
@@ -8,6 +10,7 @@ import { inspirationSource } from "./contentModel";
 import { ConfirmDelete, openExternal } from "./FactoryParts";
 import { useIdeaMedia } from "./ideaMedia";
 import type { FactoryText } from "./text";
+import { transcriptStateLabel } from "./localTranscription";
 
 const HASHTAGS_ONLY = /^(\s*#[^#\s]+(\[[^\]]*\])?#?\s*)+$/;
 
@@ -20,39 +23,38 @@ export function breakdownLines(value: unknown): string[] {
     .filter((line) => line && !HASHTAGS_ONLY.test(line));
 }
 
-function count(value: number | undefined): string | null {
-  if (!value) return null;
-  return value >= 10000 ? `${(value / 10000).toFixed(1).replace(/\.0$/, "")}万` : String(value);
-}
-
-export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelete }: {
+export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelete, readOnly = false }: {
   item: Inspiration;
   tx: FactoryText;
   hasProject: boolean;
   onBack: () => void;
-  onUse: () => void;
-  onDelete: () => void;
+  onUse?: () => void;
+  onDelete?: () => void;
+  readOnly?: boolean;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const scroll = root.current?.closest<HTMLElement>(".route-scroll");
+    if (scroll) scroll.scrollTop = 0;
+  }, [item.id]);
   const media = useIdeaMedia(item, true);
   const isVideo = item.mediaType === "video" || Boolean(item.videoUrl) || (!item.mediaType && Boolean(media.video));
   const pictures = isVideo ? [] : (item.mediaUrls ?? []).filter(Boolean);
   const meta = [item.platform, item.author, item.publishedAt ? item.publishedAt.slice(0, 10) : null].filter(Boolean).join(" · ");
-  const stats = (["likes", "collects", "comments", "shares"] as const)
-    .map((key) => ({ key, value: count(item[key]) }))
-    .filter((stat) => stat.value);
   const transcript = item.transcript?.trim() ?? "";
   const body = item.body?.trim() ?? "";
+  const speechState = transcriptStateLabel(item.transcriptStatus);
   const analysis = item.analysis ?? {};
   const sections = (["structure", "learnable", "dependencies"] as const)
     .map((key) => ({ key, lines: breakdownLines(analysis[key]) }))
     .filter((section) => section.lines.length);
   const hook = typeof analysis.hook === "string" && analysis.hook.trim() !== item.title.trim() ? analysis.hook.trim() : "";
   return (
-    <div className="cf-idea-detail" data-idea-detail={item.id}>
-      <div className="cf-project-head">
-        <button type="button" className="autoedit-icon-btn" aria-label={tx.back} data-action="idea-back" onClick={onBack}>
-          <IconChevronLeft size={16} aria-hidden />
-        </button>
+    <div ref={root} className="cf-idea-detail" data-idea-detail={item.id}>
+      <div className="cf-project-head cf-idea-detail-toolbar">
+        <Button aria-label={tx.back} data-action="idea-back" onClick={onBack}>
+          <IconChevronLeft size={16} aria-hidden /> {tx.back}
+        </Button>
         <span className="autoedit-chip">{tx.sources[inspirationSource(item)]}</span>
         {meta ? <span className="cf-meta">{meta}</span> : null}
         <div className="cf-style-detail-actions">
@@ -61,7 +63,7 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
               <IconExternal size={14} aria-hidden /> {tx.openSource}
             </button>
           ) : null}
-          <ConfirmDelete tx={tx} onConfirm={onDelete} />
+          {!readOnly && onDelete ? <ConfirmDelete tx={tx} onConfirm={onDelete} /> : null}
         </div>
       </div>
       <div className="cf-idea-detail-body">
@@ -75,14 +77,10 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
           ) : media.cover ? (
             <img className="cf-step-video" src={media.cover} onError={() => media.onError("cover", media.cover)} alt="" />
           ) : null}
-          {stats.length ? (
-            <div className="cf-idea-stats">
-              {stats.map((stat) => <span key={stat.key}><strong>{stat.value}</strong>{tx.ideaStats[stat.key]}</span>)}
-            </div>
-          ) : null}
-          <Button variant="primary" className="cf-make-btn" data-action="use-idea" onClick={onUse}>
+          <SourceMeta item={item} tx={tx} />
+          {!readOnly && onUse ? <Button variant="primary" className="cf-make-btn" data-action="use-idea" onClick={onUse}>
             <IconPencil size={14} aria-hidden /> {hasProject ? tx.openIdeaProject : tx.useIdea}
-          </Button>
+          </Button> : null}
         </aside>
         <div className="cf-idea-detail-text">
           <h2 className="cf-idea-detail-title">{item.title || tx.untitled}</h2>
@@ -91,7 +89,7 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
             {isVideo ? (
               <>
                 <h4 className="cf-dna-heading">{tx.ideaTranscript}</h4>
-                {transcript ? <p className="cf-idea-copy">{transcript}</p> : <p className="dest-row-meta">{tx.ideaNoTranscript}</p>}
+                {transcript ? <p className="cf-idea-copy">{transcript}</p> : <p className="dest-row-meta" data-transcript-state={speechState}>{speechState === "pending" ? tx.localTranscriptPending : speechState === "processing" ? tx.localTranscriptProcessing : speechState === "failed" ? tx.localTranscriptFailed : tx.ideaNoTranscript}</p>}
               </>
             ) : null}
             {body ? (

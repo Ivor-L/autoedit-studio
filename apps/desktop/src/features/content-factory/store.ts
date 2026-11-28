@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { NexcutFactoryDocument } from "@pi-desktop/shared";
 import type { TopicBrief } from "./discovery";
 import { isTopicBrief } from "./topicBrief";
+import { normalizeProjectMaterials, type ProjectMaterial } from "./projectMaterials.ts";
 import type { EditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 
@@ -12,7 +13,12 @@ export type ScriptMode = "ai" | "own";
 export interface ScriptDraft {
   id: string;
   title: string;
+  titles?: string[];
+  /** Unselected generated/revised options survive project reopening. */
+  versions?: import("./cloud").ScriptVersion[];
   body: string;
+  /** One editable idea/creative brief; absent historical drafts use their original source. */
+  creationBrief?: string;
   inspirationId?: string;
   inspirationTitle?: string;
   styleName?: string;
@@ -36,6 +42,10 @@ export interface ContentProject {
   /** Immutable recommendation identity/brief; multiple angles can cite one source. */
   recommendationId?: string;
   topicBrief?: TopicBrief;
+  /** User-added local text and reference-only links, scoped to this project. */
+  materials?: ProjectMaterial[];
+  /** Real discussion sessions partitioned by authenticated account and workspace. */
+  agentSessions?: Array<{ accountId: string; workspacePath: string; sessionId: string }>;
   /** Cloud calendar identity and account; optional for all historical local projects. */
   calendarEntryId?: string;
   calendarAccountId?: string;
@@ -52,6 +62,8 @@ export interface ContentProject {
    * with them, without another click.
    */
   editChoices?: EditChoices;
+  /** The 成片 card's switch: hand the presenter video to smart edit by itself (default on). */
+  autoEdit?: boolean;
   /** Why that automatic hand-off failed (cleared by a new 生成成片); the 送去剪辑 button stays as the fallback. */
   editHandoffError?: string;
   /** Last seen job states and media, so the project list renders without asking every job again. */
@@ -106,12 +118,31 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
     ...(typeof value.lastAvatarId === "string" ? { lastAvatarId: value.lastAvatarId } : {}),
     scripts: scripts.filter((item): item is ScriptDraft =>
       !!item && typeof item === "object" && typeof (item as ScriptDraft).id === "string"
-      && typeof (item as ScriptDraft).body === "string"),
+      && typeof (item as ScriptDraft).body === "string").map((item) => {
+        if (item.creationBrief !== undefined && (typeof item.creationBrief !== "string" || item.creationBrief.length > 20000)) {
+          const { creationBrief: _invalid, ...rest } = item; item = rest;
+        }
+        const validTitles = (value: unknown): value is string[] => Array.isArray(value) && value.length === 5
+          && value.every(title => typeof title === "string" && !!title.trim() && Array.from(title).length <= 30)
+          && new Set(value.map(title => title.trim())).size === 5;
+        if (item.titles === undefined && item.versions === undefined) return item;
+        const { titles, versions, ...rest } = item;
+        return { ...rest, ...(validTitles(titles) ? { titles } : {}),
+          ...(Array.isArray(versions) ? { versions: versions.slice(-12).filter(value => value && typeof value.title === "string"
+            && value.title.length <= 300 && typeof value.script === "string" && value.script.length <= 20000)
+            .map(value => ({ title: value.title, script: value.script, ...(validTitles(value.titles) ? { titles: value.titles } : {}) })) } : {}) };
+      }),
     projects: projects.filter((item): item is ContentProject =>
       !!item && typeof item === "object" && typeof (item as ContentProject).id === "string")
       .map((item) => {
-        if (item.topicBrief === undefined || isTopicBrief(item.topicBrief)) return item;
-        const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = item;
+        let normalized = item.materials === undefined ? item : { ...item, materials: normalizeProjectMaterials(item.materials) };
+        if (normalized.agentSessions !== undefined) normalized = { ...normalized, agentSessions: Array.isArray(normalized.agentSessions)
+          ? normalized.agentSessions.filter(binding => binding && typeof binding.accountId === "string" && !!binding.accountId
+            && typeof binding.workspacePath === "string" && !!binding.workspacePath && typeof binding.sessionId === "string" && !!binding.sessionId
+            && binding.accountId.length <= 200 && binding.workspacePath.length <= 4096 && binding.sessionId.length <= 200)
+            .slice(-16).map(({ accountId, workspacePath, sessionId }) => ({ accountId, workspacePath, sessionId })) : [] };
+        if (normalized.topicBrief === undefined || isTopicBrief(normalized.topicBrief)) return normalized;
+        const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = normalized;
         return rest;
       }),
   });

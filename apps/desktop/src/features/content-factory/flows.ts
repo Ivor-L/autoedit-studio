@@ -3,6 +3,7 @@
 // Every flow first waits for the stored document: the first load replaces the in-memory
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
+import { engineFetch } from "../autoedit/engine-client";
 import { DEFAULT_EDIT_CHOICES, type EditChoices } from "../autoedit/EditOptions";
 import { cloud, CloudError, type Inspiration } from "./cloud";
 import { inspirationSource } from "./contentModel";
@@ -196,7 +197,7 @@ function lastPreset(): string | null {
 async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status: number; ok: boolean; body: T | null }> {
   let response: Response;
   try {
-    response = await fetch(`${ENGINE}${path}`, init);
+    response = await engineFetch(`${ENGINE}${path}`, init);
   } catch {
     throw new EditHandoffError("engine");
   }

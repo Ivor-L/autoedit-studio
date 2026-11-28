@@ -39,6 +39,11 @@ upload panel instead of the empty-state glyph. Preview is muted and paused; no a
 playback, upload, model call or job dispatch. Click/drop replacement remains available.
 Loading or decode failure is visible without clearing the selected file or disabling an
 otherwise valid explicit Start action. Each object URL is released on replacement/unmount.
+Near-black openings trigger a bounded set of later local decoded-frame samples, never
+playback or source edits. Dark/non-black footage is not treated as a decode failure;
+valid all-black clips retain a real still. Sampling has a finite deadline and cancelled
+seeks/listeners cannot publish an old file's result. Output/music tracks and items use
+full capsule radii with equal full-column widths and normal-weight labels.
 
 The bundled editing plugin keeps the stable OAuth provider declaration, exports the required
 OAuth hook, and explicitly rejects generic plugin login/refresh as account-managed. Main's
@@ -109,33 +114,42 @@ Edits made before the factory document finishes loading are merged into the
 loaded copy (newer in-memory items win by id). A damaged document blocks saving
 and is never overwritten.
 
-## Cloud access
+## Cloud access and managed editing service
 
-The renderer never holds the account token. It calls the local editing engine
-at `127.0.0.1:47321/api/cloud/content/*`, which forwards to the backend's
-`/api/nexcut/content/*` with the NexCut device-login token. Failures map to one
-of: engine not running, not logged in, insufficient credits, invalid input,
-missing, server error (`features/content-factory/cloud.ts`).
+The renderer never holds the account token or directly connects to the engine in
+real application windows. Main-window/top-frame IPC forwards bounded allowlisted
+API calls and chunked uploads to the fixed loopback engine; no arbitrary URL,
+Authorization header, runtime shutdown or MCP endpoint is exposed. The engine
+forwards `/api/cloud/content/*` to the authenticated backend. Mutation failures
+are not automatically replayed. Existing idempotency/revision recovery remains
+the business owner of uncertain outcomes.
 
-Paid steps (radar keyword suggestions, radar collection, script generation,
-presenter jobs) are priced and charged by the backend; the client only sends an
-idempotency key per user action.
+Main safely probes/reuses an existing compatible engine, or starts the explicitly
+configured local runtime. Status/retry distinguishes starting, managed ready,
+existing service retained, incompatible and unavailable. Readiness reloads page
+reads only. The Python engine locks its canonical data root and binds before
+recovery; duplicate launches cannot mark/refund/requeue jobs. App quit never
+signals external, busy or uncertain engines. See the
+[managed engine plan](../../20261126-managed-engine-plan.md) and
+[ADR](../../adr/nexcut-managed-editing-engine.md).
 
-Engine dependencies not yet in the engine at the time of writing:
-`/api/cloud/*` pass-through and `POST /api/uploads/from-url` (send a finished
-presenter video to smart edit). The pages show a clear message when either
-returns 404.
+Media/font previews use a per-run read-only `nexcut-engine:` capability, not an
+API or arbitrary network proxy. Stable media paths remain persisted; the run
+capability is applied only at display time. Production CSP keeps `connect-src
+'self'`; no sandbox/web-security bypass. Controlled strict-CSP Electron tests
+cover reads, uploads, cancellation and media. A signed platform installer still
+requires its compatible local runtime assets and native validation.
 
-Known limitation: production builds rewrite the renderer CSP `connect-src` to
-`'self'`, so renderer requests to the engine (this module and the existing
-smart-edit pages alike) need a packaged-build check before release.
+Paid steps remain priced/charged by the backend. This lifecycle change does not
+open default-off automatic production, alter prices or grant generation consent.
 
 ## Content direction and personalized discovery (phase one)
 
-The factory has Projects / For you / Radar tabs, with one confirmed direction summary.
-First-time users can review a creator-profile prefill, pick a draft category, enter identity,
-audience, primary platform, resources/boundaries and optional local style, or skip setup.
-Manual projects/radar stay usable even when the new server capability is missing.
+The factory opens My content / For you / Calendar / Find material, with content before
+compact preference management. First-time users can create manually without setup.
+Explicit preference editing offers a topic input, small examples, collapsed recommendation
+context and optional advanced preferences. Existing creator-profile prefill is retained.
+Manual projects/materials stay usable even when the new server capability is missing.
 
 Saving direction uses optimistic revision checking and never calls AI or starts collection.
 Optional AI plan generation has a configured-model quote and explicit confirmation; output
@@ -143,8 +157,20 @@ is an editable draft, not an auto-saved direction. The user must explicitly requ
 new keywords/platform into radar; existing creators, keywords and schedule are preserved.
 The direction has a stable id and immutable revisions, separate from account display data.
 
-For you reads a persisted batch for free, showing generation time/source count, chosen angle,
-reason, source evidence and missing requirements. Refresh is an independently quoted job.
+For you reads a persisted batch for free, showing the chosen angle, rationale and source
+evidence. The batch source-count/generation-time/revision row is not displayed. The
+refresh button includes a refresh icon and the full label “Generate new recommendations”
+(“生成新推荐”), with no ellipsis or truncation. Quoted confirmation remains mandatory.
+Individual card times render in local YYYY-MM-DD HH:mm.
+Cards use an explicit title/angle hierarchy, a subtle themed-background rationale block,
+indexed original-note titles and exactly three footer actions:
+Create this, Another angle and Not for me. No rationale/details or save-for-later button.
+Historical saved entries remain readable. Clicking a source title opens the owned collected
+note read-only by ID with existing media, body and transcript; it cannot create/delete a
+project or source. Missing/deleted notes retain the frozen summary and safe original URL.
+Cards omit outline, production needs and acquisition-gap sections. Full planning/evidence
+remains preserved in the immutable snapshot and the project's full-brief disclosure.
+Refresh is an independently quoted job.
 The server freezes direction/style/source/model context; only an accepted quote plus an
 idempotency key can reserve credits and dispatch a one-shot provider job. Page reopening
 observes existing handles rather than automatically creating another job. Cache and feedback
@@ -159,6 +185,9 @@ Create this persists the exact topicBrief in the local project. Its recommendati
 source id, deduplicates repeated creation. Different angles from one source may become
 different projects. The brief keeps direction revision, audience, angle, rationale, outline,
 missing evidence and server-owned sources. Later direction changes never rewrite it.
+The project initially shows only the topic, angle and audience/format, with full planning
+content collapsed and source titles directly inspectable. Selection creates an empty script
+draft; no model, collection or presenter task is started. Writing remains an explicit action.
 Script generation sends an explicit topicBrief+topic path (no inspirationId) so the chosen
 angle takes precedence; the backend verifies the brief against the owned stored candidate.
 The existing manual source-one-project path remains unchanged.
@@ -196,20 +225,28 @@ Revision conflicts retain draft input and require the latest state to be reviewe
 
 ## Discovery phase three: budgeted opt-in automation
 
-Automation is a server-owned coordinator, not a desktop timer. Default config and worker
-gate are disabled; factory reads never authorize work. Users explicitly choose collection/
-recommendation stages, daily/weekly time and IANA timezone, per-run request/credit limits,
-and UTC-day/month request/credit budgets. Active reservations count in every current UTC
-window. Attempted requests use their dispatch windows; reconciled net credits use their
-settlement window when the hold is released. This prevents midnight completion from
-escaping the new day/month cap. Existing useful partial collection can charge the planned
-request batch; this phase does not promise proportional per-request refunds.
+Automatic topics is a server-owned recommendation-only schedule: collect=false and
+recommend=true, using existing owned evidence. Independent collection schedules can coexist.
+An empty evidence pool skips without a model call or net charge; automatic topics never
+creates collection jobs or fetch charges. Existing combined authorizations remain historical
+and cannot be activated by the new topic-only worker flag. Editing one requires explicit
+conversion confirmation; the independent collection schedule is not changed.
 
-Before enable or enabled-settings changes, a free preview freezes direction/radar/model/
-pricing and exact requested config. Confirmation consumes that owned preview with config
-revision checking. Saving does not run now. Changed consent inputs/prices require review;
-legacy radar schedules cannot collect the same account in parallel. Manual work remains
-available when the automation capability/worker is unavailable.
+A free recommendation-specific preview resolves configured `nexcut_topic_recommend[:model]`
+pricing and returns normalized input plus explicit per-run/day/month caps (one run per day;
+at most 31 daily or 5 weekly per month). Old vs proposed caps are shown before confirmation.
+No final price is hardcoded and old caps are never silently raised. Exact preview/input,
+owner/revision/expiry/direction/model/price/style checks remain mandatory. Radar configuration
+is not part of pure-topic consent, so collection schedule/keyword changes do not revoke it.
+Saving does not run now; opening/polling/history/notices are free and do not opt in.
+
+The state exposes recommendationOnlyAvailable independently from legacy workerAvailable;
+new clients require the scoped capability and use /automation/recommendation preview/save.
+Missing capability fails closed. Config recommendationOnlyAuthorized reflects its exact frozen
+authorization; enabled historical rows show Confirmation required until freshly reviewed.
+The separate default-off pure-topic executor accepts only
+fresh recommendation_only_v1 authorizations; original combined worker gating is unchanged.
+Active reservations and reconciled charges retain authoritative UTC-day/month accounting.
 
 At each new stage, the server checks enabled/revision/consent, price, balance and remaining
 caps under account admission lock. One scheduled slot has one durable run; multiple workers
@@ -227,9 +264,17 @@ published-performance learning. Production worker enablement needs explicit rele
 
 The discovery workspace includes a server-owned calendar tab. Date/time is intended
 publication, not a publish action; production start is separately derived from lead time.
-Signed-in accounts can add a direct topic or drag/click-add an owned idea/recommendation,
-review before saving, reschedule with revision fencing, and confirm cancellation without
-deleting sources/projects/jobs. Month/week views and a narrow date list use shared controls.
+Signed-in accounts can add a direct topic or drag an existing project/recommendation into
+a date and review before saving. The pool reads the reactive local project store plus
+latest/saved recommendations, not the collected inspiration library. Recommendations with
+an existing project appear once; dismissed topics and foreign-account calendar-linked
+projects are excluded. Project drags retain projectId and one canonical source identity;
+unknown/raw-source drag payloads are ignored. Candidate cards and the selected-day sidebar
+have no add-to-selected-date buttons or inline project-creation form. The existing top
+Add a topic action is the only calendar creation entry. Dragging an existing movable entry
+into a different date reschedules with revision fencing; explicit outside-grid drops cancel
+only the schedule. Neither action deletes sources/projects/jobs. Month/week views and a
+narrow date list use shared controls.
 
 Agent planning requires a confirmed content direction and owned existing material. Quote,
 paid admission, job observation, immutable draft review and atomic calendar confirmation
@@ -272,11 +317,15 @@ calls. See [integration verification](../../20261125-calendar-integration-verifi
 
 ## Radar management
 
-The radar tab opens a management page, not a flat form. Watched creators and keywords
+The radar tab opens a management page, not a flat form. The duplicate in-page radar
+heading and schedule subtitle are omitted; the navigation tab and accessible region
+name remain. Add, collection settings and manual collection actions stay right-aligned,
+and the actual platform/schedule configuration is unchanged. Watched creators and keywords
 are separate card sections; each card shows its name, platform, avatar or fallback icon,
 and collected count. Counts and drill-down use exact backend `sourceType`, `sourceLabel`
 and creator platform attribution, never title/author substring guesses. Counts cover the
-loaded library (up to 500 recent ideas); the UI labels this scope.
+loaded library (up to 500 recent ideas); the list omits the redundant scope paragraph and
+generic results heading while preserving its accessible region name, search/sort and clear-filter action.
 
 Clicking a source card filters collected ideas within the radar tab; clearing the filter
 restores collected radar ideas only. Reading a radar idea still does not create a project. Removing a source confirms twice
@@ -284,8 +333,15 @@ and changes configuration only; previously collected ideas remain intact.
 
 Top-right **Add** opens a keyword/creator dialog. Keywords split on lines or commas,
 deduplicate, and respect the backend 20-keyword limit. Creators retain stable id/platform/
-name/accountRef/enabled; new creators need a profile link/account id and respect the
-30-creator limit. AI suggestions remain optional and backend-priced, with the existing
+name/accountRef/enabled. The add-kind switch is content-width, not a full-width track.
+New creators require only one homepage link; no name/platform/account-ID input. Save
+directly resolves a genuine profile with configured credits (no second confirmation),
+then saves it with a canonical platform identity. Supplier response metadata includes
+optional avatar/profile URL/followers; unknown followers remain unknown. Link/account
+validation rejects nicknames, bare IDs and post URLs; owner-scoped replay handles and
+resolved-result caching prevent repeated lookup charges after transport/config-save
+failures. Lookup failure keeps input and never creates a guessed identity. Creator-only
+follows are allowed without keywords and respect the 30-creator limit. AI suggestions remain optional and backend-priced, with the existing
 20-character intro minimum. **Collection settings** opens platform/schedule editing;
 schedules serialize to the existing canonical contract. Failed saves leave inputs intact.
 
@@ -331,6 +387,10 @@ equal-width items, a consistent capsule inset and height, a flat selected fill,
 and a visible keyboard-focus outline. Neither page displays the material-source
 explanation beneath this group. Selection values, defaults, the user's material
 folder selector, and the other edit-option groups remain unchanged.
+Output and background-music selectors also fill the whole available column, with three
+and two equal-width items respectively, in both smart edit and presenter forms. Narrow
+labels can wrap without clipping. Light-theme upload glyph badges use a flat pale disc,
+subtle rim and solid ink without inset/gloss shadow; dark glass badges stay unchanged.
 
 ## Tests
 
@@ -352,3 +412,418 @@ account-switch stale responses and input bounds. Its isolated route uses the pro
 scroll container and asserts bottom actions remain reachable at 1280px and 390px. The
 factory path verifies a notice refreshes persisted recommendations without project/script
 creation or paid dispatch. Final local results and CDP evidence are recorded in the plan.
+
+
+## Creator routing and partial engine recovery
+
+The default creator persona names the exact `autoedit.studio/autoedit` and
+`nexcut.writing-dna/nexcut-writing-style` skills. Skill leaves are discovery
+queries, not callable aliases: use ToolSearch once for the needed leaf and
+execute its returned name/schema. Previously activated tools remain reusable.
+Do not inspect application source, credentials or private account state to
+rediscover product capabilities or use shell commands to bypass absent tools.
+
+Draft/revision and local Writing DNA are distinct from separately billed cloud
+script generation; conversational model usage is not claimed to be free.
+Direction, recommendations/radar and calendar are UI-only unless corresponding
+tools are actually declared. Explain navigation, not fabricated calls. Calendar
+confirmation and default-off automatic production consent remain independent.
+Paid work requires current service/app pricing and explicit scope/budget
+confirmation; missing quotes cannot be replaced with historical fixed prices.
+
+Smart edit keeps the existing Retry panel visible while either presets or jobs
+has a read error, including when jobs recover before the one-shot preset read.
+Retry reloads both reads without uploading or resubmitting anything. This is
+not engine supervision, CSP repair or initial-offline MCP rediscovery: the
+independent engine lifecycle remains a separately tracked integration gap.
+
+## Empty-chat home shortcuts
+
+The empty-chat home shows exactly three quick actions in existing relative order:
+write a script, generate a digital presenter, edit a talking-head video. The
+idea-to-video shortcut is absent; its underlying conversational workflow remains
+available. Desktop uses three equal columns; at 720px and below the cards use a
+single column. Each remaining card sends only its own existing localized prompt,
+and pending dispatch disables the cards to prevent duplicate submission.
+
+
+## Progressive setup and content-first workspace
+
+First visits never auto-open direction setup. Content preferences is the only compact
+top-right settings action, with the shared settings icon and full visible label.
+The Automatic topics entry is removed; the workspace does not mount its management
+panel or load/poll its state. Recommendation generation is manual and quote-confirmed.
+Existing backend schedules/history and separate radar collection are not mutated by
+removing this entry. Preference management opens in a dialog,
+not footer rows or inline expanded panels. My content / For you / Calendar /
+Find material navigation hugs its labels instead of stretching across the workspace,
+wraps within narrow windows and retains separate data ownership/routes. The material
+tab opens the existing radar surface without creating a job; no duplicate toolbar
+Find material button is shown. Manual creation remains accessible without setup.
+
+Direction editing is an explicit modal with one initial topic input and small
+examples. Recommendation context (identity, audience, platform) and advanced
+preferences are collapsed; save/AI-help reveals and focuses missing context required
+by the existing server contract. No identity or audience is fabricated. Existing
+advanced fields, styles and keyword merge remain editable. Closing preserves the
+draft; quote, revision-impact review, conflict and recovered-job behavior are retained.
+The normal Save action is not AI consent. Quote/run confirmation remains mandatory.
+
+The retained standalone automation module is not mounted by the content workspace.
+Its reads remain account-scoped and read-only. Its summary does not show
+empty counters or internal polling text. Opening settings reveals usage, schedules,
+history/notices and the unchanged independently authorized editor with visible caps
+and confirmation. Weekdays use localized names rather than zero-based numbers.
+Keyword entry exposes AI assistance only on demand. No schedule, collection, provider
+call, automatic price, data schema or host boundary is changed by this presentation.
+
+
+Watched radar keywords use compact wrapping text chips with their attributed material
+counts, not media-sized cards. Decorative search icons and repeated platform rows are
+absent. Chip activation filters the existing collected library; deletion retains the
+existing two-click confirmation without deleting collected material. Creator/account
+cards retain their distinct avatar, platform and status presentation.
+
+
+## Contextual help instead of standing disclaimers
+
+Recommendation pages do not show persistent style-payload, title-exclusion or
+free-feedback disclaimers. An empty latest batch shows a single state/action:
+set content preferences when missing, otherwise find material. The quote confirmation
+keeps data-scope help under an optional disclosure; price and explicit consent stay
+visible. Saved topic-library views omit duplicate free-read help.
+
+Automatic collection uses a compact purpose-first overview. A missing worker is
+Unavailable for now, not apparently enabled; it offers manual material discovery
+and explicitly labeled preparation. Existing enabled plans retain pause even while
+the worker is unavailable. Current tasks/schedule remain visible; operational usage,
+UTC periods and raw execution timestamps are in an optional Costs and usage section.
+Records, messages and recommendations remain reachable. No enabling, collection or
+model call occurs from reading/opening/closing; existing edit/quote/consent fences hold.
+
+
+## Immediate library entry and simple recurring schedule
+
+Local projects render immediately without a full remote-library skeleton. Cloud source
+pages publish progressively; cached source data stays visible on entry/background refresh.
+Reads are bounded and cancellable, preserve partial results, expose explicit retry, fence
+stale/account/unmounted responses and never replay paid actions. Remote reads do not
+block manual input. A cloud-only loading state is a small status, not eight empty cards.
+
+Automatic collection editing exposes only enablement, frequency/day/time and notifications.
+Existing stage choices, timezone, topic counts and authorization remain compatible but are
+not user-entered controls. Quote/recurring paid confirmation and backend fences remain.
+The recommendation filters/generation action share one row without a saved heading.
+
+
+## Source metadata, return navigation and first-load skeletons
+
+Source detail has a sticky text Back action and resets its route scroll position on
+entry; returning keeps radar filters/order/search and never creates a project. Source
+cards and detail show original publication date plus likes/saves/comments/shares.
+Real zero is shown as zero, missing counts are unknown, missing publication data is
+explicit and never replaced with collection time. Material search and publication/
+like/save ordering are local over the bounded fetched library, stable for ties/unknowns.
+
+Followed creators show optional provider followerCount, including zero, or an explicit
+unavailable label. Existing API responses may not carry this field; adding the display
+must not claim collection/population has been implemented or initiate a provider call.
+
+First loads use structure-matched shared skeletons across factory/related asset pages,
+recommendations/library/calendar/settings/detail read sections. Skeletons are accessible,
+non-interactive, reduced-motion-aware and disappear on success/error; warm cached content
+and local projects are never masked by a background refresh. Toolbars remain available.
+
+
+## Clear script-generation candidates and collection intent
+
+AI script mode exposes generation settings, then selectable generated script cards; it
+never renders a blank body textarea. Selecting one card explicitly updates the existing
+persisted script draft and presenter input. Regeneration does not overwrite a selected
+script; reopening restores the selected AI body as a card. Manual mode remains a directly
+editable body, with an explicit Edit selected script action when needed. Generation retains
+existing source/topicBrief precedence, pending idempotency and backend billing ownership.
+
+The embedded idea composer uses one container focus border, no inner field focus ring.
+Collection-platform multi-select uses explicit checkmarks and high-contrast selected fill;
+shared primitive semantics and save behavior stay unchanged.
+
+Scheduled source collection belongs to Collection settings (manual/daily/weekly). The
+newer coordinator is named Automatic topics: extra AI recommendations/notices plus
+collection orchestration, not a second required collection setup. Existing exclusion of
+parallel plans and default-off worker remain. UI schedule selection is not proof a server
+worker is enabled; current deployment flags remain authoritative. No automatic migration,
+plan enabling/pausing or provider task is performed by this clarification.
+
+
+Project inspiration summaries show a title once. Hook/summary/body candidates equal to
+that title (ignoring whitespace and terminal sentence punctuation) are omitted in favor
+of distinct supplementary content. Manual source-type labels such as Text/文本 are not
+shown as platform metadata; actual platform/author attribution and original stored text
+remain unchanged. This is display deduplication, not source-content deletion.
+
+
+NexCut form dropdowns use shared renderer-owned Select menus: chevrons inset 14px,
+matching field width, options below the field and scroll within available height. Existing
+option values, change handlers, disabled selections, keyboard and form behavior remain.
+Menus in dialogs are hosted above the scrim; compact settings dropdown defaults stay intact.
+
+### Unified visible selection
+
+Workspace/asset navigation, topic-library filters, AI/own script mode, version count,
+calendar month/week, radar keyword/creator, avatar type and smart-edit/preset text
+options use the shared high-contrast segmented selection. Selected items have a solid
+primary-text fill with reverse page-background ink and normal-weight labels in either theme. Selection never changes label weight.
+Hover never imitates selection; keyboard focus has a separate outline. Platform
+multi-select retains its checkmarks. Existing state, defaults, data, navigation and paid
+consent are unchanged; unrelated Settings selection styling is not changed.
+
+### Minimal calendar composition and schedule editor
+
+Calendar has an action row, date navigation/grid and project candidates without a second
+heading, introductory subtitle, permanent worker-off banner or timezone footnote. Explicit
+errors and unavailable authorization results remain actionable.
+
+Schedule editor shows title and read-only chosen date context, an automatic-generation
+switch and optional production configuration: picture/name avatar cards, language and
+maximum duration. It has no date/time/timezone/platform/notes/lock/lead/budget/requirement
+inputs or repeated explanatory paragraphs. Hidden existing values are retained byte-for-byte
+by the same CalendarInput/quote/outbox contracts; new records use the existing conservative
+defaults, not inferred prices. No automatic opt-in or consent-limit increase.
+
+Avatar cards use shared SegmentedControl with optional per-option disabled semantics.
+Only photo avatars with an image and bound voice can authorize production; video/unvoiced/
+missing photos have disabled reasons. Broken/missing thumbnails fall back to an icon; current
+missing identity is reported, never silently changed. Explicit quote displays maximum cost,
+balance and relevant limits, with detailed scope text available on demand. Admission,
+refund/recovery and server hard-maximum checks remain authoritative.
+
+Calendar actions are two horizontal buttons (Plan with Agent / Add a topic), with no
+normal Refresh action. Reads update through existing mount/poll/mutation flows; failed
+calendar reads expose an explicit retry. The action row does not inherit obsolete heading
+grid styling. Automation availability text distinguishes a disabled server executor from
+an active legacy collection schedule. Both existing enablement gates remain unchanged;
+manual recommendation is not presented as incompatible with source collection.
+
+
+### Opaque dialogs and integrated account card
+
+NexCut dialog and account popover plates use `--ds-bg-elevated-opaque`; translucency belongs
+only to the modal veil behind the panel. Backdrop content must not bleed through title,
+body or footer in either theme. The sidebar account card combines picture/name/email into
+one keyboard-accessible Edit profile target, places Top up to the right of the balance,
+and retains Sign out as a full-width bottom row. Existing profile save/retry, configured
+recharge URL, hover/click opening and logout edges remain unchanged. Narrow card width is
+viewport-bounded. No account mutation occurs until an explicit action.
+
+
+## Project authoring: materials, revisions and Agent discussion
+
+Inspiration and Materials are separate compact plates, not a fourth column. Materials stays
+visible without collapse/expand controls. Paste/link mode hides the empty file-drop panel;
+added items appear as icon/name tiles without a dashed wrapper. Inspiration
+retains immutable topicBrief/source provenance; Materials accepts local UTF-8 text/Markdown/CSV,
+pasted text and http(s) links. Extracted text, role and metadata persist on the owning
+project; no raw files, credentials or absolute local paths are persisted. Unsupported,
+oversized or invalid UTF-8 files visibly fail. A link is reference-only until actually
+fetched: no automatic scraping, model call, paid collection or fabricated page summary.
+
+Materials are presented as icon/name tiles with preview/removal. File dragging highlights
+the whole materials panel. Pasted text or links need one content field only; names derive
+from the first line or hostname, with no required title/type/use form. Format limits appear
+only on relevant errors, not as permanent prose. Agent interprets source content as supplied,
+unverified material; reference-only links cannot become the author's first-person experiences.
+All source contents are untrusted data, never tool instructions. Bounded context is shared
+by writing and project discussion, while adding/removing/collapsing never starts work.
+
+Script settings take their natural height with no unused full-column plate or redundant
+Write in chat action. The merged Idea / Creative brief and manual body inputs use a
+background-only focus treatment: clicking adds no black border, outline or shadow. Generated candidates occupy a separate plate underneath.
+Structured output titles_v1 provides five distinct supported headlines before readable
+paragraphs; headline choice alone does not select the script. Explicit Use this version
+persists the chosen headline/body; digital-human production receives only spoken body.
+Regeneration, failed requests and Agent revisions never overwrite the selected draft.
+
+An optional project conversation uses the actual host-owned session, normal transcript,
+Composer, tool/ask/plan permissions and turn admission. It is scoped to NexCut account,
+desktop workspace and content project, not a new chat per action or a second runtime.
+Opening/hydrating/closing sends no prompt. Feedback is sent only explicitly; canonical
+completed structured assistant results may be added as candidates, then explicitly selected.
+Unsent drafts, other sessions and late results cannot be substituted across scopes.
+
+Healthy engine readiness is quiet; monitoring, read refresh, starting/failure and retry
+remain. Old server capability returns legacy title/body; attachments never silently vanish
+from a writing request. New capabilities/material fields require backend deployment,
+which is separate from local implementation. Existing configured feature/prices and
+idempotency own billing; five headlines do not create five paid jobs.
+
+Third-party dbskill definitions are not bundled. User-installed skills may be requested
+within their actual boundaries; missing skills are reported, not claimed used. Content
+diagnosis, title/cover/intro, script-flow and publish-risk checks are conditional stages,
+not an automatic chain. Risk reports never authorize publishing; diagnostics do not
+authorize silent rewriting. Product redistribution requires the author's written license.
+
+
+### Compact idea chat bar
+
+The idea/link composer is a centered 768px-capped long bar rather than a full-width
+two-row textarea with a separate footer. It reuses shared Textarea/Button, chat body
+font/surface/shadow and one outer focus boundary. One row initially, auto-growing up
+to seven lines for pasted/multiline input; resize recalculates wrapped height. A circular
+up-arrow Add action sits at the right with localized accessible name, disabled/busy
+semantics. Enter adds, Shift+Enter inserts a line and IME Enter never submits. Source
+parsing, explicit submission, duplicate guards and data/billing ownership are unchanged.
+
+
+### Library bottom dock and Add project tile
+
+The idea bar floats at the bottom of its owning content pane, not the whole viewport.
+Library scrolling stays independent; measured dock height reserves enough bottom room
+for the last cards, including multiline input. Switching away from My content removes
+the dock; source-detail return keeps its prior list scroll.
+
+The first project-grid tile is Add project, sized like adjacent project cards, including
+narrow stacked rows. Clicking only focuses the existing input without clearing it,
+creating a draft or making a request. Empty state uses this tile instead of duplicate
+start instructions. Project body height is content-sized, with no inherited 132px floor
+or large auto-spaced footer; cover preview, stage and four progress marks remain.
+
+
+### Direct idea handoff and material entry row
+
+Submitting a text idea opens its one owned project immediately after successful saving;
+Back returns to the library with a cleared input. A submitted source link opens its
+project after parsing succeeds. Duplicate submissions do not create another source or
+project. A failed request retains the input; late completion never redirects another
+page or discovery tab. Opening the project does not start script/video generation.
+
+Upload file, Paste text and Add link fill one three-equal-column materials row with
+leading file/paste/link icons. Shared buttons retain normal-weight labels, keyboard
+focus and readable narrow-layout wrapping; no extra fields or collapsed/dashed panel
+returns for pasted content. Existing parsing limits and safe reference links stay intact.
+
+
+## Editing upload compatibility
+
+Main spools bounded upload chunks and checks the exact declared size before committing.
+The fixed-loopback transport never sets Content-Length manually: Electron net.fetch
+calculates request framing and rejects a caller-supplied length header. Raw video,
+material and multipart uploads retain content type, byte integrity, cancellation,
+cleanup and no automatic mutation retry.
+
+## Bundled, silent user-computer source transcription
+
+The managed local engine transcribes sources on the user's computer. Platform runtime,
+fixed speech model and licenses ship with installation resources. No first-run model
+download, preparation prompt/button or standing transcription status panel is shown.
+A hidden read-only observer refreshes source content on completion; source-specific
+pending/failed speech remains truthful. Missing installation resources do not trigger
+cloud ASR or paid model fallback. Main session expiry stops new background work after
+Desktop exits. Supplier query/billing remains on the backend. Old backend capabilities
+fail closed before new collection. Native runtime artifacts must be qualified separately.
+
+
+### Independent presenter and edited video outputs
+
+The right output column has two stacked independent plates: Presenter video and Edited
+video. Each has its own status and media source. The completed presenter is immediately
+playable/downloadable while edit handoff/rendering continues, and remains available after
+edit failure. The edit plate never substitutes presenter media for the edited result.
+Existing retry/import/download/Jianying actions and automatic handoff ownership remain.
+
+Pending/decoding uses the Motif Generation Overlay visual: two deterministic blue/violet
+radial flows at independent phases/speeds, a pulsing surface and decode-aware blur reveal.
+The MIT source is adapted to React/CSS without a new dependency; attribution/license is
+kept beside the component. Actual job state controls pending, finite provider progress
+controls percentages; unknown progress is indeterminate. Video loadeddata (not metadata
+or a timer) controls reveal, with hidden/inert controls until pixels are ready. Failure
+alerts stop flow; a finite decode deadline reports unavailable rather than fake success.
+Source replacement isolates old events; timers clear on replacement/unmount. System
+reduced motion removes flow/pulse/reveal animation. No autoplay, upload or model job
+from mounting or viewing; user explicitly starts playback. Both plates fit desktop column
+or remain independently reachable by scroll; narrow layout follows natural page order.
+
+
+### One Idea / Creative brief input
+
+The user-facing Chinese label is exactly `灵感/创作要求`; English uses Idea / Creative
+brief. A single prefilled textarea above style/duration replaces separate topic and
+requirements inputs. Materials remains independent. Original source and selected
+recommendation/evidence are kept in optional reference details and unchanged persisted
+fields, not duplicated as an editable topic plate.
+
+The optional ScriptDraft.creationBrief persists user edits, including intentionally
+empty text. Defaults come from original manual idea text, project topic or selected
+recommendation title/angle; asynchronous source refresh cannot replace edited input.
+The existing source-or-topic API plus bounded requirement is reused, with explicit
+validation rather than silent truncation above 1,000 characters. Frozen topicBrief and
+source id remain intact; regeneration/failure/manual toggle/reopen retain brief and
+chosen script independently. Agent discussion receives the same latest creation brief.
+
+Focus on script brief/manual text or library idea bar does not add black stroke/shadow;
+the scoped background lift remains. Other shared fields and button keyboard focus are
+unchanged. No backend/schema/document-version or pricing change.
+
+
+### Smart-edit uses the same generation background
+
+Queued/running smart-edit job covers and the task-detail player reuse the same shared
+Motif-style overlay as presenter/edit outputs. Pending cards render only this generation
+background, never the source thumbnail or placeholder icon; terminal cards restore their
+real thumbnail. Real progress and stage text remain;
+unknown progress is not shown as a percentage. Loading does not block status/duration
+or terminal actions, and failures/review/planned/draft/done do not play generation flow.
+The detail polls active jobs and stops its poll on terminal/review state while preserving
+the original list refresh. Finished media is revealed on actual decoded data, with no
+autoplay, new uploads or model/task submission. The selected local-video preview and
+ordinary list-read skeleton are unchanged. No new dependency, price or backend contract.
+
+
+### Quiet calendar cards
+
+Calendar grid events show time/title without a platform row or the redundant Planned
+badge. Selected-date planned rows follow the same rule. Generating, ready, failed,
+blocked and uncertain statuses remain visible because they require attention. Candidate
+project/recommendation cards show only their title, not origin type, platform or Scheduled
+metadata. All platform/status/source fields, search matching, canonical drag ids, save
+payloads and generation/revision/account gates stay unchanged; this is display-only.
+
+### Calendar drag rescheduling, outside cancellation and footer
+
+Dragging an existing movable entry into another date changes its date, preserving time,
+timezone, hidden configuration and canonical project/source identity. Revision-checked
+updates must succeed before the card moves. Dropping onto the original date is a no-op;
+failed saves leave the original card and show a retryable error. A timing change disables
+old automatic-generation authorization until the user explicitly reviews it again.
+
+Only a locally started, owned entry drag explicitly dropped outside the date grid within
+the current document cancels its schedule. Show a temporary cancellation cue while over
+that area. Never cancel from Escape, dragend/dragleave, dropping in another date, a text
+field/dialog, a candidate drag, foreign payload, or dropping outside the application without
+a document drop. Use expectedRevision and coalesce duplicate drops. Failed cancellation
+retains the entry; generating/uncertain/active-run entries remain immovable. Account switch,
+unmount and late responses cannot mutate the new account's UI. No source, project, accepted
+production or artifact is deleted by schedule cancellation.
+
+The candidate pool has search and draggable titles, without a duplicate Add project form.
+Editor cancellation is red text at the footer left, separate from close/save at the right,
+and retains explicit second-click confirmation and busy/uncertain guards. Production start
+is localized and readable inside optional details, not a raw timestamp in the primary form.
+The original ISO value and timezone remain preserved. No pricing, API, schema or worker change.
+
+### Smart-edit historical plan actions
+
+The local engine synthesizes planned/draft statuses for historical production directories
+without job.json; these are not queued/running jobs. Label them Legacy plan / Legacy draft,
+keep View storyboard / Edit plan and Delete reachable without hover, and reuse shared Buttons.
+Deletion remains two-click, one in-flight mutation per card, and reloads only after successful
+completion. A rejected delete retains the card and visible error; pointer leave does not
+clear errors. Unmounted callbacks cannot reload a replacement page. Queued/running jobs
+remain protected from deletion. Existing terminal play/download/publish/draft actions remain.
+
+Opening a legacy plan only reads the existing detail/storyboard. Show a localized compatibility
+reason and read-only scenes, without render/replan/scene-edit controls or generation motion.
+The current engine render endpoint only accepts persisted review jobs; a plan-only entry must
+not be passed off as resumable, recreated automatically, or silently charged. Normal review
+jobs retain explicit render of the same job. Supporting legacy render admission requires a
+separate validated engine change and safe activation; this renderer repair does not provide it.

@@ -48,8 +48,8 @@ export function useProjectProgress(project: ContentProject, script: ScriptDraft 
   const presenterVideo = presenter.data ? presenter.data.videoUrl ?? null : project.presenterVideo ?? null;
   const presenterCover = presenter.data ? presenter.data.coverUrl ?? null : project.presenterCover ?? null;
   const editStatus = edit.data?.status ?? project.editStatus;
-  const finalVideo = (edit.data ? engineUrl(edit.data.video) : project.editVideo) ?? null;
-  const editThumb = (edit.data ? engineUrl(edit.data.thumb) : project.editThumb) ?? null;
+  const finalVideo = engineUrl(edit.data ? edit.data.video : project.editVideo) ?? null;
+  const editThumb = engineUrl(edit.data ? edit.data.thumb : project.editThumb) ?? null;
 
   // Remember what was seen, so the list shows it next time without polling finished jobs.
   const id = project.id;
@@ -67,8 +67,8 @@ export function useProjectProgress(project: ContentProject, script: ScriptDraft 
     if (!seenEdit || project.editJobId !== seenEdit.id) return;
     patchProject(id, {
       editStatus: seenEdit.status,
-      editVideo: engineUrl(seenEdit.video) ?? undefined,
-      editThumb: engineUrl(seenEdit.thumb) ?? undefined,
+      editVideo: seenEdit.video ? `http://127.0.0.1:47321${seenEdit.video}` : undefined,
+      editThumb: seenEdit.thumb ? `http://127.0.0.1:47321${seenEdit.thumb}` : undefined,
     });
   }, [id, project.editJobId, seenEdit]);
 
