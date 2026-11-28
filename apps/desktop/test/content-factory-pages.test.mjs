@@ -15,27 +15,30 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const page = (id, lng) => ssr.render(createElement(ContentFactoryPage, { page: id }), lng);
 
   const inspiration = page("inspiration");
-  assert.ok(!inspiration.includes("data-hub-tab="), "one page in the factory: a plain title, no tabs");
+  assert.ok(!inspiration.includes('id="nexcut-hub-tab-'), "one page in the factory: a plain title, no tabs");
   assert.ok(!inspiration.includes('<h1 class="page-title">'), "the idea page starts with the add box, no title");
-  for (const gone of ["scripts", "presenter", "works"]) assert.ok(!inspiration.includes(`data-hub-tab="${gone}"`), gone);
-  assert.match(inspiration, /class="cf-composer-input"[^>]*aria-label="新项目想法"[^>]*placeholder="粘贴视频 \/ 笔记链接，或写下一个想法，回车添加"/, "ideas are added inline");
-  assert.match(inspiration, /<button[^>]*disabled=""[^>]*data-action="add-idea"[^>]*>添加<\/button>/, "an empty box cannot be submitted");
+  for (const gone of ["scripts", "presenter", "works"]) assert.ok(!inspiration.includes(`id="nexcut-hub-tab-${gone}"`), gone);
+  assert.match(inspiration, /class="[^"]*cf-composer-input"[^>]*aria-label="新作品想法"[^>]*placeholder="粘贴参考链接，或记下一个内容想法"/, "ideas are added inline");
+  assert.match(inspiration, /<button[^>]*disabled=""[^>]*data-action="add-idea"[^>]*aria-label="添加"/, "empty circular add action keeps its accessible name");
+  assert.match(inspiration, /rows="1"[^>]*aria-label="新作品想法"/, "the chat bar starts with one row");
   assert.ok(!inspiration.includes('role="dialog"'), "no dialog for adding ideas");
-  for (const label of ["项目", "爆款雷达"]) assert.ok(inspiration.includes(label), label);
-  assert.ok(inspiration.includes('aria-busy="true"'), "the list shows a skeleton while loading");
+  for (const label of ["我的作品", "找灵感"]) assert.ok(inspiration.includes(label), label);
+  assert.ok(inspiration.includes('data-factory-skeleton="grid"'), "initial cloud-only load has a structured skeleton");
+  assert.ok(!inspiration.includes("cf-skel-card"), "initial skeleton is structural, not eight blocking cards");
 
   assert.ok(page("inspiration", "en").includes("write an idea; Enter to add"));
-  assert.match(page("avatars"), /class="nexcut-hub-tab active" data-hub-tab="avatars">数字人形象<\/button>[\s\S]*新建形象/);
+  assert.match(page("avatars"), /id="nexcut-hub-tab-avatars"[^>]*aria-selected="true"[^>]*>数字人形象<\/button>[\s\S]*新建形象/);
   assert.ok(!page("avatars").includes('<h1 class="page-title">'), "pages inside a tabbed hub drop their own title");
   const presets = page("presets");
-  for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`data-hub-tab="${tab}"`), tab);
-  assert.match(presets, /class="nexcut-hub-tab active" data-hub-tab="presets">/);
+  for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`id="nexcut-hub-tab-${tab}"`), tab);
+  assert.match(presets, /id="nexcut-hub-tab-presets"[^>]*aria-selected="true"/);
   assert.ok(!presets.includes('<h1 class="page-title">'), "presets lose their title inside the asset hub");
   assert.ok(page("avatars", "en").includes("New avatar"));
   const styles = page("styles");
-  assert.match(styles, /class="nexcut-hub-tab active" data-hub-tab="styles">写作风格<\/button>[\s\S]*新建风格/);
+  assert.match(styles, /id="nexcut-hub-tab-styles"[^>]*aria-selected="true"[^>]*>写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  assert.match(inspiration, /cf-composer[\s\S]*data-section="projects"[\s\S]*data-project-grid/);
+  assert.match(inspiration, /data-section="projects"[\s\S]*data-project-grid[\s\S]*data-add-project-card[\s\S]*cf-library-dock[\s\S]*cf-composer/);
+  assert.match(inspiration, /data-action="focus-project-input"[^>]*[\s\S]*添加作品/);
   for (const gone of ['data-action="new-project"', 'data-action="create-project"', '<h2>灵感</h2>', 'class="cf-filters"']) assert.ok(!inspiration.includes(gone), gone);
   assert.ok(!page("inspiration", "en").includes('data-action="new-project"'));
   const projectsRoute = page("projects");
@@ -88,22 +91,24 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   });
   ssr.store.setFactoryFocus({ projectId: "p1", from: "inspiration" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.ok(!html.includes("data-hub-tab="), "a project page has no hub tabs");
+  assert.ok(!html.includes('id="nexcut-hub-tab-'), "a project page has no hub tabs");
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
   const steps = [...html.matchAll(/data-step="(\w+)"/g)].map((match) => match[1]);
-  assert.deepEqual(steps, ["inspiration", "script", "presenter", "edit"]);
-  assert.match(html, /cf-step done [^"]*" data-step="inspiration"/);
+  assert.deepEqual(steps, ["script", "presenter", "edit"]);
+  assert.ok(html.includes('aria-label="灵感/创作要求"'), "one merged idea/brief input");
   assert.match(html, /cf-step done [^"]*" data-step="script"/);
-  assert.ok(html.includes("大家好啊。</textarea>"), "the script is edited in place");
+  assert.ok(html.includes("大家好啊。</p>"), "chosen AI script appears as a selected option");
+  assert.match(html, /data-action="select-script-version"/);
+  assert.ok(!html.includes('aria-label="正文" placeholder='), "AI mode has no body input");
   assert.ok(html.includes("5 字 · 约 1 秒"));
-  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "在对话里写", "数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
+  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
     assert.ok(html.includes(label), label);
   }
-  assert.ok(!html.includes('aria-label="标题"'), "the project name replaces the script title");
+  assert.ok(!html.includes('<input aria-label="标题"'), "the project name replaces the editable script title");
   assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for the avatar list");
   assert.ok(!html.includes("普通话") && !html.includes("上传一段声音"), "the avatar speaks Mandarin with its own voice");
   assert.ok(html.includes("cf-video-slot"), "an empty frame marks where the final cut appears");
-  for (const label of ["<strong>数字人</strong>", "<strong>成片</strong>", 'data-action="new-avatar"']) assert.ok(html.includes(label), label);
+  for (const label of ["<strong>口播</strong>", "<strong>数字人视频</strong>", "<strong>剪辑成片</strong>", 'data-action="new-avatar"']) assert.ok(html.includes(label), label);
 });
 
 test("a project started from one sentence expands it; the avatar can be picked before the script", async (t) => {
@@ -117,8 +122,9 @@ test("a project started from one sentence expands it; the avatar can be picked b
   });
   ssr.store.setFactoryFocus({ projectId: "p2" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.match(html, /data-step="inspiration"><div class="cf-step-head"><span class="cf-step-dot" aria-hidden="true"><\/span><strong>主题<\/strong>/);
-  assert.ok(html.includes("AI 口播三步走</textarea>"), "the sentence stays editable");
+  assert.ok(!html.includes('data-step="inspiration"'), "no separate duplicate topic plate");
+  assert.match(html, /aria-label="灵感\/创作要求"[^>]*>AI 口播三步走<\/textarea>/, "topic prefills the single combined input");
+  assert.equal((html.match(/data-script-requirement/g) ?? []).length, 1, "one creative brief field");
   assert.ok(!/<button[^>]*disabled=""[^>]*><svg(?:(?!<button)[\s\S])*<\/svg> AI 生成/.test(html), "the sentence is enough to generate");
   assert.match(html, /cf-step missing " data-step="presenter"/, "no script yet: the avatar column stays open");
   assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for a script");
@@ -142,8 +148,8 @@ test("projects list every project as a card with its four-step progress", async 
   assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2, "projects use the idea card");
   assert.match(html, /data-project="p2" data-stage="presenter"[\s\S]*?cf-stage-cover running/, "no media yet: the icon of the step it is at");
   assert.ok(html.includes('src="http://127.0.0.1:47321/files/e1.mp4"'), "a finished project previews its cut from cache");
-  assert.equal(count(html, 'class="cf-dot done"'), 4, "p1: all four; p2: none yet");
-  assert.equal(count(html, 'class="cf-dot running"'), 1, "p2's presenter job is still loading");
+  assert.equal(count(html, 'data-state="done"'), 4, "p1: all four; p2: none yet");
+  assert.equal(count(html, 'data-state="running"'), 1, "p2's presenter job is still loading");
   assert.equal(count(html, 'aria-label="删除"'), 2, "every card can be deleted (with confirmation)");
 });
 
@@ -205,12 +211,26 @@ test("radar opens as management cards; forms are only opened on request", async 
   }, serviceAvailable: true, nextRunAt: null });
   const items = [{ id: "i-radar", title: "一个开头", body: "", sourceType: "creator", sourceLabel: "老王", platform: "抖音", authorAvatarUrl: "https://cdn.invalid/avatar.jpg" }];
   const html = ssr.render(createElement(RadarPanel, { tx: factoryText("zh-CN"), items, onRan() {} }));
-  for (const label of ["对标博主", "关键词", "采集设置", "立即更新", "已采集 1 条", "已采集 0 条"]) assert.ok(html.includes(label), label);
+  for (const label of ["关注的账号", "关注的话题", "收集设置", "查找新素材", "已采集 1 条"]) assert.ok(html.includes(label), label);
   assert.ok(html.includes('data-action="radar-add"'));
+  assert.doesNotMatch(html, /<h2>找灵感<\/h2>|每天 09:00/);
+  assert.ok(!html.includes("统计当前灵感库") && !html.includes("Counts cover up to"), "no collection scope prose");
+  const keyword = html.match(/<article[^>]*data-radar-kind="keyword"[\s\S]*?<\/article>/)?.[0];
+  assert.ok(keyword, "keyword is a compact filter");
+  assert.match(keyword, /class="cf-radar-keyword"/);
+  assert.match(keyword, /data-radar-count="0"/);
+  const keywordButton = keyword.match(/<button[^>]*cf-radar-keyword-open[\s\S]*?<\/button>/)?.[0];
+  assert.ok(keywordButton && !keywordButton.includes("<svg"), "no repeated keyword icon");
+  assert.ok(!keyword.includes("cf-radar-avatar") && !keyword.includes("cf-meta"), "no avatar or repeated platform row");
   assert.ok(html.includes('data-radar-kind="creator" data-radar-label="老王"'));
   assert.ok(html.includes('src="https://cdn.invalid/avatar.jpg"'));
+  assert.ok(html.includes(factoryText("zh-CN").followersUnknown), "missing followers are not manufactured zero");
+  shared.primePolledCache("radar", { config: { keywords: [], creators: [{ id: "f", name: "Known", platform: "抖音", accountRef: "f", followerCount: 0 }], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: true });
+  const zero = ssr.render(createElement(RadarPanel, { tx: factoryText("zh-CN"), items, onRan() {} }));
+  assert.match(zero, /data-creator-followers[^>]*>0 粉丝/);
+  assert.ok(!zero.includes(factoryText("zh-CN").radarManual), "redundant manual schedule summary is removed");
   assert.ok(!html.includes("<textarea") && !html.includes('role="dialog"'), "management page has no flat form");
-  assert.ok(ssr.render(createElement(RadarPanel, { tx: factoryText("en"), items, onRan() {} }), "en").includes("1 collected"));
+  assert.ok(ssr.render(createElement(RadarPanel, { tx: factoryText("en"), items, onRan() {} }), "en").includes("0 collected"));
 });
 
 test("cloud failures render as one inline line; login gets the sign-in hint", async (t) => {
@@ -219,7 +239,7 @@ test("cloud failures render as one inline line; login gets the sign-in hint", as
   const { CloudError } = await ssr.load("/src/features/content-factory/cloud.ts");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
   const zh = factoryText("zh-CN");
-  assert.match(ssr.render(createElement(ErrorNote, { error: new CloudError("login", ""), tx: zh })), /role="alert">NexCut 登录已失效<button[^>]*data-action="recheck-login"[^>]*>重新登录</);
+  assert.match(ssr.render(createElement(ErrorNote, { error: new CloudError("login", ""), tx: zh })), /role="alert"><div[^>]*><span>请先登录后继续。<\/span><button[^>]*>去登录</);
   assert.equal(errorText("请先登录 NexCut 账号", factoryText("en")), "Your NexCut sign-in expired", "usePolled's text form too");
   assert.equal(errorText(new CloudError("engine", ""), zh), "剪辑引擎没在运行");
   assert.equal(errorText(new CloudError("credits", ""), zh), "积分不足，请先充值");
@@ -237,7 +257,7 @@ test("我有文案 shows only the pasted script; a script written before the swi
   });
   ssr.store.setFactoryFocus({ projectId: "p3" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.match(html, /aria-checked="true"[^>]*data-script-mode="own"/, "a script that already has text opens as 我有文案");
+  assert.match(html, /id="cf-script-mode-own"[^>]*aria-checked="true"/, "a script that already has text opens as 我有文案");
   assert.ok(html.includes("我自己写的稿子。</textarea>"));
   for (const label of ["写作风格", "目标时长", "生成几版", "在对话里写"]) assert.ok(!html.includes(label), `no ${label}`);
   const model = await ssr.load("/src/features/content-factory/contentModel.ts");
@@ -256,4 +276,80 @@ test("the avatar column shows at most six; past that, five (the chosen one among
   assert.deepEqual(ids(shownAvatars(list(9), "a2")), ["a1", "a2", "a3", "a4", "a5"]);
   assert.equal(shownAvatars(list(9), "a2").more, true);
   assert.deepEqual(ids(shownAvatars(list(9), "a8")), ["a1", "a2", "a3", "a4", "a8"], "a chosen avatar from 更多 stays visible");
+});
+
+
+test("existing local projects render without remote skeletons on first entry", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [{ id: "local", title: "Already here", createdAt: "2026-11-26" }] });
+  const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
+  assert.ok(html.includes("Already here") && html.includes('data-project="local"'));
+  assert.ok(!html.includes("cf-skel-card") && !html.includes("data-inspirations-loading"));
+});
+
+
+test("AI script first frame offers settings without a body editor; manual mode alone edits text", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { ScriptEditor } = await ssr.load("/src/features/content-factory/ScriptEditor.tsx");
+  const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
+  for (const lng of ["en", "zh-CN"]) {
+    const tx = factoryText(lng), draft = { id: "ai-empty", title: "Topic", body: "", mode: "ai", updatedAt: at };
+    const html = ssr.render(createElement(ScriptEditor, { draft, topic: "Source topic", styleNames: [], tx }), lng);
+    assert.ok(html.includes("data-ai-script-editor") && html.includes('data-action="generate-script"'));
+    assert.ok(!html.includes(tx.writeInChat), "AI writing does not offer a separate chat entry");
+    assert.ok(html.includes("cf-script-settings"), "setup owns a naturally sized card");
+    assert.ok(!html.includes(`aria-label="${tx.scriptBody}"`) && !html.includes("data-script-options"));
+    assert.equal((html.match(/<textarea/g) ?? []).length, 1, "only the generation requirement is editable");
+    const restored = ssr.render(createElement(ScriptEditor, { draft: { ...draft, body: "Chosen earlier" }, topic: "Topic", styleNames: [], tx }), lng);
+    assert.ok(restored.includes("Chosen earlier") && restored.includes('aria-pressed="true"'));
+    const manual = ssr.render(createElement(ScriptEditor, { draft: { ...draft, mode: "own", body: "My script" }, topic: "Topic", styleNames: [], tx }), lng);
+    assert.ok(manual.includes("My script</textarea>") && !manual.includes("generate-script"));
+  }
+});
+
+
+test("project inspiration summary shows the title once and omits manual type labels", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  const shared = await ssr.load("/src/features/content-factory/shared.ts");
+  t.after(() => shared.clearPolledCache());
+  const title = "AI真的可以剪视频吗";
+  ssr.store.resetFactoryForTests({ version: 1, scripts: [{ id: "summary-script", title: "", body: "", projectId: "summary-project", updatedAt: at }],
+    projects: [{ id: "summary-project", title, inspirationId: "summary-source", scriptId: "summary-script", createdAt: at }] });
+  const summary = (source) => {
+    shared.primePolledCache("inspirations", [{ id: "summary-source", title, sourceType: "text", platform: "文本", ...source }]);
+    ssr.store.setFactoryFocus({ projectId: "summary-project" });
+    const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
+    return html.split('class="cf-idea-summary"')[1]?.split('</details>')[0] ?? "";
+  };
+  const duplicate = summary({ body: title });
+  assert.equal(count(duplicate, title), 1, "only one occurrence within the idea summary");
+  assert.ok(!duplicate.includes("文本") && !duplicate.includes("cf-snippet"), "no type or duplicated body row");
+  const useful = summary({ body: "保留真正补充的剪辑步骤", platform: "抖音", author: "实际作者" });
+  assert.ok(useful.includes("保留真正补充的剪辑步骤") && useful.includes("抖音 · 实际作者"), "retain useful body and real attribution");
+});
+
+
+test("combined idea/creative brief uses saved input or original source without changing provenance", async t => {
+  const f = await contentFactorySsr(t);
+  const { initialCreationBrief, CREATION_BRIEF_MAX } = await f.load("/src/features/content-factory/contentModel.ts");
+  assert.equal(CREATION_BRIEF_MAX, 1000);
+  assert.equal(initialCreationBrief({ title: "Historical", topic: "Original topic" }), "Original topic");
+  assert.equal(initialCreationBrief({ title: "Historical", inspirationTitle: "Source" }, { id: "s", sourceType: "text", body: "Full original idea\nSecond line" }), "Full original idea\nSecond line");
+  const brief = { title: "Selected topic", angle: "Selected angle" };
+  assert.equal(initialCreationBrief({ title: "Other", topicBrief: brief }), "Selected topic\nSelected angle");
+  assert.deepEqual(brief, { title: "Selected topic", angle: "Selected angle" });
+  const { ScriptEditor } = await f.load("/src/features/content-factory/ScriptEditor.tsx");
+  const { factoryText } = await f.load("/src/features/content-factory/text.ts");
+  for (const lng of ["zh-CN", "en"]) {
+    const tx = factoryText(lng);
+    const draft = { id: "merged", title: "Title", body: "", mode: "ai", updatedAt: at, creationBrief: "User edited brief" };
+    const html = f.render(createElement(ScriptEditor, { draft, topic: "Original", initialBrief: "Late source refresh", styleNames: [], tx }), lng);
+    assert.ok(html.includes('aria-label="' + tx.scriptRequirement + '"') && html.includes("User edited brief</textarea>"));
+    assert.ok(!html.includes("Late source refresh</textarea>"));
+    assert.ok(html.indexOf("data-script-requirement") < html.indexOf("data-script-style"), "combined brief is above style/duration settings");
+    const cleared = f.render(createElement(ScriptEditor, { draft: { ...draft, creationBrief: "" }, topic: "Original", initialBrief: "Late source refresh", styleNames: [], tx }), lng);
+    assert.match(cleared, /disabled=""[^>]*data-action="generate-script"/);
+  }
 });

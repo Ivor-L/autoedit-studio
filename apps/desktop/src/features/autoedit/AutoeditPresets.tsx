@@ -5,7 +5,7 @@
 // Official presets and effects are read-only. Effect samples play only while hovered.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Button, SegmentedControl } from "../../components/ui";
+import { Button, Select, SegmentedControl } from "../../components/ui";
 import {
   IconCheck,
   IconChevronLeft,
@@ -42,6 +42,7 @@ import {
   type PresetSummary,
 } from "./engine";
 import { EngineDown } from "./AutoeditPages";
+import { engineFetch } from "./engine-client";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { useHubTabs } from "./hubs";
 import { GlyphBadges } from "./Glyphs";
@@ -219,7 +220,7 @@ function TagFilter({ effects, value, onChange, tx }: {
       <div className="autoedit-tag-filter-line">
         {row("style", STYLES)}
         {sources.length ? (
-          <select
+          <Select aria-label={tx.filterSourceAll}
             className="autoedit-input autoedit-tag-source"
             value={value.source ?? ""}
             onChange={(event) => onChange({ ...value, source: event.currentTarget.value || null })}
@@ -230,7 +231,7 @@ function TagFilter({ effects, value, onChange, tx }: {
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
       </div>
     </div>
@@ -334,7 +335,7 @@ export function PresetsPage() {
           onChange={setTab}
           role="tablist"
           label={tx.presetsTitle}
-          className="autoedit-tabs"
+          className="autoedit-tabs settings-segment-contrast"
           options={[
             { value: "presets", label: `${tx.tabPresets} ${presets.data?.length ?? ""}` },
             { value: "effects", label: `${tx.tabGroups} ${effects.data?.length ?? ""}` },
@@ -431,7 +432,7 @@ function ExtractionTile({ job, tx, onChanged }: { job: ExtractionJob; tx: Autoed
         <TileActions
           tx={tx}
           onDelete={async () => {
-            const res = await fetch(engineUrl(`/api/extractions/${encodeURIComponent(job.id)}`) ?? "", { method: "DELETE" });
+            const res = await engineFetch(`http://127.0.0.1:47321/api/extractions/${encodeURIComponent(job.id)}`, { method: "DELETE" });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             onChanged();
           }}
@@ -861,11 +862,11 @@ function CaptionPanel({ presetId, info, tx }: { presetId: string; info: CaptionI
         </div>
         <label className="autoedit-caption-row">
           <span>{tx.captionFontPick}</span>
-          <select className="autoedit-input" value={look.font} onChange={(e) => set({ font: e.currentTarget.value })}>
+          <Select aria-label={tx.captionFontPick} className="autoedit-input" value={look.font} onChange={(e) => set({ font: e.currentTarget.value })}>
             {info.fonts.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="autoedit-caption-row">
           <span>{tx.captionSize}</span>

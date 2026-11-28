@@ -1,14 +1,15 @@
 // Management-first radar: inspect watched sources, edit in dialogs, confirm paid runs.
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { IconPerson, IconPlus, IconRefresh, IconSearch, IconSettings } from "../../components/icons";
-import { SkeletonGrid } from "../autoedit/Skeleton";
-import { cloud, MAX_INSPIRATIONS, type Inspiration, type RadarConfig, type RadarRunPlan } from "./cloud";
+import { IconPerson, IconPlus, IconRefresh, IconSettings } from "../../components/icons";
+import { FactorySkeleton } from "./FactorySkeleton";
+import { useTranslation } from "react-i18next";
+import { formatMetric, metricValue } from "./sourceMetrics";
+import { cloud, type Inspiration, type RadarConfig, type RadarRunPlan } from "./cloud";
 import { jobState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, Modal } from "./FactoryParts";
 import { RadarAddDialog, RadarSettingsDialog } from "./RadarDialogs";
 import { creatorTarget, radarConfig, radarTargetIdeas, type RadarTarget } from "./radarModel";
-import { parseSchedule } from "./radarSchedule";
 import { usePolled } from "./shared";
 import type { FactoryText } from "./text";
 
@@ -21,6 +22,7 @@ export function RadarPanel({ tx, items = [], onRan, onShow }: {
   onRan: () => void;
   onShow?: (target: RadarTarget) => void;
 }) {
+  const { i18n } = useTranslation();
   const radar = usePolled(() => cloud.radar(), 0, "radar");
   const [editor, setEditor] = useState<"add" | "settings" | null>(null);
   const [busy, setBusy] = useState<"save" | "plan" | "run" | null>(null);
@@ -82,16 +84,12 @@ export function RadarPanel({ tx, items = [], onRan, onShow }: {
       ? { ...config, keywords: config.keywords.filter((word) => word !== target.label) }
       : { ...config, creators: config.creators.filter((creator) => creator.id !== target.id) });
   };
-  const schedule = parseSchedule(config?.schedule);
-  const scheduleText = schedule.mode === "manual" ? tx.radarManual
-    : `${tx.scheduleModes[schedule.mode]} ${schedule.mode === "weekly" ? `${tx.weekdays[schedule.weekday]} ` : ""}${schedule.time}`;
   const noSources = !config || (!config.keywords.length && !config.creators.length);
   const runDisabled = !config || busy !== null || unavailable || !config.platforms.length
     || (!config.keywords.length && !config.creators.some((creator) => creator.enabled !== false && config.platforms.includes(creator.platform || "")));
   const openEditor = (value: "add" | "settings") => { setError(null); setNote(null); setPlan(null); setEditor(value); };
   return <section className="cf-radar-manager" aria-label={tx.tabRadar}>
     <div className="cf-radar-head">
-      <div><h2>{tx.tabRadar}</h2>{config ? <span className="cf-meta">{scheduleText}</span> : null}</div>
       <div className="cf-radar-actions">
         <Button disabled={!config || busy !== null} data-action="radar-settings" onClick={() => openEditor("settings")}>
           <IconSettings size={14} aria-hidden /> {tx.radarSettings}
@@ -109,31 +107,35 @@ export function RadarPanel({ tx, items = [], onRan, onShow }: {
     {unavailable ? <p className="dest-row-meta" role="status">{tx.radarUnavailable}</p> : null}
     {note ? <p className="dest-row-meta" role="status">{note}</p> : null}
     {progress ? <p className="cf-plan" role="status">{tx.radarRunning(progress.done, progress.total)}</p> : null}
-    {radar.loading ? <SkeletonGrid count={4} gridClass="cf-grid" cardClass="cf-skel-card" /> : null}
+    {radar.loading && !radar.data && !radar.error ? <FactorySkeleton variant="grid" count={3} /> : null}
     {config && noSources ? <p className="cf-radar-empty">{tx.radarEmpty}</p> : null}
     {config?.creators.length ? <section className="cf-section" aria-label={tx.radarCreators}>
       <h3>{tx.radarCreators}</h3><div className="cf-radar-grid">
         {config.creators.map((creator) => {
           const target = creatorTarget(creator);
           const matched = radarTargetIdeas(items, target);
-          const avatar = matched.find((idea) => idea.authorAvatarUrl)?.authorAvatarUrl;
+          const avatar = creator.avatarUrl || matched.find((idea) => idea.authorAvatarUrl)?.authorAvatarUrl;
           return <RadarCard key={creator.id} target={target} avatar={avatar} count={matched.length}
             meta={`${tx.platforms[creator.platform || ""] || creator.platform || ""}${creator.enabled === false ? ` · ${tx.radarPaused}` : ""}`}
+            followers={metricValue(creator.followerCount) === null ? tx.followersUnknown : `${formatMetric(creator.followerCount, i18n.language)} ${tx.followers}`}
             tx={tx} disabled={busy !== null} onOpen={() => onShow?.(target)} onDelete={() => remove(target)} />;
         })}
       </div>
     </section> : null}
     {config?.keywords.length ? <section className="cf-section" aria-label={tx.radarKeywords}>
-      <h3>{tx.radarKeywords}</h3><div className="cf-radar-grid">
+      <h3>{tx.radarKeywords}</h3><div className="cf-radar-keywords">
         {config.keywords.map((word) => {
           const target: RadarTarget = { kind: "keyword", label: word };
-          return <RadarCard key={word} target={target} count={radarTargetIdeas(items, target).length}
-            meta={config.platforms.map((value) => tx.platforms[value] || value).join(" · ")}
-            tx={tx} disabled={busy !== null} onOpen={() => onShow?.(target)} onDelete={() => remove(target)} />;
+          const count = radarTargetIdeas(items, target).length;
+          return <article key={word} className="cf-radar-keyword" data-radar-kind="keyword" data-radar-label={word}>
+            <Button className="cf-radar-keyword-open" disabled={busy !== null} title={word} aria-label={`${word} · ${tx.radarCollected(count)}`} onClick={() => onShow?.(target)}>
+              <span className="cf-radar-keyword-label">{word}</span><span className="cf-radar-keyword-count" data-radar-count={count}>{count}</span>
+            </Button>
+            <div className="cf-radar-keyword-delete"><ConfirmDelete tx={tx} compact disabled={busy !== null} onConfirm={() => remove(target)} /></div>
+          </article>;
         })}
       </div>
     </section> : null}
-    {config && !noSources ? <p className="dest-row-meta">{tx.radarLibraryHint(MAX_INSPIRATIONS)}</p> : null}
     {editor && config ? editor === "add"
       ? <RadarAddDialog tx={tx} config={config} onSave={save} onClose={() => setEditor(null)} unavailable={unavailable} saveError={error} />
       : <RadarSettingsDialog tx={tx} config={config} onSave={save} onClose={() => setEditor(null)} saveError={error} /> : null}
@@ -146,8 +148,8 @@ export function RadarPanel({ tx, items = [], onRan, onShow }: {
   </section>;
 }
 
-function RadarCard({ target, avatar, count, meta, tx, disabled, onOpen, onDelete }: {
-  target: RadarTarget; avatar?: string; count: number; meta: string; tx: FactoryText;
+function RadarCard({ target, avatar, count, meta, followers, tx, disabled, onOpen, onDelete }: {
+  target: RadarTarget; avatar?: string; count: number; meta: string; followers: string; tx: FactoryText;
   disabled: boolean; onOpen: () => void; onDelete: () => void;
 }) {
   const [brokenAvatar, setBrokenAvatar] = useState(false);
@@ -155,10 +157,11 @@ function RadarCard({ target, avatar, count, meta, tx, disabled, onOpen, onDelete
     <button className="cf-radar-open" type="button" disabled={disabled} onClick={onOpen}>
       <span className={`cf-radar-avatar ${target.kind}`}>
         {avatar && !brokenAvatar ? <img src={avatar} alt="" loading="lazy" onError={() => setBrokenAvatar(true)} />
-          : target.kind === "creator" ? <IconPerson size={24} aria-hidden /> : <IconSearch size={24} aria-hidden />}
+          : <IconPerson size={24} aria-hidden />}
       </span>
       <strong className="cf-card-title">{target.label}</strong>
       <span className="cf-meta">{meta}</span>
+      <span className="cf-radar-count" data-creator-followers>{followers}</span>
       <span className="cf-radar-count">{tx.radarCollected(count)}</span>
     </button>
     <div className="cf-card-corner"><ConfirmDelete tx={tx} compact disabled={disabled} onConfirm={onDelete} /></div>

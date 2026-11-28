@@ -44,6 +44,7 @@ export type RuntimeLifecycleDependencies = {
    * a host is (re)started.
    */
   getDisplayLocale: () => string;
+  prepareEditingEngine?: () => Promise<unknown>;
 };
 
 export function createRuntimeLifecycle({
@@ -61,6 +62,7 @@ export function createRuntimeLifecycle({
   refreshUserMcp,
   isQuitting,
   getDisplayLocale,
+  prepareEditingEngine,
 }: RuntimeLifecycleDependencies): {
   superviseRestart: (kind: RestartKind) => Promise<void>;
   bootHostStatus: (bootError: unknown) => HostStatusEvent;
@@ -238,6 +240,7 @@ export function createRuntimeLifecycle({
     } catch {
       await applyNetworkProxyFromAppSettings({ mode: "system" });
     }
+    await prepareEditingEngine?.();
     await startSidecar();
 
     // Keep plugin host services wired to live workspace / app metadata.

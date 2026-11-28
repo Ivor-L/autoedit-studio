@@ -1,0 +1,50 @@
+.cf-project-agent {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-border-default);
+  min-width: 0;
+}
+.cf-project-agent > label { font-size: 13px; font-weight: 500; }
+.cf-project-agent > small, .cf-project-agent-notice { color: var(--ds-text-secondary); font-size: 12px; }
+.cf-project-agent > p { margin: 0; font-size: 12px; }
+.cf-project-agent-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cf-project-agent-overlay { position: fixed; inset: 0; z-index: 120; display: flex; justify-content: flex-end; isolation: isolate; }
+.cf-project-agent-backdrop { position: absolute; inset: 0; background: var(--ds-bg-primary); opacity: 0.55; }
+.cf-project-agent-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 90vw);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ds-bg-primary);
+  color: var(--ds-text-primary);
+  border-inline-start: 1px solid var(--ds-border-default);
+  box-shadow: var(--ds-shadow-composer);
+  outline: none;
+}
+.cf-project-agent-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.cf-project-agent-panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.cf-project-agent-notice { margin: 0; padding: 0 16px 10px; }
+.cf-project-agent-chat { display: flex; flex: 1; min-width: 0; min-height: 0; position: relative; flex-direction: column; }
+/* Keep the real Composer and all ask/plan cards in flow. Reserve is local, not
+   documentElement's measured dock height, so the transcript never overlaps it. */
+.cf-project-agent-chat .composer-dock-docked { position: relative; flex: none; padding: 8px 12px 12px; max-height: 55%; overflow-y: auto; }
+.cf-project-agent-chat .session-pane { --composer-dock-height: 0px; overflow: hidden; }
+.cf-project-agent-chat .thread-scroll { --composer-dock-height: 0px; }
+.cf-project-agent-chat .composer-stack { width: 100%; }
+.cf-project-agent-candidates { flex: none; max-height: 150px; overflow: auto; padding: 8px 16px; border-block: 1px solid var(--ds-border-default); }
+.cf-project-agent-candidates > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; }
+.cf-project-agent-candidates span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.cf-project-agent-candidates button { flex-shrink: 0; }
+.cf-project-agent-suspended { padding: 16px; }
+@media (max-width: 600px) {
+  .cf-project-agent-panel { width: 100vw; border-inline-start: 0; }
+  .cf-project-agent-panel > header { padding: 12px; }
+  .cf-project-agent-chat .composer-dock-docked { padding: 6px 8px 8px; }
+  .cf-project-agent-notice { padding-inline: 12px; }
+}

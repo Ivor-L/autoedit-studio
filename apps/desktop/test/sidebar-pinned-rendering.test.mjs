@@ -72,6 +72,7 @@ test("sidebar renders global pins once, outside project folding and history limi
           I18nextProvider,
           { i18n },
           createElement(Sidebar, {
+            creatorShell: false,
             collapsed: false,
             onToggle() {},
             sidebarWidth: 275,
