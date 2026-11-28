@@ -1,4 +1,5 @@
-import { app, BrowserWindow, crashReporter, Menu, safeStorage } from "electron";
+import { app, BrowserWindow, crashReporter, Menu, protocol, safeStorage } from "electron";
+import { NEXCUT_MEDIA_SCHEME } from "@pi-desktop/shared";
 import { createScheduledRunner } from "../runtime/scheduled-runner";
 import { onConfirmedQuit } from "./confirmed-quit";
 import {
@@ -21,6 +22,7 @@ import {
   type ResolvedStartupAnimation,
 } from "../startup-animation";
 import { installStartupAnimationProtocol } from "../startup-animation-protocol";
+import { ideaMediaRoot, serveMediaRequest } from "../nexcut-media";
 import { applyNetworkProxyFromAppSettings } from "../network-proxy";
 import { readCloseBehavior } from "../window-preferences";
 import { createAgentHostBridge, type AgentHostBridge } from "../agent-host-bridge";
@@ -217,6 +219,8 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
     // handler is installed here so it is already in place when the first
     // window's `<video>` asks for the bytes.
     installStartupAnimationProtocol(() => state.startupAnimation);
+    // Locally saved idea covers and videos (NexCut content factory).
+    protocol.handle(NEXCUT_MEDIA_SCHEME, (request) => serveMediaRequest(ideaMediaRoot(app.getPath("documents")), request));
     // Load the close-behavior preference before the first window exists: the
     // close handler reads `closeBehavior` synchronously, and a window created
     // while it still held the "ask" default would prompt a user who already

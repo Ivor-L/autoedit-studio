@@ -35,8 +35,15 @@ window.piDesktop = {
   async invoke(channel: string, ...args: unknown[]) {
     if (channel === "pi-desktop/nexcut/factory/load") return { ok: true, data: null };
     if (channel === "pi-desktop/nexcut/factory/save") { saved.push(args[0] as Json); return { ok: true, data: undefined }; }
+    if (channel === "pi-desktop/nexcut/styles/read") {
+      const text = (title: string) => `${title}：\n人称：以"你"为主轴，直接对观众说话。\n1. 第一句就抛出和钱包有关的钩子。\n2. 术语后面马上翻成大白话。\n示例（自编）："通胀，说白了就是钱不经花了。"\n写之前自查：\n□ 第一句能让人停下来吗？\n□ 每个术语都解释了吗？`;
+      return { ok: true, data: { name: args[0], summary: "从你的钱包切入，用数据和比喻把财经讲成大白话", sampleCount: 0, profile: {
+        languageDna: text("语气"), structurePatterns: text("开头三秒钩子"), cognitiveFramework: text("选题"),
+        materialStrategy: text("数据"), visualStyleGuide: text("画面"), writingDna: text("核心要点"),
+      } } };
+    }
     if (channel === "pi-desktop/nexcut/styles/list") {
-      return { ok: true, data: [{ name: "公众号", sampleCount: 24, distilled: true, summary: "冷静克制，短句多", updatedAt: null }, { name: "朋友圈", sampleCount: 3, distilled: false, summary: "", updatedAt: null }] };
+      return { ok: true, data: [{ name: "公众号", sampleCount: 24, distilled: true, summary: "冷静克制，短句多", updatedAt: null }, { name: "朋友圈", sampleCount: 3, distilled: false, summary: "", updatedAt: null }, { name: "财经博主", sampleCount: 0, distilled: true, summary: "从你的钱包切入，用数据和比喻把财经讲成大白话", updatedAt: "2026-11-25", builtin: true }] };
     }
     return { ok: false, error: { code: "UNEXPECTED", message: `Unexpected fixture IPC: ${channel}` } };
   },
@@ -136,10 +143,29 @@ function type(node: HTMLInputElement | HTMLTextAreaElement, value: string) {
   Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(node, value);
   flushSync(() => node.dispatchEvent(new Event("input", { bubbles: true })));
 }
-const card = (title: string) => [...document.querySelectorAll<HTMLElement>(".cf-card")].find((node) => node.textContent?.includes(title));
+// Idea cards only: project cards on the same page share the card style.
+const card = (title: string) => [...document.querySelectorAll<HTMLElement>(".cf-card:not(.cf-project-card)")].find((node) => node.textContent?.includes(title));
 const page = () => useAppStore.getState().page;
 
 (window as unknown as { setFactoryPage: (value: string) => Promise<void> | void }).setFactoryPage = (value) => {
+  // "idea-detail" opens the first idea on the idea page.
+  if (value === "idea-detail") {
+    flushSync(() => useAppStore.getState().setPage("inspiration"));
+    return until(() => card("三秒开头"), "ideas listed").then(() => {
+      click(card("三秒开头")!.querySelector<HTMLButtonElement>(".cf-idea-open")!);
+      return until(() => document.querySelector("[data-idea-detail]"), "idea detail shown");
+    });
+  }
+  // "style-detail" opens a built-in writing style.
+  if (value === "style-detail") {
+    flushSync(() => useAppStore.getState().setPage("styles" as never));
+    return until(() => [...document.querySelectorAll<HTMLElement>(".cf-style")].some((node) => node.textContent?.includes("财经博主")), "styles listed")
+      .then(() => {
+        const card = [...document.querySelectorAll<HTMLElement>(".cf-style")].find((node) => node.textContent?.includes("财经博主"))!;
+        click(card.querySelector<HTMLButtonElement>('[data-action="view-style"]')!);
+        return until(() => document.querySelector('[data-style-detail="财经博主"] [data-dna="languageDna"] .cf-dna-item'), "style detail shown");
+      });
+  }
   // "project-new" opens a fresh project: the avatar picked last is already selected.
   if (value === "project-new") {
     return createProject({ topic: "新的一条口播" }).then((id) => {
@@ -188,12 +214,20 @@ const page = () => useAppStore.getState().page;
   await until(() => !card("链接里的爆款"), "idea deleted after confirming");
 
   // 3. Clicking the idea card opens its project; the script is written on the project page.
+  // Clicking an idea opens its detail; nothing is created until it is chosen there.
   click(card("三秒开头")!.querySelector<HTMLButtonElement>(".cf-idea-open")!);
+  await until(() => document.querySelector('[data-idea-detail="i1"]'), "the idea opens its detail");
+  const detail = document.querySelector<HTMLElement>('[data-idea-detail="i1"]')!;
+  assert(detail.querySelector(".cf-idea-detail-title")?.textContent === "三秒开头", "the full title");
+  assert(detail.textContent!.includes("开头先抛一个反常识的问题"), "the copy");
+  assert(!(saved.at(-1)?.projects as Json[] | undefined)?.some((item) => item.inspirationId === "i1"), "opening an idea creates no project");
+  click(detail.querySelector<HTMLButtonElement>('[data-action="use-idea"]')!);
   await until(() => page() === "projects" && document.querySelector<HTMLInputElement>('input[aria-label="项目名"]')?.value === "三秒开头", "project opened from the idea");
   const step = (id: string) => document.querySelector<HTMLElement>(`[data-step="${id}"]`)!;
   await until(() => step("inspiration")?.textContent?.includes("开头先抛问题"), "the idea is summarized on the project page");
   await until(() => [...step("script").querySelectorAll("option")].some((node) => node.textContent === "公众号"), "distilled styles offered");
   assert(![...document.querySelectorAll("option")].some((node) => node.textContent === "朋友圈"), "undistilled styles are not offered");
+  assert([...step("script").querySelectorAll("option")].some((node) => node.textContent === "财经博主"), "built-in styles are offered like the user's own");
   // The avatar column is open from the start (pick first, write later); only submit waits for a script.
   assert(!step("presenter").classList.contains("locked"), "the avatar can be picked before the script");
   assert(step("presenter").querySelector('[data-action="new-avatar"]'), "a new avatar can be added from the project");

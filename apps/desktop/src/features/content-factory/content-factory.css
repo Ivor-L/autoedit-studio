@@ -563,8 +563,7 @@
   cursor: pointer;
 }
 
-.cf-card-corner,
-.cf-project-corner {
+.cf-card-corner {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -579,9 +578,7 @@
 }
 
 .cf-card:hover .cf-card-corner,
-.cf-card:focus-within .cf-card-corner,
-.cf-project-card:hover .cf-project-corner,
-.cf-project-card:focus-within .cf-project-corner {
+.cf-card:focus-within .cf-card-corner {
   opacity: 1;
 }
 
@@ -609,72 +606,6 @@
 
 .cf-dot.failed {
   background: var(--ds-error);
-}
-
-/* ---------- projects: portrait cards ---------- */
-.cf-project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 14px;
-}
-
-.cf-project-card {
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--ds-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--ds-bg-secondary);
-}
-
-.cf-project-card:hover {
-  border-color: var(--ds-border-strong);
-}
-
-.cf-project-open {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.cf-project-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 9 / 16;
-  overflow: hidden;
-  background: var(--ds-bg-chip);
-  color: var(--ds-text-faint);
-}
-
-.cf-project-thumb img,
-.cf-project-thumb video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cf-project-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
-}
-
-.cf-project-name {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 /* ---------- project page: steps left to right ---------- */
@@ -1135,5 +1066,280 @@
   .cf-project-route .cf-step-body .cf-body-input {
     height: auto;
     min-height: 36vh;
+  }
+}
+
+/* Built-in styles: a quiet note under the summary, not a chip. */
+.cf-builtin-mark {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* ---------- writing style detail ---------- */
+.cf-style-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.cf-style-detail .cf-project-head {
+  margin-bottom: 0;
+}
+
+.cf-style-detail-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-style-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.cf-style-detail-summary {
+  margin: 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--ds-text-primary);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-secondary);
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  line-height: var(--leading-prose);
+}
+
+.cf-dna-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.cf-dna-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+}
+
+.cf-dna-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-key {
+  border-color: var(--ds-border-strong);
+}
+
+.cf-dna-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-prose);
+}
+
+.cf-dna-text p {
+  margin: 0;
+}
+
+.cf-dna-heading {
+  margin: 8px 0 0;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-heading:first-child {
+  margin-top: 0;
+}
+
+.cf-dna-item,
+.cf-dna-check {
+  display: flex;
+  gap: 8px;
+}
+
+.cf-dna-marker {
+  flex: none;
+  min-width: 18px;
+  color: var(--ds-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cf-dna-box {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 6px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.cf-dna-lead strong {
+  margin-right: 4px;
+  color: var(--ds-text-primary);
+}
+
+.cf-dna-example {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-inset);
+  color: var(--ds-text-faint);
+}
+
+@media (max-width: 1000px) {
+  .cf-dna-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- idea page sections (projects above ideas) ---------- */
+.cf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.cf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cf-section .cf-section-head {
+  margin-bottom: 0;
+}
+
+/* On the idea page the projects are one row of idea-sized cards that scrolls sideways. */
+.cf-project-row {
+  display: grid;
+  grid-auto-columns: 240px;
+  grid-auto-flow: column;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+/* A project without media yet: the icon of the step it is at. */
+.cf-stage-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--ds-text-faint);
+}
+
+.cf-stage-cover.running {
+  color: var(--ds-warning);
+}
+
+.cf-stage-cover.failed {
+  color: var(--ds-error);
+}
+
+.cf-stage-cover.done {
+  color: var(--ds-success);
+}
+
+/* ---------- idea detail ---------- */
+.cf-idea-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.cf-idea-detail-body {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.cf-idea-detail-media {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cf-idea-detail-media .cf-step-video {
+  width: 100%;
+  max-width: none;
+}
+
+.cf-idea-pictures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-idea-pictures img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-chip);
+}
+
+.cf-idea-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--ds-text-faint);
+  font-size: var(--text-xs);
+}
+
+.cf-idea-stats strong {
+  margin-right: 4px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+}
+
+.cf-idea-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cf-idea-detail-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-compact);
+}
+
+.cf-idea-copy {
+  margin: 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-prose);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 900px) {
+  .cf-idea-detail-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cf-idea-detail-media {
+    position: static;
   }
 }

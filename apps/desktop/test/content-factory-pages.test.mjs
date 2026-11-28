@@ -15,9 +15,8 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const page = (id, lng) => ssr.render(createElement(ContentFactoryPage, { page: id }), lng);
 
   const inspiration = page("inspiration");
-  assert.match(inspiration, /class="nexcut-hub-tab active" data-hub-tab="inspiration">灵感<\/button>/, "the selected capsule names the page");
-  assert.ok(!inspiration.includes('<h1 class="page-title">'), "pages inside a hub drop their own title");
-  for (const tab of ["inspiration", "projects"]) assert.ok(inspiration.includes(`data-hub-tab="${tab}"`), tab);
+  assert.ok(!inspiration.includes("data-hub-tab="), "one page in the factory: a plain title, no tabs");
+  assert.ok(!inspiration.includes('<h1 class="page-title">'), "the idea page starts with the add box, no title");
   for (const gone of ["scripts", "presenter", "works"]) assert.ok(!inspiration.includes(`data-hub-tab="${gone}"`), gone);
   assert.match(inspiration, /class="cf-composer-input"[^>]*aria-label="新灵感"[^>]*placeholder="粘贴视频 \/ 笔记链接，或写下一个想法，回车添加"/, "ideas are added inline");
   assert.match(inspiration, /<button[^>]*disabled=""[^>]*data-action="add-idea"[^>]*>添加<\/button>/, "an empty box cannot be submitted");
@@ -27,6 +26,7 @@ test("content factory pages render their first frame in zh and en", async (t) =>
 
   assert.ok(page("inspiration", "en").includes("write an idea; Enter to add"));
   assert.match(page("avatars"), /class="nexcut-hub-tab active" data-hub-tab="avatars">数字人形象<\/button>[\s\S]*新建形象/);
+  assert.ok(!page("avatars").includes('<h1 class="page-title">'), "pages inside a tabbed hub drop their own title");
   const presets = page("presets");
   for (const tab of ["avatars", "styles", "presets", "materials"]) assert.ok(presets.includes(`data-hub-tab="${tab}"`), tab);
   assert.match(presets, /class="nexcut-hub-tab active" data-hub-tab="presets">/);
@@ -35,11 +35,13 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const styles = page("styles");
   assert.match(styles, /class="nexcut-hub-tab active" data-hub-tab="styles">写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  const projects = page("projects");
-  assert.match(projects, /class="nexcut-hub-tab active" data-hub-tab="projects">项目<\/button>[\s\S]*新项目/);
-  assert.ok(projects.includes("点一条灵感，或新建一个项目"));
-  assert.ok(!projects.includes('role="dialog"'), "the new-project form opens only on request");
-  assert.ok(page("projects", "en").includes("New project"));
+  // The idea page: the add box, then the projects (with 新项目 at the right), then the ideas.
+  assert.match(inspiration, /cf-composer[\s\S]*data-section="projects"[\s\S]*新项目[\s\S]*选用一条灵感，或新建一个项目[\s\S]*<h2>灵感<\/h2>/);
+  assert.ok(!inspiration.includes('role="dialog"'), "the new-project form opens only on request");
+  assert.ok(page("inspiration", "en").includes("New project"));
+  const projectsRoute = page("projects");
+  assert.ok(!projectsRoute.includes('data-section="projects"') && !projectsRoute.includes("cf-project-card"),
+    "the projects route shows one project only; without one it goes back to the idea page");
 });
 
 test("a project page runs the whole flow: idea, script, presenter, edit", async (t) => {
@@ -53,7 +55,7 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   });
   ssr.store.setFactoryFocus({ projectId: "p1", from: "inspiration" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.match(html, /class="nexcut-hub-tab active" data-hub-tab="projects">项目<\/button>/);
+  assert.ok(!html.includes("data-hub-tab="), "a project page has no hub tabs");
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
   const steps = [...html.matchAll(/data-step="(\w+)"/g)].map((match) => match[1]);
   assert.deepEqual(steps, ["inspiration", "script", "presenter", "edit"]);
@@ -103,9 +105,9 @@ test("projects list every project as a card with its four-step progress", async 
       { id: "p2", title: "第二条", createdAt: at, presenterJobId: "job-1" },
     ],
   });
-  const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.ok(!html.includes('cf-page-head in-hub"></div>'), "an empty header is not rendered inside a hub");
-  assert.equal(count(html, 'class="cf-project-card"'), 2);
+  const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
+  assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2, "projects use the idea card");
+  assert.match(html, /data-project="p2" data-stage="presenter"[\s\S]*?cf-stage-cover running/, "no media yet: the icon of the step it is at");
   assert.ok(html.includes('src="http://127.0.0.1:47321/files/e1.mp4"'), "a finished project previews its cut from cache");
   assert.equal(count(html, 'class="cf-dot done"'), 4, "p1: all four; p2: none yet");
   assert.equal(count(html, 'class="cf-dot running"'), 1, "p2's presenter job is still loading");

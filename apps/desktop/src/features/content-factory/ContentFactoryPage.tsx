@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { MaterialsPage } from "../autoedit/AutoeditMaterials";
 import { PresetsPage } from "../autoedit/AutoeditPresets";
-import { HubContext, hubOf, rememberHubPage } from "../autoedit/hubs";
+import { HUB_PAGES, HubContext, hubOf, rememberHubPage, type HubPage } from "../autoedit/hubs";
 import { AvatarsPage } from "./AvatarsPage";
 import { HubTabs } from "./HubTabs";
 import { InspirationPage } from "./InspirationPage";
@@ -34,7 +34,8 @@ export function ContentFactoryPage({ page }: { page: ContentFactoryPageId }) {
   const hub = hubOf(page) ?? "factory";
   useEffect(() => rememberHubPage(page), [page]);
   return (
-    <HubContext.Provider value={<HubTabs hub={hub} page={page} />}>
+    // A hub with a single page shows a plain page title instead of one lonely tab.
+    <HubContext.Provider value={HUB_PAGES[hub].length > 1 ? <HubTabs hub={hub} page={hubOf(page) ? (page as HubPage) : "inspiration"} /> : null}>
       <div className="nexcut-hub" data-hub={hub}>
         <HubBody page={page} />
       </div>

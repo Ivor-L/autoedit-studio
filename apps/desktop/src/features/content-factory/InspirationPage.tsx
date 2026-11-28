@@ -14,8 +14,11 @@ import {
   type IdeaStatus,
   type InspirationSource,
 } from "./contentModel";
-import { ConfirmDelete, ErrorNote, PageHead, openExternal, useHoverVideo } from "./FactoryParts";
+import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
 import { openInspiration } from "./flows";
+import { forgetIdeaMedia, useIdeaMedia } from "./ideaMedia";
+import { InspirationDetail } from "./InspirationDetail";
+import { ProjectsSection } from "./ProjectsPage";
 import { useProjectProgress } from "./projectProgress";
 import { RadarPanel } from "./RadarPanel";
 import { URL_PATTERN, usePolled } from "./shared";
@@ -40,6 +43,7 @@ export function InspirationPage() {
   const [filter, setFilter] = useState<SourceFilter>("all");
   const [actionError, setActionError] = useState<unknown>(null);
   const [pending, setPending] = useState<PendingLink[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
   const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
   const factory = useFactory().state;
   const items = (list.data ?? []).filter((item) => filter === "all" || inspirationSource(item) === filter);
@@ -48,6 +52,8 @@ export function InspirationPage() {
     setActionError(null);
     try {
       await cloud.deleteInspiration(id);
+      forgetIdeaMedia(id);
+      if (openId === id) setOpenId(null);
       list.setData((current) => (current ?? []).filter((item) => item.id !== id));
     } catch (error) {
       setActionError(error);
@@ -59,10 +65,26 @@ export function InspirationPage() {
       : current.filter((item) => item.jobId !== jobId)));
     if (!error) void reload();
   }, [reload]);
+  const opened = openId ? (list.data ?? []).find((item) => item.id === openId) : undefined;
+  if (opened) {
+    return (
+      <div className="route-scroll">
+        <div className="page-frame autoedit-frame-wide">
+          <InspirationDetail
+            item={opened}
+            tx={tx}
+            hasProject={factory.projects.some((entry) => entry.inspirationId === opened.id)}
+            onBack={() => setOpenId(null)}
+            onUse={() => void openInspiration(opened)}
+            onDelete={() => void remove(opened.id)}
+          />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
-        <PageHead title={tx.inspirationTitle} />
         <SegmentedControl<Tab>
           value={tab}
           onChange={setTab}
@@ -83,6 +105,10 @@ export function InspirationPage() {
               }}
               onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])}
             />
+            <ProjectsSection tx={tx} />
+            <div className="cf-section-head">
+              <h2>{tx.ideasTitle}</h2>
+            </div>
             <div className="cf-filters" role="radiogroup" aria-label={tx.tabList}>
               {FILTERS.map((value) => (
                 <button
@@ -113,17 +139,19 @@ export function InspirationPage() {
               {items.map((item) => {
                 const project = factory.projects.find((entry) => entry.inspirationId === item.id);
                 const onDelete = () => void remove(item.id);
+                const onOpen = () => setOpenId(item.id);
                 return project ? (
                   <IdeaCardWithProject
                     key={item.id}
                     item={item}
                     tx={tx}
                     onDelete={onDelete}
+                    onOpen={onOpen}
                     project={project}
                     script={factory.scripts.find((script) => script.id === project.scriptId)}
                   />
                 ) : (
-                  <IdeaCard key={item.id} item={item} tx={tx} onDelete={onDelete} status="new" />
+                  <IdeaCard key={item.id} item={item} tx={tx} onDelete={onDelete} onOpen={onOpen} status="new" />
                 );
               })}
             </div>
@@ -255,12 +283,13 @@ function PendingLinkCard({ item, tx, onSettled, onDismiss }: {
   );
 }
 
-function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
+function IdeaCardWithProject({ item, project, script, tx, onDelete, onOpen }: {
   item: Inspiration;
   project: ContentProject;
   script?: ScriptDraft;
   tx: FactoryText;
   onDelete: () => void;
+  onOpen: () => void;
 }) {
   const progress = useProjectProgress(project, script);
   return (
@@ -268,6 +297,7 @@ function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
       item={item}
       tx={tx}
       onDelete={onDelete}
+      onOpen={onOpen}
       status={ideaStatus(progress.stages)}
       video={progress.finalVideo ?? progress.presenterVideo}
       image={progress.thumb}
@@ -275,10 +305,12 @@ function IdeaCardWithProject({ item, project, script, tx, onDelete }: {
   );
 }
 
-function IdeaCard({ item, tx, onDelete, status, video, image }: {
+function IdeaCard({ item, tx, onDelete, onOpen, status, video, image }: {
   item: Inspiration;
   tx: FactoryText;
   onDelete: () => void;
+  /** Opens the idea's detail; nothing is created until it is chosen there. */
+  onOpen: () => void;
   status: IdeaStatus;
   video?: string | null;
   image?: string | null;
@@ -287,7 +319,8 @@ function IdeaCard({ item, tx, onDelete, status, video, image }: {
   const source = inspirationSource(item);
   const meta = [item.platform, item.author].filter(Boolean).join(" · ");
   const snippet = inspirationSnippet(item);
-  const cover = image ?? item.coverUrl ?? null;
+  const saved = useIdeaMedia(item);
+  const cover = image ?? saved.cover;
   return (
     <article
       className="cf-card cf-idea"
@@ -296,7 +329,7 @@ function IdeaCard({ item, tx, onDelete, status, video, image }: {
       onMouseEnter={hover.onMouseEnter}
       onMouseLeave={hover.onMouseLeave}
     >
-      <button type="button" className="cf-idea-open" aria-label={item.title || tx.untitled} onClick={() => void openInspiration(item)}>
+      <button type="button" className="cf-idea-open" aria-label={item.title || tx.untitled} onClick={onOpen}>
         {video || cover ? (
           <span className={`cf-idea-cover ${video ? "is-video" : ""}`}>
             {video ? (

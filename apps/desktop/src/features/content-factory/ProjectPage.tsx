@@ -7,7 +7,7 @@ import { useEditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 import { cloud } from "./cloud";
 import { inspirationSnippet, SCRIPT_MODES, scriptMode, type StageId, type StageState } from "./contentModel";
-import { ConfirmDelete, ErrorNote, PageHead, openExternal } from "./FactoryParts";
+import { ConfirmDelete, ErrorNote, openExternal } from "./FactoryParts";
 import { createScriptDraft } from "./flows";
 import { PresenterForm } from "./PresenterForm";
 import { EditActions } from "./ProjectEdit";
@@ -55,7 +55,6 @@ export function ProjectPage({ project, script, tx, onBack }: {
   return (
     <div className="route-scroll cf-project-route">
       <div className="page-frame autoedit-frame-wide">
-        <PageHead title={tx.projectsTitle} />
         <div className="cf-project-head">
           <button type="button" className="autoedit-icon-btn" aria-label={tx.back} data-action="project-back" onClick={onBack}>
             <IconChevronLeft size={16} aria-hidden />

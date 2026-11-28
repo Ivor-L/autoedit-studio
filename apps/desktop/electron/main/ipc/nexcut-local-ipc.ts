@@ -5,20 +5,27 @@ import {
   createLocalStyle,
   listLocalStyles,
   loadFactoryDocument,
+  readBuiltinStyles,
   readLocalStyle,
   saveFactoryDocument,
+  seedBuiltinStyles,
   styleFolderToReveal,
   stylesRoot,
 } from "../nexcut-local";
+import { ideaMediaRoot, removeIdeaMedia, saveIdeaMedia, type FetchLike } from "../nexcut-media";
 import type { IpcRegistrar } from "./types";
 
-export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openPath }: {
+export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openPath, builtinStylesDir, fetchMedia }: {
   registrar: Pick<IpcRegistrar, "handleWithEvent" | "assertMainWindowSender">;
   dataDir: string;
   /** Lazily resolved so tests and early boot do not need Electron's app paths. */
   documentsDir: () => string;
   /** Opens a folder in the OS file manager; resolves to an error message, or "" on success. */
   openPath: (path: string) => Promise<string>;
+  /** Folder of the styles NexCut ships (resources/nexcut-styles), or null when there is none. */
+  builtinStylesDir?: () => string | null;
+  /** Downloads idea media (Electron's net.fetch, so the system proxy applies). */
+  fetchMedia?: FetchLike;
 }): void {
   const assertSender = (event: IpcMainInvokeEvent) => {
     registrar.assertMainWindowSender(event);
@@ -28,8 +35,20 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
     }
   };
   const root = () => stylesRoot(documentsDir());
+  // Seed the shipped styles once per run, before the library is first listed.
+  let seeded = false;
+  const seedOnce = () => {
+    if (seeded) return;
+    seeded = true;
+    try {
+      seedBuiltinStyles(root(), dataDir, readBuiltinStyles(builtinStylesDir?.() ?? null));
+    } catch (error) {
+      console.warn("[nexcut] built-in writing styles were not seeded:", error);
+    }
+  };
   registrar.handleWithEvent(IPC.invoke.nexcutStylesList, async event => {
     assertSender(event);
+    seedOnce();
     return listLocalStyles(root());
   });
   registrar.handleWithEvent(IPC.invoke.nexcutStylesRead, async (event, name: unknown) => {
@@ -48,6 +67,15 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   registrar.handleWithEvent(IPC.invoke.nexcutStylesAddText, async (event, name: unknown, title: unknown, text: unknown) => {
     assertSender(event);
     return addLocalStyleText(root(), name, title, text);
+  });
+  const mediaRoot = () => ideaMediaRoot(documentsDir());
+  registrar.handleWithEvent(IPC.invoke.nexcutIdeaMediaSave, async (event, id: unknown, sources: unknown) => {
+    assertSender(event);
+    return saveIdeaMedia(mediaRoot(), id, sources as { cover?: unknown; video?: unknown }, fetchMedia ?? (url => fetch(url)));
+  });
+  registrar.handleWithEvent(IPC.invoke.nexcutIdeaMediaRemove, async (event, id: unknown) => {
+    assertSender(event);
+    removeIdeaMedia(mediaRoot(), id);
   });
   registrar.handleWithEvent(IPC.invoke.nexcutFactoryLoad, async event => {
     assertSender(event);
