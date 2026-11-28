@@ -1335,7 +1335,7 @@ Implementation: `components/ui.tsx → SegmentedControl<T>`.
 | Roles | `radiogroup` (default), `group`, or `tablist` |
 | Item roles | `radio` / none / `tab` — derived from container role |
 | Generic | `<T extends string>` for type-safe value/onChange |
-| Options | `readonly { value: T; label: ReactNode; id?: string; controls?: string }[]` — label accepts JSX (e.g. count badge) |
+| Options | `readonly { value: T; label: ReactNode; id?: string; controls?: string; disabled?: boolean }[]` — label accepts JSX (e.g. count badge) |
 
 Tablist callers supply stable option `id` and `controls` values to connect
 each tab to its panel through `aria-controls` and the panel's
@@ -1345,6 +1345,17 @@ Import and Remote Hosts preserve these links when switching tabs or language.
 Every multi-option selector rendered as a row of equal buttons **must** use
 `SegmentedControl`. Inline `<div className="settings-segment">` with manual
 button loops is prohibited.
+
+### NexCut high-contrast segmented selections
+
+NexCut callers opt shared SegmentedControl/CheckboxGroup into
+`settings-segment-contrast`. The active item uses `--ds-text-primary` fill,
+`--ds-bg-primary` ink and normal-weight type (matching unselected labels), not the default raised shadow alone.
+Unselected items stay transparent; hover is a subtle surface, keyboard focus has
+an independent outer `--ds-focus` outline, and disabled items remain non-interactive.
+Forced-colors uses Highlight/HighlightText. Other Settings callers keep the default.
+Text-only factory, asset and smart-edit selectors reuse this class and primitive;
+platform multi-selection additionally retains its visible checkmark.
 
 ### 11.11 Checkbox
 
@@ -1541,3 +1552,67 @@ adjacent form inputs; dense surfaces may override that metric locally.
   selected global/project scope. Settings has no session-import destination;
   plugins retain session ingestion through their existing API.
 - Light destination cards use white elevated plates (not flat gray fills)
+
+
+### 11.13 Anchored form Select
+
+`components/ui.tsx` exports Select via `FormSelect`, adapting existing option children
+and native value/onChange/form semantics to SettingsMenuSelect/AnchoredMenu. The backing
+select is hidden/non-focusable; the visible button is the sole accessible control. Multi-
+select/list native behavior is retained if explicitly requested. Form menus match field
+width, use a 14px inset chevron and bottom anchoring with viewport-limited scrollable lists.
+Keyboard arrows, Home/End, typeahead, Enter/Escape/Tab and outside dismissal remain valid.
+SettingsMenuSelect `formField` opts in; compact Settings defaults are unchanged. Shared cx
+is dependency-free in lib/cx.ts, avoiding a primitive/menu dependency cycle. ModalLayer
+hosts menus above factory dialogs. No native OS-centered popup for NexCut single selects.
+
+
+### Opaque NexCut floating panels
+
+The shared `.autoedit-dialog` and `.autoedit-account-card` use
+`--ds-bg-elevated-opaque`, never the translucent `--ds-bg-elevated` plate. Modal dimming
+uses `--ds-modal-veil` on the backdrop only; neither the panel nor ancestors reduce opacity.
+Keep title/body/footer on the same opaque panel. Account identity uses a shared Button
+for the picture/name edit target, Top up shares its balance row, and Sign out spans the
+bottom row. Sidebar cards fit the actual account slot above the footer, not a viewport-
+only width; compact padding/avatar and contained profile fields keep actions inside the
+sidebar clip and clear of Settings. Tests measure rendered color alpha in both built-in
+themes and action hit areas against the actual slot. NexCut source/output/music tracks
+and every item use full capsule radii, equal widths and normal-weight labels.
+
+
+### Project materials and authoring surfaces
+
+Project inspiration and materials are distinct plates. Materials stays visible without
+fold controls and uses shared Buttons plus a single Input/Textarea for paste/link. A
+dashed empty file target supports drag highlight; paste/link mode omits it and added
+materials show plain icon/name tiles with preview/removal. Never show parser limits as
+permanent prose or require role/title forms. Script setup takes natural height; results
+are a separate plate below, five headline choices before paragraph body and explicit Use.
+Merged script brief/manual fields use background-only focus, no added black border,
+outline or shadow. Other input/button focus treatments remain unchanged.
+The optional project Agent drawer reuses real Composer/transcript/card surfaces rather
+than creating another conversation widget or permanently adding a fourth column.
+
+
+### Project generation overlay
+
+Presenter and edited media use separate token-based output plates. Their local
+Shared `GenerationOverlay` (exported by components/ui.tsx) adapts Motif's MIT two-tone
+deterministic radial flow, pending surface,
+decode-aware blur reveal and failure alert to CSS, preserving its license. Decorative
+flow is aria-hidden, loading sets aria-busy and inert media, loadeddata reveals actual
+video, finite decode timeout fails visibly. Reduced motion stops rotations/pulse and
+removes reveal transitions. Pending motion is not an artificial progress meter; never
+run it on idle or failed tasks or reuse one task's video/status for the other.
+
+
+### Smart-edit generation surfaces
+
+Smart-edit queued/running covers and job-detail previews use the shared GenerationOverlay,
+not a duplicated gray mask or independent flow implementation. Pending card progress and
+stage text remain above the decorative surface; status chips, duration and terminal
+play/download/Jianying/delete/review/error actions remain outside inert media. Unknown
+progress is indeterminate. Done/failed/review/planned/draft do not animate generation.
+Detail reads poll only while active and reveal decoded video with no autoplay. Shared
+MIT asset and reduced-motion behavior remain identical to content-factory output plates.

@@ -17,6 +17,7 @@ import {
 import { Button } from "../../components/ui";
 import { api } from "../../lib/api";
 import { ErrorNote } from "./FactoryParts";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { usePolled } from "./shared";
 import type { FactoryText } from "./text";
 
@@ -116,6 +117,7 @@ export function StyleDetail({ style, tx, onBack, onUse, onDistill, onReveal }: {
       </div>
       {style.summary ? <p className="cf-style-detail-summary">{style.summary}</p> : null}
       <ErrorNote error={detail.error} tx={tx} />
+      {style.distilled && showInitialSkeleton(detail.loading, Boolean(detail.data), detail.error) ? <FactorySkeleton variant="detail" /> : null}
       {!style.distilled ? <p className="dest-row-meta cf-empty">{tx.styleNotDistilled}</p> : null}
       {profile ? (
         <>

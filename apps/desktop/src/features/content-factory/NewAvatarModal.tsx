@@ -1,6 +1,6 @@
 // New avatar dialog, opened from the avatars page and from a project's presenter step.
 import { useRef, useState } from "react";
-import { Button } from "../../components/ui";
+import { Button, SegmentedControl } from "../../components/ui";
 import { cloud, type Avatar } from "./cloud";
 import { ErrorNote, Modal } from "./FactoryParts";
 import type { FactoryText } from "./text";
@@ -92,20 +92,8 @@ export function NewAvatarModal({ tx, onClose, onCreated }: { tx: FactoryText; on
       </label>
       <div className="autoedit-field">
         <span>{tx.avatarType}</span>
-        <div className="cf-toggles" role="radiogroup" aria-label={tx.avatarType}>
-          {TYPES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={type === value}
-              className={type === value ? "selected" : ""}
-              onClick={() => setType(value)}
-            >
-              {tx.avatarTypes[value]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl className="settings-segment-contrast" label={tx.avatarType} value={type} onChange={setType}
+          options={TYPES.map((value) => ({ value, label: tx.avatarTypes[value] }))} />
       </div>
       <FilePick label={isVideo ? tx.avatarCover : tx.avatarImage} accept="image/*" file={image} tx={tx} onPick={setImage} />
       {isVideo ? <FilePick label={tx.avatarVideo} accept="video/*" file={video} tx={tx} onPick={setVideo} /> : null}

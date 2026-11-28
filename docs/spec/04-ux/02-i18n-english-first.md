@@ -4,7 +4,7 @@
 
 PI-Desktop is a global product.
 
-- **Default locale:** `en`
+- **Default language setting:** `auto` (or absent) follows the OS preferred language; `en` is the source and unsupported-language fallback.
 - **Source language:** English
 - **Authoring language for specs/UI/source strings:** English
 - Other locales are translations of English sources
@@ -97,7 +97,7 @@ required for flat identity fields.
 
 ## 6. Acceptance
 
-1. App boots in English by default
+1. Auto/absent language follows OS preferences (not the bundle locale); explicit manual language remains authoritative. Unsupported system languages fall back to English.
 2. Locale files exist for English source catalog
 3. Switching architecture supports additional locales
 4. No Chinese hard dependency in core UI path

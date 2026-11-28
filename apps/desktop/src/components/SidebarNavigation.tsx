@@ -1,3 +1,4 @@
+import { CREATOR_SHELL, creatorCopy } from "../features/creator/shell";
 import { AccountSidebarRow } from "../features/autoedit/AutoeditAccount";
 import type { ReactNode } from "react";
 import { sidebarModuleVisible } from "@pi-desktop/shared";
@@ -18,17 +19,19 @@ export const NEXCUT_PLUGINS_IN_SETTINGS = true;
  * than footer icons, so each destination reads without a tooltip.
  */
 export function SidebarPrimaryNav({
+  creatorShell = CREATOR_SHELL,
   onNewTask,
   onBeforeNavigate,
   afterNewTask,
 }: {
+  creatorShell?: boolean;
   onNewTask: () => void;
   /** Product workspace destinations, between New task and extension navigation. */
   afterNewTask?: ReactNode;
   /** Dismiss sidebar-owned menus before the destination changes. */
   onBeforeNavigate?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const page = useAppStore((s) => s.page);
   const setPage = useAppStore((s) => s.setPage);
   const navBack = useAppStore((s) => s.navBack);
@@ -39,7 +42,7 @@ export function SidebarPrimaryNav({
   const modules = useAppStore((s) => s.settings?.sidebarModules);
   const showNewTask = sidebarModuleVisible(modules, "newTask");
   const showScheduled =
-    scheduledTasksEnabled && sidebarModuleVisible(modules, "scheduled");
+    !creatorShell && scheduledTasksEnabled && sidebarModuleVisible(modules, "scheduled");
   // NexCut: plugins (marketplace, installed plugin panels) live in Settings, not the sidebar.
   const showPluginMarket = !NEXCUT_PLUGINS_IN_SETTINGS && sidebarModuleVisible(modules, "pluginMarket");
   const openPluginMarket = () => {
@@ -62,7 +65,7 @@ export function SidebarPrimaryNav({
           }}
         >
           <IconNewSession size={15} aria-hidden />
-          <span className="sidebar-primary-label">{t("nav.newTask")}</span>
+          <span className="sidebar-primary-label">{creatorShell ? creatorCopy(i18n.language).new : t("nav.newTask")}</span>
         </button>
       )}
       {afterNewTask}

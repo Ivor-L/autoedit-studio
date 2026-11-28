@@ -1,10 +1,24 @@
+/** Creator outcomes never impersonate a chat session or turn. IDs are opaque, not URLs. */
+export type CreatorNoticeTarget =
+  | { kind: "work"; projectId: string }
+  | { kind: "conversation"; sessionId: string }
+  | { kind: "edit"; jobId: string }
+  | { kind: "calendar"; entryId: string }
+  | { kind: "automation"; runId: string };
+export type CreatorNotificationScope = { accountId: string | null; scopeId: string };
+export type CreatorNativeNotification = {
+  id: string; accountId: string; scopeId: string; title: string; body: string;
+  target: CreatorNoticeTarget;
+};
+export type CreatorNotificationActivation = Pick<CreatorNativeNotification, "id" | "accountId" | "scopeId" | "target">;
+
 export const PROTOCOL_VERSION = 11 as const;
 export const SCHEMA_VERSION = 16 as const;
-export const APP_ID = "net.aiuo.pi-desktop";
+export const APP_ID = "top.atomx.nexcut";
 export const APP_NAME = "NexCut";
 /** Name the local data folders were created under; kept so a rename never relocates user data. */
-export const DATA_FOLDER_NAME = "PI-Desktop";
-export const APP_VERSION = "0.23.0";
+export const DATA_FOLDER_NAME = "NexCut";
+export const APP_VERSION = "0.23.1-qwen.4";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -108,6 +122,9 @@ export const IPC = {
     notificationMarkAllRead: "pi-desktop/notification/markAllRead",
     notificationClear: "pi-desktop/notification/clear",
     notificationShowNative: "pi-desktop/notification/showNative",
+    creatorNotificationScope: "pi-desktop/creator/notification/scope",
+    creatorNotificationShow: "pi-desktop/creator/notification/show",
+    creatorNotificationDismiss: "pi-desktop/creator/notification/dismiss",
     notificationSetViewingSession: "pi-desktop/notification/setViewingSession",
     agentPrompt: "pi-desktop/agent/prompt",
     agentSteer: "pi-desktop/agent/steer",
@@ -213,6 +230,12 @@ export const IPC = {
     settingsSet: "pi-desktop/settings/set",
     sidebarPreferencesGet: "pi-desktop/sidebar/preferences/get",
     sidebarPreferencesSet: "pi-desktop/sidebar/preferences/set",
+    nexcutEngineStatus: "pi-desktop/nexcut/engine/status",
+    nexcutEngineRequest: "pi-desktop/nexcut/engine/request",
+    nexcutEngineCancel: "pi-desktop/nexcut/engine/cancel",
+    nexcutEngineUploadBegin: "pi-desktop/nexcut/engine/upload/begin",
+    nexcutEngineUploadChunk: "pi-desktop/nexcut/engine/upload/chunk",
+    nexcutEngineUploadCommit: "pi-desktop/nexcut/engine/upload/commit",
     nexcutStylesList: "pi-desktop/nexcut/styles/list",
     nexcutStylesRead: "pi-desktop/nexcut/styles/read",
     nexcutStylesReveal: "pi-desktop/nexcut/styles/reveal",
@@ -563,6 +586,7 @@ export const IPC = {
     sessionsChanged: "pi-desktop/session/event/changed",
     remoteInteractions: "pi-desktop/remote/event/interactions",
     notificationActivated: "pi-desktop/notification/event/activated",
+    creatorNotificationActivated: "pi-desktop/creator/notification/event/activated",
     notificationSound: "pi-desktop/notification/event/sound",
     plansChanged: "pi-desktop/plans/event/changed",
     modesChanged: "pi-desktop/modes/event/changed",

@@ -32,7 +32,10 @@ import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
 import { LoginGate, UpgradeGate, useAccount } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
+import { useAccountModelCatalog } from "./useAccountModelCatalog";
 import { isContentFactoryPage } from "../content-factory/pages";
+import { useCreatorJobObserver } from "../creator/useCreatorJobObserver";
+import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
 
 const ScheduledPage = lazy(() =>
   import("../../pages/ScheduledPage").then((module) => ({
@@ -148,10 +151,13 @@ export function AppShell() {
 
   // NexCut：一进来就要登录。账号状态还没读到时什么都不画（免得闪一下登录页），没登录就整屏登录页。
   const nexcutAccount = useAccount();
+  useAccountModelCatalog(ready, nexcutAccount.data);
   const needsSignIn = nexcutAccount.data
     ? nexcutAccount.data.billing && !nexcutAccount.data.loggedIn
     : Boolean(nexcutAccount.error);
   const accountPending = !nexcutAccount.data && !nexcutAccount.error;
+  const creatorAccountId = nexcutAccount.data?.loggedIn ? nexcutAccount.data.user?.id ?? null : null;
+  useCreatorJobObserver(ready && !nexcutAccount.data?.upgrade, creatorAccountId);
 
   let shell: ReactNode = null;
   if (ready && nexcutAccount.data?.upgrade) {
@@ -369,6 +375,7 @@ export function AppShell() {
         <LiveVoiceStatusHost />
         <PluginRendererHost />
         <ExtensionPromptHost />
+        <CreatorNoticeHost accountId={creatorAccountId} page={page} />
       </>
     );
   }
