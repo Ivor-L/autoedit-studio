@@ -2043,6 +2043,53 @@
   margin-left: -8px;
 }
 
+/* A selected local video is visually distinct from the empty upload invitation. */
+.autoedit-drop.has-file {
+  gap: 8px;
+  padding: 14px;
+}
+
+.autoedit-selected-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-under);
+  pointer-events: none;
+}
+
+.autoedit-selected-preview video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+.autoedit-selected-preview video[hidden] {
+  display: none;
+}
+
+.autoedit-preview-note {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--ds-text-secondary);
+}
+
+.autoedit-drop.has-file > strong {
+  max-width: 100%;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- option groups as a pill tab bar (icon + label, raised selection) ---------- */
 .autoedit-source-pick {
   gap: 2px;

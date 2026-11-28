@@ -29,6 +29,18 @@ balance, top-up, sign-out, and profile editing (name 1-24 characters; avatar PNG
 up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
 `POST /api/nexcut/content/uploads` with the device-login token; the renderer never holds it.
 
+## Smart edit: selected local video
+
+Selecting a video shows its local still frame, explicit selected badge and filename in the
+upload panel instead of the empty-state glyph. Preview is muted and paused; no automatic
+playback, upload, model call or job dispatch. Click/drop replacement remains available.
+Loading or decode failure is visible without clearing the selected file or disabling an
+otherwise valid explicit Start action. Each object URL is released on replacement/unmount.
+
+The bundled editing plugin keeps the stable OAuth provider declaration, exports the required
+OAuth hook, and explicitly rejects generic plugin login/refresh as account-managed. Main's
+NexCut account remains the sole credential source; host validation/permissions are unchanged.
+
 ## Projects: one page runs the whole flow
 
 Ideas are added inline at the top of 灵感 (no dialog): text of any length is saved at once, and a pasted link

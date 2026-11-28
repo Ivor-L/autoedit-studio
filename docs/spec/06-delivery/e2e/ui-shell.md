@@ -3711,3 +3711,16 @@ PowerShell-launched fixture; activation must not restore the native outline.
   `apps/desktop/test/app-store-sidebar.test.mjs` and
   `apps/desktop/test/project-create-dialog.test.mjs`; full UI scenario remains
   Draft and is run only when explicitly requested in a capable environment.
+
+
+## E2E-NEXCUT-smart-edit-selected-video-preview
+
+- Enter production EditPage in isolated Electron; drop a synthetic video and verify real
+  decoded dimensions, paused/muted still frame, selected badge and filename. Selection
+  creates no upload/job. Replace it, force decode failure, recover, and unmount: stale frames
+  never paint as the new file and all object URLs are released. Failure retains input.
+- Check English/Chinese labels, 1280px/390px layout and rough-cut option interaction; inspect
+  page exceptions/console errors. Existing explicit Start/charging remains unchanged.
+- Automated path: `apps/desktop/test/smart-edit-preview.test.mjs` and
+  `scripts/e2e/smart-edit-preview.tsx`. Targeted Electron/CDP passed locally; current original
+  checkout renderer is not automatically replaced by this task-worktree validation.

@@ -75,6 +75,16 @@ matching turn boundary and `turn-process-header.test.mjs` the rendered labels.
 - **Milestone**: M6+
 - **Status**: Automated (`apps/desktop/test/mcp-stdio-launch.test.mjs`)
 
+## E2E-NEXCUT-editing-plugin-account-owned-load
+
+- Load the shipped `autoedit.studio` through real PluginRuntime/child with isolated HOME and
+  fake HTTP MCP boundary. Verify its skill and callable tools; unload clears both and its
+  bridge file. Engine-offline still exposes the skill; a reload discovers available tools.
+- Generic plugin OAuth login/refresh returns `NEXCUT_ACCOUNT_MANAGED`, no fake credential;
+  existing account-owned gateway auth still resolves in Main. Missing-hook manifests remain
+  rejected by the host. No user account token or real provider call is used.
+- Coverage: `apps/desktop/test/bundled-autoedit.test.mjs`, plugin-provider-oauth regressions.
+
 ## Plugin Load / Command / Disable
 
 ## E2E-022: Load local plugin

@@ -41,3 +41,4 @@ remain available in git history.
 - [Specification index](spec/README.md)
 - [ADR index](adr/README.md)
 - [Plugin development](plugin-development.md)
+- [NexCut editing plugin and selected-video preview repair](20261125-editing-repair-plan.md)
