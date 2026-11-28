@@ -13,7 +13,9 @@ import {
   type GlobalPermissionMode,
 } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl, SettingsToggle } from "../../../components/ui";
+import { CREATOR_SHELL, creatorCopy } from "../../creator/shell";
+import { useAppStore } from "../../../stores/app-store";
+import { Button, SegmentedControl, SettingsToggle } from "../../../components/ui";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
 import { ComputerUseSettings } from "../computer-use/ComputerUseSettings";
 import { CommandShellRow, SettingsCard, SettingsRow } from "../primitives";
@@ -25,7 +27,7 @@ export function AgentBehaviorSettings({
   settings: AppSettings;
   saveSettings: (patch: Partial<AppSettings>) => Promise<void>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="settings-stack">
       <SettingsCard
@@ -96,6 +98,13 @@ export function AgentBehaviorSettings({
         </SettingsRow>
       </SettingsCard>
 
+      {CREATOR_SHELL ? <SettingsCard title={t("settings.scheduledTasks")}>
+        <SettingsRow title={t("scheduled.title")}>
+          <Button disabled={settings.scheduledTasksEnabled === false} onClick={() => {
+            const state = useAppStore.getState(); state.closeSettings(); state.setPage("scheduled");
+          }}>{creatorCopy(i18n.language).schedule}</Button>
+        </SettingsRow>
+      </SettingsCard> : null}
       <ComputerUseSettings t={t} settings={settings} saveSettings={saveSettings} />
     </div>
   );

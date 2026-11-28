@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { CREATOR_SHELL } from "../../creator/shell";
 import type { TFunction } from "i18next";
 import {
   keybindingDisplayParts,
@@ -32,6 +33,7 @@ type ContextUsage = Parameters<typeof ContextUsageInspector>[0];
 
 export type ComposerToolbarProps = {
   t: TFunction;
+  creatorShell?: boolean;
   mode: Mode;
   planningLive: boolean;
   providerId?: string;
@@ -75,6 +77,7 @@ export type ComposerToolbarProps = {
 /** Composer controls: mode, permission, model, plugin actions, and send/stop. */
 export function ComposerToolbar({
   t,
+  creatorShell = CREATOR_SHELL,
   mode,
   planningLive,
   providerId,
@@ -137,6 +140,7 @@ export function ComposerToolbar({
         {localToolsAllowed ? (
           <ComputerUseIndicator sessionId={workSessionId ?? null} abort={abort} />
         ) : null}
+        {!creatorShell ? <>
         <ComposerModePicker
           t={t}
           mode={mode}
@@ -187,6 +191,7 @@ export function ComposerToolbar({
                   });
                 }
           }} />
+        </> : null}
         {localToolsAllowed ? <ComposerControlSlots side="left" /> : null}
       </div>
 

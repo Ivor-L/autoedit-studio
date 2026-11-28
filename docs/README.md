@@ -1,5 +1,37 @@
 # PI-Desktop Docs
 
+- [Two-preset FX installer verification](20261128-preset-fx-verification.md): 80-variant acceptance, old-profile upgrade, signed native render/draft and internal .2 installer.
+
+- [Two-preset motion integration plan](20261128-preset-fx-integration-plan.md): frozen Claude updates, Qwen-safe compiler/runtime integration and internal installer acceptance.
+
+- [Qwen standalone internal delivery verification](20261128-qwen-standalone-verification.md): signed native installer, real Qwen/caption/ledger acceptance, guarded API rollout and internal distribution limits.
+
+- [Native runtime acceptance](20261128-native-runtime-acceptance.md): actual read-only relocated package, offline synthetic Chromium render, Jianying export and isolated engine lifecycle evidence.
+
+- [Cloud runtime artifact contract](20261128-cloud-runtime-contract.md): exact v2 manifests, reviewed native inputs, installed paths and isolated assembler acceptance.
+
+- [Qwen ASR and standalone installer plan](20261128-qwen-standalone-plan.md): verified word-timed cloud transcription, configured credits, portable runtime and relocated installer acceptance.
+
+- [Complete source/API delivery verification](20261127-full-delivery-verification.md): release branches, test recovery, verified production API and truthful installer-resource blocker.
+
+- [Full NexCut delivery plan](20261127-full-delivery-plan.md): three-repository source delivery, protected production API rollout and validated native installer gates.
+
+- [Discovery sibling identity fix](20261127-discovery-sibling-key-fix.md): account-scoped component keys, development-mode warning reproduction and observer lifecycle regression.
+
+- [NexCut UX M2 verification](20261127-nexcut-ux-m2-verification.md): intentional Work saves, shared editing confirmation, configured quotes, account-safe outcomes and acceptance evidence.
+
+- [Creator task observation and native outcomes](20261127-creator-job-observation.md): bounded app-owned GET observation, account-scoped durable notices, typed native navigation and integration contracts.
+
+- [NexCut UX M1 verification](20261127-nexcut-ux-m1-verification.md): 89-test acceptance, user-owned model selection and isolated EN/zh CDP evidence.
+
+- [NexCut UX M1 / M2 execution](20261127-nexcut-ux-m1-m2-execution-plan.md): creator shell, user-owned model selection, intentional Work handoff and phased acceptance.
+
+- [User-computer source transcription](20261127-local-transcription-plan.md): silent local ASR, bundled model/runtime resources, bounded source leases and no cloud fallback.
+
+- [Homepage-only creator follows and extraction options](20261127-creator-homepage-plan.md): compact source switch, direct configured-credit profile resolution and transcript research.
+
+- [Recommendation readability and intentional handoff](20261127-recommendation-readability-plan.md): readable cards/time, three actions, owned note inspection and compact project briefs.
+
 - [Capped calendar production plan](20261125-calendar-capped-production-plan.md): staged budget reservation, trusted image-presenter dispatch and release acceptance.
 - [Capped production verification](20261125-calendar-production-verification.md): supported image production, single billing owner, failure/recovery coverage and release limits.
 
@@ -39,6 +71,10 @@ Specification and ADR pages are English only (ADR
 validates any other Chinese specification page that exists. Retired records
 remain available in git history.
 
+- [Separate presenter and edited outputs](20261127-project-video-outputs-plan.md): independent video plates, truthful stage states and shared Motif generation/reveal motion for factory and smart edit.
+
+- [Historical smart-edit task actions](20261127-smart-edit-historical-task-repair.md): restored inspection/deletion, explicit engine continuation limits and isolated recovery evidence.
+
 ## Entry points
 
 - [English documentation site](index.md)
@@ -57,3 +93,29 @@ remain available in git history.
 - [Content discovery phase-three plan](20261125-content-discovery-phase3-plan.md)
 
 - [NexCut editing plugin and selected-video preview repair](20261125-editing-repair-plan.md)
+
+- [NexCut production and runtime integration plan](20261126-runtime-integration-plan.md): safe deployment, service lifecycle investigation, creator routing and recovery acceptance.
+
+- [NexCut runtime investigation verification](20261126-runtime-investigation-verification.md): confirmed service/discovery causes, bounded repairs, local update and remaining integration boundaries.
+
+- [Managed editing engine plan](20261126-managed-engine-plan.md): Main ownership, safe recovery, bounded IPC/media and lifecycle acceptance.
+
+- [Managed engine verification](20261126-managed-engine-verification.md): Main ownership, safe startup/quit, bounded IPC/uploads/media, MCP recovery and real local read-only acceptance.
+
+- [Content factory progressive setup simplification](20261126-content-factory-simplification-plan.md): content-first layout, explicit preferences and preserved paid consent.
+
+- [Content source navigation, metadata and loading states](20261126-source-metadata-loading-plan.md): sticky return, source metrics/dates, optional creator followers and first-load skeleton coverage.
+
+- [Clear script options and collection controls](20261126-script-options-controls-plan.md): explicit AI candidate selection, one focus surface, visible platform selection, unified capsule switches, bounded opaque account cards, local-frame preview recovery and contextual account actions.
+
+- [Anchored form dropdowns](20261126-anchored-form-select-plan.md): consistent inset chevrons, bottom-anchored themed options and preserved form value contracts.
+
+- [Calendar project candidates and drag-only scheduling](20261127-calendar-project-pool-plan.md): intentional project/recommendation sources, no raw collection pool, preserved identities and explicit drag review.
+
+- [Minimal calendar editor and visual avatar selection](20261127-calendar-simple-editor-plan.md): essential controls, preserved consent, visual avatars, drag rescheduling, safe outside cancellation and a compact footer.
+
+- [Recommendation-only automation and scoped enablement](20261127-topic-only-automation-plan.md): independent collection/topic schedules, configured-price consent, isolated regression and API-only activation.
+
+- [Project authoring and materials](20261127-project-authoring-plan.md): compact setup, five-title/body results, separate one-field materials with file cards and scoped Agent revision discussion.
+
+- [Recommendation-only automation deployment verification](20261127-topic-only-deployment-verification.md): scoped executor enabled, exact candidate/PostgreSQL checks, real account prerequisites and guarded API-only rollback.

@@ -228,7 +228,13 @@ export type AppState = {
   prepareReturnToLatestTranscript: (sessionId: string) => () => void;
   selectSession: (
     id: string,
-    opts?: { record?: boolean } & NavigationOptions,
+    opts?: {
+      record?: boolean;
+      /** Activate the real session without changing the current route/history. */
+      presentation?: "chat" | "preserve-route";
+      /** Optional caller scope guard, checked at every asynchronous selection boundary. */
+      isCurrent?: () => boolean;
+    } & NavigationOptions,
   ) => Promise<void>;
   newSession: (options?: {
     projectPath?: string | null;

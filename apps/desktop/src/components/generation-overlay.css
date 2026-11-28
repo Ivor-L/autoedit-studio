@@ -1,0 +1,35 @@
+/* Motif's two screened blue/violet flows, adapted to local CSS and theme tokens. */
+.cf-generation-overlay {
+  --generation-tone-a: oklch(0.81 0.12 252);
+  --generation-tone-b: oklch(0.78 0.08 280);
+  --generation-reveal-ease: cubic-bezier(0.25, 0.55, 0.45, 1);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--ds-bg-chip);
+}
+.cf-generation-media { position: relative; width: 100%; height: 100%; opacity: 1; filter: blur(0); transition: opacity 1.4s var(--generation-reveal-ease), filter 1.6s var(--generation-reveal-ease); }
+.cf-generation-overlay[data-generation-state="loading"] .cf-generation-media { opacity: 0; filter: blur(6px); }
+.cf-generation-overlay[data-generation-state="failed"] .cf-generation-media { opacity: 0; transition: none; }
+.cf-generation-media > video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cf-generation-base, .cf-generation-flow { position: absolute; inset: 0; pointer-events: none; }
+.cf-generation-base { background: var(--ds-bg-chip); animation: cf-generation-pulse 2.4s ease-in-out infinite alternate; }
+.cf-generation-flow { filter: blur(24px); animation: cf-generation-enter 0.9s var(--generation-reveal-ease) both; }
+.cf-generation-flow > span { position: absolute; top: 50%; left: 50%; width: 140%; aspect-ratio: 1; border-radius: var(--radius-round); mix-blend-mode: screen; }
+.cf-generation-flow > span:first-child { background: radial-gradient(circle at var(--generation-focal-a), var(--generation-tone-a) 0%, transparent 45%); animation: cf-generation-spin-a var(--generation-spin-a) linear infinite; animation-direction: var(--generation-direction-a); }
+.cf-generation-flow > span:last-child { background: radial-gradient(circle at var(--generation-focal-b), var(--generation-tone-b) 0%, transparent 45%); animation: cf-generation-spin-b var(--generation-spin-b) linear infinite; animation-direction: var(--generation-direction-b); }
+.cf-generation-label, .cf-generation-failure { position: absolute; inset: auto 0 0; padding: 22px 12px 12px; font-size: var(--text-sm); line-height: var(--leading-relaxed); overflow-wrap: anywhere; background: linear-gradient(transparent, var(--ds-bg-elevated-opaque)); color: var(--ds-text-primary); }
+.cf-generation-failure { color: var(--ds-error); }
+@keyframes cf-generation-spin-a { from { transform: translate(-50%, -50%) rotate(var(--generation-phase-a)); } to { transform: translate(-50%, -50%) rotate(calc(var(--generation-phase-a) + 360deg)); } }
+@keyframes cf-generation-spin-b { from { transform: translate(-50%, -50%) rotate(var(--generation-phase-b)); } to { transform: translate(-50%, -50%) rotate(calc(var(--generation-phase-b) + 360deg)); } }
+@keyframes cf-generation-pulse { from { opacity: 0.6; } to { opacity: 1; } }
+@keyframes cf-generation-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cf-generation-media { transition: none; filter: none !important; }
+  .cf-generation-base, .cf-generation-flow, .cf-generation-flow > span { animation: none !important; }
+  .cf-generation-flow > span:first-child { transform: translate(-50%, -50%) rotate(var(--generation-phase-a)); }
+  .cf-generation-flow > span:last-child { transform: translate(-50%, -50%) rotate(var(--generation-phase-b)); }
+}

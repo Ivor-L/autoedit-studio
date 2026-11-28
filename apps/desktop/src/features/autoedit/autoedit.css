@@ -851,7 +851,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--ds-bg-under) 78%, transparent);
+  background: var(--ds-modal-veil);
 }
 
 .autoedit-player-modal {
@@ -1026,7 +1026,7 @@
   max-height: 86vh;
   border: 1px solid var(--ds-border-default);
   border-radius: var(--radius-lg);
-  background: var(--ds-bg-elevated);
+  background: var(--ds-bg-elevated-opaque);
   box-shadow: var(--ds-shadow-dialog);
 }
 
@@ -1527,11 +1527,17 @@
 }
 
 /* ---------- smart edit: material source ---------- */
-.autoedit-source-pick {
+.settings-segment.autoedit-source-pick {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+  border-radius: var(--radius-full);
+}
+
+.settings-segment.autoedit-source-pick .settings-segment-item {
+  border-radius: var(--radius-full);
 }
 
 .autoedit-source-pick button {
@@ -1543,11 +1549,6 @@
   font: inherit;
   font-size: var(--text-sm);
   cursor: pointer;
-}
-
-.autoedit-source-pick button.selected {
-  border-color: var(--ds-text-primary);
-  color: var(--ds-text-primary);
 }
 
 /* Openings: a 9:16 preview per choice; the clip plays only while hovered. */
@@ -1618,9 +1619,8 @@
   margin-top: 8px;
 }
 
-.autoedit-output-pick,
-.autoedit-trim-pick {
-  grid-template-columns: repeat(3, 1fr);
+.settings-segment.autoedit-source-pick.autoedit-output-pick {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .autoedit-hook-pick {
@@ -1765,7 +1765,7 @@
 /* ---------- chat home quick actions ---------- */
 .autoedit-quick {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: min(100%, 760px);
   margin: 18px auto 0;
@@ -1816,7 +1816,7 @@
 
 @media (max-width: 720px) {
   .autoedit-quick {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2030,6 +2030,15 @@
     0 1px 4px color-mix(in srgb, var(--ds-bg-under) 30%, transparent);
 }
 
+/* Light surfaces use a quiet flat disc; keep the approved dark glass paint above. */
+:root[data-theme="light"] .ae-badge {
+  --ae-glyph-top: var(--ds-text-secondary);
+  --ae-glyph-bottom: var(--ds-text-secondary);
+  background: var(--ds-bg-chip);
+  border-color: var(--ds-border-subtle);
+  box-shadow: none;
+}
+
 .ae-badge + .ae-badge {
   margin-left: -11px;
 }
@@ -2090,7 +2099,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- option groups as a pill tab bar (icon + label, raised selection) ---------- */
+/* ---------- option groups as a pill tab bar (icon + label) ---------- */
 .autoedit-source-pick {
   gap: 2px;
   padding: 4px;
@@ -2110,18 +2119,12 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ds-text-secondary);
-  white-space: nowrap;
+  min-height: 36px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .autoedit-source-pick button:hover {
-  color: var(--ds-text-primary);
-}
-
-.autoedit-source-pick button.selected {
-  border-color: color-mix(in srgb, var(--ds-text-primary) 14%, transparent);
-  background: color-mix(in srgb, var(--ds-text-primary) 9%, var(--ds-bg-elevated));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ds-text-primary) 12%, transparent),
-    0 1px 2px color-mix(in srgb, var(--ds-bg-under) 25%, transparent);
   color: var(--ds-text-primary);
 }
 
@@ -2162,17 +2165,6 @@
   line-height: var(--leading-tight);
   text-align: center;
   cursor: pointer;
-}
-
-.autoedit-text-pick .settings-segment-item.active {
-  background: color-mix(in srgb, var(--ds-text-primary) 14%, var(--ds-bg-secondary));
-  box-shadow: none;
-  color: var(--ds-text-primary);
-}
-
-.autoedit-text-pick .settings-segment-item:focus-visible {
-  outline: 2px solid var(--ds-text-primary);
-  outline-offset: -2px;
 }
 
 /* ---------- titles & covers (publish) ---------- */
@@ -2571,8 +2563,8 @@
   color: var(--ds-bg-primary, #fff);
 }
 
-.autoedit-bgm-pick {
-  grid-template-columns: repeat(2, 1fr);
+.settings-segment.autoedit-source-pick.autoedit-bgm-pick {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* ---------------------------------------------------------------- NexCut 账号：右上角余额、悬停出账号卡片、设备码登录 */
@@ -2644,11 +2636,12 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 220px;
+  width: min(300px, calc(100vw - 32px));
+  min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--ds-border-default);
   border-radius: var(--radius-lg);
-  background: var(--ds-bg-elevated);
+  background: var(--ds-bg-elevated-opaque);
   box-shadow: var(--ds-shadow-dialog);
 }
 
@@ -2674,6 +2667,18 @@
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+
+/* Account actions belong to their information rows, not a detached button strip. */
+.autoedit-account-identity.btn { width: 100%; min-width: 0; justify-content: flex-start; gap: 10px; padding: 6px; text-align: left; }
+.autoedit-account-identity-text { display: grid; min-width: 0; gap: 3px; }
+.autoedit-account-identity-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.autoedit-account-avatar.is-profile { width: 38px; height: 38px; flex: none; font-size: var(--text-sm); }
+.autoedit-account-credit-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px; }
+.autoedit-account-credit-row .autoedit-account-big { min-width: 0; margin: 0; }
+.autoedit-account-credit-row > .btn { flex: none; }
+.autoedit-account-signout-row { border-top: 1px solid var(--ds-border-default); margin-top: 4px; padding-top: 8px; }
+.autoedit-account-signout-row > .btn { width: 100%; }
+.autoedit-account-card .btn:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 
 .autoedit-account-actions {
   display: flex;
@@ -2841,6 +2846,8 @@
 }
 
 .autoedit-account-sidebar .autoedit-account {
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -2863,6 +2870,42 @@
   right: auto;
   bottom: calc(100% + 6px);
   left: 0;
+  width: 100%;
+  gap: 2px;
+  padding: 8px;
+}
+
+.autoedit-account-sidebar .autoedit-account-identity.btn {
+  gap: 8px;
+  padding: 4px;
+}
+
+.autoedit-account-sidebar .autoedit-account-avatar.is-profile {
+  width: 28px;
+  height: 28px;
+}
+
+.autoedit-account-sidebar .autoedit-account-credit-row {
+  gap: 8px;
+  padding: 8px 4px;
+}
+
+.autoedit-account-sidebar .autoedit-account-big {
+  font-size: var(--text-lg);
+}
+
+.autoedit-account-sidebar .autoedit-account-signout-row {
+  margin-top: 2px;
+  padding-top: 4px;
+}
+
+.autoedit-account-sidebar .autoedit-profile-name {
+  min-width: 0;
+  width: 100%;
+}
+
+.autoedit-account-sidebar .autoedit-error {
+  overflow-wrap: anywhere;
 }
 
 .autoedit-account-sidebar .autoedit-account-card::before {   /* 悬停从积分行移到卡片不会断 */
@@ -3153,4 +3196,29 @@
 }
 .autoedit-breakdown-status.is-rejected {
   color: #f87171;
+}
+
+.autoedit-engine-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Smart-edit tasks share the project's truthful generation surface, not a gray mask. */
+.autoedit-generation-background { position: absolute; inset: 0; pointer-events: none; }
+.autoedit-job-thumb:has(.autoedit-generation-background) > .autoedit-job-progress { background: transparent; z-index: 1; }
+.autoedit-generation-player { aspect-ratio: 9 / 16; min-height: 200px; max-height: 72vh; overflow: hidden; border-radius: var(--radius-md); }
+.autoedit-generation-player > .cf-generation-overlay { height: 100%; }
+.autoedit-generation-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ds-text-faint); }
+
+/* Historical plans must remain actionable without a pointer-only hover. */
+.autoedit-job.planned .autoedit-job-actions,
+.autoedit-job.draft .autoedit-job-actions { opacity: 1; }
+.autoedit-job-actions .btn.autoedit-act { border-radius: var(--radius-full); font-size: var(--text-xs); }
+.autoedit-legacy-plan { color: var(--ds-text-secondary); font-size: var(--text-sm); }
+@media (max-width: 640px) {
+  .autoedit-storyboard-bar { flex-wrap: wrap; }
+  .autoedit-sb-row { grid-template-columns: minmax(0, 1fr); }
 }

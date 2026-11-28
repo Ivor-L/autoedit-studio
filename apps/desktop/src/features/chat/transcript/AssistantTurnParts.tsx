@@ -1,4 +1,6 @@
 import { memo } from "react";
+import { ChatEditProposal } from "../../creator/ChatEditProposal";
+import { WorkArtifactCards } from "../../creator/WorkArtifactCards";
 import { useTranslation } from "react-i18next";
 import type { AgentActivity, UiMessage } from "@pi-desktop/shared";
 import type { AssistantTurnPart } from "../../../lib/assistant-turns";
@@ -41,6 +43,7 @@ const SmoothMessageBubble = memo(function SmoothMessageBubble({ message, streami
     >
       {genUi.content ? <TranscriptProse source={genUi.content} streaming={streaming} /> : null}
       <GenUiCards references={genUi.references} sessionId={sessionId} remote={remote} />
+      {!streaming ? <><WorkArtifactCards message={message} sessionId={sessionId} /><ChatEditProposal message={message} /></> : null}
       {message.outputTruncated ? (
         <p className="message-output-notice" role="status">{t("chat.outputTruncated")}</p>
       ) : null}
