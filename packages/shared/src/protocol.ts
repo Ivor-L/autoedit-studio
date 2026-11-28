@@ -18,7 +18,7 @@ export const APP_ID = "top.atomx.nexcut";
 export const APP_NAME = "NexCut";
 /** Name the local data folders were created under; kept so a rename never relocates user data. */
 export const DATA_FOLDER_NAME = "NexCut";
-export const APP_VERSION = "0.23.1-qwen.3";
+export const APP_VERSION = "0.23.1-qwen.4";
 
 export const APP_MENU_COMMANDS = [
   "newTask",

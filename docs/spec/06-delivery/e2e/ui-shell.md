@@ -4465,3 +4465,20 @@ replay, paid retry or bypass of an incompatible external engine.
 - Coverage: system-locale, renderer-locale-loading, nexcut-account-catalog,
 bootstrap-sidebar-recovery and existing composer model/thinking suites; actual
 installed default-profile CDP observations supplement offline fixtures.
+
+## MG and serif real-output regression
+
+- Preconditions: same existing paidMG/serif plans/transcripts/local assets, isolated
+  mutable project, signed internal runtime and external network denied.
+- Steps: execute IsoCount lexical/nonfinite/numeric fixtures and Tip/Number frames
+  including backward seeks, missing face and close face; render original plans and
+  export separate local drafts. Inspect all original cue glyph bounds, half-word
+  transitions, counting and face/caption overlap frames.
+- Expected: no NaN/Infinity or guessed exact lexical quantity; automatic cards and
+  Number avoid measured face/caption bounds; explicit top remains authoritative.
+  Serif single-line/full text/font/time authority retained with lexical boundaries.
+  Numeric punctuation survives draft cleanup. No new paid operation, original
+  task mutation, account reset, cloud change or media download.
+- Coverage: engine test_mg_serif_browser, test_serif_caption_safety, existing caption
+  and preset suites plus full-source signed runtime replay. Synthetic geometry is
+  separate from complete-film decode and actual sampled frame inspection.

@@ -1,5 +1,7 @@
 # PI-Desktop Docs
 
+- [MG/serif correction delivery](20261128-mg-serif-correction-plan.md): truthful lexical counts, measured safe overlays, token-preserving captions and offline signed-package replay.
+
 - [Real seven-preset same-input acceptance](20261128-seven-preset-acceptance.md): all outputs, exact timing/cost and retained visual defects.
 
 - [NexCut normal-launch correction](20261128-nexcut-launch-isolation-plan.md): reproduced upstream singleton collision, independent product identity/data roots and default-install acceptance.
