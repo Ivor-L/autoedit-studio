@@ -1,9 +1,11 @@
 // Local content-factory state: script drafts and content projects (one project follows a
 // piece of content from idea to finished video). Persisted by Main as one JSON document.
 import { useSyncExternalStore } from "react";
+import { normalizeCreatorNotices, type CreatorNotice } from "../creator/jobNoticeModel";
 import type { NexcutFactoryDocument } from "@pi-desktop/shared";
 import type { TopicBrief } from "./discovery";
 import { isTopicBrief } from "./topicBrief";
+import { normalizeProjectMaterials, type ProjectMaterial } from "./projectMaterials.ts";
 import type { EditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 
@@ -12,7 +14,12 @@ export type ScriptMode = "ai" | "own";
 export interface ScriptDraft {
   id: string;
   title: string;
+  titles?: string[];
+  /** Unselected generated/revised options survive project reopening. */
+  versions?: import("./cloud").ScriptVersion[];
   body: string;
+  /** One editable idea/creative brief; absent historical drafts use their original source. */
+  creationBrief?: string;
   inspirationId?: string;
   inspirationTitle?: string;
   styleName?: string;
@@ -36,6 +43,17 @@ export interface ContentProject {
   /** Immutable recommendation identity/brief; multiple angles can cite one source. */
   recommendationId?: string;
   topicBrief?: TopicBrief;
+  /** User-added local text and reference-only links, scoped to this project. */
+  materials?: ProjectMaterial[];
+  /** Real discussion sessions partitioned by authenticated account and workspace. */
+  agentSessions?: Array<{ accountId: string; workspacePath: string; sessionId: string }>;
+  /** Explicit artifact imports are account-scoped and restart-deduplicated. */
+  artifactAccountId?: string;
+  artifactSources?: string[];
+  /** A submitted/uncertain chat editing proposal is never silently replayed. */
+  editProposalKey?: string;
+  /** Append-only proposal admissions; the legacy single key is still recognized. */
+  editProposalKeys?: string[];
   /** Cloud calendar identity and account; optional for all historical local projects. */
   calendarEntryId?: string;
   calendarAccountId?: string;
@@ -52,6 +70,8 @@ export interface ContentProject {
    * with them, without another click.
    */
   editChoices?: EditChoices;
+  /** The 成片 card's switch: hand the presenter video to smart edit by itself (default on). */
+  autoEdit?: boolean;
   /** Why that automatic hand-off failed (cleared by a new 生成成片); the 送去剪辑 button stays as the fallback. */
   editHandoffError?: string;
   /** Last seen job states and media, so the project list renders without asking every job again. */
@@ -64,6 +84,7 @@ export interface ContentProject {
 }
 
 export interface FactoryState {
+  creatorNotices?: CreatorNotice[];
   version: 1;
   scripts: ScriptDraft[];
   projects: ContentProject[];
@@ -104,14 +125,37 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
   return adoptLooseScripts({
     version: 1,
     ...(typeof value.lastAvatarId === "string" ? { lastAvatarId: value.lastAvatarId } : {}),
+    ...(value.creatorNotices !== undefined ? { creatorNotices: normalizeCreatorNotices(value.creatorNotices) } : {}),
     scripts: scripts.filter((item): item is ScriptDraft =>
       !!item && typeof item === "object" && typeof (item as ScriptDraft).id === "string"
-      && typeof (item as ScriptDraft).body === "string"),
+      && typeof (item as ScriptDraft).body === "string").map((item) => {
+        if (item.creationBrief !== undefined && (typeof item.creationBrief !== "string" || item.creationBrief.length > 20000)) {
+          const { creationBrief: _invalid, ...rest } = item; item = rest;
+        }
+        const validTitles = (value: unknown): value is string[] => Array.isArray(value) && value.length === 5
+          && value.every(title => typeof title === "string" && !!title.trim() && Array.from(title).length <= 30)
+          && new Set(value.map(title => title.trim())).size === 5;
+        if (item.titles === undefined && item.versions === undefined) return item;
+        const { titles, versions, ...rest } = item;
+        return { ...rest, ...(validTitles(titles) ? { titles } : {}),
+          ...(Array.isArray(versions) ? { versions: versions.slice(-12).filter(value => value && typeof value.title === "string"
+            && value.title.length <= 300 && typeof value.script === "string" && value.script.length <= 20000)
+            .map(value => ({ title: value.title, script: value.script, ...(validTitles(value.titles) ? { titles: value.titles } : {}) })) } : {}) };
+      }),
     projects: projects.filter((item): item is ContentProject =>
       !!item && typeof item === "object" && typeof (item as ContentProject).id === "string")
       .map((item) => {
-        if (item.topicBrief === undefined || isTopicBrief(item.topicBrief)) return item;
-        const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = item;
+        let normalized = item.materials === undefined ? item : { ...item, materials: normalizeProjectMaterials(item.materials) };
+        if (normalized.artifactSources !== undefined) normalized = { ...normalized,
+          artifactAccountId: typeof normalized.artifactAccountId === "string" ? normalized.artifactAccountId.slice(0, 200) : undefined,
+          artifactSources: Array.isArray(normalized.artifactSources) ? normalized.artifactSources.filter(value => typeof value === "string" && value.length <= 1200).slice(-100) : [] };
+        if (normalized.agentSessions !== undefined) normalized = { ...normalized, agentSessions: Array.isArray(normalized.agentSessions)
+          ? normalized.agentSessions.filter(binding => binding && typeof binding.accountId === "string" && !!binding.accountId
+            && typeof binding.workspacePath === "string" && !!binding.workspacePath && typeof binding.sessionId === "string" && !!binding.sessionId
+            && binding.accountId.length <= 200 && binding.workspacePath.length <= 4096 && binding.sessionId.length <= 200)
+            .slice(-16).map(({ accountId, workspacePath, sessionId }) => ({ accountId, workspacePath, sessionId })) : [] };
+        if (normalized.topicBrief === undefined || isTopicBrief(normalized.topicBrief)) return normalized;
+        const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = normalized;
         return rest;
       }),
   });
@@ -164,6 +208,7 @@ export function mergeFactory(stored: FactoryState, local: FactoryState): Factory
   return {
     version: 1,
     scripts: merge(stored.scripts, local.scripts),
+    ...(stored.creatorNotices || local.creatorNotices ? { creatorNotices: merge(stored.creatorNotices ?? [], local.creatorNotices ?? []).slice(-512) } : {}),
     projects: merge(stored.projects, local.projects),
     ...(lastAvatarId ? { lastAvatarId } : {}),
   };
@@ -177,6 +222,7 @@ export function ensureFactoryLoaded(): Promise<void> {
       .then((value) => {
         const stored = normalizeFactory(value);
         state = editedBeforeLoad ? mergeFactory(stored, state) : stored;
+        acknowledged = editedBeforeLoad ? null : state;
         status = { ready: true, error: null };
         if (editedBeforeLoad) { editedBeforeLoad = false; scheduleSave(); }
       })
@@ -194,10 +240,7 @@ function scheduleSave() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    void api.saveNexcutFactory(state as unknown as NexcutFactoryDocument).catch((error: unknown) => {
-      status = { ...status, error: error instanceof Error ? error.message : String(error) };
-      emit();
-    });
+    void flushFactory().catch(() => { /* flushFactory exposes the failure in status. */ });
   }, 400);
 }
 
@@ -207,6 +250,34 @@ function update(next: FactoryState) {
   if (!status.ready) { editedBeforeLoad = true; void ensureFactoryLoaded(); }
   emit();
   scheduleSave();
+}
+
+let saving: Promise<void> | null = null;
+let acknowledged: FactoryState | null = null;
+export const factoryAcknowledged = (projectId?: string, sourceKey?: string) => projectId && sourceKey
+  ? acknowledged?.projects.some(project => project.id === projectId && project.artifactSources?.includes(sourceKey)) === true
+  : acknowledged === state;
+/** Acknowledge the captured document only after its ordered Main write completes. */
+export function flushFactory(): Promise<void> {
+  if (!status.ready) return Promise.reject(new Error("Work document could not be loaded"));
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  const snapshot = state;
+  const document = snapshot as unknown as NexcutFactoryDocument;
+  const write = saving ? saving.catch(() => {}).then(() => api.saveNexcutFactory(document)) : api.saveNexcutFactory(document);
+  saving = write;
+  void write.finally(() => { if (saving === write) saving = null; }).catch(() => {});
+  return write.then(() => {
+    acknowledged = snapshot;
+    if (state === snapshot) { status = { ...status, error: null }; emit(); }
+  }, (error: unknown) => {
+    status = { ...status, error: error instanceof Error ? error.message : String(error) }; emit(); throw error;
+  });
+}
+export const factoryReady = () => status.ready;
+/** One local state transition, so script/project imports cannot persist half a Work. */
+export function transactFactory(change: (current: FactoryState) => FactoryState): void {
+  if (!status.ready) throw new Error("Work document could not be loaded");
+  update(change(state));
 }
 
 /** The current document (for flows; components use useFactory). */

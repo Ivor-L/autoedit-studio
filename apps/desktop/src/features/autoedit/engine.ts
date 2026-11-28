@@ -1,5 +1,6 @@
 // Client for the local editing engine (auto-edit-lab/tools/engine.py, 127.0.0.1 only).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { editingMediaUrl, engineFetch, hasEngineBridge, uploadThroughBridge } from "./engine-client";
 
 /** Close a modal with Escape. */
 export function useEscape(onClose: () => void) {
@@ -14,7 +15,7 @@ export function useEscape(onClose: () => void) {
 
 export const ENGINE = "http://127.0.0.1:47321";
 
-export const engineUrl = (path: string | null | undefined): string | undefined => (path ? `${ENGINE}${path}` : undefined);
+export const engineUrl = editingMediaUrl;
 
 export type BaseStyle = "serif" | "default" | "kepu";
 
@@ -154,7 +155,7 @@ export class EngineError extends Error {
 }
 
 async function postEngine<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${ENGINE}${path}`, {
+  const res = await engineFetch(`${ENGINE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -220,7 +221,7 @@ export function useEngine<T>(path: string | null, pollMs = 0) {
   const load = useCallback(async () => {
     if (!path) return;
     try {
-      const res = await fetch(`${ENGINE}${path}`);
+      const res = await engineFetch(`${ENGINE}${path}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as T;
       if (alive.current) {
@@ -245,7 +246,13 @@ export function useEngine<T>(path: string | null, pollMs = 0) {
 }
 
 /** Upload a video to the engine with progress (XHR: fetch has no upload progress). Returns the engine-side path. */
-export function uploadVideo(file: File, onProgress: (ratio: number) => void): Promise<string> {
+export async function uploadVideo(file: File, onProgress: (ratio: number) => void): Promise<string> {
+  if (hasEngineBridge()) {
+    const res = await uploadThroughBridge(`/api/uploads?name=${encodeURIComponent(file.name)}`, file, onProgress);
+    const body = await res.json() as { upload?: string; error?: string };
+    if (!res.ok || !body.upload) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body.upload;
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${ENGINE}/api/uploads?name=${encodeURIComponent(file.name)}`);
@@ -281,7 +288,7 @@ export async function createJob(body: {
   review?: boolean;
   bgm?: BgmMode;
 }): Promise<JobSummary> {
-  const res = await fetch(`${ENGINE}/api/jobs`, {
+  const res = await engineFetch(`${ENGINE}/api/jobs`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -307,7 +314,7 @@ export interface ExtractionJob {
 }
 
 export async function createExtraction(body: { upload?: string; url?: string; name?: string }): Promise<ExtractionJob> {
-  const res = await fetch(`${ENGINE}/api/extractions`, {
+  const res = await engineFetch(`${ENGINE}/api/extractions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -318,7 +325,7 @@ export async function createExtraction(body: { upload?: string; url?: string; na
 }
 
 async function call(method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
-  const res = await fetch(`${ENGINE}${path}`, {
+  const res = await engineFetch(`${ENGINE}${path}`, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -372,7 +379,14 @@ export interface MaterialItem {
 }
 
 /** Upload one material file (image or video) into a folder; the engine tags it in the background. */
-export function uploadMaterial(file: File, folder: string | null, onProgress: (ratio: number) => void): Promise<MaterialItem> {
+export async function uploadMaterial(file: File, folder: string | null, onProgress: (ratio: number) => void): Promise<MaterialItem> {
+  if (hasEngineBridge()) {
+    const query = `name=${encodeURIComponent(file.name)}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`;
+    const res = await uploadThroughBridge(`/api/materials/upload?${query}`, file, onProgress);
+    const body = await res.json() as MaterialItem & { error?: string };
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body;
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const query = `name=${encodeURIComponent(file.name)}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`;

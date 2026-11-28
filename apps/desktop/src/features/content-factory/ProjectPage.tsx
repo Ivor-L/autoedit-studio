@@ -1,18 +1,22 @@
 // One project, start to finish on one page, laid out left to right: the idea (or a one-line
-// topic) above the script | the avatar and edit options with 生成成片 | the video it makes.
+// topic) above the script | avatar/edit options | presenter video above the edited cut.
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "../../components/ui";
+import { Button, SegmentedControl } from "../../components/ui";
 import { IconChevronLeft, IconExternal } from "../../components/icons";
 import { useEditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 import { cloud } from "./cloud";
-import { inspirationSnippet, SCRIPT_MODES, scriptMode, type StageId, type StageState } from "./contentModel";
+import { initialCreationBrief, inspirationSnippet, inspirationSource, SCRIPT_MODES, scriptMode, type StageId, type StageState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal } from "./FactoryParts";
 import { createScriptDraft, deleteContentProject } from "./flows";
 import { PresenterForm } from "./PresenterForm";
-import { EditActions } from "./ProjectEdit";
+import { ProjectVideoOutputs } from "./ProjectVideoOutputs";
 import { useProjectProgress } from "./projectProgress";
 import { ScriptEditor } from "./ScriptEditor";
+import { ProjectMaterials } from "./ProjectMaterials.tsx";
+import { normalizeProjectMaterials, buildMaterialContext } from "./projectMaterials.ts";
+import { ProjectAgent } from "./ProjectAgent.tsx";
+import type { ScriptVersion } from "./cloud";
 import { usePolled } from "./shared";
 import { patchProject, upsertScript, useFactory, type ContentProject, type ScriptDraft } from "./store";
 import type { FactoryText } from "./text";
@@ -31,6 +35,21 @@ export function ProjectPage({ project, script, tx, onBack }: {
   onBack: () => void;
 }) {
   const { tx: calendarTx } = useCalendarText();
+  const inspirations = usePolled(project.inspirationId ? () => cloud.listInspirations() : null, 0, "inspirations");
+  const inspiration = inspirations.data?.find(item => item.id === project.inspirationId);
+  const initialBrief = initialCreationBrief(project, inspiration);
+  const reference = project.topicBrief || project.inspirationId ? <details className="cf-creation-reference" data-creation-reference>
+    <summary>{tx.referenceInspiration}</summary>
+    {project.topicBrief ? <TopicBriefSummary brief={project.topicBrief} tx={tx} /> : inspiration
+      ? <IdeaSummary item={inspiration} tx={tx} />
+      : <p className="cf-note">{project.inspirationTitle || tx.sourceGone}</p>}
+  </details> : null;
+  const materialInputs = normalizeProjectMaterials(project.materials).map(item => ({ id: item.id, title: item.title || (item.kind === "file" ? "File" : item.kind === "link" ? "Link" : "Text"), kind: item.kind, role: item.role,
+    ...(item.kind === "link" ? { url: item.url } : { text: item.text }) }));
+  const [revision, setRevision] = useState<{ id: string; version: ScriptVersion }>();
+  const discussion = <ProjectAgent project={project} script={script} context={JSON.stringify({
+    titles: script?.titles, creationBrief: script?.creationBrief ?? initialBrief, styleName: script?.styleName, topicBrief: project.topicBrief, materials: buildMaterialContext(project),
+  })} onRevision={version => setRevision({ id: `${project.id}-${Date.now()}`, version })} />;
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [deleting, setDeleting] = useState(false);
   const remove = async () => {
@@ -44,8 +63,8 @@ export function ProjectPage({ project, script, tx, onBack }: {
   const styles = usePolled(() => api.listNexcutStyles(), 0, "local-styles");
   const styleNames = (styles.data ?? []).filter((item) => item.distilled).map((item) => item.name);
   const lastAvatarId = useFactory().state.lastAvatarId;
-  // A project's deliverable is a video: unless chosen otherwise, edit to both the MP4 and the 剪映 draft.
-  const edit = useEditChoices(project.editChoices ?? { output: "both" });
+  // New interactive entry points share defaults; persisted explicit choices win.
+  const edit = useEditChoices(project.editChoices ?? {});
   // Every project owns one script draft; older projects without one get it on first open.
   const projectId = project.id;
   const missingScript = !script;
@@ -63,8 +82,6 @@ export function ProjectPage({ project, script, tx, onBack }: {
   }, [missingScript, projectId]);
   const running = stages.presenter === "running" || stages.edit === "running"
     || Boolean(stages.presenter === "done" && project.editChoices && !project.editJobId && !project.editHandoffError);
-  const finalState: StageState = stages.edit !== "missing" ? stages.edit
-    : stages.presenter === "running" || stages.presenter === "failed" ? stages.presenter : "missing";
   return (
     <div className="route-scroll cf-project-route">
       <div className="page-frame autoedit-frame-wide">
@@ -83,31 +100,11 @@ export function ProjectPage({ project, script, tx, onBack }: {
         </div>
         <ErrorNote error={deleteError} tx={tx} />
         <ol className="cf-steps">
-          <Step stage="inspiration" state={stages.inspiration} label={project.inspirationId ? tx.stages.inspiration : tx.projectTopic} tx={tx}>
-            {project.topicBrief ? <TopicBriefSummary brief={project.topicBrief} tx={tx} /> : project.inspirationId ? (
-              <IdeaSummary inspirationId={project.inspirationId} fallbackTitle={project.inspirationTitle} tx={tx} />
-            ) : (
-              <textarea
-                className="autoedit-input cf-textarea"
-                rows={2}
-                aria-label={tx.projectTopic}
-                placeholder={tx.projectTopicPh}
-                value={project.topic ?? ""}
-                onChange={(event) => patchProject(project.id, { topic: event.currentTarget.value })}
-              />
-            )}
-          </Step>
-          <Step
-            stage="script"
-            state={stages.script}
-            label={tx.stages.script}
-            tx={tx}
-            extra={script ? <ScriptModeSwitch draft={script} tx={tx} /> : null}
-          >
-            {script ? (
-              <ScriptEditor draft={script} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx} />
-            ) : null}
-          </Step>
+          <li className={`cf-step ${stages.script} cf-script-column`} data-step="script">
+            <ProjectMaterials project={project} />
+            {script ? <ScriptEditor key={script.id} draft={script} initialBrief={initialBrief} reference={reference} materials={materialInputs} revision={revision} discussion={discussion} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx}
+              heading={<StepHeading state={stages.script} label={tx.stages.script} tx={tx} extra={<ScriptModeSwitch draft={script} tx={tx} />} />} /> : null}
+          </li>
           <Step stage="presenter" state={stages.presenter} label={tx.stages.presenter} tx={tx}>
             {project.calendarEntryId ? <div className="cf-calendar-editor">
               <p>{calendarTx.autoHint}</p>
@@ -123,9 +120,9 @@ export function ProjectPage({ project, script, tx, onBack }: {
               onAvatarChange={(avatarId) => patchProject(project.id, { avatarId })}
             />}
           </Step>
-          <Step stage="edit" state={finalState} label={tx.stages.edit} tx={tx}>
-            <FinalCut project={project} progress={progress} choices={edit.choices} tx={tx} />
-          </Step>
+          <li className="cf-step cf-output-column" data-step="edit">
+            <ProjectVideoOutputs project={project} progress={progress} choices={edit.choices} tx={tx} />
+          </li>
         </ol>
       </div>
     </div>
@@ -144,46 +141,33 @@ function Step({ stage, state, label, tx, locked, extra, children }: {
 }) {
   return (
     <li className={`cf-step ${state} ${locked ? "locked" : ""}`} data-step={stage}>
-      <div className="cf-step-head">
-        <span className="cf-step-dot" aria-hidden />
-        <strong>{label}</strong>
-        <em>{tx.states[state]}</em>
-        {extra}
-      </div>
+      <StepHeading state={state} label={label} tx={tx} extra={extra} />
       <div className="cf-step-body" aria-disabled={locked || undefined}>{children}</div>
     </li>
   );
+}
+
+function StepHeading({ state, label, tx, extra }: { state: StageState; label: string; tx: FactoryText; extra?: ReactNode }) {
+  return <div className="cf-step-head"><span className="cf-step-dot" aria-hidden /><strong>{label}</strong><em>{tx.states[state]}</em>{extra}</div>;
 }
 
 /** AI 生成 / 我有文案, remembered on the script. */
 function ScriptModeSwitch({ draft, tx }: { draft: ScriptDraft; tx: FactoryText }) {
   const mode = scriptMode(draft);
   return (
-    <div className="cf-toggles cf-step-switch" role="radiogroup" aria-label={tx.stages.script}>
-      {SCRIPT_MODES.map((value) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={mode === value}
-          className={mode === value ? "selected" : ""}
-          data-script-mode={value}
-          onClick={() => upsertScript({ ...draft, mode: value })}
-        >
-          {tx.scriptModes[value]}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className="cf-step-switch settings-segment-contrast"
+      label={tx.stages.script}
+      value={mode}
+      onChange={(value) => upsertScript({ ...draft, mode: value })}
+      options={SCRIPT_MODES.map((value) => ({ value, label: tx.scriptModes[value], id: `cf-script-mode-${value}` }))}
+    />
   );
 }
 
-function IdeaSummary({ inspirationId, fallbackTitle, tx }: { inspirationId: string; fallbackTitle?: string; tx: FactoryText }) {
-  const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
-  const item = list.data?.find((entry) => entry.id === inspirationId);
-  if (!item) {
-    return list.data ? <p className="dest-row-meta">{fallbackTitle ? `${fallbackTitle} · ` : ""}{tx.sourceGone}</p> : <ErrorNote error={list.error} tx={tx} />;
-  }
-  const meta = [item.platform, item.author].filter(Boolean).join(" · ");
+function IdeaSummary({ item, tx }: { item: import("./cloud").Inspiration; tx: FactoryText }) {
+  const platform = inspirationSource(item) === "manual" && /^(?:文本|文字|手动|text|manual)$/i.test(item.platform?.trim() ?? "") ? undefined : item.platform;
+  const meta = [platform, item.author].filter(Boolean).join(" · ");
   const snippet = inspirationSnippet(item, 240);
   return (
     <div className="cf-idea-summary">
@@ -198,54 +182,6 @@ function IdeaSummary({ inspirationId, fallbackTitle, tx }: { inspirationId: stri
           </button>
         ) : null}
       </div>
-    </div>
-  );
-}
-
-/**
- * The right column: only the edited cut. Until it exists the frame shows where the work is
- * (presenter video, then editing); 生成成片 already chose the edit options, so nothing to send.
- */
-function FinalCut({ project, progress, choices, tx }: {
-  project: ContentProject;
-  progress: ReturnType<typeof useProjectProgress>;
-  choices: ReturnType<typeof useEditChoices>["choices"];
-  tx: FactoryText;
-}) {
-  const { stages } = progress;
-  const job = progress.edit;
-  const handingOff = stages.presenter === "done" && Boolean(project.editChoices) && !project.editJobId && !project.editHandoffError;
-  const percent = (value: number | null | undefined) => (typeof value === "number" ? ` ${tx.progress(value)}` : "");
-  let status = "";
-  if (stages.presenter === "running") status = `${tx.makingPresenter}${percent(progress.presenterProgress)}`;
-  else if (stages.presenter === "failed") status = progress.presenterError ?? tx.states.failed;
-  else if (handingOff) status = tx.preparingEdit;
-  else if (stages.edit === "running") status = `${tx.editingCut}${percent(job ? Math.round(job.progress * 100) : null)}`;
-  else if (stages.edit === "failed") status = job?.error ?? tx.states.failed;
-  // The cut exists, or the edit can be (re)started: an old project, or a failed automatic hand-off.
-  const showActions = stages.presenter === "done" && !handingOff && stages.edit !== "running";
-  return (
-    <div className="cf-final">
-      {progress.finalVideo ? (
-        <video className="cf-step-video" src={progress.finalVideo} poster={progress.thumb ?? undefined} controls playsInline preload="metadata" />
-      ) : (
-        <div className="cf-step-video cf-video-slot">
-          {status ? <span className={`cf-slot-status ${stages.presenter === "failed" || stages.edit === "failed" ? "failed" : ""}`} role="status">{status}</span> : null}
-        </div>
-      )}
-      {showActions ? (
-        <div className="cf-step-actions">
-          <EditActions
-            key={project.editHandoffError ?? ""}
-            project={project}
-            job={job}
-            presenterVideo={progress.presenterVideo}
-            choices={choices}
-            tx={tx}
-          />
-        </div>
-      ) : null}
-      <ErrorNote error={progress.error} tx={tx} />
     </div>
   );
 }

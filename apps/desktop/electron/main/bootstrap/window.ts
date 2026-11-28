@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { getModuleDirectory } from "../module-path";
+import { ENGINE_MEDIA_ARGUMENT } from "../nexcut-engine/transport";
 import {
   APP_NAME,
   builtinWindowBackground,
@@ -273,6 +274,7 @@ export async function createWindow({
       // available synchronously before the renderer's first paint.
       additionalArguments: [
         `--pi-desktop-locale=${app.getLocale()}`,
+        ENGINE_MEDIA_ARGUMENT,
         // The boot animation has to be on screen in the renderer's first
         // frame, so the descriptor travels as a creation argument like the
         // locale does; an IPC round-trip would land after the first paint.
