@@ -42,6 +42,40 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   assert.ok(page("projects", "en").includes("New project"));
 });
 
+test("smart edit and factory share text-only rough-cut and material options without source hints", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { EditPage } = await ssr.load("/src/features/autoedit/AutoeditPages.tsx");
+  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  const { useAutoeditText } = await ssr.load("/src/features/autoedit/text.ts");
+  t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
+  ssr.store.resetFactoryForTests({
+    version: 1,
+    scripts: [{ id: "s-options", title: "", body: "Hello", projectId: "p-options", updatedAt: at }],
+    projects: [{ id: "p-options", title: "Options", scriptId: "s-options", createdAt: at }],
+  });
+  ssr.store.setFactoryFocus({ projectId: "p-options" });
+  for (const lng of ["zh-CN", "en"]) {
+    let tx;
+    function TextProbe() { tx = useAutoeditText(); return null; }
+    ssr.render(createElement(TextProbe), lng);
+    for (const element of [createElement(EditPage), createElement(ContentFactoryPage, { page: "projects" })]) {
+      const html = ssr.render(element, lng).replaceAll("&amp;", "&");
+      for (const [label, options, chosen] of [
+        [tx.colTrim, Object.values(tx.trims), tx.trims.full],
+        [tx.colMaterials, Object.values(tx.sources), tx.sources.stock],
+      ]) {
+        const group = html.match(new RegExp(`<div[^>]*role="radiogroup" aria-label="${label}">([\\s\\S]*?)</div>`))?.[1];
+        assert.ok(group, label);
+        assert.ok(!group.includes("<svg"), `${label} has text labels, not leading glyphs`);
+        assert.equal(count(group, 'aria-checked="true"'), 1);
+        for (const option of options) assert.ok(group.includes(`>${option}</button>`), option);
+        assert.ok(group.includes(`aria-checked="true" class="settings-segment-item active">${chosen}</button>`));
+      }
+      for (const hint of Object.values(tx.sourceHints)) assert.ok(!html.includes(hint), "no material-source explanation");
+    }
+  }
+});
+
 test("a project page runs the whole flow: idea, script, presenter, edit", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");

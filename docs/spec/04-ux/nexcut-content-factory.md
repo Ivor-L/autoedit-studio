@@ -118,6 +118,15 @@ No explanatory copy under titles; card actions appear on hover; videos play only
 on hover; "new" actions are a top-right button with a modal; deletes confirm;
 primary actions stay visible.
 
+### Shared smart-edit choices
+
+Smart edit and the project's presenter form use the same `EditOptions` component.
+Rough-cut and material-source options are text-only shared `SegmentedControl`s:
+equal-width items, a consistent capsule inset and height, a flat selected fill,
+and a visible keyboard-focus outline. Neither page displays the material-source
+explanation beneath this group. Selection values, defaults, the user's material
+folder selector, and the other edit-option groups remain unchanged.
+
 ## Tests
 
 `apps/desktop/test/`: `nexcut-local.test.mjs` (Main service and IPC),

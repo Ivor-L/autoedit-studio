@@ -2,6 +2,7 @@
 // smart edit page and a content-factory project, which edits its presenter video with them.
 import { useEffect, useRef, useState } from "react";
 import { IconClose } from "../../components/icons";
+import { SegmentedControl } from "../../components/ui";
 import {
   engineUrl,
   useEngine,
@@ -21,10 +22,8 @@ import type { AutoeditText } from "./text";
 const MATERIAL_SOURCES: MaterialSource[] = ["none", "stock", "ai", "mine"];
 const OUTPUT_MODES: OutputMode[] = ["draft", "video", "both"];
 const TRIM_MODES: TrimMode[] = ["full", "pauses", "none"];
-const TRIM_GLYPH: Record<TrimMode, GlyphName> = { full: "sparkle", pauses: "video", none: "none" };
 const BGM_MODES: BgmMode[] = ["auto", "none"];
 const BGM_GLYPH: Record<BgmMode, GlyphName> = { auto: "sparkle", none: "none" };
-const SOURCE_GLYPH: Record<MaterialSource, GlyphName> = { none: "none", stock: "globe", ai: "sparkle", mine: "folder" };
 const OUTPUT_GLYPH: Record<OutputMode, GlyphName> = { draft: "draft", video: "film", both: "both" };
 const hookGlyph = (value: HookChoice): GlyphName => (value === "none" ? "none" : value === "auto" ? "sparkle" : "face");
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨";
@@ -136,14 +135,12 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
   return (
     <>
       {title(tx.colTrim, compact || first > 1)}
-      <Choices
+      <SegmentedControl
         label={tx.colTrim}
-        className="autoedit-trim-pick"
-        values={TRIM_MODES}
+        className="autoedit-text-pick autoedit-trim-pick"
+        options={TRIM_MODES.map((value) => ({ value, label: tx.trims[value] }))}
         value={choices.trim}
-        glyph={(value) => TRIM_GLYPH[value]}
-        text={(value) => tx.trims[value]}
-        onPick={(trim) => change({ trim })}
+        onChange={(trim) => change({ trim })}
       />
       {title(tx.colPreset)}
       {current ? (
@@ -159,16 +156,13 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
         <SkeletonBlock className="autoedit-skel-pick" />
       )}
       {title(tx.colMaterials)}
-      <Choices
+      <SegmentedControl
         label={tx.colMaterials}
-        className=""
-        values={MATERIAL_SOURCES}
+        className="autoedit-text-pick"
+        options={MATERIAL_SOURCES.map((value) => ({ value, label: tx.sources[value] }))}
         value={choices.materials}
-        glyph={(value) => SOURCE_GLYPH[value]}
-        text={(value) => tx.sources[value]}
-        onPick={(materials) => change({ materials })}
+        onChange={(materials) => change({ materials })}
       />
-      {compact ? null : <p className="dest-row-meta autoedit-source-hint">{tx.sourceHints[choices.materials]}</p>}
       {choices.materials === "mine" ? (
         <select
           className="autoedit-input autoedit-source-folder"

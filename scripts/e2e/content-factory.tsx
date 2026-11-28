@@ -5,6 +5,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { ContentFactoryPage } from "../../apps/desktop/src/features/content-factory/ContentFactoryPage";
+import { EditPage } from "../../apps/desktop/src/features/autoedit/AutoeditPages";
 import { isContentFactoryPage } from "../../apps/desktop/src/features/content-factory/pages";
 import { createProject } from "../../apps/desktop/src/features/content-factory/flows";
 import { currentFactory, setFactoryFocus } from "../../apps/desktop/src/features/content-factory/store";
@@ -33,6 +34,7 @@ window.piDesktop = {
   platform: "darwin",
   on() { return () => {}; },
   async invoke(channel: string, ...args: unknown[]) {
+    if (channel === "pi-desktop/nexcut/account/status") return { ok: true, data: { billing: false, loggedIn: false } };
     if (channel === "pi-desktop/nexcut/factory/load") return { ok: true, data: null };
     if (channel === "pi-desktop/nexcut/factory/save") { saved.push(args[0] as Json); return { ok: true, data: undefined }; }
     if (channel === "pi-desktop/nexcut/styles/list") {
@@ -88,6 +90,8 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     }
   }
   if (url.startsWith(ENGINE)) engineCalls.push(url.slice(ENGINE.length));
+  if (url === `${ENGINE}/api/jobs`) return reply(200, []);
+  if (url === `${ENGINE}/api/materials/folders`) return reply(200, [{ id: "samples", name: "样片", count: 2 }]);
   if (url === `${ENGINE}/api/presets`) {
     return reply(200, [
       { id: "kepu", title: "科普", summary: "", tags: ["科普"], official: true, base: "kepu", hooks: ["frame", "circle"], effectIds: [], sampleCount: 3, cover: null, synced: false },
@@ -110,7 +114,7 @@ function Fixture() {
   const page = useAppStore((s) => s.page);
   return <div className="app-shell" style={{ width: "100vw", height: "100vh" }}>
     <section className="main-pane" data-page={page}>
-      {isContentFactoryPage(page) ? <ContentFactoryPage page={page} /> : <h1 data-other-page={page}>{page}</h1>}
+      {page === "edit" ? <EditPage /> : isContentFactoryPage(page) ? <ContentFactoryPage page={page} /> : <h1 data-other-page={page}>{page}</h1>}
     </section>
   </div>;
 }
@@ -211,6 +215,17 @@ const page = () => useAppStore.getState().page;
   await until(() => text().includes("16 字 · 约 4 秒"), "length estimate");
 
   // 4. The middle column: avatar (its own voice) and the smart-edit options, then one 生成成片.
+  for (const [label, defaultIndex, nextIndex] of [["粗剪", 0, 1], ["素材来源", 1, 2]] as const) {
+    const group = () => step("presenter").querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`)!;
+    const choices = () => [...group().querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    assert(!group().querySelector("svg"), `${label} is text-only`);
+    assert(choices()[defaultIndex].getAttribute("aria-checked") === "true", `${label} keeps its default`);
+    click(choices()[nextIndex]);
+    assert(choices()[nextIndex].getAttribute("aria-checked") === "true", `${label} changes selection`);
+    assert(group().querySelectorAll('[aria-checked="true"]').length === 1, `${label} remains single-select`);
+    click(choices()[defaultIndex]);
+  }
+  assert(!step("presenter").textContent!.includes("免费图库的实拍图"), "material explanation is removed");
   assert(!step("presenter").textContent!.includes("普通话") && !step("presenter").textContent!.includes("上传一段声音"), "no language or voice choice");
   await until(() => step("presenter").querySelector('[data-hook="frame"] video'), "openings offered with previews");
   assert(step("presenter").querySelector('[data-hook="frame"] video')!.getAttribute("poster")!.endsWith("/files/library/effects/hook-frame.jpg"), "an opening shows its preview picture");
@@ -255,6 +270,22 @@ const page = () => useAppStore.getState().page;
   await until(() => text().includes("NexCut 登录已失效"), "login hint");
   assert(buttonWith("新建形象"), "page still usable");
   backend.loginRequired = false;
+
+  // The other consumer: smart edit keeps exactly one selected text-only radio per group.
+  flushSync(() => useAppStore.getState().setPage("edit"));
+  await until(() => document.querySelector('[role="radiogroup"][aria-label="粗剪"]'), "smart edit options");
+  for (const label of ["粗剪", "素材来源"]) {
+    const group = () => document.querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`)!;
+    assert(!group().querySelector("svg"), `${label} is also text-only in smart edit`);
+    for (let index = 0; index < group().querySelectorAll("button").length; index += 1) {
+      click(group().querySelectorAll<HTMLButtonElement>("button")[index]);
+      assert(group().querySelectorAll<HTMLButtonElement>("button")[index].getAttribute("aria-checked") === "true", `${label} selects item ${index}`);
+      assert(group().querySelectorAll('[aria-checked="true"]').length === 1, `${label} selects one item`);
+    }
+  }
+  await until(() => document.querySelector(".autoedit-source-folder option[value=samples]"), "own material folders remain available");
+  assert(!text().includes("免费图库的实拍图"), "smart edit drops material hints");
+  assert(document.querySelector('[aria-label="产出"] svg'), "other option groups keep their glyphs");
 
   return {
     ideas: true,

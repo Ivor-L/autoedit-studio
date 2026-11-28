@@ -3711,3 +3711,26 @@ PowerShell-launched fixture; activation must not restore the native outline.
   `apps/desktop/test/app-store-sidebar.test.mjs` and
   `apps/desktop/test/project-create-dialog.test.mjs`; full UI scenario remains
   Draft and is run only when explicitly requested in a capable environment.
+
+## E2E-NEXCUT-edit-option-pills: Shared text-only edit options
+
+- **Preconditions**: Isolated renderer with local engine and IPC fixtures; no
+  signed-in user profile, external models or paid API calls.
+- **Steps**:
+  1. Open Smart edit, then a content-factory project with its presenter form.
+  2. In each page, select each rough-cut and material-source option. Pick My
+     materials, verify the folder selector, then return to Web stock.
+  3. Check one selected radio per group and use keyboard focus/activation.
+  4. Inspect desktop and narrow viewports in dark and light themes.
+- **Expected**: Both groups contain only text and no leading glyphs; no material
+  source explanation is displayed. Options have equal widths and consistent
+  capsule insets, with a flat selected fill and visible keyboard focus. Defaults,
+  state updates, the folder selector and all other edit options are preserved.
+- **Specs linked**: `04-ux/nexcut-content-factory.md`, shared smart-edit choices.
+- **Automation**: `content-factory-pages.test.mjs` covers both entry points in
+  zh/en; `content-factory-user-path.test.mjs` covers real renderer selection and
+  the presenter/edit hand-off with mocked external edges.
+- **Status**: Component and Electron renderer coverage passed; CDP checks used
+  the isolated local candidate, not the user's live desktop. Both changed groups
+  fit at 430px without label overflow. The factory's existing stacked-layout
+  overflow reproduces identically on baseline `9e5afed` and is outside this change.
