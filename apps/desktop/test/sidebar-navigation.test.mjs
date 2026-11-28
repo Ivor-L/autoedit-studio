@@ -32,7 +32,7 @@ test("home sidebar exposes only the supported destination entries", async () => 
     "utf8",
   );
   assert.match(sidebarSource, /data-nav="home"/);
-  assert.match(sidebarSource, /<SidebarPrimaryNav\s+onNewTask=\{onNewTask\}/);
+  assert.match(sidebarSource, /<SidebarPrimaryNav\s+(?:creatorShell=\{creatorShell\}\s+)?onNewTask=\{onNewTask\}/);
   // NexCut keeps its editing routes directly under New task, inside the same nav.
   assert.match(sidebarSource, /afterNewTask=\{<AutoeditNav page=\{page\}/);
   assert.match(sidebarSource, /<SidebarFooter \/>/);

@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   composeModeSystemPrompt,
+  DEFAULT_RUNTIME_SYSTEM_PROMPT,
   CONTRACT_MODE_POLICY_PROMPT,
   GOAL_MODE_SYSTEM_PROMPT,
   PLAN_MODE_SYSTEM_PROMPT,
 } from "./mode-prompts.js";
 
 describe("mode-specific system prompts", () => {
+  it("routes creator work through exact skills and declared tools without private-state exploration", () => {
+    const prompt = DEFAULT_RUNTIME_SYSTEM_PROMPT;
+    expect(prompt).toContain("autoedit.studio/autoedit");
+    expect(prompt).toContain("nexcut.writing-dna/nexcut-writing-style");
+    expect(prompt).toContain("ToolSearch");
+    expect(prompt).toContain("returned executable name");
+    expect(prompt).toContain("UI-only");
+    expect(prompt).toContain("current quote");
+    expect(prompt).toContain("Do not inspect application source, credentials or private account state");
+    expect(prompt).not.toContain("口播自动剪辑 skill");
+  });
   it("composes Plan instructions over the shared runtime prompt", () => {
     const prompt = composeModeSystemPrompt("plan", "base instructions");
 

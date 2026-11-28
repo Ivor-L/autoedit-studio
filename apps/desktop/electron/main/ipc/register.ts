@@ -14,6 +14,7 @@ import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
 import { registerStartupAnimationIpc } from "./startup-animation-ipc";
 import { registerNexcutLocalIpc } from "./nexcut-local-ipc";
+import { registerNexcutEngineIpc, type EngineIpcServices } from "./nexcut-engine-ipc";
 import { resolveBuiltinStylesDir } from "../nexcut-local";
 import { registerMarketIpc } from "./market-ipc";
 import { registerMcpIpc } from "./mcp-ipc";
@@ -55,6 +56,7 @@ import type { createTaskbarUnreadBadge } from "../taskbar-unread-badge";
 export type RegisterIpcDependencies = {
   /** NexCut cloud account (sign-in gate, balance, model-gateway credential). */
   nexcutAccount: NexcutAccount;
+  editingEngine?: EngineIpcServices;
   isQuitting: () => boolean;
   ipcMain: IpcMain;
   getMainWindow: () => BrowserWindow | null;
@@ -596,6 +598,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
   });
 
   registerStartupAnimationIpc({ registrar, dataDir, stripWinLongPrefix });
+  if (dependencies.editingEngine) registerNexcutEngineIpc(registrar, dependencies.editingEngine);
   registerNexcutLocalIpc({
     registrar,
     dataDir,

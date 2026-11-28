@@ -55,7 +55,8 @@ function click(selector) {
   node.focus(); flushSync(() => node.click());
 }
 window.uiProbe = async () => {
-  const alignedNav = ["new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets", "scheduled"];
+  const alignedNav = ["new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets"];
+  assert(!document.querySelector('[data-nav="scheduled"]'), "creator schedules are managed in Settings");
   assert(!document.querySelector('[data-nav="plugins"]') && !document.querySelector('[data-nav="plugin-fixture.panel"]'), "plugins live in Settings");
   // Settings is an icon-only button on the right of the one-row footer, so it is not in the label column.
   assert(document.querySelector('[data-nav="settings"] svg'), "settings icon present");
@@ -64,6 +65,7 @@ window.uiProbe = async () => {
   const labelX = baseline.querySelector("span").getBoundingClientRect().x;
   for (const nav of alignedNav) {
     const row = document.querySelector(`[data-nav="${nav}"]`);
+    assert(row, `Missing navigation row ${nav}`);
     const icon = row.querySelector("svg").getBoundingClientRect();
     const label = row.querySelector("span").getBoundingClientRect();
     assert(Math.abs(icon.x - iconX) < 0.5, `${nav} icon is off the navigation column`);

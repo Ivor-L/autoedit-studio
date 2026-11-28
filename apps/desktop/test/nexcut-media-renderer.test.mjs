@@ -15,6 +15,9 @@ const { build } = require("esbuild");
 const renderer = String.raw`
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { api } from "./apps/desktop/src/lib/api";
 import { cloud } from "./apps/desktop/src/features/content-factory/cloud";
 import { saveIdeaMedia, forgetIdeaMedia, useIdeaMedia } from "./apps/desktop/src/features/content-factory/ideaMedia";
@@ -23,6 +26,9 @@ import { InspirationPage } from "./apps/desktop/src/features/content-factory/Ins
 import { factoryText } from "./apps/desktop/src/features/content-factory/text";
 import { primePolledCache } from "./apps/desktop/src/features/content-factory/shared";
 import { resetFactoryForTests } from "./apps/desktop/src/features/content-factory/store";
+
+await i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", keySeparator: false,
+  resources: { en: { translation: flattenCatalog(catalogs.en) } }, interpolation: { escapeValue: false } });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const check = (value, message) => { if (!value) throw new Error(message); };
@@ -99,7 +105,7 @@ window.probe = async () => {
   resetFactoryForTests();
   cloud.radar = async () => ({ config: { keywords: [], creators: [], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: false, nextRunAt: null });
   await render(<InspirationPage />);
-  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Trend radar").click());
+  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Find material").click());
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === local("card"), "list card prefers disk");
   await error('[data-inspiration="card"] img');
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === card.coverUrl, "list cover fallback is wired");
@@ -164,7 +170,7 @@ test("idea media renderer: disk discovery, list/detail error fallback, identity,
       plugin.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: "fixture-url" }));
       plugin.onLoad({ filter: /.*/, namespace: "fixture-url" }, () => ({ contents: 'export default "unused.js"', loader: "js" }));
     } }],
-    nodePaths: [join(root, "apps/desktop/node_modules")], loader: { ".png": "dataurl" },
+    nodePaths: [join(root, "apps/desktop/node_modules")], loader: { ".png": "dataurl", ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" },
   });
   await writeFile(join(temp, "index.html"), '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module" src="renderer.js"></script>');
   await writeFile(join(temp, "main.cjs"), `

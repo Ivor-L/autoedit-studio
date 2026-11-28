@@ -35,7 +35,8 @@ test("direction confirmation uses bilingual before/after values and preserves pr
   const { discoveryText } = await ssr.load("/src/features/content-factory/discoveryText.ts");
   for (const lng of ["en", "zh-CN"]) {
     const html = ssr.render(createElement(DirectionEditor, { open: true, state, draft: input, accountId: null, onChange() {}, onSaved() {}, onClose() {} }), lng);
-    assert.ok(html.includes(discoveryText(lng).radarHint));
+    assert.ok(html.includes(discoveryText(lng).optional));
+    assert.ok(!html.includes(discoveryText(lng).radarHint), "no unused radar warnings");
     assert.ok(html.includes('data-action="save-direction"'));
   }
 });

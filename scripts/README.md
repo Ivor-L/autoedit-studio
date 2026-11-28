@@ -20,6 +20,20 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 
 ## Packaging
 
+NexCut packages require a platform-native `apps/desktop/resources/nexcut-engine/`
+bundle. Cloud v2 contains portable Python/Jianying dependencies, Node/Hypit,
+Chromium, ffmpeg/ffprobe, compiled macOS helpers and original licenses; it requires
+no Whisper model/MLX. Legacy local-model v1 remains supported. Build-time assembly:
+`node scripts/stage-nexcut-engine.mjs --engine /reviewed/release --runtime
+/portable/native-runtime --licenses /reviewed/licenses --output /new/nexcut-engine`.
+`runtime.json` selects the exact relative runtime paths and backend. Only v1 needs
+`--model /fixed/model`. No installs/downloads occur. The beforePack gate validates
+strict inventory/digests/architecture; macOS staging checks native linkage and
+offline imports. See [the exact v2 input/env contract](../docs/20261128-cloud-runtime-contract.md).
+New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks. The engine resource component
+package and the runtime-resolved `@lab/scenes` package must have identical inventories
+and hashes; a stale, missing or extra runtime component blocks packaging.
+
 | Script | Alias | Purpose |
 |---|---|---|
 | `notarize-and-staple-macos-release-dmg.sh` | `scripts/notarize-and-staple-macos-release-dmg.sh [release-dir]` | Submit the single DMG a native macOS job produced to Apple's notary service (`xcrun notarytool submit --wait`), require `status: Accepted`, then attach and validate the ticket (`xcrun stapler staple` / `validate`); run by the Release workflow when `sign_macos` is set. electron-builder only notarizes the `.app`, so the DMG needs this separate submission |
@@ -148,3 +162,24 @@ probe as `pnpm test:e2e:boot`.
   component, localized guidance and detail disclosure. Requires built desktop
   styles. Optional `PI_CERTIFICATE_EVIDENCE_DIR` saves a review screenshot;
   `--baseline` renders the `origin/main` error component for comparison.
+
+## NexCut creator shell acceptance
+
+`e2e/creator-shell-fixture.tsx` mounts real Sidebar, Composer, Work cards and error presentation against isolated API fixtures. `apps/desktop/test/creator-shell-user-path.test.mjs` validates model selection/send, unchanged permissions, collapsed error details and EN/zh desktop/narrow CDP evidence.
+
+### Creator M2 acceptance
+
+`node --test --test-concurrency=1 apps/desktop/test/creator-m2-services.test.mjs
+apps/desktop/test/creator-m2-user-path.test.mjs apps/desktop/test/work-artifacts.test.mjs
+apps/desktop/test/creator-job-observer.test.mjs apps/desktop/test/creator-native-notification.test.mjs`
+uses the actual factory/cards/shared options/EditPage with isolated network/IPC boundaries.
+`e2e/creator-m2-fixture.tsx` is its reusable renderer fixture; it never calls real models,
+uses a private Electron profile, and captures EN/zh 1280/390 CDP evidence.
+
+### Discovery sibling identity regression
+
+`node --test apps/desktop/test/discovery-sibling-keys.test.mjs` bundles
+`e2e/discovery-key-fixture.tsx` with React development diagnostics enabled.
+Run the desktop build first for candidate-local styles. The isolated Electron
+fixture covers preferences, account/observer cleanup and EN/zh 1280/390 CDP,
+without reading user conversations or dispatching real mutations.

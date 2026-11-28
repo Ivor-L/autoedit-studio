@@ -18,7 +18,7 @@ function load(relative, imports) {
 }
 
 const ENGINE = "http://engine.test";
-const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE } });
+const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE }, "../autoedit/engine-client": { engineFetch: (...args) => fetch(...args) } });
 const { CloudError, classifyStatus, cloud, cloudErrorText, cloudRequest, readCloudResponse, CLOUD_BASE } = cloudModule;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -188,4 +188,60 @@ test("waiting for a script gives up at the deadline with the last error", async 
   ).then(() => null, (err) => err);
   assert.equal(error.status, 524);
   assert.equal(clock, 10_000);
+});
+
+
+test("bounded reads time out and abort even when transport ignores cancellation", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let signal;
+  t.mock.method(globalThis, "fetch", async (_url, init) => { signal = init.signal; return new Promise(() => {}); });
+  const pending = cloudModule.cloudRead("/automation", { timeoutMs: 100 });
+  const result = pending.catch(error => error);
+  t.mock.timers.tick(100);
+  const error = await result;
+  assert.equal(error.code, "READ_TIMEOUT"); assert.equal(signal.aborted, true);
+});
+
+test("bounded read cancellation rejects immediately and pre-abort never sends", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls += 1; return new Promise(() => {}); });
+  const controller = new AbortController();
+  const pending = cloudModule.cloudRead("/automation", { signal: controller.signal }).catch(error => error);
+  controller.abort(); assert.equal((await pending).name, "AbortError");
+  await assert.rejects(cloudModule.cloudRead("/automation", { signal: controller.signal }), { name: "AbortError" });
+  assert.equal(calls, 1);
+});
+
+test("source pages publish before later reads finish and preserve partial progress on failure", async (t) => {
+  let release, entered;
+  const second = new Promise(resolve => { entered = resolve; });
+  const snapshots = [];
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    if (calls === 1) return json(200, { items: [{ id: "first" }], nextCursor: "next" });
+    entered(); return new Promise(resolve => { release = () => resolve(json(503, { detail: "later page" })); });
+  });
+  const pending = cloud.listInspirations(undefined, { onPage: items => snapshots.push(items) });
+  const failed = pending.catch(error => error);
+  await second;
+  assert.deepEqual(snapshots, [[{ id: "first" }]]);
+  release(); assert.equal((await failed).status, 503);
+  assert.deepEqual(snapshots, [[{ id: "first" }]]);
+});
+
+test("source pagination does not loop on a repeated cursor", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls += 1; return json(200, { items: [{ id: String(calls) }], nextCursor: "0" }); });
+  assert.equal((await cloud.listInspirations()).length, 1); assert.equal(calls, 1);
+});
+
+
+test("script capabilities fall back only on absent endpoint and preserve errors without mutation", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => { calls.push(init); return json(404, { detail: "Not found" }); });
+  assert.deepEqual(await cloud.scriptCapabilities(), { outputFormats: [], materials: false });
+  assert.ok(calls.every(item => item.method === "GET" && !item.body));
+  globalThis.fetch = async () => json(503, { detail: "Unavailable" });
+  await assert.rejects(cloud.scriptCapabilities(), error => error instanceof CloudError && error.status === 503);
 });

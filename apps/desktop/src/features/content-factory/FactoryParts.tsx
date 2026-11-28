@@ -2,8 +2,9 @@
 // classes (dialogs, hover actions, chips) so the two workspaces look the same.
 import { useRef, useState, type ReactNode } from "react";
 import { portalOverlay } from "../../components/ui";
+import { ModalLayer } from "../../lib/portal-visibility";
 import { IconClose, IconTrash } from "../../components/icons";
-import { notifyAccountChanged } from "../autoedit/AutoeditAccount";
+import { CreatorError } from "../creator/CreatorError";
 import { useEscape } from "../autoedit/engine";
 import { useHubTabs } from "../autoedit/hubs";
 import { CloudError, cloudErrorText } from "./cloud";
@@ -39,17 +40,8 @@ export function handoffNoteText(value: string, tx: FactoryText): string {
 
 export function ErrorNote({ error, tx, className }: { error: unknown; tx: FactoryText; className?: string }) {
   if (error === null || error === undefined || error === "") return null;
-  const text = errorText(error, tx);
-  return (
-    <p className={`autoedit-error cf-error ${className ?? ""}`} role="alert">
-      {text}
-      {text === tx.loginHint ? (
-        // Login is enforced at launch; re-checking the account brings the login screen back
-        // when the session expired.
-        <button type="button" className="cf-link-btn" data-action="recheck-login" onClick={notifyAccountChanged}>{tx.loginAction}</button>
-      ) : null}
-    </p>
-  );
+  void tx;
+  return <CreatorError error={error} className={`cf-error ${className ?? ""}`} />;
 }
 
 /** Open a web link in the system browser (the main window routes window.open to safeOpenExternal). */
@@ -78,7 +70,7 @@ export function Modal({ title, tx, onClose, children, footer, wide }: {
 }) {
   useEscape(onClose);
   return portalOverlay(
-    <div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
+    <ModalLayer><div className="autoedit-modal-backdrop" onClick={onClose} role="presentation">
       <div
         className={`autoedit-dialog cf-dialog ${wide ? "autoedit-dialog-wide" : ""}`}
         onClick={(event) => event.stopPropagation()}
@@ -95,7 +87,7 @@ export function Modal({ title, tx, onClose, children, footer, wide }: {
         <div className="autoedit-dialog-body">{children}</div>
         <div className="autoedit-dialog-foot">{footer}</div>
       </div>
-    </div>,
+    </div></ModalLayer>,
   );
 }
 

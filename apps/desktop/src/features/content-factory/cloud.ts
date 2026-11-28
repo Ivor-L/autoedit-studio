@@ -4,6 +4,7 @@
 import type { WritingDnaProfile } from "@pi-desktop/shared";
 import type { TopicBrief } from "./discovery";
 import { ENGINE } from "../autoedit/engine";
+import { engineFetch } from "../autoedit/engine-client";
 
 export const CLOUD_BASE = `${ENGINE}/api/cloud/content`;
 
@@ -77,7 +78,7 @@ export async function readCloudResponse<T>(response: Response): Promise<T> {
 export async function cloudRequest<T>(
   path: string,
   init: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {},
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = engineFetch as typeof fetch,
 ): Promise<T> {
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
@@ -94,6 +95,28 @@ export async function cloudRequest<T>(
     throw new CloudError("engine", "剪辑引擎没在运行");
   }
   return readCloudResponse<T>(response);
+}
+
+/** Bounded read only: cancellation never replays a mutation or a paid job. */
+export const CLOUD_READ_TIMEOUT_MS = 10000;
+export async function cloudRead<T>(path: string, options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: () => void = () => {};
+  const interrupted = new Promise<never>((_resolve, reject) => {
+    cancel = () => { controller.abort(); reject(new DOMException("Aborted", "AbortError")); };
+    options.signal?.addEventListener("abort", cancel, { once: true });
+    timer = setTimeout(() => {
+      reject(new CloudError("server", "读取超时，请重试", 408, "READ_TIMEOUT")); controller.abort();
+    }, options.timeoutMs ?? CLOUD_READ_TIMEOUT_MS);
+    if (options.signal?.aborted) cancel();
+  });
+  try {
+    if (controller.signal.aborted) return await interrupted;
+    return await Promise.race([cloudRequest<T>(path, { signal: controller.signal }), interrupted]);
+  } finally {
+    clearTimeout(timer); options.signal?.removeEventListener("abort", cancel);
+  }
 }
 
 // ---- Typed endpoints (backend: apps/api/app/routes/nexcut_content.py, branch
@@ -113,6 +136,11 @@ export interface Inspiration {
   videoUrl?: string;
   summary?: string;
   transcript?: string;
+  transcriptStatus?: string;
+  transcriptExecution?: "local" | "server" | "cloud";
+  /** Snapshot hint only; never substitutes for a fresh source quote. */
+  transcriptCloudAuthorization?: boolean;
+  transcriptModel?: string;
   analysis?: { hook?: string; structure?: string[]; learnable?: string[]; dependencies?: string[] } & Record<string, unknown>;
   createdAt?: string;
   mediaType?: string;
@@ -136,6 +164,10 @@ export interface CollectionJob {
 }
 
 export interface RadarCreator {
+  avatarUrl?: string;
+  profileUrl?: string;
+  /** Optional provider metadata; absent means unknown, not zero. */
+  followerCount?: number | null;
   id?: string;
   name: string;
   platform?: string;
@@ -143,9 +175,17 @@ export interface RadarCreator {
   enabled?: boolean;
 }
 
+export interface CreatorLookupJob {
+  jobId: string;
+  status: "processing" | "completed" | "failed";
+  credits: number;
+  result: { creator?: RadarCreator };
+  error?: string | null;
+}
+
 export interface RadarConfig {
   keywords: string[];
-  /** The backend requires id, platform, name and accountRef (a profile link, or the name to search by). */
+  /** New follows store a verified platform account identifier, never a display nickname. */
   creators: RadarCreator[];
   platforms: string[];
   schedule: string;
@@ -177,7 +217,17 @@ export interface RadarRunPlan {
 
 export interface ScriptVersion {
   title: string;
+  titles?: string[];
   script: string;
+}
+
+export interface ScriptMaterial {
+  id: string;
+  title: string;
+  kind: "text" | "file" | "link";
+  role: "fact" | "reference";
+  text?: string;
+  url?: string;
 }
 
 export interface CloudStyle {
@@ -215,32 +265,67 @@ const items = <T>(value: { items?: T[] }) => value.items ?? [];
 /** The idea list is paged by the backend (100 per page at most); read pages up to this many items. */
 export const MAX_INSPIRATIONS = 500;
 
-async function allInspirations(source?: string): Promise<Inspiration[]> {
+async function allInspirations(source?: string, options: { signal?: AbortSignal; onPage?: (items: Inspiration[]) => void } = {}): Promise<Inspiration[]> {
   const all: Inspiration[] = [];
   let cursor: string | null = "0";
+  const seen = new Set<string>();
   while (cursor !== null && all.length < MAX_INSPIRATIONS) {
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (seen.has(cursor)) break;
+    seen.add(cursor);
     const query: string = `limit=100&cursor=${enc(cursor)}${source ? `&source=${enc(source)}` : ""}`;
-    const page: { items?: Inspiration[]; nextCursor?: string | null } = await cloudRequest(`/inspirations?${query}`);
+    const page = await cloudRead<{ items?: Inspiration[]; nextCursor?: string | null }>(`/inspirations?${query}`, { signal: options.signal });
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     all.push(...(page.items ?? []));
+    options.onPage?.(all.slice(0, MAX_INSPIRATIONS));
     cursor = page.nextCursor ?? null;
   }
   return all.slice(0, MAX_INSPIRATIONS);
 }
 
+/** Collection is not ASR consent. A cloud service with unavailable pricing may still save sources. */
+async function requireLocalTranscription(): Promise<void> {
+  try {
+    const value = await cloudRead<{ version: number; execution: string; model?: string }>("/asr/capabilities");
+    if (value?.version === 1 && value.execution === "cloud" && value.model === "qwen3-asr-flash-filetrans") return;
+    throw new CloudError("invalid", "Transcription capability unavailable", 503, "LOCAL_TRANSCRIPTION_UNAVAILABLE");
+  } catch (error) {
+    if (!(error instanceof CloudError) || error.status !== 404) throw error;
+  }
+  // Compatibility for explicitly local older servers; never submit to a server-only ASR queue.
+  const value = await cloudRead<{ version: number; execution: string; available: boolean }>("/transcriptions/capabilities")
+    .catch(error => { if (error instanceof CloudError && error.status === 404) return null; throw error; });
+  if (value?.version !== 1 || value.execution !== "local" || value.available !== true) {
+    throw new CloudError("invalid", "Transcription capability unavailable", 503, "LOCAL_TRANSCRIPTION_UNAVAILABLE");
+  }
+}
+
 export const cloud = {
-  listInspirations: (source?: string) => allInspirations(source),
+  listInspirations: (source?: string, options?: { signal?: AbortSignal; onPage?: (items: Inspiration[]) => void }) => allInspirations(source, options),
+  getInspiration: async (id: string, signal?: AbortSignal): Promise<Inspiration | null> => {
+    try { return (await cloudRead<{ inspiration: Inspiration }>(`/inspirations/${enc(id)}`, { signal })).inspiration; }
+    catch (error) {
+      // Older servers lack the exact-ID endpoint. Match only the owned persisted ID.
+      if (!(error instanceof CloudError) || error.status !== 404) throw error;
+      return (await allInspirations(undefined, { signal })).find((item) => item.id === id) ?? null;
+    }
+  },
   createTextInspiration: (text: string, title?: string) =>
     cloudRequest<{ inspiration: Inspiration; created: boolean }>("/inspirations/text", { method: "POST", body: { text, ...(title ? { title } : {}) } })
       .then((value) => value.inspiration),
-  createLinkInspiration: (url: string) =>
-    cloudRequest<{ jobId: string; status: string }>("/inspirations/link", { method: "POST", body: { url } }),
+  createLinkInspiration: async (url: string) => {
+    await requireLocalTranscription();
+    return cloudRequest<{ jobId: string; status: string }>("/inspirations/link", { method: "POST", body: { url } });
+  },
   linkJob: (jobId: string) => cloudRequest<CollectionJob>(`/inspirations/link-jobs/${enc(jobId)}`),
   deleteInspiration: (id: string) => cloudRequest<void>(`/inspirations/${enc(id)}`, { method: "DELETE" }),
 
+  resolveRadarCreator: (url: string, idempotencyKey: string, signal?: AbortSignal) => cloudRequest<CreatorLookupJob>("/radar/creators/resolve", { method: "POST", body: { url, idempotencyKey }, signal }),
   radar: () => cloudRequest<RadarState>("/radar"),
-  saveRadar: (config: RadarConfig) => cloudRequest<RadarState>("/radar", { method: "PUT", body: config }),
+  saveRadar: async (config: RadarConfig) => { await requireLocalTranscription(); return cloudRequest<RadarState>("/radar", { method: "PUT", body: config }); },
   suggestRadar: (intro: string) => cloudRequest<RadarSuggestion>("/radar/suggest", { method: "POST", body: { intro } }),
   planRadarRun: async () => {
+    await requireLocalTranscription();
     const quote = await cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: false } });
     const amount = quote.totalCredits ?? quote.credits;
     if (quote.enabled === false || typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) {
@@ -248,10 +333,20 @@ export const cloud = {
     }
     return { ...quote, credits: amount };
   },
-  runRadar: () => cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: true } }),
+  runRadar: async () => { await requireLocalTranscription(); return cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: true } }); },
   radarJob: (jobId: string) => cloudRequest<CollectionJob>(`/radar/jobs/${enc(jobId)}`),
 
+  scriptCapabilities: async (): Promise<{ outputFormats: string[]; materials: boolean }> => {
+    try { return await cloudRead("/scripts/capabilities"); }
+    catch (error) {
+      if (error instanceof CloudError && error.status === 404) return { outputFormats: [], materials: false };
+      throw error;
+    }
+  },
+
   generateScripts: (input: {
+    outputFormat?: "titles_v1";
+    materials?: ScriptMaterial[];
     inspirationId?: string;
     topic?: string;
     topicBrief?: TopicBrief;

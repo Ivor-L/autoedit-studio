@@ -1,7 +1,16 @@
+import { factoryText } from "../content-factory/text";
+import { useTranslation } from "react-i18next";
+import { localVideoDuration, useConfiguredQuote, quotedLabel, quoteCopy } from "../creator/useConfiguredQuote";
+import { CreatorError } from "../creator/CreatorError";
+import { useCreatorAccount } from "../creator/useCreatorAccount";
+import { rememberCreatorJob, useCreatorJobStatus } from "../creator/jobStatus";
+import { consumeCreatorRoute, useCreatorRouteRequest } from "../creator/jobRoutes";
+import { acknowledgeCreatorNavigation } from "../creator/useCreatorJobObserver";
+import { EditJobWorkAction } from "../creator/EditJobWorkAction";
 // Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
-import { useEffect, useState } from "react";
-import { Badge, Button, Panel } from "../../components/ui";
+import { useEffect, useRef, useState } from "react";
+import { Badge, Button, GenerationOverlay, Panel } from "../../components/ui";
 import {
   IconChevronLeft,
   IconClose,
@@ -37,7 +46,9 @@ import { useAutoeditText, type AutoeditText } from "./text";
 import { GlyphBadges } from "./Glyphs";
 import { SelectedVideoPreview } from "./SelectedVideoPreview";
 import { SkeletonGrid } from "./Skeleton";
-import { EditOptions, useEditChoices } from "./EditOptions";
+import { EditOptions, editRequest, useEditChoices } from "./EditOptions";
+import { EngineServiceStatus } from "./EngineServiceStatus";
+import { engineStatus, hasEngineBridge } from "./engine-client";
 import { PublishModal } from "./AutoeditPublish";
 import "./autoedit.css";
 
@@ -45,7 +56,10 @@ export function EngineDown({ tx, onRetry }: { tx: AutoeditText; onRetry: () => v
   return (
     <Panel className="page-card autoedit-engine-down">
       <p className="dest-row-meta">{tx.engineDown}</p>
-      <Button onClick={onRetry}>
+      <Button onClick={() => {
+        if (hasEngineBridge()) void engineStatus(true).then(onRetry, onRetry);
+        else onRetry();
+      }}>
         <IconRefresh size={13} aria-hidden /> {tx.retry}
       </Button>
     </Panel>
@@ -61,6 +75,10 @@ function timeAgo(ms: number): string {
 // ---------------------------------------------------------------- Smart edit
 
 export function EditPage() {
+  const { i18n } = useTranslation();
+  const qtx = quoteCopy(i18n.language);
+  const accountId = useCreatorAccount();
+  const route = useCreatorRouteRequest(accountId);
   const tx = useAutoeditText();
   const jobs = useEngine<JobSummary[]>("/api/jobs", 4000);
   const account = useAccount();   // 积分在侧边栏左下角（AccountSidebarRow）；这里只用来判断提交前要不要先登录
@@ -75,9 +93,18 @@ export function EditPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [durationError, setDurationError] = useState(false);
+  const [mediaDuration, setMediaDuration] = useState<{ file: File; seconds: number } | null>(null);
+  useEffect(() => {
+    setMediaDuration(null); setDurationError(false); if (!file) return;
+    const controller = new AbortController();
+    void localVideoDuration(file, controller.signal).then(seconds => { if (!controller.signal.aborted) setMediaDuration({ file, seconds }); }, () => { if (!controller.signal.aborted) setDurationError(true); });
+    return () => controller.abort();
+  }, [file]);
+  const quote = useConfiguredQuote("/api/jobs/quote", file && mediaDuration?.file === file ? { durationSeconds: mediaDuration.seconds, trim: choices.trim, output: choices.output } : null);
   const canStart = Boolean(file && preset && !busy && !presets.error);
   const start = async () => {
-    if (!file || !preset) return;
+    if (!file || !preset || busy) return;
     setSubmitError(null);
     setRechargeUrl(null);
     if (account.data?.billing && !account.data.loggedIn) {   // 先登录再上传，免得白传一遍
@@ -88,18 +115,13 @@ export function EditPage() {
       setBusy(`${tx.uploading} 0%`);
       const upload = await uploadVideo(file, (ratio) => setBusy(`${tx.uploading} ${Math.round(ratio * 100)}%`));
       setBusy(tx.submitting);
-      await createJob({
+      const submitted = await createJob({
         upload,
-        preset,
         title: file.name.replace(/\.[^.]+$/, ""),
-        materials: choices.materials,
-        materialsFolder: choices.materials === "mine" && choices.materialsFolder ? choices.materialsFolder : undefined,
-        output: choices.output,
-        hook: choices.hook,
-        trim: choices.trim,
-        bgm: choices.bgm,
+        ...editRequest(choices),
         // 不停下等分镜确认，直接跑完（用户觉得确认这一步没用）；引擎仍支持 review: true
       });
+      if (accountId) rememberCreatorJob(accountId, { kind: "edit", id: submitted.id, title: submitted.title, target: { kind: "edit", jobId: submitted.id }, initialStatus: submitted.status });
       setFile(null);
       void jobs.reload();
       notifyAccountChanged();
@@ -117,6 +139,17 @@ export function EditPage() {
     }
   };
   const [openJob, setOpenJob] = useState<string | null>(null);
+  useEffect(() => {
+    if (accountId) for (const job of jobs.data ?? []) rememberCreatorJob(accountId, { kind: "edit", id: job.id, title: job.title, target: { kind: "edit", jobId: job.id }, initialStatus: job.status });
+  }, [accountId, jobs.data]);
+  useEffect(() => {
+    if (route?.target.kind === "edit") setOpenJob(route.target.jobId);
+  }, [route]);
+  useEffect(() => {
+    if (!accountId || route?.target.kind !== "edit" || openJob !== route.target.jobId) return;
+    void acknowledgeCreatorNavigation(accountId, route.noticeId).catch(error => console.warn("[creator] navigation acknowledgement failed", error));
+    consumeCreatorRoute(route.sequence);
+  }, [accountId, route, openJob]);
   const [playing, setPlaying] = useState<JobSummary | null>(null);
   const [publishing, setPublishing] = useState<JobSummary | null>(null);
   const presetTitle = (id: string) => presets.data?.find((p) => p.id === id)?.title ?? id;
@@ -124,7 +157,7 @@ export function EditPage() {
   if (openJob) {
     return <JobDetailView id={openJob} tx={tx} presetTitle={presetTitle} onBack={() => setOpenJob(null)} />;
   }
-  const engineDown = presets.error && jobs.error;
+  const engineDown = presets.error || jobs.error;
   return (
     <div className="route-scroll autoedit-edit-route">
       <div className="page-frame autoedit-frame-wide">
@@ -137,6 +170,7 @@ export function EditPage() {
         {loginOpen ? (
           <LoginModal tx={tx} onClose={() => setLoginOpen(false)} onDone={() => { setLoginOpen(false); setSubmitError(null); notifyAccountChanged(); }} />
         ) : null}
+        <EngineServiceStatus tx={tx} onReady={() => { void presets.reload(); void jobs.reload(); }} />
         {engineDown ? <EngineDown tx={tx} onRetry={() => { void presets.reload(); void jobs.reload(); }} /> : null}
 
         <div className="autoedit-columns">
@@ -175,9 +209,11 @@ export function EditPage() {
               title={!file || !preset ? tx.startNeeds : undefined}
               onClick={() => void start()}
             >
-              <IconSparkles size={14} aria-hidden /> {busy ?? tx.start}
+              <IconSparkles size={14} aria-hidden /> {busy ?? (!file ? qtx.noVideo : quotedLabel(tx.start, quote.quote, i18n.language))}
             </Button>
-            {submitError ? <p className="autoedit-error">{submitError}</p> : null}
+            {file ? <small className="cf-note">{quote.quote ? `${qtx.service} · ${qtx.separate}` : quote.error || durationError ? qtx.unavailable : qtx.waiting}</small> : null}
+            {file ? <small className="cf-note">{factoryText(i18n.language).editCloudDisclosure}</small> : null}
+            {submitError ? <CreatorError error={submitError} /> : null}
             {rechargeUrl ? (
               <button type="button" className="autoedit-act primary autoedit-recharge-btn" onClick={() => openExternal(rechargeUrl)}>
                 {tx.recharge}
@@ -211,6 +247,13 @@ export function EditPage() {
   );
 }
 
+function isRendering(job: Pick<JobSummary, "status">): boolean {
+  return job.status === "queued" || job.status === "running";
+}
+function jobPercent(job: Pick<JobSummary, "progress">): number | null {
+  return Number.isFinite(job.progress) ? Math.round(Math.max(0, Math.min(1, job.progress)) * 100) : null;
+}
+
 function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
   job: JobSummary;
   tx: AutoeditText;
@@ -219,97 +262,112 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
   onPublish: () => void;
   onChanged: () => void;
 }) {
+  const accountId = useCreatorAccount();
+  const observed = useCreatorJobStatus(accountId, "edit", job.id);
+  job = observed?.data ?? job;
   const done = job.status === "done";
   const failed = job.status === "failed";
   const review = job.status === "review";
+  const historical = job.status === "planned" || job.status === "draft";
+  const pending = isRendering(job), percent = jobPercent(job);
   const [confirming, setConfirming] = useState(false);
   const [restartAsk, setRestartAsk] = useState(false);   // 剪映开着、草稿比它新：第二次点击才重启剪映
   const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const locked = useRef(false), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const act = async (fn: () => Promise<unknown>, okNote?: string) => {
+    if (locked.current) return;
+    locked.current = true; setBusy(true); setNote(null);
     try {
       await fn();
-      if (okNote) setNote(okNote);
-      onChanged();
+      if (alive.current) { if (okNote) setNote(okNote); onChanged(); }
     } catch (err) {
-      setNote(err instanceof Error ? err.message : String(err));
+      if (alive.current) setNote(err instanceof Error ? err.message : String(err));
+    } finally {
+      locked.current = false;
+      if (alive.current) { setBusy(false); setConfirming(false); }
     }
   };
   return (
-    <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setRestartAsk(false); setNote(null); }}>
+    <div className={`autoedit-job ${job.status}`} onMouseLeave={() => { setConfirming(false); setRestartAsk(false); }}>
       <div className="autoedit-job-thumb">
-        {job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
+        {pending ? <div className="autoedit-generation-background"><GenerationOverlay seed={`smart-edit:${job.id}`} pending label="" failureLabel={tx.jobPreviewUnavailable} /></div>
+          : job.thumb ? <img src={engineUrl(job.thumb)} alt="" /> : <IconVideo size={22} aria-hidden />}
         <span className={`autoedit-chip ${job.status}`}>
           {job.status === "done" && !job.video ? tx.draftOnly : (tx.status[job.status] ?? job.status)}
         </span>
         {job.duration ? <span className="autoedit-job-dur">{job.duration}{tx.seconds}</span> : null}
-        {!done && !failed && !review ? (
-          <div className="autoedit-job-progress" aria-label={`${Math.round(job.progress * 100)}%`}>
-            <strong>{Math.round(job.progress * 100)}%</strong>
-            <div className="autoedit-progress">
-              <div style={{ width: `${Math.round(job.progress * 100)}%` }} />
-            </div>
-            <span>{job.stage}</span>
+        {pending ? (
+          <div className="autoedit-job-progress" role="status" aria-label={`${tx.status[job.status]}${percent === null ? "" : ` ${percent}%`}`}>
+            {percent !== null ? <><strong>{percent}%</strong><div className="autoedit-progress"><div style={{ width: `${percent}%` }} /></div></> : null}
+            <span>{job.stage || tx.status[job.status]}</span>
           </div>
         ) : null}
-        {done || failed || review ? (
+        {done || failed || review || historical ? (
           <div className="autoedit-job-actions">
-            {review ? (
-              <button type="button" className="autoedit-act primary" onClick={onFailedDetail}>
-                <IconListChecks size={14} aria-hidden /> {tx.reviewStoryboard}
-              </button>
+            {review || historical ? (
+              <Button type="button" className="autoedit-act primary" disabled={busy} onClick={onFailedDetail}>
+                <IconListChecks size={14} aria-hidden /> {review ? tx.reviewStoryboard : job.status === "planned" ? tx.viewStoryboard : tx.jobScenes}
+              </Button>
             ) : done ? (
               <>
                 {job.video ? (
                   <>
-                    <button type="button" className="autoedit-act primary" onClick={onPlay}>
+                    <Button type="button" className="autoedit-act primary" disabled={busy} onClick={onPlay}>
                       <IconPlay size={14} aria-hidden /> {tx.play}
-                    </button>
-                    <button type="button" className="autoedit-act" onClick={() => void act(() => downloadJob(job.id), tx.downloaded)}>
+                    </Button>
+                    <Button type="button" className="autoedit-act" disabled={busy} onClick={() => void act(() => downloadJob(job.id), tx.downloaded)}>
                       <IconDownload size={14} aria-hidden /> {tx.download}
-                    </button>
+                    </Button>
                   </>
                 ) : null}
-                <button
+                <Button
                   type="button"
                   className={`autoedit-act ${job.video ? "" : "primary"} ${restartAsk ? "confirming" : ""}`}
-                  disabled={!job.drafts.length}
+                  disabled={busy || !job.drafts.length}
                   title={job.drafts.length ? job.drafts[job.drafts.length - 1] : tx.jobDraftsNone}
                   onClick={() =>
                     void act(async () => {
                       const res = await openJianying(job.id, restartAsk);
-                      setRestartAsk(Boolean(res.needsRestart));
-                      setNote(res.needsRestart ? tx.jianyingNeedsRestart : tx.openedJianying);
+                      if (alive.current) {
+                        setRestartAsk(Boolean(res.needsRestart));
+                        setNote(res.needsRestart ? tx.jianyingNeedsRestart : tx.openedJianying);
+                      }
                     })
                   }
                 >
                   <IconExternal size={14} aria-hidden /> {restartAsk ? tx.restartJianying : tx.openJianying}
-                </button>
-                <button type="button" className="autoedit-act" onClick={onPublish}>
+                </Button>
+                <Button type="button" className="autoedit-act" disabled={busy} onClick={onPublish}>
                   <IconImage size={14} aria-hidden /> {tx.publish}
-                </button>
+                </Button>
               </>
             ) : job.creditsError ? (
-              <button type="button" className="autoedit-act primary" title={job.creditsError.error} onClick={() => openExternal(job.creditsError?.rechargeUrl)}>
+              <Button type="button" className="autoedit-act primary" disabled={busy} title={job.creditsError.error} onClick={() => openExternal(job.creditsError?.rechargeUrl)}>
                 {tx.creditsShort} · {tx.recharge}
-              </button>
+              </Button>
             ) : (
-              <button type="button" className="autoedit-act primary" onClick={onFailedDetail}>
+              <Button type="button" className="autoedit-act primary" disabled={busy} onClick={onFailedDetail}>
                 {tx.viewReason}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               className={`autoedit-act danger ${confirming ? "confirming" : ""}`}
+              disabled={busy}
+              data-action="delete-edit-job"
               onClick={() => (confirming ? void act(() => deleteJob(job.id)) : setConfirming(true))}
             >
               <IconTrash size={14} aria-hidden /> {confirming ? tx.confirmDelete : tx.delete}
-            </button>
-            {note ? <span className="autoedit-act-note">{note}</span> : null}
+            </Button>
+            {note ? <span className="autoedit-act-note" role="status">{note}</span> : null}
           </div>
         ) : null}
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
+        <EditJobWorkAction job={job} />
         {job.credits?.total ? (
           <span className="autoedit-job-credits">{tx.spent} {job.credits.total.toLocaleString()} {tx.credits}</span>
         ) : null}
@@ -321,11 +379,12 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
 const clock = (t: number | null) => (t == null ? "-" : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`);
 
 /** 分镜确认：渲染前看每段用什么组件、配什么素材；可删一段、换外观，确认后才渲染。 */
-function StoryboardView({ jobId, scenes, tx, onDone }: {
+function StoryboardView({ jobId, scenes, tx, onDone, readOnly = false }: {
   jobId: string;
   scenes: StoryboardScene[];
   tx: AutoeditText;
   onDone: () => void;
+  readOnly?: boolean;
 }) {
   const [list, setList] = useState(scenes);
   useEffect(() => setList(scenes), [scenes]);
@@ -352,7 +411,7 @@ function StoryboardView({ jobId, scenes, tx, onDone }: {
         <h2 className="autoedit-col-title">
           {tx.storyboardTitle} · {list.length}
         </h2>
-        <div className="autoedit-storyboard-actions">
+        {!readOnly ? <div className="autoedit-storyboard-actions">
           <button type="button" className="autoedit-act" disabled={busy !== null} onClick={() => void run("replan", () => replanJob(jobId), true)}>
             <IconRefresh size={14} aria-hidden /> {tx.replan}
           </button>
@@ -364,7 +423,7 @@ function StoryboardView({ jobId, scenes, tx, onDone }: {
           >
             <IconPlay size={14} aria-hidden /> {tx.startRender}
           </button>
-        </div>
+        </div> : null}
       </div>
       {error ? <p className="autoedit-error">{error}</p> : null}
       <ol className="autoedit-sb-list">
@@ -385,7 +444,7 @@ function StoryboardView({ jobId, scenes, tx, onDone }: {
               ) : null}
               <p className="autoedit-sb-said">{s.said}</p>
             </div>
-            <div className="autoedit-sb-tools">
+            {!readOnly ? <div className="autoedit-sb-tools">
               {s.variant ? (
                 <div className="autoedit-sb-variants" role="radiogroup" aria-label={s.name}>
                   {s.variant.options.map((v) => (
@@ -413,7 +472,7 @@ function StoryboardView({ jobId, scenes, tx, onDone }: {
                 <IconTrash size={14} aria-hidden />
                 {deleting === s.id ? ` ${tx.confirmDeleteScene}` : null}
               </button>
-            </div>
+            </div> : null}
           </li>
         ))}
       </ol>
@@ -442,8 +501,16 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
   presetTitle: (id: string) => string;
   onBack: () => void;
 }) {
-  const job = useEngine<JobDetail>(`/api/jobs/${encodeURIComponent(id)}`);
+  const [polling, setPolling] = useState(true);
+  const job = useEngine<JobDetail>(`/api/jobs/${encodeURIComponent(id)}`, polling ? 4000 : 0);
   const d = job.data;
+  useEffect(() => { if (d) setPolling(isRendering(d)); }, [d]);
+  const historical = d?.status === "planned" || d?.status === "draft";
+  const hasStoryboard = d?.status === "review" || (d?.status === "planned" && Boolean(d.storyboard?.length));
+  const pending = Boolean(d && isRendering(d));
+  const percent = d ? jobPercent(d) : null;
+  const mediaSrc = d?.status === "done" && d.video ? engineUrl(d.video) : undefined;
+  const label = d ? `${tx.status[d.status] ?? d.status}${percent === null ? "" : ` ${percent}%`}${d.stage ? ` · ${d.stage}` : ""}` : "";
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
@@ -462,7 +529,7 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
         {d?.status === "failed" ? (
           <Panel className="page-card autoedit-failed">
             <h2 className="autoedit-col-title">{tx.failedTitle}</h2>
-            <p className="autoedit-error">{d.error}</p>
+            <CreatorError error={d.error} />
             {d.log ? (
               <details className="autoedit-review">
                 <summary>{tx.jobLog}</summary>
@@ -471,13 +538,16 @@ function JobDetailView({ id, tx, presetTitle, onBack }: {
             ) : null}
           </Panel>
         ) : null}
-        {d && d.status === "review" ? (
-          <StoryboardView jobId={id} scenes={d.storyboard ?? []} tx={tx} onDone={onBack} />
+        {historical ? <Panel className="page-card autoedit-legacy-plan"><p role="status">{tx.legacyPlan}</p></Panel> : null}
+        {d && hasStoryboard ? (
+          <StoryboardView jobId={id} scenes={d.storyboard ?? []} tx={tx} onDone={onBack} readOnly={historical} />
         ) : null}
-        {d && d.status !== "failed" && d.status !== "review" ? (
+        {d && d.status !== "failed" && !hasStoryboard ? (
           <div className="autoedit-job-detail">
-            <div className="autoedit-player">
-              {d.video ? <video src={engineUrl(d.video)} controls preload="metadata" /> : null}
+            <div className="autoedit-player autoedit-generation-player">
+              <GenerationOverlay seed={`smart-edit-detail:${d.id}`} pending={pending} mediaSrc={mediaSrc} label={pending ? label : tx.previewLoading} failureLabel={tx.jobPreviewUnavailable}>
+                {mediaSrc ? <video key={mediaSrc} src={mediaSrc} controls playsInline preload="auto" /> : <div className="autoedit-generation-placeholder"><IconVideo size={26} aria-hidden /></div>}
+              </GenerationOverlay>
             </div>
             <div className="autoedit-job-side">
               <Panel className="page-card">
