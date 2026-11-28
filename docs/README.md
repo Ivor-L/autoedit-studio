@@ -1,5 +1,9 @@
 # PI-Desktop Docs
 
+- [Two-preset FX installer verification](20261128-preset-fx-verification.md): 80-variant acceptance, old-profile upgrade, signed native render/draft and internal .2 installer.
+
+- [Two-preset motion integration plan](20261128-preset-fx-integration-plan.md): frozen Claude updates, Qwen-safe compiler/runtime integration and internal installer acceptance.
+
 - [Qwen standalone internal delivery verification](20261128-qwen-standalone-verification.md): signed native installer, real Qwen/caption/ledger acceptance, guarded API rollout and internal distribution limits.
 
 - [Native runtime acceptance](20261128-native-runtime-acceptance.md): actual read-only relocated package, offline synthetic Chromium render, Jianying export and isolated engine lifecycle evidence.

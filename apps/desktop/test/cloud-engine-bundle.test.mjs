@@ -32,7 +32,10 @@ function fixture(t) {
   put('licenses/ASR.txt', 'Qwen cloud ASR is a remote service; no Qwen/Whisper model weights are distributed. Service terms apply.');
   for (const key of ['python', 'ffmpeg', 'ffprobe', 'node', 'chromium']) put(data[key], native);
   for (const path of process.platform === 'darwin' ? NATIVE_HELPERS : []) put(path, native);
+  put('packages/lab-scenes/package.json', '{"name":"@lab/scenes"}');
   put('runtime/node/node_modules/@lab/scenes/package.json', '{"name":"@lab/scenes"}');
+  put('packages/lab-scenes/src/index.js', 'export const revision = "current";');
+  put('runtime/node/node_modules/@lab/scenes/src/index.js', 'export const revision = "current";');
   put(data.hypit, '// synthetic JS CLI');
   put('styles/default.json', JSON.stringify({ official: true, font: 'assets/fonts/default.ttf' }));
   put('assets/fonts/default.ttf', 'synthetic font');
@@ -141,4 +144,14 @@ test('cloud audio metadata must be finite and reference an installed recording',
   f.put('assets/sfx/test.wav', 'synthetic recording');
   f.put('library/sfx.json', '{"sounds":[{"file":"assets/sfx/test.wav","duration":0.8,"lufs":-Infinity,"peak_db":-10}]}'); f.save();
   await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /JSON|Unexpected token/);
+});
+
+
+test('cloud qualification refuses stale or extra runtime component code', async t => {
+  const f = fixture(t);
+  f.put('runtime/node/node_modules/@lab/scenes/src/index.js', 'export const revision = "previous";'); f.save();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /component package differs/);
+  f.put('runtime/node/node_modules/@lab/scenes/src/index.js', 'export const revision = "current";');
+  f.put('runtime/node/node_modules/@lab/scenes/src/old.js', 'export {};'); f.save();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /component package inventory differs/);
 });

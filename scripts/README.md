@@ -30,7 +30,9 @@ no Whisper model/MLX. Legacy local-model v1 remains supported. Build-time assemb
 `--model /fixed/model`. No installs/downloads occur. The beforePack gate validates
 strict inventory/digests/architecture; macOS staging checks native linkage and
 offline imports. See [the exact v2 input/env contract](../docs/20261128-cloud-runtime-contract.md).
-New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks.
+New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks. The engine resource component
+package and the runtime-resolved `@lab/scenes` package must have identical inventories
+and hashes; a stale, missing or extra runtime component blocks packaging.
 
 | Script | Alias | Purpose |
 |---|---|---|

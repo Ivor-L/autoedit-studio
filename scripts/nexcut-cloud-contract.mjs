@@ -55,6 +55,17 @@ export function cloudManifest(bundle, localPath) {
   const moduleIndex = hypitParts.lastIndexOf('node_modules');
   const scenesManifest = posix.join(...hypitParts.slice(0, moduleIndex + 1), '@lab/scenes/package.json');
   if (!index.has(scenesManifest)) throw new Error(`Missing installed cloud resource: ${scenesManifest}`);
+  // Both resource initialization and Hypit's package resolver must use one build.
+  const sourcePrefix = 'packages/lab-scenes/';
+  const runtimePrefix = scenesManifest.slice(0, -'package.json'.length);
+  const sourceFiles = [...index.keys()].filter(path => path.startsWith(sourcePrefix));
+  const runtimeFiles = [...index.keys()].filter(path => path.startsWith(runtimePrefix));
+  if (!sourceFiles.length || sourceFiles.length !== runtimeFiles.length) throw new Error('Engine/runtime component package inventory differs');
+  for (const path of sourceFiles) {
+    const expected = index.get(path), actual = index.get(runtimePrefix + path.slice(sourcePrefix.length));
+    if (!actual || expected.bytes !== actual.bytes || expected.sha256 !== actual.sha256) throw new Error(`Engine/runtime component package differs: ${path}`);
+  }
+
   const licenses = CLOUD_LICENSES.map(name => `licenses/${name}`);
   if (!Array.isArray(data.licenses) || data.licenses.length !== licenses.length || licenses.some(path => !data.licenses.includes(path))) throw new Error('Missing cloud runtime/license notices');
   for (const path of [...CLOUD_REQUIRED, ...licenses, 'runtime/runtime.json', ...(data.platform === 'darwin' ? NATIVE_HELPERS : [])]) if (!index.has(path) || index.get(path).bytes <= 0) throw new Error(`Missing installed cloud resource: ${path}`);
