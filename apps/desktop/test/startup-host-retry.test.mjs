@@ -40,6 +40,7 @@ function startupFixture(startFailure, isQuitting = () => false) {
     async syncPluginDisplayLocale() {},
     getDisplayLocale: () => "en",
     async applyNetworkProxyFromAppSettings() {},
+    async prepareEditingEngine() { events.push("engine"); },
     async startSidecar() {
       events.push("sidecar");
       throw sidecarBoundary;
@@ -51,7 +52,7 @@ function startupFixture(startFailure, isQuitting = () => false) {
 test("cold desktop boot retries the Host once before starting the sidecar", async () => {
   const fixture = startupFixture((attempt) => attempt === 1 ? timeout : undefined);
   await assert.rejects(fixture.run(), sidecarBoundary);
-  assert.deepEqual(fixture.events, ["host", "host", "sidecar"]);
+  assert.deepEqual(fixture.events, ["host", "host", "engine", "sidecar"]);
 });
 
 test("cold desktop boot stops after a second timeout, during quit or on other startup errors", async () => {

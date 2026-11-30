@@ -109,6 +109,13 @@ test("phase-two first frame is localized, latest by default and performs no sync
     for (const label of [tx.latest, tx.saved, tx.dismissed, tx.selected]) assert.ok(html.includes(label));
     assert.match(html, /role="radiogroup"/); assert.match(html, /aria-checked="true"/);
     assert.doesNotMatch(html, /data-topic-library=/);
+    const { discoveryText } = await ssr.load("/src/features/content-factory/discoveryText.ts");
+    const common = discoveryText(language);
+    const refresh = html.match(/<button[^>]*data-action="quote-recommendations"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
+    assert.match(refresh, /<svg[^>]*aria-hidden="true"/);
+    assert.ok(refresh.includes(language === "zh-CN" ? "生成新推荐" : "Generate new recommendations"));
+    assert.doesNotMatch(refresh, /…|\.\.\./);
+    for (const removed of [common.cached, common.styleDisclosure, common.excludeDisclosure, common.feedbackHint, common.noDirection]) assert.ok(!html.includes(removed), removed);
   }
   assert.equal(calls, 0);
 });

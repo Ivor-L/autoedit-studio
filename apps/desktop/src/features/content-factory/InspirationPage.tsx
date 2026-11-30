@@ -1,8 +1,10 @@
 // Manual input is a project immediately. Radar sources stay read-before-use inside the radar tab.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "../../components/ui";
-import { IconClose, IconExternal } from "../../components/icons";
-import { SkeletonGrid } from "../autoedit/Skeleton";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, Input, Select, Textarea } from "../../components/ui";
+import { IconArrowUp, IconClose, IconExternal } from "../../components/icons";
+import { FactorySkeleton } from "./FactorySkeleton";
+import { SourceMeta } from "./SourceMeta";
+import { sourceResults, type SourceSort } from "./sourceMetrics";
 import { cloud, type Inspiration } from "./cloud";
 import {
   ideaStatus,
@@ -26,6 +28,9 @@ import { discovery, type TopicBrief } from "./discovery";
 import { DiscoveryWorkspace } from "./DiscoveryWorkspace";
 import { takeFactoryFocus } from "./store";
 
+import { LOCAL_TRANSCRIPT_EVENT } from "./localTranscription";
+import { LocalTranscriptionObserver } from "./LocalTranscriptionObserver";
+
 type Tab = "projects" | "recommendations" | "calendar" | "radar";
 const LINK_POLL_MS = 2000;
 
@@ -39,12 +44,32 @@ interface PendingLink {
 export function InspirationPage() {
   const tx = useFactoryText();
   const [tab, setTab] = useState<Tab>("projects");
+  const activeView = useRef(tab); activeView.current = tab;
   const [radarTarget, setRadarTarget] = useState<RadarTarget | null>(null);
+  const [sourceSearch, setSourceSearch] = useState("");
+  const [sourceOrder, setSourceOrder] = useState<SourceSort>("recent");
   const [actionError, setActionError] = useState<unknown>(null);
   const [pending, setPending] = useState<PendingLink[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = usePolled(() => cloud.listInspirations(), 0, "inspirations");
-  const { state: factory, focus } = useFactory();
+  const listRoute = useRef<HTMLDivElement>(null), listScroll = useRef(0);
+  const librarySurface = useRef<HTMLDivElement>(null), composerDock = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const dock = composerDock.current, surface = librarySurface.current;
+    if (!dock || !surface) return;
+    let frame = 0;
+    const measure = () => {
+      const height = `${dock.getBoundingClientRect().height}px`;
+      if (surface.style.getPropertyValue("--cf-library-dock-height") !== height) surface.style.setProperty("--cf-library-dock-height", height);
+    };
+    measure();
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
+    observer.observe(dock);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); surface.style.removeProperty("--cf-library-dock-height"); };
+  }, [tab, openId]);
+  useLayoutEffect(() => { if (!openId && listRoute.current) listRoute.current.scrollTop = listScroll.current; }, [openId]);
+  const list = usePolled<Inspiration[]>((signal, publish) => cloud.listInspirations(undefined, { signal, onPage: publish }), 0, "inspirations");
+  useEffect(() => { const refresh = () => { void list.reload(); }; window.addEventListener(LOCAL_TRANSCRIPT_EVENT, refresh); return () => window.removeEventListener(LOCAL_TRANSCRIPT_EVENT, refresh); }, [list.reload]);
+  const { state: factory, focus, status: factoryStatus } = useFactory();
   const [calendarEntryId, setCalendarEntryId] = useState<string | null>(null);
   useEffect(() => {
     if (focus.calendarEntryId) {
@@ -52,7 +77,7 @@ export function InspirationPage() {
       setCalendarEntryId(value.calendarEntryId ?? null); setTab("calendar");
     }
   }, [focus.calendarEntryId]);
-  const items = (list.data ?? []).filter((item) => inspirationSource(item) === "radar" && (!radarTarget || matchesRadarTarget(item, radarTarget)));
+  const items = sourceResults((list.data ?? []).filter((item) => inspirationSource(item) === "radar" && (!radarTarget || matchesRadarTarget(item, radarTarget))), sourceSearch, sourceOrder);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const remove = async (id: string) => {
@@ -84,10 +109,11 @@ export function InspirationPage() {
     const sources = await cloud.listInspirations();
     const parsed = sources.filter((item) => inspirationIds.includes(item.id));
     if (!parsed.length) throw new Error(tx.linkFailed);
-    await Promise.all(parsed.map(projectForInspiration));
+    const projectIds = await Promise.all(parsed.map(projectForInspiration));
     if (!alive.current) return;
     list.setData(sources);
     setPending((current) => current.filter((item) => item.jobId !== jobId));
+    if (activeView.current === "projects" && projectIds[0]) openProject(projectIds[0], "inspiration");
   }, [list.setData, tx.linkFailed]);
   const createRecommended = async (brief: TopicBrief) => {
     const projectId = await projectForRecommendation(brief);
@@ -95,12 +121,14 @@ export function InspirationPage() {
     catch (error) { if (alive.current) setActionError(error); }
     openProject(projectId, "inspiration");
   };
+  const hasProjects = factory.projects.length > 0 || Boolean(list.data?.some((item) => inspirationSource(item) !== "radar"));
   const opened = openId ? (list.data ?? []).find((item) => item.id === openId) : undefined;
   if (opened) {
     return (
       <div className="route-scroll">
         <div className="page-frame autoedit-frame-wide">
           <ErrorNote error={actionError} tx={tx} />
+          <LocalTranscriptionObserver />
           <InspirationDetail
             item={opened}
             tx={tx}
@@ -114,19 +142,15 @@ export function InspirationPage() {
     );
   }
   return (
-    <div className="route-scroll">
+    <div ref={librarySurface} className={`cf-library-surface ${tab === "projects" ? "has-idea-dock" : ""}`}>
+    <div ref={listRoute} className="route-scroll cf-library-scroll">
       <div className="page-frame autoedit-frame-wide">
         <DiscoveryWorkspace view={tab} onViewChange={setTab} onOpenRadar={() => setTab("radar")} calendarEntryId={calendarEntryId}
           onCreateTopic={createRecommended} existingTopics={factory.projects.map((project) => ({ title: project.title, angle: project.topicBrief?.angle || "" }))}>
         {tab === "projects" ? <>
-          <IdeaComposer tx={tx}
-            onText={async (item) => {
-              list.setData((current) => [item, ...(current ?? []).filter((entry) => entry.id !== item.id)]);
-              await projectForInspiration(item);
-            }}
-            onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])} />
           <ErrorNote error={list.error ?? actionError} tx={tx} />
-          {list.loading ? <SkeletonGrid count={8} gridClass="cf-grid" cardClass="cf-skel-card" /> : null}
+          {list.error ? <Button size="sm" data-action="retry-inspirations" onClick={() => void list.reload()}>{tx.retry}</Button> : null}
+          {!hasProjects && !factoryStatus.error && !list.error && (list.loading || !factoryStatus.ready) ? <FactorySkeleton variant="grid" count={3} /> : null}
           <ProjectsSection tx={tx} sources={list.data ?? []} pending={list.loading || pending.length > 0}
             onOpenSource={(item) => void openManual(item)} onDelete={removeProject}>
             {pending.map((item) => <PendingLinkCard key={item.jobId} item={item} tx={tx} onSettled={settle}
@@ -136,16 +160,22 @@ export function InspirationPage() {
           <RadarPanel tx={tx} items={list.data ?? []}
             onShow={(target) => setRadarTarget(target)}
             onRan={() => { setRadarTarget(null); void list.reload(); }} />
-          <section className="cf-section" aria-label={tx.radarResults} data-radar-results>
-            <div className="cf-section-head"><h2>{radarTarget ? tx.radarShowing(radarTarget.label) : tx.radarResults}</h2>
-              {radarTarget ? <Button size="sm" data-action="clear-radar-filter" onClick={() => setRadarTarget(null)}>{tx.radarClearFilter}</Button> : null}
+          <section className="cf-section" aria-label={radarTarget ? tx.radarShowing(radarTarget.label) : tx.radarResults} data-radar-results>
+            {radarTarget ? <div className="cf-section-head"><Button size="sm" data-action="clear-radar-filter" onClick={() => setRadarTarget(null)}>{tx.radarClearFilter}</Button></div> : null}
+            <div className="cf-source-controls">
+              <Input aria-label={tx.sourceSearch} data-source-search placeholder={tx.sourceSearchPlaceholder} value={sourceSearch} onChange={(event) => setSourceSearch(event.currentTarget.value)} />
+              <Select aria-label={tx.sourceOrder} data-source-order value={sourceOrder} onChange={(event) => setSourceOrder(event.currentTarget.value as SourceSort)}>
+                {(["recent", "published", "likes", "collects"] as const).map((key) => <option key={key} value={key}>{tx.sourceOrders[key]}</option>)}
+              </Select>
             </div>
             <ErrorNote error={list.error ?? actionError} tx={tx} />
-            {list.data && !items.length ? <p className="dest-row-meta">{tx.empty}</p> : null}
+            {list.error ? <Button size="sm" data-action="retry-inspirations" onClick={() => void list.reload()}>{tx.retry}</Button> : null}
+            {list.loading && !list.data && !list.error ? <FactorySkeleton variant="grid" count={3} /> : null}
+            {list.data && !items.length ? <p className="dest-row-meta">{sourceSearch.trim() ? tx.noSourceMatches : tx.empty}</p> : null}
             <div className="cf-grid">
               {items.map((item) => {
                 const project = factory.projects.find((entry) => entry.inspirationId === item.id);
-                const props = { item, tx, onDelete: () => void remove(item.id), onOpen: () => setOpenId(item.id) };
+                const props = { item, tx, onDelete: () => void remove(item.id), onOpen: () => { listScroll.current = listRoute.current?.scrollTop ?? 0; setOpenId(item.id); } };
                 return project ? <IdeaCardWithProject key={item.id} {...props} project={project} script={factory.scripts.find((script) => script.id === project.scriptId)} />
                   : <IdeaCard key={item.id} {...props} status="new" />;
               })}
@@ -153,14 +183,23 @@ export function InspirationPage() {
           </section>
         </>}
         </DiscoveryWorkspace>
-
       </div>
+    </div>
+    {tab === "projects" ? <div ref={composerDock} className="cf-library-dock">
+          <IdeaComposer tx={tx}
+            onText={async (item) => {
+              list.setData((current) => [item, ...(current ?? []).filter((entry) => entry.id !== item.id)]);
+              const projectId = await projectForInspiration(item);
+              if (alive.current && activeView.current === "projects") openProject(projectId, "inspiration");
+            }}
+            onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])} />
+    </div> : null}
     </div>
   );
 }
 
 /**
- * The add box at the top of the list. A link becomes a background parse (a pending card);
+ * The floating add bar at the bottom of the library. A link becomes a background parse (a pending card);
  * text of any length is saved at once. Enter submits, Shift+Enter starts a new line.
  */
 export function IdeaComposer({ tx, onText, onLink }: {
@@ -171,6 +210,30 @@ export function IdeaComposer({ tx, onText, onLink }: {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const composerBox = useRef<HTMLDivElement>(null);
+  const resize = () => {
+    const node = composerBox.current?.querySelector("textarea");
+    if (!node) return;
+    const style = getComputedStyle(node);
+    const limit = parseFloat(style.lineHeight) * 7 + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    node.style.height = "0px";
+    const height = node.scrollHeight;
+    node.style.height = `${Math.min(height, limit)}px`;
+    node.style.overflowY = height > limit ? "auto" : "hidden";
+  };
+  useLayoutEffect(resize, [value]);
+  useLayoutEffect(() => {
+    const node = composerBox.current?.querySelector("textarea");
+    if (!node) return;
+    let width = node.clientWidth, frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (node.clientWidth === width) return;
+      width = node.clientWidth;
+      cancelAnimationFrame(frame); frame = requestAnimationFrame(resize);
+    });
+    observer.observe(node);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
   const locked = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -202,10 +265,10 @@ export function IdeaComposer({ tx, onText, onLink }: {
   };
   return (
     <div className="cf-composer">
-      <div className="cf-composer-box">
-        <textarea
+      <div ref={composerBox} className="cf-composer-box">
+        <Textarea
           className="cf-composer-input"
-          rows={2}
+          rows={1}
           aria-label={tx.newInspiration}
           placeholder={tx.inspirationInputPh}
           value={value}
@@ -219,8 +282,9 @@ export function IdeaComposer({ tx, onText, onLink }: {
           }}
         />
         <div className="cf-composer-foot">
-          <Button variant="primary" disabled={!canSubmit} data-action="add-idea" onClick={() => void submit()}>
-            {busy ? tx.submitting : tx.inspirationAdd}
+          <Button variant="primary" disabled={!canSubmit} data-action="add-idea" aria-label={busy ? tx.submitting : tx.inspirationAdd}
+            title={busy ? tx.submitting : tx.inspirationAdd} aria-busy={busy} onClick={() => void submit()}>
+            <IconArrowUp size={18} aria-hidden />
           </Button>
         </div>
       </div>
@@ -337,6 +401,7 @@ function IdeaCard({ item, tx, onDelete, onOpen, status, video, image }: {
           </span>
           <strong className="cf-card-title">{item.title || tx.untitled}</strong>
           {snippet ? <span className="cf-snippet">{snippet}</span> : null}
+          <SourceMeta item={item} tx={tx} />
           <span className={`cf-status ${statusTone(status)}`} data-idea-status={status}>{tx.ideaStatuses[status]}</span>
         </span>
       </button>

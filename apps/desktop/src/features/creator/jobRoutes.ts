@@ -1,0 +1,31 @@
+import { useSyncExternalStore } from "react";
+import type { CreatorNoticeTarget } from "@pi-desktop/shared";
+import { useAppStore } from "../../stores/app-store";
+import { openProject } from "../content-factory/flows";
+import { setFactoryFocus } from "../content-factory/store";
+import { goToPage } from "../content-factory/shared";
+export type CreatorRouteRequest = { accountId: string; noticeId: string; target: CreatorNoticeTarget; sequence: number };
+let request: CreatorRouteRequest | null = null;
+let sequence = 0;
+const listeners = new Set<() => void>();
+const emit = () => { for (const listener of listeners) listener(); };
+export const clearCreatorRoute = () => { request = null; emit(); };
+export function openCreatorNoticeTarget(accountId: string, noticeId: string, target: CreatorNoticeTarget): void {
+  request = { accountId, noticeId, target, sequence: ++sequence }; emit();
+  if (target.kind === "work") openProject(target.projectId, "inspiration");
+  else if (target.kind === "conversation") {
+    const state = useAppStore.getState(), session = state.sessions.find(item => item.id === target.sessionId);
+    if (session && session.source !== "remote" && session.source !== "pi-native" && !session.scheduledRun) {
+      goToPage("chat"); void state.selectSession(target.sessionId).catch(error => console.warn("[creator] conversation unavailable", error));
+    }
+  }
+  else if (target.kind === "edit") goToPage("edit");
+  else if (target.kind === "calendar") { setFactoryFocus({ calendarEntryId: target.entryId }); goToPage("inspiration"); }
+  else goToPage("inspiration"); // The app-owned history surface consumes the exact run below.
+}
+/** EditPage consumes target.kind === "edit", then setOpenJob(target.jobId). */
+export function useCreatorRouteRequest(accountId: string | null) {
+  return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    () => request?.accountId === accountId ? request : null, () => null);
+}
+export function consumeCreatorRoute(sequence: number): void { if (request?.sequence === sequence) clearCreatorRoute(); }

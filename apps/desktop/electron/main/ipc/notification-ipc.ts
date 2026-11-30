@@ -1,5 +1,5 @@
 import { Notification as SystemNotification } from "electron";
-import { IPC } from "@pi-desktop/shared";
+import { IPC, type CreatorNoticeTarget, type CreatorNativeNotification } from "@pi-desktop/shared";
 import type { HostProcess } from "../host-process";
 import {
   shouldShowNativeNotification,
@@ -89,6 +89,7 @@ export function registerNotificationIpc({
   sendToRenderer,
 }: NotificationIpcDependencies): void {
   const { handle } = registrar;
+  registerCreatorNotificationIpc({ registrar, getMainWindow, sendToRenderer });
 
   handle(
     IPC.invoke.notificationList,
@@ -238,4 +239,88 @@ export function registerNotificationIpc({
       return { shown: true };
     },
   );
+}
+
+/** A bounded, account/renderer-owned native surface, separate from chat notifications. */
+export function registerCreatorNotificationIpc({ registrar, getMainWindow, sendToRenderer }:
+  Pick<NotificationIpcDependencies, "registrar" | "getMainWindow" | "sendToRenderer">): void {
+  let scope: { accountId: string; scopeId: string } | null = null;
+  const live = new Map<string, SystemNotification>();
+  const seen = new Set<string>();
+  const owners = new WeakSet<Electron.WebContents>();
+  const close = (id: string) => {
+    const item = live.get(id); live.delete(id);
+    if (item) { item.removeAllListeners(); try { item.close(); } catch { /* OS teardown is best effort. */ } }
+  };
+  const clear = () => { scope = null; for (const id of live.keys()) close(id); seen.clear(); };
+  const text = (value: unknown, max: number): value is string => typeof value === "string"
+    && value.length > 0 && value.length <= max && !/[\x00-\x1f]/.test(value);
+  const target = (value: unknown): value is CreatorNoticeTarget => {
+    if (!value || typeof value !== "object") return false;
+    const item = value as Record<string, unknown>;
+    const field = item.kind === "work" ? "projectId" : item.kind === "conversation" ? "sessionId" : item.kind === "edit" ? "jobId"
+      : item.kind === "calendar" ? "entryId" : item.kind === "automation" ? "runId" : null;
+    return field !== null && text(item[field], 200) && /^[a-zA-Z0-9_-]+$/.test(item[field] as string)
+      && Object.keys(item).length === 2;
+  };
+  const trusted = (event: Electron.IpcMainInvokeEvent) => {
+    registrar.assertMainWindowSender(event);
+    if (!event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== event.sender.getURL()) {
+      throw Object.assign(new Error("Creator notifications require the trusted Main top frame"), { errorCode: "PERMISSION_DENIED" });
+    }
+    if (!owners.has(event.sender)) {
+      owners.add(event.sender);
+      event.sender.once("destroyed", clear);
+      event.sender.on("render-process-gone", clear);
+      event.sender.on("did-start-navigation", (_event, _url, _inPlace, mainFrame) => { if (mainFrame) clear(); });
+    }
+  };
+  // Older notification-only embedders may inject a query-only registrar.
+  registrar.handleWithEvent?.(IPC.invoke.creatorNotificationScope, async (event, input: unknown) => {
+    trusted(event);
+    const item = input as { accountId?: unknown; scopeId?: unknown } | null;
+    if (!item || !text(item.scopeId, 200) || (item.accountId !== null && !text(item.accountId, 200))) throw new Error("Invalid creator scope");
+    if (item.accountId === null) { if (scope?.scopeId === item.scopeId) clear(); }
+    else if (scope?.accountId !== item.accountId || scope.scopeId !== item.scopeId) {
+      clear(); scope = { accountId: item.accountId, scopeId: item.scopeId };
+    }
+    return { ok: true };
+  });
+  registrar.handleWithEvent?.(IPC.invoke.creatorNotificationDismiss, async (event, input: unknown) => {
+    trusted(event);
+    const item = input as { accountId?: unknown; scopeId?: unknown; id?: unknown } | null;
+    if (scope && item?.accountId === scope.accountId && item.scopeId === scope.scopeId && text(item.id, 1200)) {
+      close(item.id); seen.add(item.id);
+      while (seen.size > 512) { const id = seen.values().next().value; if (id) { close(id); seen.delete(id); } }
+    }
+    return { ok: true };
+  });
+  registrar.handleWithEvent?.(IPC.invoke.creatorNotificationShow, async (event, raw: unknown) => {
+    trusted(event);
+    const input = raw as CreatorNativeNotification | null;
+    const window = getMainWindow();
+    if (!scope || !input || input.accountId !== scope.accountId || input.scopeId !== scope.scopeId
+      || !text(input.id, 1200) || !text(input.title, 100) || !text(input.body, 240) || !target(input.target)
+      || !window || window.isDestroyed() || !SystemNotification.isSupported()
+      || (window.isVisible() && window.isFocused()) || seen.has(input.id) || live.size >= 100) return { shown: false };
+    // OS notification permission (including macOS Notification Settings) remains authoritative.
+    const activeScope = scope;
+    const notification = new SystemNotification({ title: input.title, body: input.body, silent: true });
+    live.set(input.id, notification); seen.add(input.id);
+    while (seen.size > 512) { const id = seen.values().next().value; if (id) { close(id); seen.delete(id); } }
+    notification.once("close", () => { live.delete(input.id); notification.removeAllListeners(); });
+    notification.once("failed", () => close(input.id));
+    notification.once("click", () => {
+      const main = getMainWindow();
+      if (scope === activeScope && live.get(input.id) === notification && main && !main.isDestroyed()) {
+        if (main.isMinimized()) main.restore(); main.show(); main.focus();
+        sendToRenderer(IPC.event.creatorNotificationActivated, {
+          id: input.id, accountId: input.accountId, scopeId: input.scopeId, target: input.target,
+        });
+      }
+      close(input.id);
+    });
+    try { notification.show(); return { shown: true }; }
+    catch { close(input.id); return { shown: false }; }
+  });
 }

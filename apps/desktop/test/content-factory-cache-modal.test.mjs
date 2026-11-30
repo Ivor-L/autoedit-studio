@@ -10,7 +10,7 @@ test("content-factory dialogs take clicks back from the pointer-transparent over
   const css = await readFile(new URL("../src/features/autoedit/autoedit.css", import.meta.url), "utf8");
   assert.match(css, /#pi-desktop-overlays\s*>\s*\.autoedit-modal-backdrop\s*{\s*pointer-events:\s*auto;/);
   const parts = await readFile(new URL("../src/features/content-factory/FactoryParts.tsx", import.meta.url), "utf8");
-  assert.match(parts, /portalOverlay\(\s*<div className="autoedit-modal-backdrop"/, "Modal renders into the overlay root");
+  assert.match(parts, /portalOverlay\(\s*<ModalLayer><div className="autoedit-modal-backdrop"/, "Modal renders into the overlay root");
 });
 
 test("a page opened again shows its last loaded data at once", async (t) => {

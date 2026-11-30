@@ -30,7 +30,7 @@ test("content factory: an idea becomes a project run on one page — script, pre
       plugin.onResolve({ filter: /\?url$/ }, (args) => ({ path: args.path, namespace: "vite-url" }));
       plugin.onLoad({ filter: /.*/, namespace: "vite-url" }, () => ({ contents: 'export default "unused-fixture-worklet.js"', loader: "js" }));
     } }],
-    loader: { ".png": "dataurl" },
+    loader: { ".png": "dataurl", ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" },
     nodePaths: [join(root, "apps/desktop/node_modules")],
   });
   const assets = join(root, "apps/desktop/out/renderer/assets");
@@ -46,7 +46,8 @@ app.setPath("userData", path.join(__dirname, "profile"));
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1280, height: 820, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   win.webContents.session.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*"] }, (_details, callback) => callback({ cancel: true }));
-  win.webContents.on("console-message", (event) => console.error(event.message));
+  const errors = [];
+  win.webContents.on("console-message", (event) => { console.error(event.message); if (event.level === "error") errors.push(event.message); });
   try {
     await win.loadFile(path.join(__dirname, "index.html"));
     const result = await win.webContents.executeJavaScript("window.uiProbe()");
@@ -55,11 +56,101 @@ app.whenReady().then(async () => {
       await win.webContents.executeJavaScript("new Promise((resolve) => setTimeout(resolve, 300))");
       fs.writeFileSync(path.join(__dirname, page + ".png"), (await win.webContents.capturePage()).toPNG());
     }
-    win.setSize(640, 850);
     await win.webContents.executeJavaScript('window.setFactoryPage("radar")');
-    const narrow = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, cards: document.querySelectorAll("[data-radar-kind]").length })');
-    if (narrow.scroll > narrow.width || !narrow.cards) throw new Error("Narrow radar layout overflow: " + JSON.stringify(narrow));
-    fs.writeFileSync(path.join(__dirname, "radar-narrow.png"), (await win.webContents.capturePage()).toPNG());
+    win.webContents.debugger.attach("1.3");
+    await win.webContents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
+    for (const width of [1280, 390]) {
+      await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 850, deviceScaleFactor: 1, mobile: false });
+      const layout = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, heights: [...document.querySelectorAll(".cf-radar-keyword")].map(node => node.getBoundingClientRect().height), icons: document.querySelectorAll(".cf-radar-keyword-open svg").length })');
+      if (layout.scroll > layout.width || !layout.heights.length || layout.heights.some(height => height > 48) || layout.icons) throw new Error("Keyword chip layout: " + JSON.stringify(layout));
+      const radarHead = await win.webContents.executeJavaScript('(() => { const head = document.querySelector(".cf-radar-head"), actions = head.querySelector(".cf-radar-actions"); return { title: Boolean(head.querySelector("h2")), meta: Boolean(head.querySelector(".cf-meta")), buttons: actions.querySelectorAll("button").length, direction: getComputedStyle(actions).flexDirection }; })()');
+      if (radarHead.title || radarHead.meta || radarHead.buttons !== 3 || radarHead.direction !== "row") throw new Error("Radar header must contain only collection actions: " + JSON.stringify(radarHead));
+      await win.webContents.executeJavaScript('window.setFactoryPage("radar-add")');
+      const addKind = await win.webContents.executeJavaScript('(() => { const segment = document.querySelector(".cf-radar-add-kind"), parent = segment.parentElement; return { width: segment.getBoundingClientRect().width, parent: parent.getBoundingClientRect().width }; })()');
+      if (width === 1280 && addKind.width >= addKind.parent * .8) throw new Error("Add-kind switch must hug its labels: " + JSON.stringify(addKind));
+      const compactShot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "radar-compact-kind-" + width + ".png"), Buffer.from(compactShot.data, "base64"));
+      await win.webContents.executeJavaScript('(() => { const option = [...document.querySelectorAll(".cf-radar-add-kind button")].find(button => button.textContent.includes("账号")); option.click(); })()');
+      const profileForm = await win.webContents.executeJavaScript('new Promise(resolve => requestAnimationFrame(() => { const form = document.querySelector("[data-creator-homepage-only]"), root = document.documentElement; resolve({ fields: form.querySelectorAll("input").length, selectors: form.querySelectorAll("select").length, label: form.innerText, width: root.clientWidth, scroll: root.scrollWidth }); }))');
+      if (profileForm.fields !== 1 || profileForm.selectors || profileForm.scroll > profileForm.width) throw new Error("Creator follow needs only one homepage field: " + JSON.stringify(profileForm));
+      const profileShot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "radar-profile-only-" + width + ".png"), Buffer.from(profileShot.data, "base64"));
+      await win.webContents.executeJavaScript('window.setFactoryPage("radar")');
+      const image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      fs.writeFileSync(path.join(__dirname, "radar-keywords-" + width + ".png"), Buffer.from(image.data, "base64"));
+    }
+    for (const width of [1280, 390]) {
+      await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 850, deviceScaleFactor: 1, mobile: false });
+      await win.webContents.executeJavaScript('window.setFactoryPage("idea-detail")');
+      const back = await win.webContents.executeJavaScript('(() => { const node = document.querySelector("[data-action=idea-back]"), route = node.closest(".route-scroll"); route.scrollTop = 650; const rect = node.getBoundingClientRect(), frame = route.getBoundingClientRect(); return { text: node.innerText, visible: rect.top >= frame.top - 1 && rect.bottom <= frame.bottom, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }; })()');
+      if (!back.visible || back.scroll > back.width) throw new Error("Detail return must remain visible: " + JSON.stringify(back));
+      const image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "source-detail-back-" + width + ".png"), Buffer.from(image.data, "base64"));
+      await win.webContents.executeJavaScript('window.setFactoryPage("radar")');
+      const list = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      fs.writeFileSync(path.join(__dirname, "source-metadata-" + width + ".png"), Buffer.from(list.data, "base64"));
+    }
+    for (const width of [1280, 1024, 390]) {
+      await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+      await win.webContents.executeJavaScript('window.setFactoryPage("composer-focus")');
+      const focus = await win.webContents.executeJavaScript('(() => { const input = document.querySelector(".cf-composer-input"); input.focus(); return { shadow: getComputedStyle(input).boxShadow, innerBorder: getComputedStyle(input).borderTopWidth, outerBorder: getComputedStyle(input.parentElement).borderTopWidth }; })()');
+      if (focus.shadow !== "none" || focus.innerBorder !== "0px" || focus.outerBorder !== "1px") throw new Error("Duplicate composer focus: " + JSON.stringify(focus));
+      let image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "composer-focus-" + width + ".png"), Buffer.from(image.data, "base64"));
+      await win.webContents.executeJavaScript('window.setFactoryPage("script-options")');
+      const options = await win.webContents.executeJavaScript('({ bodyEditor: !!document.querySelector("[data-ai-script-editor] textarea[aria-label=正文]"), options: document.querySelectorAll("[data-script-version]").length, selected: document.querySelectorAll("[data-script-version][aria-pressed=true]").length, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth })');
+      if (options.bodyEditor || options.options !== 2 || options.selected !== 1 || options.scroll > options.width) throw new Error("Script options layout: " + JSON.stringify(options));
+      const vertical = await win.webContents.executeJavaScript('(() => { const step = document.querySelector("[data-step=script]"), next = document.querySelector("[data-step=presenter]"), choices = document.querySelector("[data-script-options]"), settings = document.querySelector(".cf-editor-side"); const s = step.getBoundingClientRect(), n = next.getBoundingClientRect(), c = choices.getBoundingClientRect(), f = settings.getBoundingClientRect(); return { stepBottom: s.bottom, nextTop: n.top, choicesBottom: c.bottom, settingsBottom: f.bottom, choicesTop: c.top }; })()');
+      if (width <= 1100 && (vertical.stepBottom > vertical.nextTop || vertical.choicesBottom > vertical.stepBottom || vertical.settingsBottom > vertical.choicesTop)) throw new Error("Script options must not overlap other steps: " + JSON.stringify(vertical));
+      image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+      fs.writeFileSync(path.join(__dirname, "script-options-" + width + ".png"), Buffer.from(image.data, "base64"));
+      await win.webContents.executeJavaScript('window.setFactoryPage("radar-settings")');
+      image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "platform-selection-" + width + ".png"), Buffer.from(image.data, "base64"));
+      await win.webContents.executeJavaScript('window.setFactoryPage("quiet-summary")');
+      const summary = await win.webContents.executeJavaScript('(() => { const node = document.querySelector("[data-creation-reference] .cf-idea-summary"); return { titleCopies: node.textContent.split("AI真的可以剪视频吗").length - 1, snippet: !!node.querySelector(".cf-snippet"), typeLabel: node.textContent.includes("文本"), width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }; })()');
+      if (summary.titleCopies !== 1 || summary.snippet || summary.typeLabel || summary.scroll > summary.width) throw new Error("Redundant inspiration summary: " + JSON.stringify(summary));
+      image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      fs.writeFileSync(path.join(__dirname, "quiet-summary-" + width + ".png"), Buffer.from(image.data, "base64"));
+    }
+    for (const theme of ["dark", "light"]) {
+      await win.webContents.executeJavaScript('document.documentElement.dataset.theme = ' + JSON.stringify(theme));
+      for (const width of [1280, 1024, 390]) {
+        await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+        const ideaBar = await win.webContents.executeJavaScript('window.ideaComposerLayoutProbe(' + JSON.stringify(theme) + ')');
+        if (!ideaBar.height || !ideaBar.font) throw Error("Idea composer probe incomplete");
+        const ideaShot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        fs.writeFileSync(path.join(__dirname, "idea-bar-" + theme + "-" + width + ".png"), Buffer.from(ideaShot.data, "base64"));
+        await win.webContents.executeJavaScript('window.projectAuthoringLayoutProbe(' + JSON.stringify(theme) + ')');
+        let authoringShot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        fs.writeFileSync(path.join(__dirname, "authoring-focus-" + theme + "-" + width + ".png"), Buffer.from(authoringShot.data, "base64"));
+        await win.webContents.executeJavaScript('window.setFactoryPage("script-options")');
+        authoringShot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        fs.writeFileSync(path.join(__dirname, "authoring-results-" + theme + "-" + width + ".png"), Buffer.from(authoringShot.data, "base64"));
+        const count = await win.webContents.executeJavaScript('window.selectionProbe()');
+        if (count < 15) throw new Error("Selection coverage too small: " + count);
+        const metrics = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth })');
+        if (metrics.scroll > metrics.width) throw new Error("Selection overflow: " + JSON.stringify(metrics));
+        await win.webContents.executeJavaScript('document.activeElement?.blur()');
+        await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+        await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+        await win.webContents.executeJavaScript('document.querySelector(".cf-workspace-tabs button:nth-child(2)").focus()');
+        const focus = await win.webContents.executeJavaScript('({ visible: document.activeElement.matches(":focus-visible"), outline: getComputedStyle(document.activeElement).outlineStyle, width: getComputedStyle(document.activeElement).outlineWidth })');
+        if (!focus.visible || focus.outline !== "solid" || focus.width !== "2px") throw new Error("Keyboard focus: " + JSON.stringify(focus));
+        await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\\r", unmodifiedText: "\\r" });
+        await win.webContents.debugger.sendCommand("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+        const selected = await win.webContents.executeJavaScript('document.activeElement.getAttribute("aria-selected")');
+        if (selected !== "true") throw new Error("Keyboard activation did not select tab");
+        await win.webContents.debugger.sendCommand("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+        await win.webContents.executeJavaScript('window.selectionPaintProbe()');
+        const clipped = await win.webContents.executeJavaScript('[...document.querySelectorAll(".settings-segment-contrast")].filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && (r.left < 0 || r.right > innerWidth); }).length');
+        if (clipped) throw new Error("Selection control clipped at " + width);
+        const image = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        fs.writeFileSync(path.join(__dirname, "selection-" + theme + "-" + width + ".png"), Buffer.from(image.data, "base64"));
+      }
+    }
+    win.webContents.debugger.detach();
+    if (errors.length) throw new Error("Renderer console errors: " + errors.join("\\n"));
     console.log("CONTENT_FACTORY_PROBE " + JSON.stringify(result));
     app.exit(0);
   } catch (error) { console.error(error?.stack ?? error); app.exit(1); }
@@ -89,7 +180,7 @@ app.whenReady().then(async () => {
     linkPolled: true,
     confirmDelete: true,
     projectFlow: true,
-    presenterBody: { avatarId: "a1", script: "大家好，今天讲讲口播开头怎么写。", language: "zh-CN", voiceUrl: null, keyed: true },
+    presenterBody: { avatarId: "a1", script: "大家好，今天讲讲口播开头怎么写。\n\n先讲一个真实的问题。", language: "zh-CN", voiceUrl: null, keyed: true },
     oldEngine: true,
     loginHint: true,
   });

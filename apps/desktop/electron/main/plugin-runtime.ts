@@ -120,6 +120,7 @@ import {
 } from "./plugin-theme-assets.js";
 import { desktopDataDir } from "./data-paths";
 import { McpServerClient, type McpServerClientOptions } from "./plugin-mcp";
+import { PluginMcpRecovery } from "./plugin-mcp-recovery";
 import { PluginToolInvocations, type PluginToolInvocation } from "./plugin-tool-invocations";
 import { pluginWorkspaceForCall, pluginWorkspacePath } from "./plugin-workspace-context";
 import { McpCallRegistry } from "./mcp-call-registry";
@@ -1519,7 +1520,7 @@ export class PluginRuntime {
    */
   private themeAssets = new Map<string, Map<string, string>>();
   private themeAssetGroups = new Map<string, Map<string, ReadonlyMap<string, string>>>();
-  private mcpClients = new Map<string, McpServerClient[]>();
+  private mcpClients = new Map<string, PluginMcpRecovery[]>();
   private readonly mcpCalls = new McpCallRegistry();
   private serviceStates = new Map<string, PluginServiceStatus>();
   private restarts = new Map<string, RestartRecord>();
@@ -2283,10 +2284,12 @@ export class PluginRuntime {
       throw error;
     }
 
+    if (this.loaded.get(manifest.id) !== loaded || loaded.disposing) return manifest;
     this.registerSkills(loaded);
     this.registerAgentExtensions(loaded);
     this.registerThemes(loaded);
     await this.registerMcpServers(loaded);
+    if (this.loaded.get(manifest.id) !== loaded || loaded.disposing) return manifest;
     await this.startServices(loaded);
     // After the child's `onLoad`, so the plugin's commands already exist: a
     // declared shortcut whose command was never registered is reported and
@@ -2307,12 +2310,27 @@ export class PluginRuntime {
     this.mcpCalls.cancelSession(sessionId);
   }
 
+  /** Discover only declared servers still missing their initial tool catalog. */
+  async refreshMcpServers(pluginId?: string): Promise<void> {
+    const clients = pluginId === undefined
+      ? [...this.mcpClients.values()].flat()
+      : this.mcpClients.get(pluginId) ?? [];
+    await Promise.all(clients.map(async (client) => {
+      try {
+        await client.connect();
+      } catch {
+        // The bounded MCP handshake already audited the failure; keep skills usable.
+      }
+    }));
+  }
+
   /** Deregister contributions, run `onUnload` in the child, then stop it. */
   async unload(pluginId: string): Promise<void> {
     const loaded = this.loaded.get(pluginId);
     if (loaded) {
       loaded.disposing = true;
       this.toolInvocations.cancelOwner(loaded, "Plugin unloaded");
+      for (const client of this.mcpClients.get(pluginId) ?? []) client.close();
       // An explicit stop ends supervision; a supervisor-driven reload keeps it.
       if (!this.restarting.has(pluginId)) this.cancelRestarts(pluginId);
       await this.stopServices(loaded);
@@ -2410,6 +2428,7 @@ export class PluginRuntime {
     for (const loaded of loadedPlugins) {
       loaded.disposing = true;
       this.toolInvocations.cancelOwner(loaded, "Application shutting down");
+      for (const client of this.mcpClients.get(loaded.manifest.id) ?? []) client.close();
       this.cancelRestarts(loaded.manifest.id);
     }
     this.disposeWatchers();
@@ -4103,8 +4122,8 @@ export class PluginRuntime {
    * plugin's own namespace, so they travel the existing `plugin_*` tool path
    * with no extra routing (ADR 0038).
    *
-   * A server that fails to answer is audited and contributes no tools; the
-   * plugin still loads, and the next tool call retries the handshake.
+   * Failed or initially empty catalogs can be rediscovered by refreshMcpServers;
+   * successful catalogs stay untouched and tool calls retain their existing path.
    */
   private async registerMcpServers(loaded: LoadedPlugin): Promise<void> {
     const declared = loaded.manifest.contributes?.mcpServers ?? [];
@@ -4118,8 +4137,12 @@ export class PluginRuntime {
       settings = {};
     }
 
-    const clients: McpServerClient[] = [];
+    const isActive = () => this.loaded.get(pluginId) === loaded && !loaded.disposing;
+    if (!isActive()) return;
+    const clients: PluginMcpRecovery[] = [];
+    this.mcpClients.set(pluginId, clients);
     for (const raw of declared) {
+      if (!isActive()) break;
       if (clients.length >= MAX_MCP_SERVERS_PER_PLUGIN) {
         this.services.audit?.({
           pluginId,
@@ -4167,7 +4190,7 @@ export class PluginRuntime {
         continue;
       }
 
-      const client = new McpServerClient({
+      const client = new PluginMcpRecovery(new McpServerClient({
         pluginId,
         rootPath: loaded.path,
         server,
@@ -4176,36 +4199,34 @@ export class PluginRuntime {
         ...this.services.mcp,
         // Re-check every redirect, not only the manifest's initial endpoint.
         assertUrlAllowed: (url) => this.assertEgress(loaded, url, "plugin.mcp.redirect"),
+      }), isActive, (tools) => {
+        for (const tool of tools) {
+          const name = pluginMcpToolKey(server.id, tool.name);
+          const fullName = pluginToolName(pluginId, name);
+          this.tools.set(fullName, {
+            fullName,
+            pluginId,
+            name,
+            description:
+              tool.description ?? `${server.label ?? server.id} tool "${tool.name}" (MCP)`,
+            // Remote code the desktop cannot inspect; never silently auto-approved.
+            risk: "medium",
+            schema: tool.inputSchema,
+            execute: async (toolArgs, ctx) => this.mcpCalls.run(
+              ctx?.sessionId,
+              (signal) => client.callTool(tool.name, toolArgs, signal),
+              ctx?.signal,
+            ),
+          });
+        }
       });
       clients.push(client);
-      let tools: Awaited<ReturnType<McpServerClient["connect"]>> = [];
       try {
-        tools = await client.connect();
+        await client.connect();
       } catch {
         // The client already audited the failure; leave the server toolless.
-        continue;
-      }
-      for (const tool of tools) {
-        const name = pluginMcpToolKey(server.id, tool.name);
-        const fullName = pluginToolName(pluginId, name);
-        this.tools.set(fullName, {
-          fullName,
-          pluginId,
-          name,
-          description:
-            tool.description ?? `${server.label ?? server.id} tool "${tool.name}" (MCP)`,
-          // Remote code the desktop cannot inspect; never silently auto-approved.
-          risk: "medium",
-          schema: tool.inputSchema,
-          execute: async (toolArgs, ctx) => this.mcpCalls.run(
-            ctx?.sessionId,
-            (signal) => client.callTool(tool.name, toolArgs, signal),
-            ctx?.signal,
-          ),
-        });
       }
     }
-    if (clients.length) this.mcpClients.set(pluginId, clients);
   }
 
   private skipMcpServer(
