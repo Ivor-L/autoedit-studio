@@ -58,6 +58,7 @@ window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
     return Response.json({ ok: true, data: { versions: [{ title: held ? "Stale generation" : "Fresh generation", script: held ? "Old result" : "New result" }] } });
   }
   if (path.endsWith("/presenter/jobs/presenter")) return Response.json({ ok: true, data: { jobId: "presenter", status: "completed", videoUrl: video } });
+  if (path === "/api/effects") return Response.json([]);
   if (path === "/api/uploads/from-url") return Response.json({ upload: "upload" });
   if (path === "/api/presets") return Response.json([{ id: "preset", title: "Fixture preset", hooks: [], tags: [] }]);
   if (path === "/api/jobs" && method === "POST") return Response.json({ ...base, id: "submitted", status: "queued" });
@@ -131,11 +132,12 @@ Object.assign(window, {
       upsertProject({ id: "observed-work", title: "Observed Work", createdAt: "now", artifactAccountId: "account", editJobId: "observed", editStatus: "running" });
       rememberCreatorJob("account", { kind: "edit", id: "observed", title: "Observed Work", target: { kind: "work", projectId: "observed-work" }, initialStatus: "running" });
       await drain(); editStatus = "done"; now += 5000; await drain();
-      check(notices.some(item => item[2].kind === "work"), "background completion notification");
+      check(notices.length === 0, "background editing completion is silent");
+      check(!document.querySelector(".creator-nav-unread"), "editing completion does not create unread attention");
       mode = "edit"; version++; render();
-      await until(() => document.querySelector('[data-action="save-edit-work"]'), "local task save action");
-      click('[data-action="save-edit-work"]');
-      await until(() => currentFactory().projects.some(project => project.editJobId === "local"), "local task saved");
+      await until(() => document.querySelector(".autoedit-job"), "local task card loaded");
+      check(!document.querySelector('[data-action="save-edit-work"],.autoedit-job-credits'), "task grid omits save-to-work and spent-credit rows");
+      check(!currentFactory().projects.some(project => project.editJobId === "local"), "viewing local tasks never creates a Work");
       openCreatorNoticeTarget("account", "route-fixture", { kind: "edit", jobId: "local" });
       await until(() => document.querySelector(".autoedit-job-detail"), "exact task detail opens");
       check(document.querySelector("h1")?.textContent === "Local final cut", "correct task opened");

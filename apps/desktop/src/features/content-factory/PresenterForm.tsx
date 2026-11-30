@@ -2,8 +2,7 @@
 // options, with one wide 生成成片 button pinned to the bottom. It submits the presenter job and
 // records the options; the edit starts by itself once the presenter video is ready.
 import { useTranslation } from "react-i18next";
-import { useConfiguredQuote, quotedLabel, quoteCopy } from "../creator/useConfiguredQuote";
-import { scriptStats } from "./contentModel";
+import { useConfiguredQuote, quotedLabel } from "../creator/useConfiguredQuote";
 import { useRef, useState } from "react";
 import { Button } from "../../components/ui";
 import { IconPerson, IconPlus, IconSparkles } from "../../components/icons";
@@ -50,7 +49,6 @@ export function PresenterForm({ tx, script, initialAvatarId, projectId, edit, ru
 }) {
   const atx = useAutoeditText();
   const { i18n } = useTranslation();
-  const qtx = quoteCopy(i18n.language);
   const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
   const [avatarId, setAvatarId] = useState(initialAvatarId ?? "");
   const [busy, setBusy] = useState(false);
@@ -74,7 +72,6 @@ export function PresenterForm({ tx, script, initialAvatarId, projectId, edit, ru
   const { shown, more } = shownAvatars(list, chosen);
   const voiceMissing = Boolean(avatar && !avatar.voiceUrl);
   const quote = useConfiguredQuote("/api/cloud/content/presenter/quote", script.trim() && chosen && !voiceMissing ? { avatarId: chosen, script: script.trim(), language: "zh-CN" } : null);
-  const editingQuote = useConfiguredQuote("/api/jobs/quote", script.trim() && edit.choices.preset ? { durationSeconds: quote.quote?.durationSeconds ?? Math.max(1, scriptStats(script).seconds), trim: edit.choices.trim, output: edit.choices.output } : null);
   const canSubmit = Boolean(script.trim() && chosen && !voiceMissing && edit.choices.preset && !busy && !running);
   const submit = async () => {
     if (!canSubmit) return;
@@ -126,9 +123,6 @@ export function PresenterForm({ tx, script, initialAvatarId, projectId, edit, ru
       </div>
       <div className="cf-presenter-foot">
         <ErrorNote error={error} tx={tx} />
-        <small className="cf-note">{quote.quote ? qtx.estimate : quote.error ? qtx.unavailable : qtx.waiting}</small>
-        <small className="cf-note">{tx.editCloudDisclosure}</small>
-        {editingQuote.quote ? <small className="cf-note">{qtx.service} ≈ {editingQuote.quote.totalCredits} {qtx.credits} · {qtx.separate}</small> : null}
         <Button
           variant="primary"
           className="cf-make-btn"

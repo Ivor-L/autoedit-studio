@@ -189,7 +189,8 @@ test("Work reference offers the same explicit source quote while preserving the 
   for (const language of ["en", "zh-CN"]) {
     const html = f.render(createElement(ContentFactoryPage, { page: "projects" }), language);
     assert.ok(html.includes("quote-source-asr") && !html.includes("authorize-source-asr"));
-    assert.ok(html.includes(f.factoryText(language).editCloudDisclosure));
+    assert.ok(!html.includes(f.factoryText(language).editCloudDisclosure), "removed standing edit disclaimer");
+    assert.doesNotMatch(html, /cf-presenter-foot[\s\S]*<small class="cf-note">/);
   }
   assert.deepEqual(f.snapshot().state, before); assert.equal(f.calls.length, 0, "render does not authorize or generate");
 });

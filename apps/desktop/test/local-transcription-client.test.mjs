@@ -6,7 +6,7 @@ import { contentFactorySsr } from "./helpers/content-factory-ssr.mjs";
 const state = { version: 1, execution: "local", enabled: true, paused: false, model: { ready: false, preparing: false, backend: "mlx", modelId: "whisper-large-v3-turbo" }, pendingCount: 2, completedCount: 0, failedCount: 0, current: null };
 const reply = (data, status = 200) => new Response(JSON.stringify({ ok: true, data }), { status });
 
-test("legacy collection/configuration requires local capabilities and never silently falls back", async t => {
+test("legacy collection requires local capabilities and never silently falls back", async t => {
   const ssr = await contentFactorySsr(t);
   const { cloud } = await ssr.load("/src/features/content-factory/cloud.ts");
   const calls = [];
@@ -17,10 +17,10 @@ test("legacy collection/configuration requires local capabilities and never sile
     if (String(url).endsWith("/transcriptions/capabilities")) return available ? reply({ version: 1, execution: "local", available: true }) : reply({}, 404);
     return reply({ jobId: "local-collect", status: "queued" });
   });
-  for (const action of [() => cloud.createLinkInspiration("https://v.douyin.com/video"), () => cloud.runRadar(), () => cloud.saveRadar({ keywords: ["test"], creators: [], platforms: ["抖音"], schedule: "manual" })]) {
+  for (const action of [() => cloud.createLinkInspiration("https://v.douyin.com/video"), () => cloud.runRadar()]) {
     await assert.rejects(action(), error => error.code === "LOCAL_TRANSCRIPTION_UNAVAILABLE");
   }
-  assert.ok(calls.every(call => (call.url.endsWith("/transcriptions/capabilities") || call.url.endsWith("/asr/capabilities"))), "no config/paid mutation on old server");
+  assert.ok(calls.every(call => (call.url.endsWith("/transcriptions/capabilities") || call.url.endsWith("/asr/capabilities"))), "no collection mutation on old server");
   available = true; calls.length = 0;
   await cloud.createLinkInspiration("https://v.douyin.com/video");
   assert.equal(calls.length, 3);

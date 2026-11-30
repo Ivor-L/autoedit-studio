@@ -28,6 +28,7 @@ window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
     return Response.json({ totalCredits: 2, requiredCredits: 2, estimateOnly: true, sufficient: true });
   }
   if (init.method && init.method !== "GET") { writes.push(String(url)); throw new Error("Paid task forbidden in preview test"); }
+  if (path === "/api/effects") return Response.json([]);
   if (path === "/api/jobs") { jobReads += 1; return new Response("[]"); }
   if (path === "/api/presets") {
     presetReads += 1;

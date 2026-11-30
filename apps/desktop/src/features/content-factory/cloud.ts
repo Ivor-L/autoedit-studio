@@ -198,9 +198,38 @@ export interface RadarState {
   serviceAvailable: boolean;
 }
 
+export interface RadarCreatorSuggestion {
+  name: string;
+  platform?: string;
+  reason?: string;
+}
 export interface RadarSuggestion {
   keywords: string[];
-  creators: string[];
+  creators: RadarCreatorSuggestion[];
+}
+
+/** Normalize the service contract and older string suggestions without coercing objects. */
+function radarSuggestions(value: unknown): RadarSuggestion {
+  if (!value || typeof value !== "object" || !("keywords" in value) || !Array.isArray(value.keywords)) {
+    throw new CloudError("server", "Invalid keyword suggestions", 502);
+  }
+  const keywords = [...new Set(value.keywords.filter((item): item is string => typeof item === "string")
+    .map(item => item.trim()).filter(item => item.length > 0 && item.length <= 20))].slice(0, 10);
+  if (!keywords.length) throw new CloudError("server", "No usable keyword suggestions", 502);
+  const rows = "creators" in value && Array.isArray(value.creators) ? value.creators : [];
+  const creators: RadarCreatorSuggestion[] = [];
+  for (const row of rows) {
+    const item: unknown = typeof row === "string" ? { name: row } : row;
+    if (!item || typeof item !== "object" || !("name" in item) || typeof item.name !== "string") continue;
+    const name = item.name.trim().slice(0, 30);
+    if (!name || creators.some(creator => creator.name === name)) continue;
+    creators.push({ name,
+      ...("platform" in item && typeof item.platform === "string" && ["小红书", "抖音", "视频号"].includes(item.platform) ? { platform: item.platform } : {}),
+      ...("reason" in item && typeof item.reason === "string" && item.reason.trim() ? { reason: item.reason.trim().slice(0, 60) } : {}),
+    });
+    if (creators.length === 10) break;
+  }
+  return { keywords, creators };
 }
 
 export interface RadarRunPlan {
@@ -322,8 +351,9 @@ export const cloud = {
 
   resolveRadarCreator: (url: string, idempotencyKey: string, signal?: AbortSignal) => cloudRequest<CreatorLookupJob>("/radar/creators/resolve", { method: "POST", body: { url, idempotencyKey }, signal }),
   radar: () => cloudRequest<RadarState>("/radar"),
-  saveRadar: async (config: RadarConfig) => { await requireLocalTranscription(); return cloudRequest<RadarState>("/radar", { method: "PUT", body: config }); },
-  suggestRadar: (intro: string) => cloudRequest<RadarSuggestion>("/radar/suggest", { method: "POST", body: { intro } }),
+  // Saving follows is configuration only, not collection or transcription consent.
+  saveRadar: (config: RadarConfig) => cloudRequest<RadarState>("/radar", { method: "PUT", body: config }),
+  suggestRadar: (intro: string) => cloudRequest<unknown>("/radar/suggest", { method: "POST", body: { intro } }).then(radarSuggestions),
   planRadarRun: async () => {
     await requireLocalTranscription();
     const quote = await cloudRequest<RadarRunPlan>("/radar/run", { method: "POST", body: { confirm: false } });

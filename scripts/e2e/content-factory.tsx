@@ -151,7 +151,7 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     if (path === "/radar/creators/resolve" && creatorMode === "failed") return ok({ jobId: "creator-failed", status: "failed", credits: 2, result: {}, error: "未识别到博主，积分已退回" });
     if (path === "/radar/creators/resolve" && creatorMode === "held") await new Promise<void>(resolve => { releaseCreator = resolve; });
     if (path === "/radar/creators/resolve") return ok({ jobId: "creator-lookup-1", status: "completed", credits: 2, result: { creator: { id: "creator-xhs-canonical", name: "新博主", platform: "小红书", accountRef: "64abc1234567890123456789", enabled: true, avatarUrl: "https://cdn.invalid/creator.jpg", profileUrl: "https://www.xiaohongshu.com/user/profile/64abc1234567890123456789", followerCount: 0 } } });
-    if (path === "/radar/suggest") return ok({ keywords: ["表达"], creators: [] });
+    if (path === "/radar/suggest") return ok({ keywords: ["AI剪辑", "一键成片"], creators: [{ platform: "抖音", name: "剪辑工具测评", reason: "真实产品体验" }, { platform: "小红书", name: "AI效率工具", reason: "工具教程" }] });
     if (path === "/radar/run") {
       if (!body?.confirm) return ok({ requestCount: 2, totalCredits: 8, enabled: true, balance: 100, requiresConfirmation: true });
       backend.radarRuns += 1; backend.radarPolls = 0;
@@ -165,7 +165,8 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     }
   }
   if (url.startsWith(ENGINE)) engineCalls.push(url.slice(ENGINE.length));
-  if ([`${ENGINE}/api/jobs`, `${ENGINE}/api/effects`, `${ENGINE}/api/extractions`].includes(url)) return reply(200, []);
+  if (url === `${ENGINE}/api/effects`) return reply(200, ["frame", "circle", "blur", "tear", "spot"].map(mode => ({ id: `hook-${mode}`, name: mode, component: "Hook", desc: "", category: "开场", styles: ["财经", "科普"], sources: [], tags: [], notes: [], official: true, pending: false, usedBy: [], image: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="160"><rect width="90" height="160" fill="gray"/></svg>'), video: null })));
+  if ([`${ENGINE}/api/jobs`, `${ENGINE}/api/extractions`].includes(url)) return reply(200, []);
   if (url === `${ENGINE}/api/health`) return reply(200, { features: { localExtract: false } });
   if (url === `${ENGINE}/api/materials/folders`) return reply(200, [{ id: "samples", name: "样片", count: 2 }]);
   if (url === `${ENGINE}/api/presets`) {
@@ -421,7 +422,7 @@ async function checkSelection(scope: ParentNode = document) {
   assert(focusedInput.boxShadow === "none" && focusedInput.borderTopWidth === "0px" && focusShell.borderTopWidth === "1px", "composer has one outer focus boundary only");
   const addButton = () => document.querySelector<HTMLButtonElement>('[data-action="add-idea"]')!;
   assert(!dialog(), "projects start inline, without another create-project dialog");
-  assert(document.querySelector('[data-action="focus-project-input"]') && !document.querySelector(".cf-filters"), "one add tile and no duplicate lower idea list");
+  assert(!document.querySelector('[data-action="focus-project-input"],[data-add-project-card]') && !document.querySelector(".cf-filters"), "no add-work tile or duplicate lower idea list");
   assert(document.querySelectorAll("[data-project-grid]").length === 1, "one unified project grid");
   assert(addButton().disabled, "an empty box cannot be submitted");
   type(composer(), "讲开头");
@@ -573,8 +574,8 @@ async function checkSelection(scope: ParentNode = document) {
   }
   assert(!step("presenter").textContent!.includes("免费图库的实拍图"), "material explanation is removed");
   assert(!step("presenter").textContent!.includes("普通话") && !step("presenter").textContent!.includes("上传一段声音"), "no language or voice choice");
-  await until(() => step("presenter").querySelector('[data-hook="frame"] video'), "openings offered with previews");
-  assert(step("presenter").querySelector('[data-hook="frame"] video')!.getAttribute("poster")!.endsWith("/files/library/effects/hook-frame.jpg"), "an opening shows its preview picture");
+  await until(() => step("presenter").querySelector('[data-hook="frame"] img'), "openings offered with previews");
+  assert(step("presenter").querySelector('[data-hook="frame"] img')!.getAttribute("src")!.startsWith("data:image/svg+xml,"), "an opening shows its preview picture");
   click(step("presenter").querySelector<HTMLButtonElement>('[data-hook="circle"]')!);
   assert(step("presenter").querySelector('[data-hook="circle"]')!.getAttribute("aria-checked") === "true", "an opening is picked by its preview");
   click(buttonWith("无声", step("presenter")));
@@ -671,6 +672,15 @@ async function checkSelection(scope: ParentNode = document) {
   await until(() => dialog()?.querySelector('textarea[aria-label="关注的话题"]'), "add dialog opens on request");
   assert(!dialog()!.querySelector("details")!.open, "AI keyword help starts collapsed");
   const keywordInput = () => dialog()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="关注的话题"]')!;
+  dialog()!.querySelector("details")!.open = true;
+  type(dialog()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="你想找什么内容？"]')!, "我是剪辑工具开发者，希望分享AI自动剪辑的使用方法和真实效果。");
+  click(buttonWith("AI 生成关键词", dialog()!));
+  await until(() => dialog()?.querySelector(".cf-radar-suggestions"), "structured suggestion response shown");
+  assert(!dialog()!.textContent!.includes("[object Object]") && dialog()!.textContent!.includes("剪辑工具测评") && dialog()!.textContent!.includes("真实产品体验"), "creator suggestions show real fields, never object coercion");
+  assert(document.querySelector<HTMLButtonElement>('[data-action="save-radar-add"]')!.disabled && dialog()!.textContent!.includes("选择关键词"), "unselected suggestions explain why Save is disabled");
+  click(document.querySelector<HTMLButtonElement>('[data-action="select-radar-keywords"]')!);
+  assert(keywordInput().value.includes("AI剪辑") && keywordInput().value.includes("一键成片"), "select-all fills explicit keyword choices");
+  assert(!document.querySelector<HTMLButtonElement>('[data-action="save-radar-add"]')!.disabled, "explicit selection enables save");
   type(keywordInput(), "开头，口播\nAI");
   backend.radarSaveFailures = 1;
   click(document.querySelector<HTMLButtonElement>('[data-action="save-radar-add"]')!);
@@ -738,6 +748,23 @@ async function checkSelection(scope: ParentNode = document) {
   const deleteKeyword = buttonWith("删除", sourceCard("keyword", "AI")!);
   click(deleteKeyword); assert(backend.radarConfig.keywords.includes("AI"), "first click does not delete config");
   click(deleteKeyword); await until(() => !sourceCard("keyword", "AI"), "confirmed source removed");
+  for (const label of ["口播", "开头"]) {
+    const chip = sourceCard("keyword", label)!;
+    const remove = chip.querySelector<HTMLButtonElement>(".cf-radar-keyword-delete button")!;
+    assert(getComputedStyle(remove).opacity === "1", "keyword delete stays visible without hover");
+    const beforeWidth = chip.getBoundingClientRect().width;
+    click(remove);
+    assert(Math.abs(chip.getBoundingClientRect().width - beforeWidth) < 1, "arming deletion never moves/wraps the chip");
+    click(remove); await until(() => !sourceCard("keyword", label), "last keyword deletion acknowledged");
+  }
+  assert(backend.radarConfig.keywords.length === 0 && backend.radarConfig.creators.length === 2, "zero keywords persists without deleting followed accounts");
+  await (window as unknown as { setFactoryPage(value: string): Promise<void> }).setFactoryPage("radar");
+  assert(!document.querySelector('[data-radar-kind="keyword"]'), "deleted final keyword stays gone after remount");
+  click(document.querySelector<HTMLButtonElement>('[data-action="radar-add"]')!);
+  await until(() => dialog()?.querySelector('textarea[aria-label="关注的话题"]'), "restore test keyword via explicit form");
+  type(dialog()!.querySelector<HTMLTextAreaElement>('textarea[aria-label="关注的话题"]')!, "口播");
+  click(document.querySelector<HTMLButtonElement>('[data-action="save-radar-add"]')!);
+  await until(() => !dialog() && sourceCard("keyword", "口播"), "fixture ready for run checks");
   click(document.querySelector<HTMLButtonElement>('[data-action="radar-plan"]')!);
   await until(() => dialog()?.textContent?.includes("8 积分"), "backend quote shown before running");
   assert(backend.radarRuns === 0, "quote incurs no run");
@@ -877,13 +904,11 @@ Object.assign(window, {
     assert(dock, "composer floats in a content-owned bottom dock");
     const surface = document.querySelector<HTMLElement>(".cf-library-surface")!, route = surface.querySelector<HTMLElement>(".cf-library-scroll")!;
     const firstTile = document.querySelector<HTMLElement>("[data-project-grid]")!.firstElementChild!;
-    assert(firstTile.matches("[data-add-project-card]"), "first grid tile adds a project");
-    const beforeAdd = currentFactory().projects.length;
-    click(firstTile.querySelector<HTMLButtonElement>("button")!);
-    assert(document.activeElement === input && currentFactory().projects.length === beforeAdd, "add tile only focuses the existing draft input");
-    const firstCard = document.querySelector<HTMLElement>(".cf-project-card")!;
-    const tileRect = firstTile.getBoundingClientRect(), cardRect = firstCard.getBoundingClientRect();
-    assert(Math.abs(tileRect.width - cardRect.width) < 1 && Math.abs(tileRect.height - cardRect.height) < 1, "add tile matches project card dimensions, including narrow stacked rows");
+    assert(firstTile.matches(".cf-project-card"), "the grid starts with an existing work, not an add tile");
+    assert(!document.querySelector("[data-add-project-card],[data-action=focus-project-input]"), "add-work tile is removed");
+    const beforeFocus = currentFactory().projects.length;
+    input.focus();
+    assert(document.activeElement === input && currentFactory().projects.length === beforeFocus, "bottom draft input remains usable without creating an empty work");
     for (const card of document.querySelectorAll<HTMLElement>(".cf-project-card")) {
       const body = card.querySelector<HTMLElement>(".cf-card-body")!, dots = body.querySelector<HTMLElement>(".cf-stage-states")!;
       assert(getComputedStyle(body).minHeight === "0px" && body.getBoundingClientRect().bottom - dots.getBoundingClientRect().bottom < 20, "project card has no forced empty footer");

@@ -19,6 +19,9 @@ const thumbnail = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:/
 const base: JobSummary = { id: "render", title: "Smart edit task", style: "fixture", status: "running", progress: 0.37, stage: "Render scenes", updatedAt: 1, sceneCount: 1, duration: 20, thumb: thumbnail, video: null, drafts: [] };
 const initialJobs = (): JobSummary[] => [{ ...base, id: "queued", title: "Queued", status: "queued", progress: 0 }, base, { ...base, id: "unknown", title: "Unknown", progress: NaN }, { ...base, id: "planned", title: "Planned", status: "planned" }, { ...base, id: "draft", title: "Draft", status: "draft" }, { ...base, id: "review", title: "Review", status: "review" }, { ...base, id: "failed", title: "Failed", status: "failed", error: "Controlled failure" }, { ...base, id: "done", title: "Done", status: "done", progress: 1, video }];
 let jobs = initialJobs();
+const hookModes = ["frame", "circle", "blur", "tear", "spot"];
+let missingPreviews = false;
+let releaseEffects: (() => void) | null = null, holdEffects = true;
 let detail: JobDetail = { ...base, scenes: [], review: "", log: "", storyboard: [] };
 const scene = { id: "scene-1", component: "caption", name: "Existing scene", start: 0, end: 2, said: "Saved spoken words", shown: ["Existing visual"], note: "", variant: { key: "look", value: "one", options: ["one", "two"] }, thumbs: [] };
 let failDelete = false, holdDelete = false;
@@ -43,7 +46,11 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
   if (init.method && init.method !== "GET") throw new Error("Unexpected mutation/model work forbidden");
   if (path === "/api/jobs") return new Response(JSON.stringify(jobs));
   if (path.startsWith("/api/jobs/")) return new Response(JSON.stringify(detail));
-  if (path === "/api/presets") return new Response(JSON.stringify([{ id: "fixture", title: "Fixture preset", cover: null, hooks: [], tags: [] }]));
+  if (path === "/api/effects") {
+    if (holdEffects) await new Promise<void>(resolve => { releaseEffects = resolve; });
+    return Response.json(missingPreviews ? [] : hookModes.map(mode => ({ id: `hook-${mode}`, image: thumbnail, video })));
+  }
+  if (path === "/api/presets") return new Response(JSON.stringify([{ id: "fixture", title: "Fixture preset", cover: null, hooks: hookModes, tags: [] }]));
   throw new Error(`Unexpected read ${path}`);
 }) as typeof fetch;
 await i18n.use(initReactI18next).init({ lng: "zh-CN", fallbackLng: "en", resources: { "zh-CN": { translation: {} }, en: { translation: {} } } });
@@ -59,8 +66,65 @@ const card = (title: string) => cards().find(node => node.querySelector(".autoed
 const button = (scope: ParentNode, label: string) => [...scope.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent?.trim() === label)!;
 const refresh = async () => { [...intervals.values()].filter(timer => timer.ms === 4000).forEach(timer => timer.fn()); await new Promise(resolve => requestAnimationFrame(resolve)); };
 Object.assign(window, {
+  async hookPreviewProbe() {
+    await until(() => releaseEffects && document.querySelector('[data-hook="tear"]'), "effect catalog requested by shared options");
+    const tear = document.querySelector<HTMLButtonElement>('[data-hook="tear"]')!;
+    flushSync(() => tear.click());
+    check(tear.getAttribute("aria-checked") === "true", "opening selectable before preview response");
+    holdEffects = false; releaseEffects!(); releaseEffects = null;
+    await until(() => document.querySelectorAll(".autoedit-hook-thumb video").length === 5, "all five authoritative previews loaded");
+    const tearSelected = () => document.querySelector('[data-hook="tear"]')?.getAttribute("aria-checked") === "true";
+    check(tearSelected(), "late catalog never changes user opening");
+    check(!document.querySelector('[data-hook="none"] video,[data-hook="none"] img,[data-hook="auto"] video,[data-hook="auto"] img'), "none and auto always show glyphs");
+    check(requests.filter(r => r.path === "/api/effects").length === 1, "shared options read the catalog once, not per tile");
+    for (const mode of hookModes) {
+      const tile = document.querySelector<HTMLButtonElement>(`[data-hook="${mode}"]`)!;
+      const clip = tile.querySelector<HTMLVideoElement>("video")!;
+      check(clip.getAttribute("src") === video && clip.getAttribute("poster") === thumbnail, "catalog media used, no synthesized filenames");
+      tile.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await until(() => clip.videoWidth === 160 && !clip.paused, "actual hover video decoded and playing");
+      tile.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+      check(clip.paused && clip.currentTime === 0, "leave pauses and resets clip");
+      check(tearSelected(), "hover never changes selection");
+    }
+    const lateTile = document.querySelector('[data-hook="frame"]')!;
+    const lateClip = lateTile.querySelector<HTMLVideoElement>("video")!;
+    const nativePlay = lateClip.play;
+    let resolvePlay: (() => void) | undefined;
+    lateClip.play = () => new Promise<void>(resolve => { resolvePlay = resolve; });
+    try {
+      lateTile.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      check(resolvePlay, "hover requested playback at the media boundary");
+      lateTile.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+      await nativePlay.call(lateClip);
+      lateClip.currentTime = 0.2;
+      resolvePlay!();
+      await until(() => lateClip.paused && lateClip.currentTime === 0, "late play resolution after pointer leave is stopped and reset");
+    } finally {
+      lateClip.play = nativePlay;
+      lateClip.pause(); lateClip.currentTime = 0;
+    }
+    const blur = document.querySelector('[data-hook="blur"]')!;
+    flushSync(() => blur.querySelector("video")!.dispatchEvent(new Event("error")));
+    check(!blur.querySelector("video") && blur.querySelector("img"), "broken clip retains catalog poster");
+    flushSync(() => blur.querySelector("img")!.dispatchEvent(new Event("error")));
+    check(!blur.querySelector("video,img") && blur.querySelector("svg"), "unavailable media has honest glyph fallback");
+    missingPreviews = true; render();
+    await until(() => document.querySelector('[data-hook="spot"]') && requests.filter(r => r.path === "/api/effects").length >= 2, "missing preview catalog read");
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    check(!document.querySelector(".autoedit-hook-thumb video,.autoedit-hook-thumb img"), "missing media never requests legacy paths");
+    const missing = document.querySelector<HTMLButtonElement>('[data-hook="spot"]')!;
+    flushSync(() => missing.click());
+    check(missing.getAttribute("aria-checked") === "true" && !missing.disabled, "preview absence does not disable or reselect effect");
+    check(requests.every(r => r.method === "GET"), "preview reads perform no paid mutation");
+    missingPreviews = false; render();
+    await until(() => document.querySelectorAll(".autoedit-hook-thumb video").length === 5, "restore preview fixture");
+    return { fiveModes: true, catalogUrls: true, hoverDecoded: true, latePlayFence: true, preservesChoice: true, mediaFallback: true, missingCatalog: true, getOnly: true };
+  },
   async generationProbe() {
     await until(() => cards().length === jobs.length, "job cards loaded");
+    check(!document.querySelector('[data-action="save-edit-work"],.autoedit-job-credits'), "task grid has no save-to-work or spend rows");
+    check(!document.querySelector(".autoedit-setup > .cf-note"), "submit has no standing fee/disclosure notes");
     check(card("Smart edit task").querySelector(".cf-generation-flow"), "running smart-edit cover uses the shared generation overlay");
     check(card("Queued").querySelector(".cf-generation-flow"), "queued task uses shared pending background");
     for (const title of ["Queued", "Smart edit task", "Unknown"]) check(!card(title).querySelector(".autoedit-job-thumb > img, .autoedit-job-thumb > video"), `${title} must not load a source thumbnail while generating`);

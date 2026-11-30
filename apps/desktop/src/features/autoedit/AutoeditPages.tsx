@@ -1,4 +1,3 @@
-import { factoryText } from "../content-factory/text";
 import { useTranslation } from "react-i18next";
 import { localVideoDuration, useConfiguredQuote, quotedLabel, quoteCopy } from "../creator/useConfiguredQuote";
 import { CreatorError } from "../creator/CreatorError";
@@ -6,7 +5,6 @@ import { useCreatorAccount } from "../creator/useCreatorAccount";
 import { rememberCreatorJob, useCreatorJobStatus } from "../creator/jobStatus";
 import { consumeCreatorRoute, useCreatorRouteRequest } from "../creator/jobRoutes";
 import { acknowledgeCreatorNavigation } from "../creator/useCreatorJobObserver";
-import { EditJobWorkAction } from "../creator/EditJobWorkAction";
 // Smart edit page: setup column (video + preset) | tiled portrait job cards. The presets module is AutoeditPresets.tsx.
 // Data comes from the local editing engine (engine.ts); nothing here touches the filesystem directly.
 import { useEffect, useRef, useState } from "react";
@@ -93,12 +91,11 @@ export function EditPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [durationError, setDurationError] = useState(false);
   const [mediaDuration, setMediaDuration] = useState<{ file: File; seconds: number } | null>(null);
   useEffect(() => {
-    setMediaDuration(null); setDurationError(false); if (!file) return;
+    setMediaDuration(null); if (!file) return;
     const controller = new AbortController();
-    void localVideoDuration(file, controller.signal).then(seconds => { if (!controller.signal.aborted) setMediaDuration({ file, seconds }); }, () => { if (!controller.signal.aborted) setDurationError(true); });
+    void localVideoDuration(file, controller.signal).then(seconds => { if (!controller.signal.aborted) setMediaDuration({ file, seconds }); }, () => { /* Keep the normal submit path available when the preview cannot determine duration. */ });
     return () => controller.abort();
   }, [file]);
   const quote = useConfiguredQuote("/api/jobs/quote", file && mediaDuration?.file === file ? { durationSeconds: mediaDuration.seconds, trim: choices.trim, output: choices.output } : null);
@@ -211,8 +208,6 @@ export function EditPage() {
             >
               <IconSparkles size={14} aria-hidden /> {busy ?? (!file ? qtx.noVideo : quotedLabel(tx.start, quote.quote, i18n.language))}
             </Button>
-            {file ? <small className="cf-note">{quote.quote ? `${qtx.service} · ${qtx.separate}` : quote.error || durationError ? qtx.unavailable : qtx.waiting}</small> : null}
-            {file ? <small className="cf-note">{factoryText(i18n.language).editCloudDisclosure}</small> : null}
             {submitError ? <CreatorError error={submitError} /> : null}
             {rechargeUrl ? (
               <button type="button" className="autoedit-act primary autoedit-recharge-btn" onClick={() => openExternal(rechargeUrl)}>
@@ -367,10 +362,6 @@ function JobCard({ job, tx, onFailedDetail, onPlay, onPublish, onChanged }: {
       </div>
       <div className="autoedit-job-body">
         <strong className="autoedit-job-title">{job.title}</strong>
-        <EditJobWorkAction job={job} />
-        {job.credits?.total ? (
-          <span className="autoedit-job-credits">{tx.spent} {job.credits.total.toLocaleString()} {tx.credits}</span>
-        ) : null}
       </div>
     </div>
   );

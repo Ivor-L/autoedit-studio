@@ -42,7 +42,7 @@ export function AutoeditBrand() {
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: AutoeditPage) => void }) {
   const tx = useAutoeditText();
   const outcomes = useCreatorUnread(), noticesTx = useCreatorNoticeText();
-  const [noticeGroup, setNoticeGroup] = useState<"factory" | "edit" | null>(null);
+  const [noticeGroup, setNoticeGroup] = useState<"factory" | null>(null);
   const currentHub = hubOf(page);
   return (
     <div className="autoedit-nav" role="group" aria-label={tx.navLabel}>
@@ -59,12 +59,12 @@ export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (p
             onClick={() => {
               rememberHubPage(target);
               onNavigate(target);
-              if ((id === "factory" && outcomes.factory) || (id === "edit" && outcomes.edit)) setNoticeGroup(id);
+              if (id === "factory" && outcomes.factory) setNoticeGroup(id);
             }}
           >
             <Icon size={15} aria-hidden />
             <span className="sidebar-primary-label">{tx[label]}</span>
-            {((id === "factory" && outcomes.factory) || (id === "edit" && outcomes.edit)) ?
+            {id === "factory" && outcomes.factory ?
               <span className="creator-nav-unread" role="img" aria-label={noticesTx.unread} /> : null}
           </button>
         );

@@ -92,11 +92,13 @@ export function Modal({ title, tx, onClose, children, footer, wide }: {
 }
 
 /** Two-step delete: the first click arms it, the second confirms; leaving the button disarms it. */
-export function ConfirmDelete({ tx, onConfirm, disabled, compact }: {
+export function ConfirmDelete({ tx, onConfirm, disabled, compact, iconOnly = false }: {
   tx: FactoryText;
   onConfirm: () => void;
   disabled?: boolean;
   compact?: boolean;
+  /** Stable-size two-step confirmation for wrapping keyword chips. */
+  iconOnly?: boolean;
 }) {
   const [armed, setArmed] = useState(false);
   return (
@@ -105,6 +107,7 @@ export function ConfirmDelete({ tx, onConfirm, disabled, compact }: {
       className={`autoedit-act danger ${armed ? "confirming" : ""}`}
       disabled={disabled}
       aria-label={armed ? tx.confirmDelete : tx.delete}
+      title={armed ? tx.confirmDelete : tx.delete}
       onMouseLeave={() => setArmed(false)}
       onBlur={() => setArmed(false)}
       onClick={(event) => {
@@ -115,7 +118,7 @@ export function ConfirmDelete({ tx, onConfirm, disabled, compact }: {
       }}
     >
       <IconTrash size={14} aria-hidden />
-      {compact && !armed ? null : armed ? tx.confirmDelete : tx.delete}
+      {iconOnly || (compact && !armed) ? null : armed ? tx.confirmDelete : tx.delete}
     </button>
   );
 }

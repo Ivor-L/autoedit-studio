@@ -37,8 +37,12 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const styles = page("styles");
   assert.match(styles, /id="nexcut-hub-tab-styles"[^>]*aria-selected="true"[^>]*>写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  assert.match(inspiration, /data-section="projects"[\s\S]*data-project-grid[\s\S]*data-add-project-card[\s\S]*cf-library-dock[\s\S]*cf-composer/);
-  assert.match(inspiration, /data-action="focus-project-input"[^>]*[\s\S]*添加作品/);
+  assert.match(inspiration, /data-section="projects"[\s\S]*data-project-grid[\s\S]*cf-library-dock[\s\S]*cf-composer/);
+  for (const language of ["zh-CN", "en"]) {
+    const html = page("inspiration", language);
+    assert.doesNotMatch(html, /data-add-project-card|focus-project-input|cf-project-add-button/);
+    assert.ok(html.includes('data-action="add-idea"'), "the existing bottom composer remains");
+  }
   for (const gone of ['data-action="new-project"', 'data-action="create-project"', '<h2>灵感</h2>', 'class="cf-filters"']) assert.ok(!inspiration.includes(gone), gone);
   assert.ok(!page("inspiration", "en").includes('data-action="new-project"'));
   const projectsRoute = page("projects");

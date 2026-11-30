@@ -38,6 +38,7 @@ app.whenReady().then(async () => {
   const errors = []; win.webContents.on("console-message", event => { if (event.level === "error") errors.push(event.message); });
   try {
     await win.loadFile(path.join(__dirname, "index.html"));
+    const hooks = await win.webContents.executeJavaScript("window.hookPreviewProbe()");
     const result = await win.webContents.executeJavaScript("window.generationProbe()");
     const recovery = await win.webContents.executeJavaScript("window.recoveryProbe()");
     win.webContents.debugger.attach("1.3");
@@ -76,7 +77,7 @@ app.whenReady().then(async () => {
     const reduced = await win.webContents.executeJavaScript('({ reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, animation: [...document.querySelectorAll(".cf-generation-base,.cf-generation-flow,.cf-generation-flow>span")].map(node => getComputedStyle(node).animationName) })');
     if (!reduced.reduced || reduced.animation.some(value => value !== "none")) throw Error("Reduced motion: " + JSON.stringify(reduced));
     if (errors.length) throw Error(errors.join("\\n"));
-    fs.writeFileSync(path.join(__dirname, "result.json"), JSON.stringify({ ...result, recovery, reduced, consoleErrors: errors }, null, 2));
+    fs.writeFileSync(path.join(__dirname, "result.json"), JSON.stringify({ ...result, hooks, recovery, reduced, consoleErrors: errors }, null, 2));
     console.log("VIDEO_OUTPUT_PROBE " + JSON.stringify(result)); app.exit(0);
   } catch (error) { console.error(error.stack); app.exit(1); }
 });

@@ -17,9 +17,9 @@ import "./job-notices.css";
 export function useCreatorUnread() {
   const accountId = useSyncExternalStore(subscribeCreatorJobs, creatorObservationAccount, creatorObservationAccount);
   const { state } = useFactory();
-  const notices = (state.creatorNotices ?? []).filter(item => item.accountId === accountId && !item.readAt);
-  return { accountId, notices, edit: notices.some(item => item.kind === "edit" && item.target.kind === "edit"),
-    factory: notices.some(item => item.kind !== "edit" || item.target.kind !== "edit") };
+  // Historical edit notices remain stored, but no longer request attention.
+  const notices = (state.creatorNotices ?? []).filter(item => item.accountId === accountId && !item.readAt && item.kind !== "edit");
+  return { accountId, notices, edit: false, factory: notices.length > 0 };
 }
 
 /** Navigation displays an explicit result list; opening a hub never silently clears every notice. */

@@ -131,7 +131,7 @@ export function RadarPanel({ tx, items = [], onRan, onShow }: {
             <Button className="cf-radar-keyword-open" disabled={busy !== null} title={word} aria-label={`${word} · ${tx.radarCollected(count)}`} onClick={() => onShow?.(target)}>
               <span className="cf-radar-keyword-label">{word}</span><span className="cf-radar-keyword-count" data-radar-count={count}>{count}</span>
             </Button>
-            <div className="cf-radar-keyword-delete"><ConfirmDelete tx={tx} compact disabled={busy !== null} onConfirm={() => remove(target)} /></div>
+            <div className="cf-radar-keyword-delete"><ConfirmDelete tx={tx} compact iconOnly disabled={busy !== null} onConfirm={() => remove(target)} /></div>
           </article>;
         })}
       </div>

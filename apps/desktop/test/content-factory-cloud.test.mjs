@@ -245,3 +245,27 @@ test("script capabilities fall back only on absent endpoint and preserve errors 
   globalThis.fetch = async () => json(503, { detail: "Unavailable" });
   await assert.rejects(cloud.scriptCapabilities(), error => error instanceof CloudError && error.status === 503);
 });
+
+
+test("radar suggestions normalize structured creators and legacy names without object coercion", async t => {
+  t.mock.method(globalThis, "fetch", async () => json(200, { ok: true, data: {
+    keywords: ["AI剪辑", " AI剪辑 ", {}, null, "一键成片"],
+    creators: [{ platform: "抖音", name: "剪辑工具测评", reason: "真实产品体验" }, "旧版搜索词", null, {}, { name: { wrong: true } }],
+  } }));
+  assert.deepEqual(await cloud.suggestRadar("A sufficiently long creator introduction"), {
+    keywords: ["AI剪辑", "一键成片"],
+    creators: [{ platform: "抖音", name: "剪辑工具测评", reason: "真实产品体验" }, { name: "旧版搜索词" }],
+  });
+});
+
+test("radar config editing does not require ASR availability or start paid work", async t => {
+  const calls = [], config = { keywords: [], creators: [{ id: "creator", name: "Kept account", platform: "小红书", accountRef: "owner" }], platforms: ["小红书"], schedule: "manual" };
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    calls.push({ path: new URL(String(url)).pathname, method: init.method, body: init.body });
+    if (String(url).endsWith("/radar")) return json(200, { ok: true, data: { config, serviceAvailable: true, nextRunAt: null } });
+    return json(503, { detail: "ASR unavailable" });
+  });
+  assert.deepEqual((await cloud.saveRadar(config)).config, config);
+  assert.equal(calls.length, 1); assert.equal(calls[0].method, "PUT");
+  assert.deepEqual(JSON.parse(calls[0].body), config);
+});

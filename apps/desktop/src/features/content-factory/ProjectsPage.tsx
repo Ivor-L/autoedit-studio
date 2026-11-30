@@ -1,7 +1,6 @@
 // One project grid below the inline composer. Manual sources are projects, not a second library.
 import { useEffect, useState, type ReactNode } from "react";
-import { IconPlus, IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, IconVideo } from "../../components/icons";
-import { Button } from "../../components/ui";
+import { IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, IconVideo } from "../../components/icons";
 import type { Inspiration } from "./cloud";
 import { STAGES, inspirationSource, type StageId, type StageState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
@@ -45,8 +44,7 @@ export function projectEntries(projects: ContentProject[], sources: Inspiration[
   ];
 }
 
-export function ProjectsSection({ tx, sources = [], children, pending = false, onAdd, onOpenSource, onDelete }: {
-  onAdd?: () => void;
+export function ProjectsSection({ tx, sources = [], children, pending = false, onOpenSource, onDelete }: {
   tx: FactoryText;
   sources?: Inspiration[];
   children?: ReactNode;
@@ -58,13 +56,8 @@ export function ProjectsSection({ tx, sources = [], children, pending = false, o
   const entries = projectEntries(state.projects, sources);
   return <section className="cf-section" aria-label={tx.projectsTitle} data-section="projects">
     <ErrorNote error={status.error} tx={tx} />
-    {!onAdd && status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
+    {status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
     <div className="cf-grid cf-project-grid" data-project-grid>
-      {onAdd ? <article className="cf-card cf-project-add" data-add-project-card>
-        <Button variant="ghost" className="cf-project-add-button" data-action="focus-project-input" onClick={onAdd}>
-          <IconPlus size={28} aria-hidden /><span>{tx.addProject}</span>
-        </Button>
-      </article> : null}
       {children}
       {entries.map((entry) => <ProjectCard key={entry.project ? `project:${entry.project.id}` : `source:${entry.source!.id}`}
         entry={entry} script={state.scripts.find((script) => script.id === entry.project?.scriptId)} tx={tx}

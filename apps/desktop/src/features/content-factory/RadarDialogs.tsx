@@ -4,7 +4,7 @@ import { Button, CheckboxGroup, Field, Input, SegmentedControl, Select, Textarea
 import { IconCheck } from "../../components/icons";
 import { api } from "../../lib/api";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
-import { cloud, CloudError, type RadarConfig } from "./cloud";
+import { cloud, CloudError, type RadarConfig, type RadarSuggestion } from "./cloud";
 import { creatorProfileUrl, lookupRadarCreator } from "./creatorLookup";
 import { ErrorNote, Modal } from "./FactoryParts";
 import { appendCreator, RADAR_PLATFORMS, splitKeywords } from "./radarModel";
@@ -21,7 +21,7 @@ export function RadarAddDialog({ tx, config, onSave, onClose, unavailable, saveE
   const [keywords, setKeywords] = useState("");
   const [profile, setProfile] = useState("");
   const [intro, setIntro] = useState("");
-  const [suggestions, setSuggestions] = useState<{ keywords: string[]; creators: string[] }>({ keywords: [], creators: [] });
+  const [suggestions, setSuggestions] = useState<RadarSuggestion>({ keywords: [], creators: [] });
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<"resolve" | "save" | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -73,7 +73,8 @@ export function RadarAddDialog({ tx, config, onSave, onClose, unavailable, saveE
   const suggest = async () => {
     if (locked.current || intro.trim().length < 20) return;
     locked.current = true; setBusy(true); setError(null);
-    try { const value = await cloud.suggestRadar(intro.trim()); if (alive.current) setSuggestions(value); }
+    const epoch = accountEpoch.current;
+    try { const value = await cloud.suggestRadar(intro.trim()); if (alive.current && epoch === accountEpoch.current) setSuggestions(value); }
     catch (err) { if (alive.current) setError(err); }
     finally { locked.current = false; if (alive.current) setBusy(false); }
   };
@@ -98,11 +99,23 @@ export function RadarAddDialog({ tx, config, onSave, onClose, unavailable, saveE
       <Button disabled={busy || unavailable || intro.trim().length < 20} onClick={() => void suggest()}>
         {busy ? tx.radarSuggesting : tx.radarSuggest}
       </Button>
-      {suggestions.keywords.length ? <div className="cf-radar-suggestions" aria-label={tx.radarSuggested}>
-        {suggestions.keywords.map((word) => <Button key={word} disabled={busy || picked.includes(word) || config.keywords.includes(word)}
-          onClick={() => setKeywords([...picked, word].join("\n"))}>{word}</Button>)}
+      {suggestions.keywords.length ? <>
+        <p className="dest-row-meta" role="status">{tx.radarSelectKeywords}</p>
+        <Button size="sm" disabled={busy || nextKeywords.length >= 20} data-action="select-radar-keywords"
+          onClick={() => setKeywords([...picked, ...suggestions.keywords.filter(word => !config.keywords.includes(word) && !picked.includes(word)).slice(0, Math.max(0, 20 - nextKeywords.length))].join("\n"))}>{tx.radarSelectAll}</Button>
+        <div className="cf-radar-suggestions" aria-label={tx.radarSuggested}>
+          {suggestions.keywords.map((word) => <Button key={word} aria-pressed={picked.includes(word) || config.keywords.includes(word)}
+            disabled={busy || config.keywords.includes(word) || (!picked.includes(word) && nextKeywords.length >= 20)}
+            onClick={() => setKeywords((picked.includes(word) ? picked.filter(item => item !== word) : [...picked, word]).join("\n"))}>{word}</Button>)}
+        </div>
+      </> : null}
+      {suggestions.creators.length ? <div data-radar-creator-suggestions>
+        <p className="dest-row-meta">{tx.radarCreatorSuggestions}</p>
+        {suggestions.creators.map(creator => <p className="dest-row-meta" key={creator.name}>
+          <strong>{creator.name}</strong>{creator.platform ? ` · ${tx.platforms[creator.platform] ?? creator.platform}` : ""}
+          {creator.reason ? ` · ${creator.reason}` : ""}
+        </p>)}
       </div> : null}
-      {suggestions.creators.length ? <p className="dest-row-meta">{suggestions.creators.join(" · ")}</p> : null}
       </details>
     </> : <div data-creator-homepage-only>
       <Field label={tx.radarCreatorLink}>
@@ -112,6 +125,7 @@ export function RadarAddDialog({ tx, config, onSave, onClose, unavailable, saveE
       <p className="dest-row-meta">{tx.radarCreatorAuto}</p>
       {profile.trim() && !url ? <p className="cf-error" role="alert">{tx.radarCreatorLinkInvalid}</p> : null}
     </div>}
+    {kind === "keyword" && !canSave && picked.length ? <p className="dest-row-meta" role="status">{nextKeywords.length > 20 ? tx.radarKeywordLimit : tx.radarKeywordsExisting}</p> : null}
     <ErrorNote error={error || saveError} tx={tx} />
   </Modal>;
 }

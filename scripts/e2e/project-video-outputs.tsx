@@ -35,6 +35,7 @@ window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
   const path = String(url).replace("http://127.0.0.1:47321", "");
   requests.push(`${init.method ?? "GET"} ${path}`);
   if (init.method && init.method !== "GET") throw new Error("Paid/network writes forbidden");
+  if (path === "/api/effects") return Response.json([]);
   if (path === "/api/cloud/content/avatars") return new Response(JSON.stringify({ ok: true, data: { items: [] } }));
   if (path === "/api/presets" || path === "/api/material-folders" || path === "/api/hooks") return new Response("[]");
   if (path === "/api/cloud/content/presenter/jobs/presenter") return new Response(JSON.stringify({ ok: true, data: { jobId: "presenter", status: pageMode === "generating" ? "processing" : "completed", progress: pageMode === "generating" ? 34 : 100, videoUrl: pageMode === "generating" ? null : presenterUrl } }));

@@ -9,10 +9,14 @@ import { SettingsDialog } from "../../apps/desktop/src/features/settings/Setting
 import { AutoeditHomeTitle, AutoeditQuickActions } from "../../apps/desktop/src/features/autoedit/AutoeditQuickActions";
 import { openDraftHome } from "../../apps/desktop/src/features/autoedit/draftHome";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
+import { ensureFactoryLoaded, resetFactoryForTests, normalizeFactory, currentFactory } from "../../apps/desktop/src/features/content-factory/store";
+import { scopeCreatorJobs } from "../../apps/desktop/src/features/creator/jobStatus";
 
 window.piDesktop = {
   platform: "darwin", on() { return () => {}; },
   async invoke(channel) {
+    if (channel.endsWith("/factory/load")) return { ok: true, data: null };
+    if (channel.endsWith("/factory/save")) return { ok: true, data: undefined };
     if (channel.includes("updates")) return { ok: true, data: { mode: "disabled", status: "idle", currentVersion: "0.23.0", preference: "off" } };
     if (channel.includes("scenic") || channel.includes("Destinations")) return { ok: true, data: [] };
     throw new Error("Unexpected fixture IPC: " + channel);
@@ -29,6 +33,12 @@ useAppStore.setState({
   plugins: [{ id: "fixture.panel", name: "Fixture panel", enabled: true, status: "ready", ui: { panel: "index.html" } }],
   version: { version: "0.23.0" },
 });
+await ensureFactoryLoaded();
+resetFactoryForTests(normalizeFactory({ ...currentFactory(), creatorNotices: [
+  { id: "historical-edit-done", accountId: "navigation-account", kind: "edit", status: "done", title: "Old generated result", target: { kind: "edit", jobId: "old-edit" }, createdAt: "2026-11-28T12:00:00Z" },
+  { id: "historical-work-edit", accountId: "navigation-account", kind: "edit", status: "failed", title: "Linked old edit", target: { kind: "work", projectId: "old-work" }, createdAt: "2026-11-28T12:00:00Z" },
+] }));
+scopeCreatorJobs("navigation-account");
 function Fixture() {
   const page = useAppStore((s) => s.page);
   const settingsOpen = useAppStore((s) => s.settingsOpen);
@@ -78,6 +88,11 @@ window.uiProbe = async () => {
   for (const [entry, page] of entries) {
     click(`[data-nav="autoedit-${entry}"]`);
     assert(useAppStore.getState().page === page, "Route " + page);
+    if (page === "edit") {
+      assert(!document.querySelector('[data-nav="autoedit-edit"] .creator-nav-unread'), "old edit notices never light the smart-edit dot");
+      assert(!document.querySelector('[role="dialog"],.creator-notice-list'), "smart edit navigates without a result popup");
+      assert(currentFactory().creatorNotices?.length === 2, "old records are retained, not marked read/deleted");
+    }
     click('[data-nav="settings"]');
     await until(() => document.querySelector('[role="dialog"] input') === document.activeElement, "Dialog focus");
     assert(useAppStore.getState().page === page, "Settings preserved page");

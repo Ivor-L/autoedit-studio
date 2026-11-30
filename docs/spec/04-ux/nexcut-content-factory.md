@@ -52,7 +52,8 @@ NexCut account remains the sole credential source; host validation/permissions a
 ## Projects: one page runs the whole flow
 
 The **Projects** tab has one inline input and one grid, with no New project button,
-create-project dialog, source filters or separate lower idea list. A manual text submission
+add-work grid tile, create-project dialog, source filters or separate lower idea list.
+The existing bottom composer remains the input; existing works start the grid. A manual text submission
 creates its source and one local project immediately. A pasted link shows a pending card
 inside that grid, then associates the parsed source with its project. Clicking a manual
 card opens the project directly; it never asks the user to choose the idea a second time.
@@ -329,7 +330,10 @@ generic results heading while preserving its accessible region name, search/sort
 
 Clicking a source card filters collected ideas within the radar tab; clearing the filter
 restores collected radar ideas only. Reading a radar idea still does not create a project. Removing a source confirms twice
-and changes configuration only; previously collected ideas remain intact.
+and changes configuration only; previously collected ideas remain intact. Keyword
+delete controls remain visible and stable-sized while armed, so wrapping cannot
+cancel the second click. Removing the final keyword retains verified creator follows.
+Configuration PUT is independent of ASR availability and never dispatches collection.
 
 Top-right **Add** opens a keyword/creator dialog. Keywords split on lines or commas,
 deduplicate, and respect the backend 20-keyword limit. Creators retain stable id/platform/
@@ -342,7 +346,12 @@ validation rejects nicknames, bare IDs and post URLs; owner-scoped replay handle
 resolved-result caching prevent repeated lookup charges after transport/config-save
 failures. Lookup failure keeps input and never creates a guessed identity. Creator-only
 follows are allowed without keywords and respect the 30-creator limit. AI suggestions remain optional and backend-priced, with the existing
-20-character intro minimum. **Collection settings** opens platform/schedule editing;
+20-character intro minimum. Structured creator suggestions show name/platform/reason,
+never object coercion, and remain reference-only. Keywords must be explicitly selected
+(or Select all) before Save; the dialog explains that state and the 20-topic limit.
+Existing terms are retained and adding suggestions never truncates manually entered
+terms. No suggestion automatically follows a creator or repeats a paid request.
+**Collection settings** opens platform/schedule editing;
 schedules serialize to the existing canonical contract. Failed saves leave inputs intact.
 
 **Update now** requests a backend quote; only explicit confirmation dispatches collection.
@@ -876,9 +885,12 @@ automatically. Account/lifetime changes fence subsequent import/preset/submissio
 
 An app-owned bounded observer follows known edit/presenter jobs across navigation and
 bounded calendar/automation outcomes. Cards/Works consume authoritative account-scoped
-snapshots. Historical terminal baselines are silent; live success/failure becomes one
-acknowledged durable outcome, unread navigation dot and OS-native notification when
-existing foreground/OS rules permit it. Clicks open the exact Work/task/calendar/run or
+snapshots. Edit-kind success/failure stays silent: no unread dot, result-list popup
+or native notification, including when linked to Work. Historical edit notice records
+remain stored but are excluded from attention; Smart edit navigates directly. Other
+live presenter/calendar/automation success/failure becomes one acknowledged durable
+outcome, unread navigation dot and OS-native notification when existing foreground/OS
+rules permit it. Clicks open the exact Work/task/calendar/run or
 the real originating chat for unsaved presenters. Same-account refresh restores terminal
 snapshots; account changes hide all old data. No Agent polling or paid retry is used.
 
@@ -898,3 +910,20 @@ replace each owner's lifecycle once; logout removes the observer. Preference
 close/reopen on the same account retains its unsaved draft. Reconciliation must
 not duplicate observers, omit manual work or emit duplicate-key diagnostics.
 No account ID, transcript, persisted data or paid admission is rewritten.
+
+
+## Internal .6 focused presentation correction
+
+Shared opening options resolve exact `hook-<mode>` image/video URLs from the existing
+effects API, including installed hashed media. They never synthesize legacy file names.
+None/Auto remain glyphs; failed/missing media falls back to poster/glyph without changing
+selection or disabling a mode. Hover previews pause/reset on leave, including a late
+play promise. See [repair evidence](../../20261130-hook-preview-work-grid.md).
+
+The user-requested standing estimate/separate-usage/cloud-transcription paragraphs are
+removed from Work generation and Smart edit submission areas. The generation button's
+configured quote remains. Smart-edit task cards retain titles/status/results/actions
+but omit Save to Work/Open Work and spent-credit rows. Existing Work associations and
+server charge/refund records are not removed. Conversation artifact saving/explicit
+confirmation, source ASR authorization, billing/admission and all actual task states
+remain unchanged; this is not a free-generation or automatic-retry policy change.

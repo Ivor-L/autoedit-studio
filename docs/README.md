@@ -1,5 +1,9 @@
 # PI-Desktop Docs
 
+- [Hook previews and work grid](20261130-hook-preview-work-grid.md): authoritative opening media and removal of the duplicate add-work card.
+
+- [Quiet smart-edit outcomes](20261130-edit-notice-correction.md): remove edit attention UI/native notices while preserving status/error visibility and diagnose terminal ASR cache reuse.
+
 - [MG/serif correction delivery](20261128-mg-serif-correction-plan.md): truthful lexical counts, measured safe overlays, token-preserving captions and offline signed-package replay.
 
 - [Real seven-preset same-input acceptance](20261128-seven-preset-acceptance.md): all outputs, exact timing/cost and retained visual defects.

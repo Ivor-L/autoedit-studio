@@ -1,6 +1,6 @@
 {
   "name": "@pi-desktop/racp",
-  "version": "0.23.1-qwen.4",
+  "version": "0.23.1-qwen.6",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",

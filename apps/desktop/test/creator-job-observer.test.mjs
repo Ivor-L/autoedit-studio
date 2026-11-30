@@ -31,16 +31,16 @@ test("historical terminal baseline is silent; known active tasks finish/fail onc
   f.useAppStore.setState({ page: "chat" }); // Originating page is absent.
   states.edit = "done"; states.presenter = "failed"; f.advance(5000);
   await step(f.observer); await step(f.observer);
-  assert.deepEqual(f.delivered.map(item => [item.kind, item.status]).sort(), [["edit", "done"], ["presenter", "failed"]]);
+  assert.deepEqual(f.delivered.map(item => [item.kind, item.status]).sort(), [["presenter", "failed"]]);
   assert.equal(f.status.getCreatorJobStatus(ACCOUNT, "edit", "edit").status, "done");
   assert.equal(f.status.getCreatorJobStatus("another-account", "edit", "edit"), null);
-  f.advance(60000); await step(f.observer); await step(f.observer); assert.equal(f.delivered.length, 2);
+  f.advance(60000); await step(f.observer); await step(f.observer); assert.equal(f.delivered.length, 1);
   const document = structuredClone(f.store.currentFactory()); f.store.resetFactoryForTests(f.store.normalizeFactory(document));
-  assert.equal(f.notices.creatorNotices(ACCOUNT).length, 2, "store normalization preserves acknowledged notices");
+  assert.equal(f.notices.creatorNotices(ACCOUNT).length, 1, "store normalization preserves non-edit notices");
   f.observer.stop();
   const restored = f.model.createCreatorJobObserver(ACCOUNT, { read: async (kind, id) => kind === "edit" ? { id, status: "done" } : { items: [] }, now: () => Date.now(), notify: async item => f.delivered.push(item), onError: assert.fail });
   t.after(restored.stop); await step(restored); await step(restored); await step(restored);
-  assert.equal(f.delivered.length, 2);
+  assert.equal(f.delivered.length, 1);
 });
 
 test("read slots are <=2, no overlap, capped jobs, paused/stopped/stale responses cannot publish", async t => {
@@ -76,9 +76,9 @@ test("5s exact jobs and 20s bounded discovery; mismatched IDs and account owners
 
 test("failed persistence does not poison dedupe; successful flush is required before native delivery", async t => {
   let status = "running", fail = true;
-  const f = await fixture(t, async (kind, id) => kind === "edit" ? { id, status } : { items: [] });
+  const f = await fixture(t, async (kind, id) => kind === "presenter" ? { jobId: id, status } : { items: [] });
   f.api.saveNexcutFactory = async () => { if (fail) throw Error("disk full"); };
-  f.status.rememberCreatorJob(ACCOUNT, job("edit", "edit"));
+  f.status.rememberCreatorJob(ACCOUNT, job("presenter", "presenter"));
   await step(f.observer); await step(f.observer); await step(f.observer);
   status = "done"; f.advance(5000); await step(f.observer);
   assert.equal(f.delivered.length, 0); assert.equal(f.notices.creatorNotices(ACCOUNT).length, 0);
@@ -106,12 +106,12 @@ test("a submitted known task can finish before its first GET; its active seed is
   });
   f.status.rememberCreatorJob(ACCOUNT, job("edit", "new-edit", "queued"));
   for (let i = 0; i < 3; i++) await step(f.observer);
-  assert.equal(f.delivered.length, 1); assert.equal(reads, 1);
+  assert.equal(f.delivered.length, 0); assert.equal(reads, 1);
   for (let i = 0; i < 3; i++) {
     f.status.rememberCreatorJob(ACCOUNT, job("edit", "new-edit", "queued"));
     f.advance(20000); await step(f.observer); await step(f.observer);
   }
-  assert.equal(f.delivered.length, 1); assert.equal(reads, 1, "terminal task must not reopen from its consumed seed");
+  assert.equal(f.delivered.length, 0); assert.equal(reads, 1, "terminal task must not reopen from its consumed seed");
 });
 
 test("isolated user path: running Work -> leave page -> authoritative GET -> card/nav unread -> native click -> exact Work -> read -> restart", async t => {

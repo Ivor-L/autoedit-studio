@@ -4389,7 +4389,10 @@ account/page changes. Successful owned linking remains covered.
 
 - Start from real known presenter/edit task IDs with fixture GET status; leave the
   originating page. Complete/fail tasks and verify authoritative card snapshots,
-  account-scoped unread nav dot and exactly one durable/native outcome per task.
+  no edit unread dot, result popup or native outcome. Presenter/calendar/automation
+  outcomes retain account-scoped durable/native attention. Stored historical edit
+  notices remain unchanged but are excluded from attention in both Edit and Work.
+  Clicking Smart edit directly navigates, including after a restart.
 - Historical terminal baseline remains silent. Restart retains acknowledged notice
   IDs/read state. Failed persistence cannot claim delivery or poison dedupe.
 - Hold reads, fire account change/unmount and resolve stale responses: no foreign
@@ -4482,3 +4485,19 @@ installed default-profile CDP observations supplement offline fixtures.
 - Coverage: engine test_mg_serif_browser, test_serif_caption_safety, existing caption
   and preset suites plus full-source signed runtime replay. Synthetic geometry is
   separate from complete-film decode and actual sampled frame inspection.
+
+
+### E2E-NEXCUT-CREATOR-REPAIR-6
+
+- Work grid contains no add-work tile; bottom idea input, existing projects and empty
+  state remain. Smart-edit task cards contain no save-to-work/spend rows. Generation
+  button quotes remain while requested standing paragraphs are absent.
+- All five opening modes use effects-API media, decode/play on hover, pause/reset on
+  leave, preserve late-loaded selections and degrade honestly on media/catalog failure.
+- Radar mock suggestions use real structured creator DTOs: name/platform/reason, no
+  object strings. Explicit selection enables Save; failed saves preserve inputs and
+  repeat clicks do not duplicate mutations. Final keyword deletion persists with
+  existing creator identities/materials unchanged; stable visible confirmation controls.
+- Tests: content-factory-user-path, content-factory-cloud, content-factory-radar,
+  smart-edit-generation/preview, creator-m2-user-path, source-asr-consent. Real CDP
+  desktop/narrow screenshots and no overflow/errors; mock paid boundaries only.

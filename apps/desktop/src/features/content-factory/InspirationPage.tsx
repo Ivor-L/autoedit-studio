@@ -152,7 +152,6 @@ export function InspirationPage() {
           {list.error ? <Button size="sm" data-action="retry-inspirations" onClick={() => void list.reload()}>{tx.retry}</Button> : null}
           {!hasProjects && !factoryStatus.error && !list.error && (list.loading || !factoryStatus.ready) ? <FactorySkeleton variant="grid" count={3} /> : null}
           <ProjectsSection tx={tx} sources={list.data ?? []} pending={list.loading || pending.length > 0}
-            onAdd={() => composerDock.current?.querySelector("textarea")?.focus()}
             onOpenSource={(item) => void openManual(item)} onDelete={removeProject}>
             {pending.map((item) => <PendingLinkCard key={item.jobId} item={item} tx={tx} onSettled={settle}
               onDismiss={() => setPending((current) => current.filter((entry) => entry.jobId !== item.jobId))} />)}

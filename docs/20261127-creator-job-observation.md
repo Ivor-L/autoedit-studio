@@ -2,6 +2,13 @@
 
 ## Scope and decisions
 
+As of internal .5, edit-kind outcomes update authoritative task/card snapshots
+but do not persist unread notices or invoke native notifications. Historical edit
+notices remain stored and are excluded from attention projections, including edits
+linked to Work. Smart edit navigates directly without a dot/result-list modal.
+Presenter/calendar/automation notification behavior below remains unchanged; the
+original acceptance counts are historical. See [quiet edit correction](20261130-edit-notice-correction.md).
+
 The app shell owns one verified-account observer across navigation. It observes only
 known presenter/edit IDs, up to 24 calendar rows in a rolling 42-day window, and the
 first 20 automation runs/notices. It never invokes an Agent, resumes production,

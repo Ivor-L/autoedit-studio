@@ -8,6 +8,7 @@ import {
   useEngine,
   useEscape,
   type BgmMode,
+  type EffectItem,
   type HookChoice,
   type MaterialFolder,
   type MaterialSource,
@@ -122,6 +123,7 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
 }) {
   const { presets, choices, change, current } = state;
   const [picking, setPicking] = useState(false);
+  const effects = useEngine<EffectItem[]>("/api/effects");
   const folders = useEngine<MaterialFolder[]>(choices.materials === "mine" ? "/api/materials/folders" : null);
   const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
   let index = first;
@@ -177,9 +179,11 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
       ) : null}
       {title(tx.colHook)}
       <div className="autoedit-hook-previews" role="radiogroup" aria-label={tx.colHook}>
-        {hookChoices.map((value) => (
-          <HookTile key={value} value={value} label={tx.hooks[value] ?? value} selected={choices.hook === value} onPick={() => change({ hook: value })} />
-        ))}
+        {hookChoices.map((value) => {
+          const preview = value === "none" || value === "auto" ? undefined : effects.data?.find((item) => item.id === `hook-${value}`);
+          return <HookTile key={JSON.stringify([value, preview?.image, preview?.video])} value={value} preview={preview}
+            label={tx.hooks[value] ?? value} selected={choices.hook === value} onPick={() => change({ hook: value })} />;
+        })}
       </div>
       {title(tx.colOutput)}
       <Choices
@@ -219,9 +223,22 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
 }
 
 /** One opening: its preview picture, playing its preview clip on hover; 不要 / 自动 show a glyph. */
-function HookTile({ value, label, selected, onPick }: { value: HookChoice; label: string; selected: boolean; onPick: () => void }) {
+function HookTile({ value, preview, label, selected, onPick }: {
+  value: HookChoice; preview?: EffectItem; label: string; selected: boolean; onPick: () => void;
+}) {
   const video = useRef<HTMLVideoElement | null>(null);
-  const media = value === "none" || value === "auto" ? null : `/files/library/effects/hook-${value}`;
+  const hovering = useRef(false);
+  const [videoError, setVideoError] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const imageSrc = preview?.image && !imageError ? engineUrl(preview.image) : undefined;
+  const videoSrc = preview?.video && !videoError ? engineUrl(preview.video) : undefined;
+  useEffect(() => {
+    const clip = video.current;
+    return () => {
+      hovering.current = false;
+      if (clip) { clip.pause(); clip.currentTime = 0; }
+    };
+  }, [videoSrc]);
   return (
     <button
       type="button"
@@ -230,16 +247,26 @@ function HookTile({ value, label, selected, onPick }: { value: HookChoice; label
       className={selected ? "selected" : ""}
       data-hook={value}
       onClick={onPick}
-      onMouseEnter={() => { void video.current?.play().catch(() => undefined); }}
+      onMouseEnter={() => {
+        hovering.current = true;
+        const clip = video.current;
+        void clip?.play().then(() => {
+          // Playback may resolve after leaving the tile or replacing its catalog media.
+          if (!hovering.current) { clip.pause(); clip.currentTime = 0; }
+        }).catch(() => undefined);
+      }}
       onMouseLeave={() => {
+        hovering.current = false;
         if (!video.current) return;
         video.current.pause();
         video.current.currentTime = 0;
       }}
     >
       <span className="autoedit-hook-thumb">
-        {media ? (
-          <video ref={video} src={engineUrl(`${media}.mp4`)} poster={engineUrl(`${media}.jpg`)} muted loop playsInline preload="none" />
+        {videoSrc ? (
+          <video ref={video} src={videoSrc} poster={imageSrc} onError={() => setVideoError(true)} muted loop playsInline preload="none" />
+        ) : imageSrc ? (
+          <img src={imageSrc} alt="" onError={() => setImageError(true)} />
         ) : (
           <Glyph name={hookGlyph(value)} size={18} />
         )}

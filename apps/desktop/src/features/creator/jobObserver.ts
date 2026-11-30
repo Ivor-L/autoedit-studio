@@ -74,6 +74,9 @@ export function createCreatorJobObserver(accountId: string, deps: CreatorObserve
     entries.set(key, { job, due: 0, observed: Boolean(active), terminal: false });
   };
   const announce = async (job: KnownCreatorJob, status: CreatorNotice["status"], current: () => boolean) => {
+    // Editing results stay in their task cards. Keep status observation, but no
+    // persisted unread attention, sidebar result dialog or native notification.
+    if (job.kind === "edit") return;
     const id = creatorNoticeId(accountId, job.kind, job.id, status);
     if (!current() || delivered.has(id) || creatorNotices(accountId).some(item => item.id === id)) return;
     const notice: CreatorNotice = { id, accountId, kind: job.kind, status, title: job.title.slice(0, 300), target: job.target, createdAt: new Date(deps.now()).toISOString() };
