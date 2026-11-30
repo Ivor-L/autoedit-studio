@@ -57,6 +57,11 @@ and hashes; a stale, missing or extra runtime component blocks packaging.
 
 ## End-to-end
 
+`e2e/asset-hub-tabs.tsx` is the offline asset navigation/style fixture used by
+`node --test apps/desktop/test/asset-hub-tabs.test.mjs`; it compares the actual hub
+tabs with shared SegmentedControl styling, routes, remembered tabs and CDP keyboard/layout.
+
+
 Run relevant task-candidate E2E from the dedicated request worktree, reusing
 the provisioned host environment as required by `AGENTS.md`. `verify:ui:*`,
 live providers, paid APIs, and the user's running desktop require explicit

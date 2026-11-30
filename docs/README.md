@@ -1,5 +1,7 @@
 # PI-Desktop Docs
 
+- [Combined internal 6 delivery](20261130-combined-delivery.md): frozen commits, integration checks, neutral installer names and API rollout boundary.
+
 - [Hook previews and work grid](20261130-hook-preview-work-grid.md): authoritative opening media and removal of the duplicate add-work card.
 
 - [Quiet smart-edit outcomes](20261130-edit-notice-correction.md): remove edit attention UI/native notices while preserving status/error visibility and diagnose terminal ASR cache reuse.

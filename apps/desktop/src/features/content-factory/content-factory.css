@@ -486,19 +486,7 @@
 .nexcut-hub-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   margin-right: auto;
-}
-
-.nexcut-hub-tab {
-  padding: 5px 14px;
-  border: 1px solid var(--ds-border-subtle);
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--ds-text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
 }
 
 /* ---------- ideas: the whole card opens its project; corner actions on hover ---------- */

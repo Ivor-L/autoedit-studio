@@ -19,7 +19,6 @@ export function HubTabs({ hub, page }: { hub: HubId; page: HubPage }) {
   return (
     <SegmentedControl<HubPage>
       className="nexcut-hub-tabs settings-segment-contrast"
-      itemClassName="nexcut-hub-tab"
       role="tablist" label={title} value={page}
       options={HUB_PAGES[hub].map((tab) => ({ value: tab, label: tx[LABELS[tab]], id: `nexcut-hub-tab-${tab}` }))}
       onChange={(tab) => {

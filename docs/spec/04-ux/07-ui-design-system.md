@@ -1356,6 +1356,8 @@ an independent outer `--ds-focus` outline, and disabled items remain non-interac
 Forced-colors uses Highlight/HighlightText. Other Settings callers keep the default.
 Text-only factory, asset and smart-edit selectors reuse this class and primitive;
 platform multi-selection additionally retains its visible checkmark.
+Asset hub tabs use the same shared tinted pill track, 2px gaps and borderless normal-weight
+items as content-factory workspace tabs. Do not add separate outlined capsules per item.
 
 ### 11.11 Checkbox
 
