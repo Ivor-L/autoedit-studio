@@ -206,6 +206,7 @@ identify the platform validation still needed.
 | C / E / F / Security / Quality — Explicit cloud source ASR consent | E2E-NEXCUT-CLOUD-ASR-CONSENT |
 | C / E / Quality — Opaque dialog/account panels and contextual account actions | E2E-NEXCUT-opaque-panels-integrated-account |
 | C / E / Quality — Sidebar slot bounds, black-opening local frames and true capsule controls | E2E-NEXCUT-sidebar-bounds-black-opening-and-capsules |
+| C / E / Quality — Asset tabs share the factory pill track and flat items | E2E-NEXCUT-asset-tabs-shared-pill |
 | C / E / Quality — Project materials, five headlines, revisions and scoped Agent conversation | E2E-NEXCUT-project-authoring-materials-and-discussion |
 | C / E / Quality — Chat-width long-bar idea entry with readable text and multiline growth | E2E-NEXCUT-compact-idea-chat-bar |
 | C / E / Quality — Library-owned floating input, first Add project tile and compact cards | E2E-NEXCUT-library-dock-add-tile-compact-cards |

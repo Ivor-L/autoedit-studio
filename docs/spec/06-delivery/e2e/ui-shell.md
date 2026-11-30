@@ -4482,3 +4482,14 @@ installed default-profile CDP observations supplement offline fixtures.
 - Coverage: engine test_mg_serif_browser, test_serif_caption_safety, existing caption
   and preset suites plus full-source signed runtime replay. Synthetic geometry is
   separate from complete-film decode and actual sampled frame inspection.
+
+### E2E-NEXCUT-asset-tabs-shared-pill
+
+- My assets retains one tinted capsule track and one filled active item, matching factory
+  workspace tabs. Unselected items have no individual outline; all labels stay normal weight.
+- Compare computed track/item styles with the shared SegmentedControl reference. Click all
+  four tabs; verify selected page, remembered hub page and no duplicate navigation. Keyboard
+  Tab/Enter selects with a visible focus ring. No network/native production work is permitted.
+- Validate English/Chinese, light/dark at 1280/390px; wrapping without horizontal overflow,
+  screenshots and no Console errors. Automated by asset-hub-tabs.test.mjs using the actual
+  HubTabs/store through scripts/e2e/asset-hub-tabs.tsx. No installed app replacement.
