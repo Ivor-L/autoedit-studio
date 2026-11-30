@@ -34,6 +34,22 @@ balance outside the menu. Its existing card holds the credit balance, top-up, si
 up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
 `POST /api/nexcut/content/uploads` with the device-login token; the renderer never holds it.
 
+## Presets: effect browsing without caption controls
+
+Preset details show the selected preset's title, base style, effect count and
+existing effect examples. They do not mount a caption preview or caption-style
+controls (font, size, color, outline, box, position, shadow, reset or autosave).
+Opening details must not load the removed preview image or caption fonts, or
+write caption configuration. This applies to official and custom presets,
+including engines whose detail response still contains `caption`.
+
+Preset cards, detail/back navigation, effect filtering and custom-preset editing
+remain available; official presets stay read-only. Editing a custom preset sends
+only its existing title/base/effects fields. Existing subtitle overrides, caption
+API/types and engine rendering/export behavior are preserved; no migration,
+reset or data deletion accompanies this UI-only removal. Older engines that omit
+`caption` remain compatible.
+
 ## Smart edit: selected local video
 
 Selecting a video shows its local still frame, explicit selected badge and filename in the

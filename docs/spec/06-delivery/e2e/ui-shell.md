@@ -4622,3 +4622,22 @@ Visible loaded report owns read acknowledgement; no model on open. Free totals/s
 evidence, quoted explicit AI weekly interpretation and separate confirmed memory action
 are distinct. En/zh light/dark desktop/narrow pointer/Enter tests cover visible states,
 unknown/failed retries, memory eligibility, cached results and late/preflight cancellation.
+## E2E-NEXCUT-preset-details-without-caption-controls
+
+- **Preconditions:** Isolated renderer with real `PresetsPage` and engine client;
+  external fetch boundary supplies official/custom presets with saved caption
+  overrides and a legacy preset without caption metadata. Real HTTP(S) is blocked.
+- **Steps:** Open each preset from the list, inspect effect examples, return;
+  open the custom editor, toggle effect selection, cancel, then rename/save;
+  open the effect library and toggle a category filter. Repeat in Chinese/English.
+- **Expected:** No caption preview, sample text, style controls, font/image
+  requests or caption writes. Existing overrides survive browsing, polling and
+  title/base/effects-only edits. Official edit permissions, effect selection,
+  filtering, detail title and return navigation remain unchanged.
+- **Acceptance:** Electron/CDP screenshots at 1280px/390px in dark/light themes,
+  list/detail layout without horizontal overflow, no renderer console errors or
+  external requests. No paid operations or installed-app replacement.
+- **Automation:** `apps/desktop/test/preset-captions.test.mjs` and
+  `scripts/e2e/preset-captions.tsx`.
+- **Spec:** [Preset behavior](../../04-ux/nexcut-content-factory.md#presets-effect-browsing-without-caption-controls).
+- **Milestone:** NexCut maintenance; local task-candidate validation only.
