@@ -2,12 +2,13 @@
 // smart edit page and a content-factory project, which edits its presenter video with them.
 import { useEffect, useRef, useState } from "react";
 import { IconClose } from "../../components/icons";
-import { SegmentedControl } from "../../components/ui";
+import { Select, SegmentedControl } from "../../components/ui";
 import {
   engineUrl,
   useEngine,
   useEscape,
   type BgmMode,
+  type EffectItem,
   type HookChoice,
   type MaterialFolder,
   type MaterialSource,
@@ -50,6 +51,14 @@ export const DEFAULT_EDIT_CHOICES: Omit<EditChoices, "preset"> = {
   output: "draft",
   bgm: "auto",
 };
+
+/** One request mapping for every interactive editing entry point. */
+export function editRequest(choices: EditChoices) {
+  if (!choices.preset) throw new Error("Choose an editing preset");
+  return { preset: choices.preset, materials: choices.materials,
+    ...(choices.materials === "mine" && choices.materialsFolder ? { materialsFolder: choices.materialsFolder } : {}),
+    output: choices.output, trim: choices.trim, bgm: choices.bgm, hook: choices.hook, review: false };
+}
 
 function readLastPreset(): string | null {
   try { return globalThis.localStorage?.getItem(LAST_PRESET_KEY) ?? null; } catch { return null; }
@@ -94,21 +103,11 @@ function Choices<T extends string>({ label, values, value, glyph, text, classNam
   onPick: (value: T) => void;
 }) {
   return (
-    <div className={`autoedit-source-pick ${className}`} role="radiogroup" aria-label={label}>
-      {values.map((item) => (
-        <button
-          key={item}
-          type="button"
-          role="radio"
-          aria-checked={value === item}
-          className={value === item ? "selected" : ""}
-          onClick={() => onPick(item)}
-        >
-          <Glyph name={glyph(item)} size={15} />
-          {text(item)}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className={`autoedit-source-pick settings-segment-contrast ${className}`}
+      label={label} value={value} onChange={onPick}
+      options={values.map((item) => ({ value: item, label: <><Glyph name={glyph(item)} size={15} />{text(item)}</> }))}
+    />
   );
 }
 
@@ -124,6 +123,7 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
 }) {
   const { presets, choices, change, current } = state;
   const [picking, setPicking] = useState(false);
+  const effects = useEngine<EffectItem[]>("/api/effects");
   const folders = useEngine<MaterialFolder[]>(choices.materials === "mine" ? "/api/materials/folders" : null);
   const hookChoices: HookChoice[] = ["none", "auto", ...(current?.hooks ?? [])];
   let index = first;
@@ -137,7 +137,7 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
       {title(tx.colTrim, compact || first > 1)}
       <SegmentedControl
         label={tx.colTrim}
-        className="autoedit-text-pick autoedit-trim-pick"
+        className="autoedit-text-pick autoedit-trim-pick settings-segment-contrast"
         options={TRIM_MODES.map((value) => ({ value, label: tx.trims[value] }))}
         value={choices.trim}
         onChange={(trim) => change({ trim })}
@@ -158,13 +158,13 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
       {title(tx.colMaterials)}
       <SegmentedControl
         label={tx.colMaterials}
-        className="autoedit-text-pick"
+        className="autoedit-text-pick settings-segment-contrast"
         options={MATERIAL_SOURCES.map((value) => ({ value, label: tx.sources[value] }))}
         value={choices.materials}
         onChange={(materials) => change({ materials })}
       />
       {choices.materials === "mine" ? (
-        <select
+        <Select aria-label={tx.colMaterials}
           className="autoedit-input autoedit-source-folder"
           value={choices.materialsFolder}
           onChange={(event) => change({ materialsFolder: event.currentTarget.value })}
@@ -175,13 +175,15 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
               {f.name}（{f.count}）
             </option>
           ))}
-        </select>
+        </Select>
       ) : null}
       {title(tx.colHook)}
       <div className="autoedit-hook-previews" role="radiogroup" aria-label={tx.colHook}>
-        {hookChoices.map((value) => (
-          <HookTile key={value} value={value} label={tx.hooks[value] ?? value} selected={choices.hook === value} onPick={() => change({ hook: value })} />
-        ))}
+        {hookChoices.map((value) => {
+          const preview = value === "none" || value === "auto" ? undefined : effects.data?.find((item) => item.id === `hook-${value}`);
+          return <HookTile key={JSON.stringify([value, preview?.image, preview?.video])} value={value} preview={preview}
+            label={tx.hooks[value] ?? value} selected={choices.hook === value} onPick={() => change({ hook: value })} />;
+        })}
       </div>
       {title(tx.colOutput)}
       <Choices
@@ -221,9 +223,22 @@ export function EditOptions({ state, tx, first = 1, compact = false }: {
 }
 
 /** One opening: its preview picture, playing its preview clip on hover; 不要 / 自动 show a glyph. */
-function HookTile({ value, label, selected, onPick }: { value: HookChoice; label: string; selected: boolean; onPick: () => void }) {
+function HookTile({ value, preview, label, selected, onPick }: {
+  value: HookChoice; preview?: EffectItem; label: string; selected: boolean; onPick: () => void;
+}) {
   const video = useRef<HTMLVideoElement | null>(null);
-  const media = value === "none" || value === "auto" ? null : `/files/library/effects/hook-${value}`;
+  const hovering = useRef(false);
+  const [videoError, setVideoError] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const imageSrc = preview?.image && !imageError ? engineUrl(preview.image) : undefined;
+  const videoSrc = preview?.video && !videoError ? engineUrl(preview.video) : undefined;
+  useEffect(() => {
+    const clip = video.current;
+    return () => {
+      hovering.current = false;
+      if (clip) { clip.pause(); clip.currentTime = 0; }
+    };
+  }, [videoSrc]);
   return (
     <button
       type="button"
@@ -232,16 +247,26 @@ function HookTile({ value, label, selected, onPick }: { value: HookChoice; label
       className={selected ? "selected" : ""}
       data-hook={value}
       onClick={onPick}
-      onMouseEnter={() => { void video.current?.play().catch(() => undefined); }}
+      onMouseEnter={() => {
+        hovering.current = true;
+        const clip = video.current;
+        void clip?.play().then(() => {
+          // Playback may resolve after leaving the tile or replacing its catalog media.
+          if (!hovering.current) { clip.pause(); clip.currentTime = 0; }
+        }).catch(() => undefined);
+      }}
       onMouseLeave={() => {
+        hovering.current = false;
         if (!video.current) return;
         video.current.pause();
         video.current.currentTime = 0;
       }}
     >
       <span className="autoedit-hook-thumb">
-        {media ? (
-          <video ref={video} src={engineUrl(`${media}.mp4`)} poster={engineUrl(`${media}.jpg`)} muted loop playsInline preload="none" />
+        {videoSrc ? (
+          <video ref={video} src={videoSrc} poster={imageSrc} onError={() => setVideoError(true)} muted loop playsInline preload="none" />
+        ) : imageSrc ? (
+          <img src={imageSrc} alt="" onError={() => setImageError(true)} />
         ) : (
           <Glyph name={hookGlyph(value)} size={18} />
         )}

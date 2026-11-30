@@ -50,9 +50,10 @@ test("NexCut workspace navigation composes with the 0.23 sidebar and draft home"
       })));
     };
     const html = render();
-    for (const nav of ["autoedit-brand", "new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets", "scheduled", "settings"]) {
+    for (const nav of ["autoedit-brand", "new-task", "autoedit-factory", "autoedit-edit", "autoedit-assets", "settings"]) {
       assert.equal(html.split(`data-nav="${nav}"`).length - 1, 1, `${nav} occurs exactly once`);
     }
+    assert.ok(!html.includes('data-nav="scheduled"'), "creator schedules are managed in Settings");
     assert.ok(!html.includes('data-nav="autoedit-chat"'));
     // The version button only appears when an update is ready; NexCut updates are disabled.
     assert.ok(!html.includes('data-nav="build"'));

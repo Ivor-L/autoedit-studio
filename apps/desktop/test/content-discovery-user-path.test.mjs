@@ -42,12 +42,16 @@ app.whenReady().then(async () => {
     const result = await win.webContents.executeJavaScript("window.discoveryProbe()");
     // CDP layout checks and screenshots in our isolated fixture, never the running user app.
     win.webContents.debugger.attach("1.3");
-    for (const mode of ["topics", "editor"]) {
+    for (const mode of ["home", "topics", "editor", "empty", "empty-zh"]) {
       await win.webContents.executeJavaScript("window.discoveryScreenshot(" + JSON.stringify(mode) + ")");
       for (const width of [1280, 390]) {
         await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
-        const metrics = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, cards: document.querySelectorAll("[data-topic], [data-direction-editor]").length })');
+        const metrics = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, cards: document.querySelectorAll("[data-discovery-workspace]").length })');
         if (metrics.scroll > metrics.width || !metrics.cards) throw new Error("Discovery layout overflow: " + JSON.stringify(metrics));
+        const toolbar = await win.webContents.executeJavaScript('(() => { const workspace = document.querySelector("[data-discovery-workspace]"), tabs = workspace.querySelector("[role=tablist]"), actions = workspace.querySelector(".cf-workspace-actions"), title = workspace.querySelector("h1"); return { workspace: workspace.getBoundingClientRect().width, tabs: tabs.getBoundingClientRect().width, actionsRight: actions.getBoundingClientRect().right, titleRight: title.getBoundingClientRect().right, preferenceIcon: Boolean(workspace.querySelector("[data-action=edit-direction] svg")), preferenceFits: (() => { const button = workspace.querySelector("[data-action=edit-direction]"); return button.scrollWidth <= button.clientWidth; })(), automationAbsent: !workspace.querySelector("[data-automation-panel]"), controlsInHeader: actions.contains(workspace.querySelector("[data-action=edit-direction]")) }; })()');
+        if (!toolbar.preferenceIcon || !toolbar.preferenceFits || !toolbar.automationAbsent || !toolbar.controlsInHeader || (width === 1280 && (toolbar.tabs >= toolbar.workspace * .8 || toolbar.actionsRight <= toolbar.titleRight))) throw new Error("Toolbar must stay compact and right-aligned: " + JSON.stringify(toolbar));
+        const refresh = await win.webContents.executeJavaScript('(() => { const button = document.querySelector("[data-action=quote-recommendations]"); if (!button) return null; return { icon: Boolean(button.querySelector("svg")), label: button.textContent.trim(), fits: button.scrollWidth <= button.clientWidth, metadata: Boolean(document.querySelector("[data-topic-batch]")) }; })()');
+        if (refresh && (!refresh.icon || !refresh.fits || /…|\\.\\.\\./.test(refresh.label) || refresh.metadata)) throw new Error("Recommendation toolbar must show full label/icon without metadata: " + JSON.stringify(refresh));
         const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
         fs.writeFileSync(path.join(__dirname, "discovery-" + mode + "-" + width + ".png"), Buffer.from(screenshot.data, "base64"));
       }
@@ -89,11 +93,15 @@ test("discovery first frame keeps manual work and one navigation in both languag
     assert.match(html, /data-manual="true"/);
     assert.equal((html.match(/role="tablist"/g) ?? []).length, 1);
     for (const label of [tx.direction, tx.projects, tx.recommendations, tx.radar]) assert.ok(html.includes(label), label);
+    const preferences = html.match(/<button[^>]*data-action="edit-direction"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
+    assert.match(preferences, /<svg[^>]*aria-hidden="true"/);
+    assert.ok(preferences.includes(tx.direction), "preference label remains visible beside its icon");
+    assert.doesNotMatch(html, /data-automation-panel|toggle-automation-details/);
   }
   assert.equal(calls, 0);
 });
 
-test("direction SSR editor requires core context, splits lists and never invents optional fields", async (t) => {
+test("direction SSR editor uses progressive context, quiet initial validation and preserves optional fields", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { DirectionEditor, directionDraft, splitDirectionList } = await ssr.load("/src/features/content-factory/DirectionEditor.tsx");
   const { discoveryText } = await ssr.load("/src/features/content-factory/discoveryText.ts");
@@ -103,8 +111,12 @@ test("direction SSR editor requires core context, splits lists and never invents
   for (const language of ["zh-CN", "en"]) {
     const tx = discoveryText(language);
     const html = ssr.render(createElement(DirectionEditor, { open: true, accountId: null, draft, state: { direction: null, suggestedProfile: {}, radarConfig: { keywords: [], creators: [], platforms: [], schedule: "manual" } }, onChange() {}, onSaved() {}, onClose() {} }), language);
-    assert.ok(html.includes(tx.required) && html.includes(tx.styleDisclosure));
-    assert.match(html, /data-action="save-direction" disabled=""/);
-    assert.equal((html.match(/aria-pressed="false"/g) ?? []).length, 6);
+    assert.ok(!html.includes(tx.required), "no preemptive validation");
+    assert.ok(html.includes(tx.namePlaceholder) && html.includes(tx.context));
+    assert.match(html, /data-action="save-direction"/);
+    assert.doesNotMatch(html, /data-action="save-direction" disabled/);
+    assert.match(html, /<details data-direction-context="true">/);
+    assert.match(html, /<details data-direction-advanced="true">/);
+    assert.doesNotMatch(html, /data-action="apply-direction-radar"/);
   }
 });

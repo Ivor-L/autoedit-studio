@@ -3828,7 +3828,7 @@ PowerShell-launched fixture; activation must not restore the native outline.
 ### E2E-NEXCUT-CALENDAR: Persistent plans, reviewed AI and safe recovery
 
 - **Entry:** signed-in content-factory inspiration/discovery calendar tab.
-- **Sequence:** drag an owned idea to a date -> explicitly save -> reject then accept
+- **Sequence:** drag an existing project/recommendation to a date -> explicitly save -> reject then accept
   rescheduling -> confirm cancellation and retain source -> create a direct topic, lose
   response, remount/switch account and replay the persisted identity -> request planning
   quote -> explicitly confirm AI cost -> recover the same job -> review and apply immutable
@@ -3874,3 +3874,641 @@ account/page changes. Successful owned linking remains covered.
 - Automated path: `apps/desktop/test/smart-edit-preview.test.mjs` and
   `scripts/e2e/smart-edit-preview.tsx`. Targeted Electron/CDP passed locally; current original
   checkout renderer is not automatically replaced by this task-worktree validation.
+
+
+## E2E-NEXCUT-creator-guidance-and-partial-service-recovery
+
+- Bind persona/skill references to actual bundled manifest skill paths; check
+  exact deferred-tool name guidance, local writing/cloud-script separation,
+  UI-only calendar/direction boundaries and current-price confirmation.
+- Isolated smart-edit renderer: jobs GET succeeds while the first presets GET
+  fails. Retry stays reachable, reloads both reads and disappears after success.
+  Existing selected-video still-frame, replacement, decode-failure and cleanup
+  behavior remains covered. No upload, model call or job submission is allowed.
+- Existing smart-edit preview Electron/CDP path verifies desktop/narrow layouts,
+  English/Chinese selected states and renderer console errors.
+- Commands: creator-guidance.test.mjs, mode-prompts.test.ts,
+  smart-edit-preview.test.mjs and bundled-autoedit.test.mjs.
+- No real-model latency, integrated engine startup or production availability is
+  inferred from deterministic instruction/renderer tests.
+
+## E2E-NEXCUT-three-home-shortcuts
+
+- Empty chat renders exactly `script`, `presenter`, `edit`, in that order; no
+  `video` shortcut. Existing project/temporary-session isolation remains intact.
+- In an isolated renderer with real quick-action/store wiring, test Chinese and
+  English labels, each existing prompt, and disabled buttons during dispatch.
+- CDP checks 1280px three-column and 390px single-column layouts, screenshots,
+  no overflow and no renderer console errors. Only prompt dispatch is stubbed;
+  no model, upload or paid job is invoked.
+- Automated entry: `home-three-quick-actions.test.mjs` plus
+  `home-project-name.test.mjs`.
+
+## E2E-NEXCUT-main-owned-editing-engine
+
+- Main supervisor: compatible external reuse, absent configured engine startup,
+  singleflight/timeout/explicit retry, root/protocol mismatch without spawn,
+  owner-token confidentiality and busy/external preservation on confirmed quit.
+- Python runtime: canonical-root OS lock and bind before recovery; occupied port
+  and duplicate root cause no job/refund changes. Readiness, idle-only owner
+  shutdown and admission race are exercised with temporary roots and providers
+  blocked. Code and mutable data/runtime roots remain explicit and separate.
+- Main IPC rejects secondary windows/subframes, unsafe paths and oversized data;
+  cancelled/stale uploads are removed and unknown submissions are never replayed.
+- Real sandboxed preload + IPC + media protocol user path runs under strict
+  production CSP at 1280px/390px, verifies service retry, reads, raw/material/form
+  uploads, media preview and AbortSignal. No real user or paid task is involved.
+- Initially offline MCP discovery recovers on readiness/next session launch
+  without plugin reload; concurrent refresh and unload/permission races cannot
+  resurrect tools or expand grants. Existing catalogs avoid network rediscovery.
+- Entries: nexcut-engine-supervisor.test.mjs, nexcut-engine-transport.test.mjs,
+  managed-engine-user-path.test.mjs, managed-engine-process.test.mjs and
+  bundled-autoedit.test.mjs; engine tests/test_engine_runtime.py.
+
+
+## E2E-NEXCUT-content-first-progressive-preferences
+
+- Open factory with and without a direction: working content and one navigation
+  precede compact settings; first visit never forces a form or mutates data.
+- Explicit preferences open a compact dialog; type a topic, save missing context,
+  verify expanded required fields/focus, cancel/reopen, preserve draft and existing
+  advanced values. Verify plain English/Chinese labels and hidden optional fields.
+- Preserve quoted AI cancel/confirm, generated-draft review, revision conflicts,
+  additive radar merge and persisted-job recovery without new submission.
+- Automatic-collection management starts collapsed. Explicit expansion exposes
+  schedule/history/notices; consent retains real quote, caps, worker/legacy fences,
+  account isolation and no immediate dispatch. Weekday values remain 0–6 but labels
+  use localized names. AI keyword help is collapsed until requested.
+- Run content-discovery user-path, client, direction-diff and phase-three regressions
+  in isolated Electron with real component wiring and mocked external edges. CDP
+  at 1280px/390px: render, click/input/close/tab, screenshot, no overflow or captured
+  renderer errors. No real user data/provider mutation is permitted.
+
+
+### Compact factory toolbar follow-up
+
+- The four-tab capsule uses intrinsic label width, not a full-width tinted track.
+  CDP asserts desktop width below 80% of the workspace and no 390px overflow.
+- Content preferences and automatic collection are in the top-right header,
+  without duplicate Find material button or footer setting rows. Both open explicit
+  dialogs; automation close restores trigger focus and cannot dismiss an active editor
+  or save/pause. Opening/browsing/closing never opts in or dispatches paid work.
+- Existing direction, automation, full-factory component paths run with simulated
+  external edges; desktop/narrow screenshots and console checks remain required.
+
+
+### Compact radar keyword filters
+
+- Watched keywords render as <=48px-high wrapping text chips with attributed counts,
+  no repeated search icon or platform row. Creator/account cards are unaffected.
+- Activate a keyword and verify only its owned collected material; clear restores
+  all results. Two-click source deletion preserves collected material and other config.
+- Full factory Electron/CDP checks desktop and 390px layouts, keyboard-accessible
+  actions, visible counts and no renderer errors; external paid boundaries are mocked.
+
+
+### Purpose-first automation and quiet recommendation states
+
+- Latest recommendations show at most one empty state/action, no standing payload,
+  optional-style or free-feedback paragraphs. Missing preference action opens the
+  real direction editor; a configured empty batch opens radar. Existing cached cards
+  and libraries stay readable without setup; quote disclosure retains data-scope help.
+- Automatic collection explains purpose and current availability, uses a compact
+  dialog, and hides usage/UTC behind explicit disclosure. Disabled/unavailable worker
+  cannot enable; manual material navigation closes management and creates no job.
+  Existing pause, prepared settings, budgets, preview/consent/recovery remain tested.
+- English/Chinese, default/worker-off/preview/history/empty states at 1280 and 390px,
+  screenshots, no horizontal overflow and no captured renderer errors. External edges
+  remain synthetic; no production worker, provider or real user state is changed.
+
+
+### Immediate factory library, read timeout and simple schedule
+
+- With existing local projects and a held cloud request, content/input render without
+  eight remote skeleton cards. First source page appears before held later pages finish;
+  error/retry retains partial/cache data. Refresh coalesces and late responses cannot
+  replace local mutations, leak across accounts or write after unmount.
+- Read deadlines abort underlying GET, stop loading and expose retry, even when external
+  transport ignores AbortSignal. Retry cannot be overwritten by an expired request.
+- Automatic collection has no cap, request-count, timezone, stage or topic-count inputs;
+  frequency/day/time/notification changes retain existing hidden DTO values. Actual server
+  price and recurring consent remain explicit; stale/expiry/worker/balance guards hold.
+- No saved-recommendations heading; filters and generation remain on one wrapping row.
+- Real component fixtures at desktop/390px, bounded tests/clocks and screenshots; mocked
+  provider/native edges. No real collection/paid dispatch or config mutation.
+
+
+### Source metrics and structured loading states
+
+- Source card shows available interaction counts/publication time and true zeros;
+  absent counts/date are unavailable, never inferred from collectedAt. Search/order
+  and source drill-down/clear/back preserve owned attribution and create no work.
+- Scroll a long source detail: text Back remains in viewport; entry starts at top,
+  return restores existing filter/search/order. Works at desktop and 390px.
+- Followed creators render supplied followerCount or explicit unavailable state;
+  normalization/editing retain valid optional metadata without manufacturing counts.
+- Initial reads show structural skeleton variants; held success/error resolves them;
+  cached/local content remains visible, pagination does not reintroduce loading grids.
+  No skeleton forces a minimum delay; reduced motion disables shimmer.
+- Real internal renderer/component paths, mocked network/native provider boundaries,
+  desktop/narrow screenshots and console-error checks. Current backend follower/date
+  gaps remain separately reported; no paid collection or user-state mutation in tests.
+
+
+### Script candidates, focus and collection-platform selection
+
+- AI mode has no editable body. Generate 2+ candidates, confirm no auto-selection, choose
+  one and check persisted draft/presenter input. Regenerate preserves prior selection;
+  explicit Edit selected script/manual mode edits it. Retry/error/double-click and source
+  topicBrief/idempotency contracts remain covered, selected body survives remount.
+- Focus composer via pointer/keyboard: inner textarea has no box-shadow/border, outer
+  shell supplies visible focus. Selected/unselected platform buttons have distinct fills
+  and check visibility, aria-pressed and exact persisted multi-selection.
+- Automatic topics explains AI recommendation stage vs daily source collection settings;
+  no duplicate plan creation or mutation from opening it. Existing conflict/worker gates.
+- Real renderer paths/CDP desktop/390px, screenshots, no overflow or console errors;
+  provider/native edges simulated, no real paid generation or collection.
+
+
+### Quiet inspiration summary
+
+- A manual source with equal title/body and platform Text/文本 renders its title once,
+  with no redundant type/body row. Distinct description, real platform and author remain.
+- Pure snippet tests cover duplicate hook fallthrough, whitespace/punctuation variants,
+  meaningful longer body and truncation; page tests assert source content stays intact.
+- Real factory user path still shows distinct source context, with desktop/narrow CDP
+  and no provider call or persistence-format change.
+
+
+### Bottom-anchored form dropdowns
+
+- Open script style/duration, radar schedule/platform, calendar avatar/language and asset
+  dropdowns. Verify 14px inset chevron, current check, exact trigger-width menu below field,
+  not centered on selected row. Short viewport constrains/scolls menu without obscuring
+  trigger; scroll/resize repositions and closing restores focus.
+- Mouse selection and Arrow/Home/End/typeahead/Enter/Escape/Tab work; disabled option,
+  disabled fieldset, controlled/uncontrolled/numeric values and existing form events hold.
+  Outside click and modal Escape dismiss the correct layer, no click-through/scrim issues.
+- Real Electron/CDP desktop/390px screenshots, no overflow/console errors and relevant
+  consumer regressions. No paid job/config mutation beyond isolated fixture state.
+
+### E2E-NEXCUT-visible-selection: consistent text-option state
+
+- Preconditions: isolated real factory renderer with simulated IPC/network edges.
+- Steps: switch workspace/asset tabs, AI/own script mode, version count, radar kind,
+  avatar type, month/week and edit options. Check selected ARIA state and computed fill/
+  ink after click and keyboard activation. Inspect light/dark at 1280/1024/390px.
+- Expected: active fill equals primary text, active ink equals page background, normal-weight
+  label matching unselected text, transparent inactive fill, separate focus outline, visible disabled state and
+  no horizontal overflow. Platform checkmarks stay intact. No real paid jobs or plan changes.
+- Specs: `04-ux/07-ui-design-system.md`, `04-ux/nexcut-content-factory.md`.
+- Acceptance: content-factory-user-path and existing discovery/calendar/smart-edit journeys,
+  CDP screenshots and captured console errors. Milestone: maintenance. Status: automated.
+
+### E2E-NEXCUT-calendar-project-pool: intentional drag candidates
+
+- Preconditions: isolated calendar with manual, local-only and recommendation projects,
+  duplicate/dismissed recommendations, another-account linked project and 200 raw sources.
+- Steps: browse/search, drag project/recommendation into date, cancel/retry/save, switch
+  accounts, and use the top Add a topic action. Drop raw and forged ids; inspect busy drag
+  state and confirm there is no duplicate sidebar creation form.
+- Expected: no raw-library read or raw cards, one recommendation/project identity, no
+  selected-date/per-card add buttons. Drag opens review, no auto-save/production. Exact
+  projectId and one source id survive saving; title-only candidates and cancellation preserve
+  projects. Sidebar reads/search never create a project or post an orphan inspiration.
+- Specs: `04-ux/nexcut-content-factory.md`. Acceptance: calendar model/project/user-path
+  tests plus factory journey; 1280/390px CDP screenshots and no console errors. Maintenance.
+
+### E2E-NEXCUT-calendar-minimal-editor: quiet layout and picture choices
+
+- Open calendar: no duplicate heading, intro/worker banner or timezone footnote.
+- Drag/edit a schedule: only title/date context and optional generation essentials. No
+  removed inputs/prose. Edit an entry with legacy timing/timezone/platform/notes/lock/lead/
+  limits and confirm those values are preserved, including unknown-outcome replay.
+- Select photo cards with names/loaded images and visible selected check; keyboard focus,
+  disabled video/unvoiced/missing photos, broken-image icon, unavailable identity and reads.
+- Saving manual config does not produce. Automatic/manual authorization shows actual quote
+  and limits, expandable scope, and blocks estimate-only/stale/unsupported cases; no broader
+  default consent, no duplicate dispatch or changed recovery identity.
+- Calendar/model/project/recovery/factory tests; localized desktop/390px CDP screenshots,
+  no clipping or console errors. Spec: `04-ux/nexcut-content-factory.md`. Maintenance.
+
+### E2E-NEXCUT-edit-light-surface-and-option-width
+
+- In light/dark at 1280/390px, inspect the empty upload icon and output/music controls.
+- Light badge has no radial gradient or inset shadow; glyph ink is solid. Dark keeps the
+  existing radial glass surface and shadows. No other upload/preview behavior changes.
+- Output/music groups fill the content column and have three/two equal items. Labels stay
+  inside hit areas, single selection/ARIA and keyboard focus remain usable, no overflow.
+- Automated: smart-edit-preview and content-factory user paths; screenshots and console
+  checks, no upload or paid job. Spec: `04-ux/nexcut-content-factory.md`. Maintenance.
+
+### E2E-NEXCUT-quiet-calendar-actions-and-material-list
+
+- In both themes at desktop/390px, calendar shows exactly two horizontal action buttons,
+  no ordinary refresh. Plan/add interactions and error-only retry remain functional.
+- Radar results have no generic visible heading or recent-500 scope prose; accessible
+  region identity, counts, search/sort, source filter/clear, details and attribution remain.
+- Automation worker-off copy identifies the disabled server executor; a separate active
+  collection plan remains a distinct duplicate-collection gate. No activation/pause.
+- Automated calendar/factory/phase-three user paths, CDP screenshots/console and static
+  checks. Spec: `04-ux/nexcut-content-factory.md`. Maintenance.
+
+### E2E-NEXCUT-recommendation-only-automation
+
+- With the legacy collection schedule active and combined executor off, scoped topic
+  availability enables recommendation-only settings. No collection toggle/request setting.
+- Free preview sends schedule/revision/bounded style, returns configured cost and normalized
+  collect=false input; show conversion and previous/proposed caps before exact confirmation.
+- New account is not stuck at the old 1-credit placeholder. Cancel saves nothing. No immediate
+  run, collection job/charge, paid test or automatic account-plan enablement.
+- Reject combined/malformed preview, old missing scoped capability, stale/expired/over-balance
+  consent. Existing account/unmount/races, read/pause/retry/history/notice behavior remains.
+- Automated client and phase-three real-component paths; dark/light desktop/390px CDP,
+  screenshots, scroll reachability and console checks. Server coexistence/worker/ledger
+  acceptance recorded in backend tests. Spec: `04-ux/nexcut-content-factory.md`.
+
+
+### E2E-NEXCUT-opaque-panels-integrated-account
+
+- Open automation and other shared dialogs over visible content in light/dark at desktop
+  and 390px. Dialog/account panel pixel alpha is 255; no ancestor opacity, bleed-through,
+  clipping, scroll or console regression. Only the modal backdrop dims underlying content.
+- Open sidebar account card: picture/name opens profile edit via pointer and keyboard;
+  failed save retains draft, retry succeeds. Top up is right of balance and opens only the
+  configured URL. Sign out is one full-width bottom row and closes the card after logout.
+- Automated account-surface-user-path plus account/profile, automation/calendar/factory and
+  form-select regressions. Isolated account/IPC/network fixtures only, no real logout,
+  payment or user mutation. Spec: `04-ux/nexcut-content-factory.md`. Maintenance.
+
+
+### E2E-NEXCUT-sidebar-bounds-black-opening-and-capsules
+
+- Render real sidebar/sidebar-body/footer clip classes at 240/275/360px. Account card
+  and profile inputs remain inside the actual account slot; recharge/logout hit areas
+  are not clipped or overlapping. Preserve edit/retry, opaque plates and keyboard focus.
+- Drop generated short, black-opening and all-black media in real EditPage; inspect
+  actual paused/muted decoded pixels, later non-black frame when sampled, valid black
+  fallback, invalid-media unavailable status and replacement/unmount cleanup. No play,
+  upload, source edits or paid job; unavailable preview never removes the selected file.
+- Light/dark desktop/390px output/music tracks and selected/inactive items are full
+  capsules. Equal/full widths, normal font weights and click/keyboard ARIA remain valid.
+- Automated: account-surface-user-path and smart-edit-preview, plus existing account,
+  factory/calendar/automation/modal regressions, screenshots/Console/static/build checks.
+  Specs: 04-ux/07-ui-design-system.md and 04-ux/nexcut-content-factory.md. Maintenance.
+
+
+### E2E-NEXCUT-RECOMMENDATION-READABILITY: Intentional topic selection
+
+- **Preconditions**: isolated owned recommendation/source fixtures; no real provider calls.
+- **Steps**: inspect latest and historical recommendations in both languages; open an
+  indexed original note, read its transcript/caption, close it; dismiss/restore, reangle,
+  select twice and reopen the project; inspect full-brief disclosure at 1280px and 390px.
+- **Expected**: local YYYY-MM-DD HH:mm time, emphasized title/angle, three footer actions,
+  read-only exact-ID original note, no unintended project/source mutation, empty script
+  draft until explicit writing/generation, immutable brief and deduplicated project.
+  Cards omit outline/production/collection-gap sections and use a subtle rationale surface.
+  Automatic topics is absent; workspace navigation never reads/mutates automation.
+  Radar omits its redundant in-page heading/schedule subtitle while preserving its
+  three horizontal collection actions and unchanged schedule editing.
+  Add follow uses a compact keyword/creator switch and one homepage field; direct Save
+  resolves configured-credit profile metadata without a cost dialog. Cover double click,
+  invalid/bare ID, lookup failure, owner scoping and save retry without a second lookup.
+  Content preferences retains its full label beside a decorative settings icon;
+  its dialog preserves edits/focus on desktop/narrow screens.
+  The batch metadata row is absent; refresh shows an icon and its complete non-ellipsized
+  label on desktop/narrow screens, preserving quote confirmation and busy/disabled state.
+  Full evidence remains in project disclosure. No new materials UI.
+- **Specs linked**: `../../04-ux/nexcut-content-factory.md`.
+- **Acceptance criterion**: user-visible content workflow correctness.
+- **Milestone**: NexCut recommendation maintenance.
+- **Status**: Automated by recommendation-readability and discovery user-path tests.
+
+
+### E2E-NEXCUT-project-authoring-materials-and-discussion
+
+- Open an empty/historical/recommended project in both locales and themes. Add bounded
+  text/file/link materials, distinguish fact/reference and unparsed links, preview/change
+  content/remove, single-field paste/link with no dashed panel, no collapse button, and
+  switch project while a file read is pending. No network or
+  model call from these actions; selected draft and immutable sources remain unchanged.
+- Generate using supported capability with five titles per version and paragraph body;
+  title choice alone does not select. Explicitly choose, regenerate/fail/retry, manually
+  edit and reopen; selected body/title survives. Unsupported service blocks material loss
+  rather than retrying a paid request with changed payload.
+- Settings/result plates are separate, natural-height; no old chat shortcut or blank
+  stretched settings. Focus merged brief/manual input: no added black border, outline or
+  shadow; background lift remains under scrolling; desktop/390px screenshots and Console.
+- Explicitly open project discussion: real session hydration and normal transcript/cards,
+  no prompt. Explicit feedback reuses exact scoped session; duplicate/stale account or
+  workspace sends fail safely. Add a completed structured assistant revision as candidate;
+  never overwrite selected draft until Use. No second event/runtime implementation.
+- Healthy editing status has no notice, failures/retry and readiness read reload remain.
+- Fake IPC/network/model boundaries only; no real generation, payment, logout, collection
+  or publishing. Relevant factory/store/cloud/session/managed-engine paths plus static
+  lint/token/type/build and whitespace checks. Spec: 04-ux/nexcut-content-factory.md.
+
+
+### E2E-NEXCUT-compact-idea-chat-bar
+
+- In dark/light at desktop/390px, the idea/link composer starts as a centered single-row
+  long bar capped to chat width, larger chat-body text, inset spacing and right circular
+  Add action. No overflow or nested focus ring; localized accessible name remains.
+- Empty disabled, text/link paste, multiline growth and clearing/viewport resize work;
+  Enter adds once, Shift+Enter and composing Enter do not send. Existing duplicate-click,
+  successful clearing, pending link parsing and failure-draft behavior remain.
+- Automated full factory/page user path, computed layout and CDP screenshots/Console.
+  Spec: 04-ux/nexcut-content-factory.md. No real account/model/paid work.
+
+
+### E2E-NEXCUT-library-dock-add-tile-compact-cards
+
+- My content shows one Add project tile first, matching project card dimensions in
+  desktop grid and narrow stacked rows; click/keyboard focuses the existing composer
+  and preserves its draft, with no project creation/network/model call.
+- Scroll library before/after input growth: dock stays at content-pane bottom, contained
+  outside sidebar/work-panel space. The last card scrolls above the measured dock.
+- Project body has no forced floor or excessive blank footer; title/media/state/progress
+  and delete confirmation remain. Radar/material/style cards keep their existing styles.
+- Full factory/page regression, light/dark desktop/390px CDP screenshots, input Enter/IME/
+  multiline and Console; static/type/build/whitespace checks. No real paid work.
+
+
+### E2E-NEXCUT-direct-idea-handoff-and-material-entry-row
+
+- Submit text by pointer/double click and Enter: immediately show the corresponding
+  project, unique source/project identity, no additional read/use stop. Back returns to
+  the library with cleared input. Submit link: parsing completion opens its exact project;
+  no script/presenter/edit task is started. Navigation away cannot be hijacked late.
+- In both themes desktop/390px, three material entry buttons fill an equal-width single
+  row, each with leading glyph; click, drop, single-field paste/link and preview/removal
+  continue to work. No collapse button, permanent format prose or paste-mode dashed box.
+- Full factory + materials/page paths, CDP screenshots/Console and static/type/build
+  whitespace gates. Specs: 04-ux/nexcut-content-factory.md. No real account or paid work.
+
+
+### E2E-NEXCUT-independent-video-outputs-and-generation-overlay
+
+- Project right column has Presenter video above Edited video with independent source,
+  status and controls. Presenter ready remains playable/downloadable while editing and
+  after edit failure; final output never substitutes presenter media. Preserve existing
+  import/retry/download/Jianying and exactly-once automatic handoff.
+- Pending presenter/edit/handoff has Motif-inspired flow in the correct plate only,
+  true finite progress or no percentage. Idle/failure does not animate. Synthetic local
+  video loadeddata unlocks controls; metadata alone, stale prior-source events and timeout
+  never fake success. Corrupt/replaced media recovers; unmount clears deadlines.
+- Real local play/pause for both sources, no autoplay or model/network writes. Light/dark
+  1280/390px CDP screenshots, two non-overlapping plates, desktop fit, reduced-motion
+  animation:none/instant reveal and empty Console. Full factory/page/flow regressions.
+- Automated project-video-outputs test and fixture; spec 04-ux/nexcut-content-factory.md.
+  MIT attribution kept, no new dependency, schema/backend/price/deployment change.
+
+
+### E2E-NEXCUT-merged-creation-brief-quiet-focus
+
+- One exact Chinese Idea/Creative brief label (`灵感/创作要求`), no standalone topic
+  plate, no duplicate requirement. Original manual text or selected title/angle prefill;
+  saved edits take precedence over async refresh, empty saved edits remain empty.
+- Edit -> toggle own/AI -> generate -> explicit choose -> reopen -> regenerate/fail:
+  brief and chosen script persist independently. Request retains linked source id or
+  frozen topicBrief; full edited brief goes to existing requirement, no invented source.
+  Over-limit input is visible and blocks paid submission without silent truncation.
+- Clicking brief/manual text or library idea bar adds no black border, outline/shadow;
+  localized labels, background focus, both themes 1280/1024/390px CDP/Console/screenshots.
+- Factory page/store/full user path plus output/flow/Agent compatibility; no real paid
+  generation, source mutation, backend/schema/price/deployment change.
+
+
+### E2E-NEXCUT-SILENT-LOCAL-ASR: Installer-owned speech extraction (legacy contract)
+
+- **Preconditions**: explicitly configured legacy local engine/API fixtures, no real account/provider access.
+- **Steps**: collect a link/radar item after local capability negotiation; claim one owned
+  video; run single cached/bundled ASR; lose/replay result acknowledgement; expire Desktop
+  session and switch account; observe updated source; inspect 1280px/390px in both themes.
+- **Expected**: no cloud ASR, setup strip, model button or runtime model download. Only
+  bounded local status reads reach the renderer; Main session gates worker lifetime.
+  Completed speech refreshes silently, failures remain source-specific, no cross-owner
+  receipt. Packaging rejects missing/wrong-architecture/corrupt model/runtime/license
+  assets; native portable artifacts are required before a production installer can build.
+- **Specs linked**: `../../04-ux/nexcut-content-factory.md`, ADR nexcut-local-source-transcription.
+- **Acceptance criterion**: user-computer execution, account safety and silent UX.
+- **Milestone**: NexCut local transcription migration.
+- **Status**: Automated offline API/engine/Desktop/CDP checks; native installer qualification pending.
+
+
+### E2E-NEXCUT-smart-edit-shared-generation-background
+
+- Enter real EditPage with queued/running/unknown/done/failed/review/planned/draft fixtures.
+  Only queued/running cards show the shared deterministic blue/violet flow without loading
+  source thumbnails, even when thumb is present; completion restores the thumbnail. Exact finite
+  progress is retained and unknown has no percentage. Original play/review/failure controls
+  remain, completing a polled task removes flow and exposes normal completed actions.
+- Open task detail through the existing failure/review entry. Active status animates and
+  polls; complete response decodes a real local video and reveals controls without autoplay.
+  Failure removes motion and shows the exact error; storyboard review keeps its controls.
+  Terminal detail poll releases while normal library refresh remains.
+- CDP dark/light at 1280/390px verifies cards/details, no overflow, screenshot evidence,
+  reduced-motion animation:none and Console empty. No POST/upload/model work from reads.
+- Existing smart-edit selected-preview cleanup, project two-video decode/reveal, complete
+  factory and page regressions. Shared UI source/style/license, no extra dependency/API.
+
+
+### E2E-NEXCUT-calendar-quiet-event-and-candidate-cards
+
+- Planned calendar grid/day-list rows retain exact time/title but omit platform and
+  Planned/Scheduled badge. Keep generating/ready/failed/blocked/uncertain status badges.
+- Candidate project/recommendation cards retain title and drag identity without origin
+  type, platform or Scheduled metadata. Search, disabled drag and explicit review/save
+  continue; historical platform/timing/status/source fields remain byte-for-byte intact.
+- Grid/model and real calendar drag/save/move/open/remove/quote/recovery paths; English/
+  Chinese, dark/light 1280/390px CDP screenshots, clean card children and Console.
+  No real model/production/schedule changes. Spec: 04-ux/nexcut-content-factory.md.
+
+
+### E2E-NEXCUT-UPLOAD-NETWORK-FRAMING: Real Electron upload submission
+
+- Upload synthetic raw video larger than one chunk, material bytes and multipart
+  content through EngineUploads/EngineTransport with production-style global net.fetch.
+- Use only an isolated ephemeral loopback server, no real engine/account/paid work.
+- Expect exact bytes/content type, Electron-calculated Content-Length at the receiver,
+  no explicit Content-Length request header, no duplicate submission and spool cleanup.
+- Then submit a synthetic job to the isolated server; require accepted response.
+- Regression must fail before the fix with net::ERR_INVALID_ARGUMENT.
+- Automated by engine-upload-network and existing managed-engine transport/user-path suites.
+
+### E2E-NEXCUT-calendar-drag-reschedule-cancel-footer
+
+- Drag an existing entry into a different date using real CDP drag interception/dispatch:
+  its saved date changes, time/hidden fields and project/source identity remain. Reject
+  the update and confirm the original date stays visible; same-date drops do nothing.
+- Drop the same own entry outside the date grid to cancel only its schedule. Verify exact
+  expectedRevision, one DELETE for duplicate drops, failure retention and the temporary cue.
+  Escape, dragend, foreign payloads and candidate drags never cancel. Generating/active-run
+  entries cannot move/cancel. Existing projects/sources remain after cancellation.
+- Switch accounts during a drag or held DELETE response, and unmount before a late event:
+  no new-account mutation or stale UI update. Keep existing recovery/admission coverage.
+- Header Add a topic remains; sidebar has search/titles and no Add project form. Footer red
+  text cancellation is separate from close/save, keyboard-reachable and second-click armed.
+  Optional production details show readable localized time, not the raw ISO timestamp.
+- Acceptance: content-calendar model/projects/recovery/user-path suites (18 tests), isolated
+  Electron with mock IPC/network, real native CDP drag, English/Chinese, dark/light 1280/390px
+  screenshots, bounded controls and no renderer Console errors. No real account, paid call,
+  source deletion, worker enablement or deployment. Spec: `04-ux/nexcut-content-factory.md`.
+
+### E2E-NEXCUT-smart-edit-historical-plan-actions
+
+- With planned/draft historical and queued/running/review/done/failed fixtures, verify legacy
+  actions are visible without hover in both languages/themes at desktop 1280 and 390px.
+- Open the saved storyboard: show exact saved text and compatibility reason, no unsupported
+  render/replan/scene mutation or fake active motion; all inspection requests remain GET.
+- First Delete click/keyboard Enter only arms confirmation. Reject the confirmed DELETE:
+  retain the card and exact error after pointer leave. Retry with held response and duplicate
+  clicks: one DELETE, disabled card actions, successful removal of only the confirmed card.
+  Draft is also deletable; queued/running jobs are not. Unmount before the response and assert
+  no stale list reload. No new task, upload or replan is submitted by recovery.
+- Existing review still renders the same job only after explicit click. Existing selected
+  media/decode, generation motion/progress, terminal controls and transport security stay green.
+- Automated in smart-edit-generation.test.mjs and scripts/e2e/smart-edit-generation.tsx,
+  plus smart-edit-preview and nexcut-engine-transport suites: 10 passing tests. CDP screenshots,
+  real keyboard confirmation, no overflow or renderer Console errors; mock network/IPC only.
+- Current engine cannot resume plan-only historical jobs. No real DELETE/render, engine restart,
+  paid work or deployment was performed. Product spec: 04-ux/nexcut-content-factory.md.
+
+### E2E-NEXCUT-UX-M1: Creator controls and truthful feedback
+
+- **Preconditions**: isolated NexCut fixture with two selectable models, Works with empty scripts and failed jobs; no real provider/network side effects.
+- **Steps**: select a model; send a fixture prompt; reopen Work discussion; inspect sidebar, draft status and error Details; navigate to generic scheduled tasks from Settings. Repeat EN/zh at 1280 and 390 widths.
+- **Expected**: selected model remains user-controlled; no silent replacement; modes/permissions unchanged despite hidden chips; no workspace badges or path-only titles; Draft is not Generating; technical error details are collapsed and copyable; no horizontal overflow or console errors.
+- **Specs linked**: `04-ux/nexcut-content-factory.md`.
+- **Acceptance criterion**: UI, lifecycle, model binding, data safety.
+- **Milestone**: NexCut UX M1.
+- **Status**: Documented; targeted regression added in `creator-ux-m1.test.mjs`.
+
+
+### E2E-NEXCUT-UX-M2-CREATOR-OUTCOMES: Navigation-independent task outcomes
+
+- Start from real known presenter/edit task IDs with fixture GET status; leave the
+  originating page. Complete/fail tasks and verify authoritative card snapshots,
+  no edit unread dot, result popup or native outcome. Presenter/calendar/automation
+  outcomes retain account-scoped durable/native attention. Stored historical edit
+  notices remain unchanged but are excluded from attention in both Edit and Work.
+  Clicking Smart edit directly navigates, including after a restart.
+- Historical terminal baseline remains silent. Restart retains acknowledged notice
+  IDs/read state. Failed persistence cannot claim delivery or poison dedupe.
+- Hold reads, fire account change/unmount and resolve stale responses: no foreign
+  snapshot, notice, route or native click. At most two reads, fixed 5s/20s cadence,
+  bounded known jobs; no Agent, paid dispatch or automatic mutation retry.
+- Activate native Work/edit/calendar/automation target. Open only the exact owned
+  destination; generic hub navigation alone never marks all notices read. Reject
+  foreign/child-frame IPC, URL/file targets and delayed dismissed events.
+- Offline cross-module coverage: creator-job-observer.test.mjs (including real GET
+  adapter/factory/status/nav/native/Work route), creator-native-notification.test.mjs.
+  Parent EditPage route/card consumers and macOS OS-preference/EN/zh 1280/390 CDP
+  qualification remain required before M2 acceptance. No production or paid task.
+- Contract and bounds: `docs/20261127-creator-job-observation.md`.
+
+### E2E-NEXCUT-DISCOVERY-SIBLING-IDENTITY
+
+- In React development mode, load a synthetic authenticated discovery workspace
+  and direction state with its real local-transcription observer enabled.
+- Open/edit/close/reopen content preferences; preserve same-account unsaved input.
+  Switch accounts, views and logout/login: reset foreign drafts, retain manual work,
+  and keep exactly one account reader and one logged-in observer.
+- Reject any mutation/real network. Assert zero duplicate-key warnings, exceptions
+  or console errors; repeat EN/zh at 1280/390 with one workspace/editor, no overflow.
+- Baseline reproduces duplicate bare-account keys and bad observer cleanup; fixed
+  role/account keys preserve account isolation without masking warnings or data edits.
+- Automated by `discovery-sibling-keys.test.mjs` and `e2e/discovery-key-fixture.tsx`.
+
+
+### E2E-NEXCUT-CLOUD-ASR-CONSENT: Explicit per-source audio upload and configured credits
+
+- **Preconditions**: isolated account/engine/API fixtures, configured Qwen cloud capabilities;
+  no real account, upload or paid provider call. Historical local/free pending source present.
+- **Steps**: open supported material; review the separate source quote; inspect upload,
+  started-minute price, maximum credits and <=5-minute disclosure; cancel; review again and
+  explicitly confirm. Repeat read-only inspection/reload, stale source/revision/price/account,
+  expired quote, unavailable configuration, 402, 409 and interrupted responses. Observe a cloud
+  completion and legacy local status. Check EN/zh and desktop/mobile rendering separately.
+- **Expected**: no automatic authorization on mount/read/reload; only the explicit confirmation
+  sends strict revision/model/maxCredits. Stale data cannot authorize. Missing service/price
+  is unavailable, never free; collection/save remains independent. No automatic paid retry or
+  uncertain-job replacement. Read-only has no actions, observer remains invisible GET-only.
+  Editing disclosure is truthful and Work/chat model/thinking selection stays user-owned.
+- **Specs linked**: `../../04-ux/nexcut-content-factory.md`.
+- **Acceptance criterion**: C / E / F / Security / Quality.
+- **Milestone**: Qwen standalone internal qualification.
+- **Status**: Offline component/service contract tests automated in `source-asr-consent.test.mjs`;
+  parent-owned desktop/mobile browser validation and engine/API integration NOT RUN here.
+
+## NexCut default installation beside upstream PI-Desktop
+
+- Preconditions: PI-Desktop is running from its installed bundle with normal
+profile; installed NexCut .3 has no explicit HOME/data/user-data override.
+- Steps: open /Applications/NexCut.app normally, verify window/Host and separate
+NexCut Chromium lock/.nexcut database, then launch a second NexCut normally.
+- Expected: existing PI-Desktop process/profile remain active and unchanged;
+NexCut starts independently, duplicate NexCut focuses its window, no duplicate
+Host/writer. Quit/reopen normally. Never use forced shutdown or profile deletion.
+- Root-cause regression: the earlier .2 bundle exited0 because upstream owned
+the shared PI-Desktop singleton. Isolated-profile launch alone is insufficient.
+
+## NexCut system language and account-ready model recovery
+
+- Preconditions: normal installed profile, system zh-Hans-CN with Electron bundle
+locale en-US, language absent/auto; existing explicit session/draft bindings.
+- Steps: start with a delayed Host snapshot and account readiness marker; allow
+any OS permission personally, inspect New conversation's model menu, navigate the
+content/asset/editing pages, then switch app language manually and back to auto.
+- Expected: all windows/native custom menus use system preference in auto, manual
+choice wins; the ready account refresh exposes its seven models without changing
+session/draft model/thinking/fast mode. Late foreign/disposed refresh is ignored.
+A recovered bootstrap preserves current page/selection. No account copy, task
+replay, paid retry or bypass of an incompatible external engine.
+- Coverage: system-locale, renderer-locale-loading, nexcut-account-catalog,
+bootstrap-sidebar-recovery and existing composer model/thinking suites; actual
+installed default-profile CDP observations supplement offline fixtures.
+
+## MG and serif real-output regression
+
+- Preconditions: same existing paidMG/serif plans/transcripts/local assets, isolated
+  mutable project, signed internal runtime and external network denied.
+- Steps: execute IsoCount lexical/nonfinite/numeric fixtures and Tip/Number frames
+  including backward seeks, missing face and close face; render original plans and
+  export separate local drafts. Inspect all original cue glyph bounds, half-word
+  transitions, counting and face/caption overlap frames.
+- Expected: no NaN/Infinity or guessed exact lexical quantity; automatic cards and
+  Number avoid measured face/caption bounds; explicit top remains authoritative.
+  Serif single-line/full text/font/time authority retained with lexical boundaries.
+  Numeric punctuation survives draft cleanup. No new paid operation, original
+  task mutation, account reset, cloud change or media download.
+- Coverage: engine test_mg_serif_browser, test_serif_caption_safety, existing caption
+  and preset suites plus full-source signed runtime replay. Synthetic geometry is
+  separate from complete-film decode and actual sampled frame inspection.
+
+
+### E2E-NEXCUT-CREATOR-REPAIR-6
+
+- Work grid contains no add-work tile; bottom idea input, existing projects and empty
+  state remain. Smart-edit task cards contain no save-to-work/spend rows. Generation
+  button quotes remain while requested standing paragraphs are absent.
+- All five opening modes use effects-API media, decode/play on hover, pause/reset on
+  leave, preserve late-loaded selections and degrade honestly on media/catalog failure.
+- Radar mock suggestions use real structured creator DTOs: name/platform/reason, no
+  object strings. Explicit selection enables Save; failed saves preserve inputs and
+  repeat clicks do not duplicate mutations. Final keyword deletion persists with
+  existing creator identities/materials unchanged; stable visible confirmation controls.
+- Tests: content-factory-user-path, content-factory-cloud, content-factory-radar,
+  smart-edit-generation/preview, creator-m2-user-path, source-asr-consent. Real CDP
+  desktop/narrow screenshots and no overflow/errors; mock paid boundaries only.
+
+### E2E-NEXCUT-asset-tabs-shared-pill
+
+- My assets retains one tinted capsule track and one filled active item, matching factory
+  workspace tabs. Unselected items have no individual outline; all labels stay normal weight.
+- Compare computed track/item styles with the shared SegmentedControl reference. Click all
+  four tabs; verify selected page, remembered hub page and no duplicate navigation. Keyboard
+  Tab/Enter selects with a visible focus ring. No network/native production work is permitted.
+- Validate English/Chinese, light/dark at 1280/390px; wrapping without horizontal overflow,
+  screenshots and no Console errors. Automated by asset-hub-tabs.test.mjs using the actual
+  HubTabs/store through scripts/e2e/asset-hub-tabs.tsx. No installed app replacement.

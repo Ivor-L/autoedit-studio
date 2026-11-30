@@ -203,6 +203,26 @@ identify the platform validation still needed.
 
 | Acceptance | Scenarios |
 |---|---|
+| C / E / F / Security / Quality — Explicit cloud source ASR consent | E2E-NEXCUT-CLOUD-ASR-CONSENT |
+| C / E / Quality — Opaque dialog/account panels and contextual account actions | E2E-NEXCUT-opaque-panels-integrated-account |
+| C / E / Quality — Sidebar slot bounds, black-opening local frames and true capsule controls | E2E-NEXCUT-sidebar-bounds-black-opening-and-capsules |
+| C / E / Quality — Asset tabs share the factory pill track and flat items | E2E-NEXCUT-asset-tabs-shared-pill |
+| C / E / Quality — Project materials, five headlines, revisions and scoped Agent conversation | E2E-NEXCUT-project-authoring-materials-and-discussion |
+| C / E / Quality — Chat-width long-bar idea entry with readable text and multiline growth | E2E-NEXCUT-compact-idea-chat-bar |
+| C / E / Quality — Library-owned floating input, first Add project tile and compact cards | E2E-NEXCUT-library-dock-add-tile-compact-cards |
+| C / E / Quality — Direct idea-to-project handoff and full-row material entry icons | E2E-NEXCUT-direct-idea-handoff-and-material-entry-row |
+| C / E / Quality — Independent presenter/edit output plates and decode-aware generation overlay | E2E-NEXCUT-independent-video-outputs-and-generation-overlay |
+| C / E / Quality — One persisted Idea/Creative brief with no added black focus stroke | E2E-NEXCUT-merged-creation-brief-quiet-focus |
+| C / E / Quality — Smart-edit card/detail shared generation background and truthful status | E2E-NEXCUT-smart-edit-shared-generation-background |
+| C / E / F / Quality — Historical smart-edit plan inspection and confirmed deletion | E2E-NEXCUT-smart-edit-historical-plan-actions |
+| C / F / Quality / Security — Pure topic automation beside collection | E2E-NEXCUT-recommendation-only-automation |
+| C / E / F / Quality — Horizontal calendar actions and quiet material list | E2E-NEXCUT-quiet-calendar-actions-and-material-list |
+| C / E / Quality — Smart-edit light badge and full-width output/music choices | E2E-NEXCUT-edit-light-surface-and-option-width |
+| C / E / F / Quality — Minimal calendar editor and visual avatar choice | E2E-NEXCUT-calendar-minimal-editor |
+| C / F / Quality — Calendar project candidates and drag-only source scheduling | E2E-NEXCUT-calendar-project-pool |
+| C / F / Quality — Title/time-only calendar cards and title-only candidate cards | E2E-NEXCUT-calendar-quiet-event-and-candidate-cards |
+| C / E / F / Quality — Calendar drag rescheduling, safe outside cancellation and footer | E2E-NEXCUT-calendar-drag-reschedule-cancel-footer |
+| C / E / Quality — NexCut visible text selection | E2E-NEXCUT-visible-selection |
 | Quality / Security — NexCut update delivery disabled without a release feed | E2E-UPDATE-nexcut-no-release-feed |
 | C / E / Security / Quality — Gemini work setup | E2E-LIVE-VOICE-gemini-work-schema |
 | C / Quality — Continue after malformed tool output | E2E-RUNTIME-malformed-tool-call-continue-recovery |

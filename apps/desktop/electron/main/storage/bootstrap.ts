@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { mkdirSync, existsSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { join } from "node:path";
@@ -53,7 +54,7 @@ export async function prepareStorage(defaultData: string, overridden: boolean): 
       return new Promise<StorageBootstrap>(() => {});
     }
     await app.whenReady();
-    const copy = catalogs[resolveLocale(app.getLocale())].settings.storage;
+    const copy = catalogs[resolveLocale(getSystemLocale(app))].settings.storage;
     await dialog.showMessageBox({ type: "error", title: copy.failedTitle,
       message: copy.unavailableHint, detail: error instanceof Error ? error.message : String(error) });
     app.exit(1);

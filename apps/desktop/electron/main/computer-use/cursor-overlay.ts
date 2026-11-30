@@ -1,4 +1,5 @@
 import { app, BrowserWindow, screen } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { join } from "node:path";
 import { IPC, type ComputerCursorEvent, type ComputerRect } from "@pi-desktop/shared";
 import { getModuleDirectory } from "../module-path";
@@ -109,7 +110,7 @@ export function createComputerCursorOverlay(input: {
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
-            additionalArguments: [`--pi-desktop-locale=${app.getLocale()}`],
+            additionalArguments: [`--pi-desktop-locale=${getSystemLocale(app)}`],
           },
         });
         window = created;

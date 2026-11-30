@@ -125,6 +125,9 @@ import type {
   WorkspaceDiff,
   AppMenuCommand,
   AppNotification,
+  CreatorNotificationScope,
+  CreatorNativeNotification,
+  CreatorNotificationActivation,
   NativeMenuAction,
   WorkPanelTabMenuAction,
   WorkPanelTabMenuRequest,
@@ -352,6 +355,9 @@ declare global {
       onLiveVoicePort?: () => () => void;
       channels: typeof IPC;
       platform: NodeJS.Platform;
+      /** Main-owned editing bridge; false/absent only in controlled fixtures. */
+      engineBridge?: boolean;
+      engineMediaOrigin?: string;
       /** Authoritative OS locale passed from the main process at window creation. */
       locale?: string;
       /**
@@ -782,6 +788,16 @@ export const api = {
     invoke<{ ok: boolean }>(IPC.invoke.notificationMarkAllRead),
   clearNotifications: () =>
     invoke<{ ok: boolean }>(IPC.invoke.notificationClear),
+  setCreatorNotificationScope: (input: CreatorNotificationScope) =>
+    invoke<{ ok: boolean }>(IPC.invoke.creatorNotificationScope, input),
+  showCreatorNotification: (input: CreatorNativeNotification) =>
+    invoke<{ shown: boolean }>(IPC.invoke.creatorNotificationShow, input),
+  dismissCreatorNotification: (input: { accountId: string; scopeId: string; id: string }) =>
+    invoke<{ ok: boolean }>(IPC.invoke.creatorNotificationDismiss, input),
+  onCreatorNotificationActivated: (listener: (event: CreatorNotificationActivation) => void) => {
+    if (!window.piDesktop?.on) return () => undefined;
+    return window.piDesktop.on(IPC.event.creatorNotificationActivated, payload => listener(payload as CreatorNotificationActivation));
+  },
   showNativeNotification: (input: {
     id: string;
     sessionId: string;

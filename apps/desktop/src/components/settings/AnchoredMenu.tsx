@@ -51,6 +51,8 @@ export type AnchoredMenuProps = {
   side?: "top" | "bottom";
   /** Keep the surface the same width as the anchor, e.g. autocomplete. */
   matchAnchorWidth?: boolean;
+  /** Form selects stay below the field; long lists scroll instead of centering/flipping. */
+  keepBelow?: boolean;
   /** Keyboard handling for the portaled surface. */
   onMenuKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   /**
@@ -74,12 +76,14 @@ export function AnchoredMenu({
   initialFocus = "selected",
   side = "bottom",
   matchAnchorWidth = false,
+  keepBelow = false,
   onMenuKeyDown,
   restoreFocus = true,
 }: AnchoredMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const attemptedScroll = useRef(false);
   const [position, setPosition] = useState<{
     top: number;
     left: number;
@@ -87,7 +91,7 @@ export function AnchoredMenu({
   } | null>(null);
 
   useEffect(() => {
-    if (!open) setPosition(null);
+    if (!open) { setPosition(null); attemptedScroll.current = false; }
   }, [open]);
 
   /* Closing returns focus to the trigger so Tab order does not jump to <body>. */
@@ -141,6 +145,15 @@ export function AnchoredMenu({
       return;
     }
     // getBoundingClientRect includes the menu's entrance scale; anchoring must use its layout box.
+    const belowRoom = window.innerHeight - anchorRect.bottom - GAP - MARGIN;
+    if (keepBelow && belowRoom < 44) {
+      if (attemptedScroll.current) { onClose(); return; }
+      attemptedScroll.current = true;
+      anchor.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      window.requestAnimationFrame(() => { if (menu.isConnected) updatePosition(); });
+      return;
+    }
+    if (keepBelow) menu.style.maxHeight = `${Math.max(44, belowRoom)}px`;
     const menuWidth = menu.offsetWidth;
     const menuHeight = menu.offsetHeight;
     const width = matchAnchorWidth ? anchorRect.width : undefined;
@@ -156,7 +169,7 @@ export function AnchoredMenu({
     const fallbackTop = side === "top" ? below : above;
     const preferredFits = preferredTop >= MARGIN && preferredTop <= maxTop;
     const fallbackFits = fallbackTop >= MARGIN && fallbackTop <= maxTop;
-    const top = preferredFits
+    const top = keepBelow ? below : preferredFits
       ? preferredTop
       : fallbackFits
         ? fallbackTop
@@ -169,7 +182,7 @@ export function AnchoredMenu({
         ? previous
         : { top, left, width },
     );
-  }, [align, anchorRef, matchAnchorWidth, onClose, side]);
+  }, [align, anchorRef, keepBelow, matchAnchorWidth, onClose, side]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -179,10 +192,15 @@ export function AnchoredMenu({
 
   useEffect(() => {
     if (!open || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updatePosition);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(updatePosition);
+    });
     if (menuRef.current) observer.observe(menuRef.current);
     if (anchorRef?.current) observer.observe(anchorRef.current);
-    return () => observer.disconnect();
+    else if (triggerRef.current) observer.observe(triggerRef.current);
+    return () => { window.cancelAnimationFrame(frame); observer.disconnect(); };
   }, [anchorRef, open, updatePosition]);
 
   /*
