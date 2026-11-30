@@ -17,6 +17,7 @@
 - [December iteration verification](20261201-iteration-verification.md): M0–M3 traceability, repeatable offline gates and explicit live release limits.
 
 - [December iteration implementation](20261201-iteration-implementation-plan.md): isolated M0–M3 scope, additive migrations, configured credits, acceptance gates and rollback.
+- [Contextual sound packaging](20261130-contextual-audio.md): verified CC0 recording catalog, immutable IDs/hashes and paired engine/worker rollout boundary.
 
 - [Combined internal 6 delivery](20261130-combined-delivery.md): frozen commits, integration checks, neutral installer names and API rollout boundary.
 

@@ -155,3 +155,28 @@ test('cloud qualification refuses stale or extra runtime component code', async 
   f.put('runtime/node/node_modules/@lab/scenes/src/old.js', 'export {};'); f.save();
   await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /component package inventory differs/);
 });
+
+
+test('contextual audio gates real catalog/media, source notices and forbidden sweeps', async t => {
+  const f = fixture(t);
+  const file = 'assets/sfx/contextual/soft-click.wav';
+  const audio = 'synthetic contextual recording';
+  const item = { id: 'soft-click', kind: 'click', title: 'Soft click', file,
+    license: 'CC0-1.0', sourcePack: 'interface', purposes: ['arrival'], fit: 'Small label landing', avoid: 'Ordinary speech',
+    duration: .1, lufs: -28, peak_db: -10, peakAt: .01,
+    sha256: createHash('sha256').update(audio).digest('hex') };
+  const catalog = () => { f.put('assets/sfx/contextual/catalog.json', JSON.stringify({ version: 1, sounds: [item] })); f.save(); };
+  f.put('tools/sound_design.py', '# contextual executor');
+  f.put(file, audio);
+  f.put('assets/sfx/contextual/LICENSE-interface.txt', 'Creative Commons Zero CC0');
+  f.put('assets/sfx/contextual/SOURCES.json', '{}'); catalog();
+  await verifyBundle(f.root, process.platform, process.arch);
+  item.sha256 = '0'.repeat(64); catalog();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /Contextual sound integrity/);
+  item.sha256 = createHash('sha256').update(audio).digest('hex'); item.kind = 'whoosh'; catalog();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /Muted sweep/);
+  item.kind = 'click'; item.license = 'unknown'; catalog();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /Unreviewed contextual sound/);
+  item.license = 'CC0-1.0'; item.file = 'assets/sfx/contextual/missing.wav'; catalog();
+  await assert.rejects(verifyBundle(f.root, process.platform, process.arch), /Missing contextual sound recording/);
+});

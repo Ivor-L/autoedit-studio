@@ -2,6 +2,7 @@
 import { openSync, readSync, closeSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { contextualSoundContract } from './contextual-sound-contract.mjs';
 
 export const RUNTIME_KEYS = ['python', 'ffmpeg', 'ffprobe', 'node', 'hypit', 'chromium'];
 export const CLOUD_LICENSES = ['ASR.txt', 'PYTHON.txt', 'FFMPEG.txt', 'NODE.txt', 'HYPIT.txt', 'CHROMIUM.txt', 'RESOURCES.txt'];
@@ -100,6 +101,7 @@ export function cloudManifest(bundle, localPath) {
       if (typeof style.font !== 'string' || !index.has(style.font)) throw new Error('Missing installed style font');
     }
   }
+  contextualSoundContract(root, index, localPath);
   if (!index.has('assets/fonts/SourceHanSerifSC-Bold.otf')) throw new Error('Missing built-in caption font');
   const notice = readFileSync(localPath(root, 'licenses/ASR.txt'), 'utf8');
   if (!/Qwen/i.test(notice) || !/service/i.test(notice) || !/cloud/i.test(notice)) throw new Error('ASR.txt must describe the Qwen cloud service, not claim a bundled model license');
