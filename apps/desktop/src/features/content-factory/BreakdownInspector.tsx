@@ -4,12 +4,13 @@ import { cloud, type Inspiration } from "./cloud";
 import { breakdownClient, breakdownOperationId, pendingBreakdownOperation, finishBreakdownOperation, topicFromBreakdown, usableBreakdown, type TopicReference } from "./breakdown";
 import { ErrorNote, openExternal } from "./FactoryParts";
 import { api } from "../../lib/api";
-import { profileScope, scopeIsCurrent } from "./profileScope";
+import { belongsToProfile, profileScope, scopeIsCurrent } from "./profileScope";
 import { useProfileScope } from "./profileStore";
 import { useIterationText } from "./iterationText";
 import { useFactoryText } from "./text";
 import { openTopicProject, projectForBreakdown } from "./flows";
 import { BREAKDOWN_IDEA_SAVE_AVAILABLE, saveBreakdownIdea } from "./topicBoardIdeas";
+import { MotionPresetRequest } from "./MotionPresetRequest";
 import "./iteration.css";
 export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, onSaved, onStart, mode: initialMode = "structure", onModeChange }: {
   item: Inspiration; readOnly?: boolean; onSeek?: (seconds: number) => void; onChanged?: (item: Inspiration) => void;
@@ -26,7 +27,7 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
   useEffect(() => { setValue(item); }, [item]);
   useEffect(() => {
     const owner = profileScope(), controller = new AbortController(); let stopped = false;
-    void cloud.getInspiration(item.id, controller.signal).then(next => { if (!stopped && next && scopeIsCurrent(owner)) { setValue(next); onChanged?.(next); } }).catch(err => { if (!stopped && scopeIsCurrent(owner)) setError(err); });
+    void cloud.getInspiration(item.id, controller.signal).then(next => { if (!stopped && next && next.id === item.id && belongsToProfile(next, owner) && scopeIsCurrent(owner) && (!readOnly || !usableBreakdown(next) || next.breakdown.profileId === owner.profileId)) { setValue(next); onChanged?.(next); } }).catch(err => { if (!stopped && scopeIsCurrent(owner)) setError(err); });
     return () => { stopped = true; controller.abort(); };
     // Explicit open refreshes paid-state observation, never starts a job.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,7 +66,9 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
     finally { lock.current = false; if (alive.current && at === generation.current && scopeIsCurrent(owner)) setBusy(false); }
   };
   const ready = usableBreakdown(value), data = ready ? value.breakdown : null;
-  const currentTopics = data?.profileId === scope.profileId;
+  const currentTopics = belongsToProfile(value, scope) && data?.profileId === scope.profileId;
+  const [presetOpen, setPresetOpen] = useState(false);
+  useEffect(() => { setPresetOpen(false); }, [item.id, scope.epoch]);
   return <div className="iteration-breakdown" data-breakdown={item.id} aria-busy={busy || running}>
     <div className="iteration-topic-actions" style={{ opacity: 1 }}>
       {value.breakdownStatus ? <Badge>{tx[value.breakdownStatus]}</Badge> : null}
@@ -93,20 +96,21 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
       <FieldMode />
       {!readOnly && !currentTopics ? <Button data-action="regenerate-breakdown-topics" disabled={busy} onClick={() => void action("topics", async key => { const owner = profileScope(); const next = await breakdownClient.topics(value.id, key); if (!alive.current || !scopeIsCurrent(owner)) return; if (next.status === "completed" && next.inspiration) accept(next.inspiration); else throw new Error(next.error || tx.operationPending); })}>{tx.regenerate}</Button> : null}
       {!readOnly && !BREAKDOWN_IDEA_SAVE_AVAILABLE ? <p className="iteration-status">{tx.ideaSaveUnavailable}</p> : null}
-      <section className="iteration-breakdown-topics"><h3>{tx.topic}</h3>{data.topics.map((topic, index) => <Panel key={index} className="iteration-breakdown-topic" data-breakdown-topic={index}>
+      <section className="iteration-breakdown-topics" data-breakdown-topic-choices tabIndex={-1} aria-label={tx.chooseTopic}><h3>{tx.chooseTopic}</h3>{data.topics.map((topic, index) => <Panel key={index} className="iteration-breakdown-topic" data-breakdown-topic={index}>
         <strong>{topic.title}</strong><p>{topic.angle}</p><p className="iteration-status">{topic.why}</p>
         {!readOnly ? <div className="iteration-topic-actions" style={{ opacity: 1 }}>
           <Button size="sm" disabled={busy || !currentTopics || !BREAKDOWN_IDEA_SAVE_AVAILABLE} title={BREAKDOWN_IDEA_SAVE_AVAILABLE ? undefined : tx.ideaSaveUnavailable} data-action="save-breakdown-topic" onClick={() => void action(`save:${index}`, async () => { const owner = profileScope(); const saved = await saveBreakdownIdea(value, index, mode); if (alive.current && scopeIsCurrent(owner)) onSaved?.(saved); })}>{tx.saveIdea}</Button>
           <Button size="sm" variant="primary" disabled={busy || !currentTopics} data-action="start-breakdown-topic" onClick={() => void action(`start:${index}`, async () => { topicFromBreakdown(value, index, mode); if (onStart) await onStart(value, index, mode); else { const owner = profileScope(); const id = await projectForBreakdown(value, index, mode); if (alive.current && scopeIsCurrent(owner)) openTopicProject(id); } })}>{tx.start}</Button>
         </div> : null}
       </Panel>)}</section>
-      <section><h3>{tx.visual}</h3>{data.visual ? <><p>{data.visual.cuts} / {data.visual.avgShotSec}s · {data.visual.subtitleStyle}</p><ul>{data.visual.notes.map((note, i) => <li key={i}>{note}</li>)}</ul></> : !readOnly ? <Button data-action="visual-breakdown" disabled={busy} onClick={() => void action(visualQuote ? "visual" : "visual-quote", async key => {
+      <section><h3>{tx.visual}</h3>{data.visual ? <><p>{data.visual.cuts} / {data.visual.avgShotSec}s · {data.visual.subtitleStyle}</p><ul>{data.visual.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>{!readOnly && currentTopics ? <Button data-action="request-motion-preset" onClick={() => setPresetOpen(true)}>{tx.makeMotionPreset}</Button> : null}</> : !readOnly ? <Button data-action="visual-breakdown" disabled={busy} onClick={() => void action(visualQuote ? "visual" : "visual-quote", async key => {
         const owner = profileScope();
         if (!visualQuote) { const quote = await breakdownClient.quoteVisual(value.id); if (alive.current && scopeIsCurrent(owner)) setVisualQuote(quote); return; }
         const next = await breakdownClient.visual(value.id, key); if (!alive.current || !scopeIsCurrent(owner)) return;
         if (next.status === "completed" && next.inspiration) { accept(next.inspiration); setVisualQuote(null); } else throw new Error(next.error || tx.operationPending);
       })}>{visualQuote ? `${tx.visual} · ${visualQuote.totalCredits} ${tx.cost}` : tx.visual}</Button> : null}</section>
     </> : null}
+    {presetOpen && !readOnly && currentTopics && data?.visual ? <MotionPresetRequest key={`${scope.epoch}:${value.id}`} item={value} onClose={() => setPresetOpen(false)} /> : null}
   </div>;
   function FieldMode() { return <label>{tx.referenceMode}<Select aria-label={tx.referenceMode} value={mode} disabled={readOnly} onChange={e => { const next = e.currentTarget.value as TopicReference["mode"]; setMode(next); onModeChange?.(next); }}>{(["topic", "structure", "close"] as const).map(m => <option key={m} value={m}>{tx.modes[m]}</option>)}</Select></label>; }
 }

@@ -515,3 +515,30 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   coordinate action, geometry, console0/network0; parent inspected screenshot1796158692799
   from source-board-ui-hU45SE. No Main I/O, schema, dependency, pricing or production change.
   Installed final package and20normalstart/20normalquit remain final-iteration gates.
+
+
+## P2.10 source-detail actions and script reference summary
+- Missing source-detail header action and script reference summary made the existing
+  topic handoff difficult to discover. Reuse the genuine topic chooser and deduplicated
+  projectForBreakdown/openTopicProject flow instead of silently choosing the first topic
+  or treating a foreign source title as a topic. Manual and existing-Work paths remain.
+- Usable owned visual evidence opens a shared-primitives form using the existing preset
+  request endpoint, not another production path. Explicit submit validates bounded safe
+  HTTP(S) input and exact pending receipt. Durable pre-POST input and explicit GET
+  reconciliation protect the non-idempotent endpoint after402/timeout/malformed response
+  or remount; a valid absence permits a separate deliberate retry. Never claim a pending
+  request has produced a preset. Owner/profile/item/disposal and duplicate fences remain.
+- Work Script shows usable owned oneLiner/hook/template above prose, for all reference
+  modes. Expand uses the same read-only inspector and never mutates topic/reference/body
+  or authorizes production. Hide unready/malformed/foreign references. No Main I/O change.
+- Compile-valid d5773b7 public overlays independently fail at missing header Start,
+  visual preset CTA and script summary, with Console0/network0. Final delegate group
+ 117pass/0skip includes public and adjacent flows/pages/cloud/iteration paths. Parent
+  final rerun120pass/0skip additionally proves close/unmount/source-change during account
+  preflight never dispatches or leaves a pending receipt (fix-p2.10-parent-final-tests.log).
+- Full built global/scoped CSS CDP covers32locale/theme/viewport/state variants and64
+  before/after coordinate-click screenshots. Parent viewed the summary/request/header
+  gallery screenshot1796159739260; bounds, overflow, hit targets and Console0/network0
+  pass. Early omitted IPC/editor selector/localStorage fixture failures were corrected,
+  never counted as business red. lint/types/build:js/docs585pass; parent final gates
+  precede the independent commit. No real paid request, installed lifecycle or deployment.

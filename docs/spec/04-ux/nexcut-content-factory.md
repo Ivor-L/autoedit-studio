@@ -1391,3 +1391,33 @@ completed receipt. A failed receipt needs a fresh operation; unknown/in-flight r
 never authorize another paid dispatch. Generic source Retry recognizes retained topic
 receipts, never reruns full source processing. The App accepts uncertain admissions only
 with a nonempty receipt identity and refreshes observation without inventing running state.
+
+
+### Detail handoff and script reference (P2.10)
+The source-detail header offers primary Start for usable current-profile breakdown topics.
+Start reveals and focuses the labelled topic choices; it never chooses the first topic or
+uses the original source title. Choosing a genuine topic retains the existing deduplicated
+Work creation/open flow, reference ID, picked index and reference mode. An associated Work
+instead offers Open existing Work. Manual ideas keep their existing explicit use flow.
+Read-only, unready, malformed and foreign-profile sources cannot create a Work.
+
+Usable owned visual evidence offers Make motion preset. Opening the shared-primitives form
+only prefills editable safe HTTP(S) source URL and bounded visual notes; it dispatches no
+request. Each input is limited to 500 characters and credential-bearing URLs are rejected.
+Only explicit Submit calls the existing engine POST `/api/breakdown-requests`; a valid
+pending identity, exact URL/notes and status are required before displaying its receipt.
+This is a request awaiting review, not a produced preset or an automatic selection.
+
+The endpoint is non-idempotent. Before dispatch, retain the account/profile/source-bound
+URL and notes locally. A402, timeout, malformed acknowledgement, close or remount cannot
+blindly replay it. Explicit Check request status uses the existing own-request GET list.
+An exact valid match shows its real status; only a valid no-match permits a separate
+explicit retry. Failed/malformed reconciliation remains blocked. In-flight duplicate,
+owner/profile/item changes and unmount cannot apply stale results. No pricing/backend
+contract or paid visual-analysis consent is changed.
+
+The Work Script stage shows the usable owned reference's one-sentence summary, hook quote
+and template above the editor, for all three reference modes. Expand mounts the same
+read-only BreakdownInspector and performs observation only. Neither expansion nor collapse
+changes the topic, reference, script or production consent. Other-profile, malformed and
+unready references are hidden; topic-stage reference/mode controls retain their behavior.

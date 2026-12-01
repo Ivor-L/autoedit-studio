@@ -731,3 +731,12 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   receipt identity, wrong source, unknown status; exercise402/timeout/malformed retries.
 - Cover same/cross profile, ownership/credit scope/conflicting operation, frozen context
   and profile edits during provider await. SQLite tests do not prove PostgreSQL row locks.
+
+
+### E2E-NEXCUT-detail-handoff (P2.10)
+- See [source detail actions and script reference acceptance](e2e/ui-shell.md#e2e-nexcut-p2-10).
+- Header Start focuses real topic choices; source title is never adopted as a topic.
+  Visual preset request is explicit and reconciles unknown admission before separate retry.
+  Work Script reference summary is above the editor and expands read-only.
+- Hold account preflight, then close/unmount/change source: no late POST or pending receipt.
+  Preserve request402/timeout/invalid fields, duplicate/scope/remount and readonly cases.

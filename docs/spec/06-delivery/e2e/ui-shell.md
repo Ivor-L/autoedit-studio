@@ -4512,3 +4512,29 @@ installed default-profile CDP observations supplement offline fixtures.
 - Validate English/Chinese, light/dark at 1280/390px; wrapping without horizontal overflow,
   screenshots and no Console errors. Automated by asset-hub-tabs.test.mjs using the actual
   HubTabs/store through scripts/e2e/asset-hub-tabs.tsx. No installed app replacement.
+
+
+### E2E-NEXCUT-P2-10
+
+- Open an owned ready source through InspirationPage. Header Start focuses the labelled
+  genuine topic choices without creating or paying. Choose a non-first topic; verify the
+  real factory/flow saves one Work with the chosen title/index/mode/reference and navigates.
+  Open existing and repeat the choice without duplication. Preserve manual idea use.
+- Read-only, unready, malformed and other-profile sources cannot create a Work. Visual
+  CTA requires usable editable owned visual evidence. No evidence means no preset request.
+- Open Make motion preset: safe editable source/evidence prefill, no POST. Explicit submit
+  uses the existing endpoint once, validates identity/URL/notes/pending status and reports
+  pending review, never manufactured preset production. Block unsafe/credential URLs and
+  over-500 input. Verify402, timeout, malformed acknowledgement, explicit GET reconciliation,
+  valid no-match followed by deliberate retry, malformed GET, duplicate click, profile/owner/
+  item switch, unmount and remount without automatic replay or stale success.
+- In Work Script, verify oneLiner/hook/template above the editor, for structure/topic modes.
+  Expand/collapse the real readonly inspector; only GET observation, no script/reference/
+  topic changes. Hide malformed, unready and other-profile references.
+- `apps/desktop/test/breakdown-detail-user-path.test.mjs` runs real public components,
+  flows, stores and cloud/engine clients with only host IPC/HTTP/provider edges replaced.
+  Compiled d5773b7 overlays fail for the missing header, visual CTA and summary, not setup.
+  Full built global CSS plus current scoped CSS, en/zh × light/dark ×1280/390 evidence,
+  coordinate clicks, bounds/overflow/hit-target checks, Console0 and actual network0 use
+  disposable ended Electron profiles. This is offline candidate evidence, not an installed
+  lifecycle or real paid-provider acceptance claim.
