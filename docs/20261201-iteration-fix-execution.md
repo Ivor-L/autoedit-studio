@@ -417,3 +417,24 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   at `style-learning-ui-Y0pAfw` with16screenshots and identical production source hashes.
   Both delegates have finished; no pending file writers. No installed lifecycle claim.
 - lint, desktop/shared/Main types, full build:js and docs585pass; final rerun precedes commit.
+
+
+## P2.6 calendar script-check delivery and three-runtime parity
+- Root causes: backend allow exempted explicit avoid, close relaxed overlap to0.3 and topic
+  skipped supplied references. A second valid but check-failing draft was thrown away, while
+  calendar discarded successful checks entirely.
+- Keep the existing checker/generator and run-state owner rather than add schema or a new
+  pipeline. One repair remains bounded; a valid second body carries residual checks and
+  SCRIPT_CHECKS_REMAIN, while strict JSON/structure/provider failures remain real failures.
+- Canonical26fixed expected cases have identical bytes in backend and desktop fixtures;
+  Python/App/plugin normalize only documented issue fields. The rule snapshot remains
+ 580ccaa7a4d0bba694b1f397435a8a40b9f09018b3bbf604d5d18fb93ce4083f.
+- Desktop fixture/plugin suite:32pass/0skip. No App/plugin algorithm or UI changed; the
+  old-code behavioral regressions are against backend d16095b, not already-correct clients.
+- Old backend d16095b overlay:18behavioral failures/51passes, including avoid collisions,
+  close/topic0.25overlap, twice-failed delivery, strict whole JSON and calendar projection.
+  Parent reran154focused/adjacent tests successfully. Full NexCut1111pass/5PostgreSQL-gated
+  skips; skips are not row-lock evidence. Single Alembic head20261201iterprod remains.
+- Desktop lint -> typecheck and docs585pass; shared fixture/rules byte comparison passes.
+  Both request branches contain latest main. No Main I/O, dependency, schema, price,
+  installed package or production changes.

@@ -2,7 +2,7 @@
 
 - [Work discussion action boundary](adr/nexcut-work-paid-action-boundary.md): Host-owned immutable text-discussion restriction and separate App priced consent; P1.8 candidate qualification pending.
 
-- [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, Work paid-action enforcement, structured topic/reference editing, recoverable script replacement, button-owned adoption, direct version preferences and resilient raw-calibrated style learning, per-item commits, no production deployment and installed lifecycle acceptance.
+- [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, Work paid-action enforcement, structured topic/reference editing, recoverable script replacement, button-owned adoption, direct version preferences, resilient raw-calibrated style learning and three-runtime script-check parity, per-item commits, no production deployment and installed lifecycle acceptance.
 
 - [Creator UI correction plan](20261201-ui-correction-plan.md): standalone Profiles, uncluttered Works board and editor-first Work layout with installed-App acceptance.
 

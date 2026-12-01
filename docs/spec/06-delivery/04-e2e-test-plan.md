@@ -669,3 +669,18 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   historical provenance; verify no visual DNA or metadata-only sample substitution.
 - Full CSS en/zh light/dark1280/390 geometry, click targets, screenshots, Console and denied
   network checks. Tests: style-learning-details, style-learning-resilience and public details.
+
+
+### E2E-NEXCUT-calendar-script-checks (P2.6)
+- Run the byte-identical canonical fixture in Python, App and bundled plugin. Assert fixed
+  normalized expectations, not only pairwise agreement: Unicode codepoints, length bounds,
+  explicit avoid/allow collision, patterns, 0.2/0.25 overlap in all modes, punctuation,
+  long-sentence copying and title/cover limits. Pin the unchanged shared rule snapshot.
+- Real generation and strict provider JSON decoder: clean first result, repaired pass,
+  twice-failed deterministic check delivers the valid second body with residual warning.
+  Preserve at most two generations and one targeted repair; no format-error fallback.
+- Real calendar HTTP production carries checks and warning into existing persisted run state
+  and entry GET/list, after completion/rescheduling as well. Replaying admission/worker does
+  not repeat generation or billing. Rejected402/malformed/timeout repair never delivers a
+  previous body as success; uncertainty stays observation-only without blind replay.
+- No new Main I/O, rules/pricing/schema/dependencies, paid calls or production deployment.

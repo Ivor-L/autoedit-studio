@@ -1046,6 +1046,14 @@ and an available measured speaking rate. Never upload filesystem paths or visual
 Historical raw samples are labelled historical preview data, not silently admitted
 learning corpus. Later local changes require a new snapshot. Calendar freezes the
 snapshot/reference, uses one draft and the same Python check rules plus one repair.
+After one targeted repair, a structurally valid second body is delivered even if checks
+still fail. Persist the full residual checks and SCRIPT_CHECKS_REMAIN warning in the
+existing production run state, and expose them with its body in entry GET/list, including
+after settlement clears the active run. Malformed JSON/structure, provider rejection,
+402 and transport timeout are not residual-check warnings or permission to reuse a prior
+body. A supplied reference uses the same 0.2 overlap threshold in every mode; explicit
+avoid phrases cannot be exempted by allow. Python, App and bundled plugin run identical
+fixed expected fixtures, with the rules snapshot unchanged.
 
 ### Publication, review and outcomes
 
