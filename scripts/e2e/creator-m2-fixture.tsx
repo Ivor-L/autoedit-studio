@@ -20,7 +20,7 @@ import { ScriptEditor } from "../../apps/desktop/src/features/content-factory/Sc
 import { factoryText } from "../../apps/desktop/src/features/content-factory/text";
 import { upsertScript } from "../../apps/desktop/src/features/content-factory/store";
 import { Button } from "../../apps/desktop/src/components/ui";
-import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/accountEvents";
 import type { UiMessage } from "@pi-desktop/shared";
 import "../../apps/desktop/src/features/content-factory/content-factory.css";
 import "../../apps/desktop/src/features/creator/creator.css";

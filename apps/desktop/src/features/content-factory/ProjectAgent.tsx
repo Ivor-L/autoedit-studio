@@ -7,7 +7,7 @@ import { Button, Textarea } from "../../components/ui";
 import { api } from "../../lib/api";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore, type AppState } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { currentFactory, type ContentProject, type ScriptDraft } from "./store";
 import type { ScriptVersion } from "./cloud";
 import {

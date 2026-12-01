@@ -1,7 +1,7 @@
 // A paid request is only dispatched by confirm(). Stored ids are observation handles, not retry instructions.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { CloudError } from "./cloud";
 import { discovery, type DiscoveryJob, type DiscoveryQuote } from "./discovery";
 import type { DiscoveryText } from "./discoveryText";

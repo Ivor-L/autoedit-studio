@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { UiMessage } from "@pi-desktop/shared";
 import { Button, Panel } from "../../components/ui";
 import { useSlotSessionId } from "../../plugins/renderer-slots/use-slots";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { EditOptions, useEditChoices } from "../autoedit/EditOptions";
 import { useAutoeditText } from "../autoedit/text";
 import { currentFactory, useFactory } from "../content-factory/store";
