@@ -292,3 +292,34 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   CSS, en/zh light/dark1280/390; no overflow/console errors/real traffic. Parent inspected
   equivalent fixed-source44CXbLimages before this unchanged-source final replay. Final
   screenshots, old-code evidence and geometry remain in scratch. Installed app unchanged.
+
+
+## P2.2 body replacement recovery
+- Baseline10829b0fails all4new regressions: write adoption, version selection and ASR
+  replacement lose the selected current body, and busy writing leaves the editor mutable.
+  A separate long-script reload regression also fails before the normalization fix.
+- Use one pure snapshot helper before body replacement, including public store upserts,
+  write adoption and ASR reducers; preserve original title/titles/ASR provenance. A focus
+  edit coalesces its original snapshot instead of evicting history on each keystroke.
+  Existing12version bound remains; current body recovery takes priority over oldest options.
+- Writing keeps body read-only and guards real input/version/opening replacement admission;
+  navigation remains available and failed writes unlock editing. No style-pick learning
+  semantic change here (P2.4), and no implicit final-learning event (P1.3 remains enforced).
+- Long recovery bodies are bounded by the existing8MiB factory-document envelope rather
+  than silently dropped at20kcharacters on reopen. Main limit/async/safety checks unchanged.
+- Final `fix-p2.2-commit-tests.log`:46pass/0skip; earlier adjacent32/34/22groups overlap,
+  not cumulative. lint -> desktop typecheck -> full build:js and docs585pages pass. No
+  Main source/I/O or production changes. Existing selected-version learning remains forP2.4.
+- Public old10829b0readonly/rewrite/opening journeys fail behaviorally; current16browser
+  tests pass. Actual input/version adoption stays locked during writing; stage navigation
+  works, explicit completed answer and public version choice retain full just-before body.
+  Manual focus/paste keeps original snapshots, including normalize/remount. Opening memory
+ 402/timeout/malformed replies and write/owner races preserve text/history with no replay.
+- Browser testing found malformed memory acknowledgements still allowed opening replacement;
+  validate same operation/kind/stage/text before mutating body. Deterministic observation IDs
+  and current body/scope guards remain. Focus-event/first-input baseline and script/busy
+  cleanup protect manual edit sessions without per-keystroke history growth.
+- Nine CDP images (8locale/theme/viewport writing +1recoverable state) in
+  `script-body-history-ui-lVJkgR/current-visual/` use full built/current CSS. Parent viewed
+  actual images; zero console errors/real traffic and no clipping. Final replay image path
+  is recorded in the final test log. No new package/installed lifecycle claim.

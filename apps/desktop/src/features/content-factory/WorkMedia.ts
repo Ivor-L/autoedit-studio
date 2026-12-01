@@ -1,3 +1,4 @@
+import { preserveScriptBody } from "./scriptBodyHistory";
 import { api } from "../../lib/api";
 import { createJob, uploadVideo } from "../autoedit/engine";
 import { editRequest, type EditChoices } from "../autoedit/EditOptions";
@@ -14,7 +15,7 @@ export function applyRecordedTranscript(state: FactoryState, projectId: string, 
   if (!draft) return state;
   const adopt = !draft.body.trim() || draft.body === project.recordedVideo.scriptAtSubmit;
   const version = { title: draft.title || project.title, script: body.trim(), provenance };
-  return { ...state, scripts: state.scripts.map(item => item.id !== draft.id ? item : { ...item, ...(adopt ? { body: version.script, mode: "own" as const, adoptedAiDraft: undefined, recordingProvenance: provenance } : {}), versions: [...(item.versions ?? []), version].slice(-12), updatedAt: at }),
+  return { ...state, scripts: state.scripts.map(item => item.id !== draft.id ? item : preserveScriptBody(item, { ...item, ...(adopt ? { body: version.script, mode: "own" as const, adoptedAiDraft: undefined, recordingProvenance: provenance } : {}), versions: [...(item.versions ?? []), version].slice(-12), updatedAt: at })),
     projects: state.projects.map(item => item.id !== projectId ? item : { ...item, scriptSkipped: false, recordedVideo: { ...project.recordedVideo!, transcriptImported: true },
       steps: [...(item.steps ?? []).filter(step => step.stage !== "script"), { stage: "script", status: "done", summary: "Recording ASR transcript", outputRef: jobId, at }] }) };
 }

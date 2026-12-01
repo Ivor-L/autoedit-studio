@@ -1261,3 +1261,18 @@ original video's title, starts breakdown or grants production consent. Failed/ma
 timed-out/402 reference reads expose explicit retry and retain local Work data. Owner/
 profile changes discard late results through existing scoped reads. No backend or Main I/O
 changes are part of this restoration.
+
+
+## P2.2 recoverable body replacements
+Before a script body changes, retain the current nonempty text as a frozen bounded version
+with its title, title candidates and actual ASR provenance if present. Write-run adoption,
+ASR adoption, explicit version selection, opening replacement and manual edits share this
+rule. A continuous focused edit preserves its starting body once, not every keystroke;
+older options remain subject to the existing12version bound. Reopen must retain a valid
+long original within the existing8MiB factory document limit, not drop it at20kcharacters.
+
+While a write request is active the body is read-only and explicit version/opening changes
+are refused, including async admission that becomes stale while waiting. Stage navigation
+is still available. Failed writing unlocks editing and explicit retry; no timeout/unknown
+response automatically replays replacement. History preservation is not style-learning
+consent, does not relabel source provenance and does not confirm a learning final.

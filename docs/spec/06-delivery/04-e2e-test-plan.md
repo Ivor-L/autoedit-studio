@@ -607,3 +607,19 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   work-topic-editor, content-discovery-projects and the public topic-editor/browser path,
   with existing Work user path retained. Built global/current CSS en/zh light/dark1280/390
   screenshots must be inspected; no overflow, unexpected console errors or real traffic.
+
+
+### E2E-NEXCUT-script-body-history (P2.2)
+- Begin with a user-edited body absent from options; adopt a write answer, choose an older
+  option, replace only the opening and adopt genuine recording ASR. Each replacement keeps
+  its previous body recoverable with metadata. A full12option list and a long original
+  survive normalized persistence; repeated focus typing does not evict the original.
+- A running write makes the public body read-only and rejects actual input and version/
+  opening mutation without blocking navigation; a failed request unlocks. Late ASR/user
+  edits remain candidates rather than overwrite, preserving existing guards.
+- Failed402/timeout/malformed external acknowledgements preserve text and history, never
+  automatically replay. Test public editor/store/reducers with external suppliers mocked.
+- Old10829b0four behavior regressions fail; long-script normalization also fails before fix.
+  Suites include script-body-history and its public browser path, recording-transcription,
+  write-run/store and existing Work flow. Inspect localized/theme desktop/narrow CDP images
+  with full built global CSS; zero unexpected console/network/paid dispatch.

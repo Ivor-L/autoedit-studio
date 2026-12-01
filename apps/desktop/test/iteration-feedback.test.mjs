@@ -50,6 +50,18 @@ test("packaging pick saves only an observed signal; opening preserves facts, dup
   f.store.upsertScript({ ...f.store.currentFactory().scripts[0], body: "User edited while waiting" }); release();
   await assert.rejects(task, /Script changed/); assert.equal(f.store.currentFactory().scripts[0].body, "User edited while waiting");
 });
+test("opening replacement requires a valid acknowledgement and retains full recovery body", async t => {
+  const f = await setup(t), { selectPackaging } = await f.load("/src/features/content-factory/packagingPicks.ts");
+  const before = structuredClone(f.store.currentFactory().scripts[0]);
+  for (const memory of [null, {}, { id: "foreign", kind: "packaging", stage: "observed", text: "wrong" }]) {
+    f.setHandler(async () => ({ memory }));
+    await assert.rejects(selectPackaging("work", "抖音", "openings", "Selected opening"), /Invalid opening/);
+    assert.deepEqual(f.store.currentFactory().scripts[0], before);
+  }
+  f.setHandler(async (_path, body) => ({ memory: body }));
+  await selectPackaging("work", "抖音", "openings", "Selected opening");
+  assert.ok(f.store.currentFactory().scripts[0].versions.some(item => item.script === before.body && item.title === before.title));
+});
 test("scale template uses final script and verified review origin once, then admits durable breakdown with no invented structure", async t => {
   const f = await setup(t), { saveWorkTemplate } = await f.load("/src/features/content-factory/workTemplate.ts");
   const review = { id: "review", projectId: "work", profileId: "profile", conclusion: "scale" };

@@ -1,3 +1,4 @@
+import { preserveScriptBody } from "./scriptBodyHistory";
 // Local content-factory state: script drafts and content projects (one project follows a
 // piece of content from idea to finished video). Persisted by Main as one JSON document.
 import { useSyncExternalStore } from "react";
@@ -235,7 +236,7 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
         const { titles, versions, ...rest } = item;
         return { ...rest, ...(validTitles(titles) ? { titles } : {}),
           ...(Array.isArray(versions) ? { versions: versions.slice(-12).filter(value => value && typeof value.title === "string"
-            && value.title.length <= 300 && typeof value.script === "string" && value.script.length <= 20000)
+            && value.title.length <= 8 * 1024 * 1024 && typeof value.script === "string" && value.script.length <= 8 * 1024 * 1024)
             .map(value => ({ title: value.title, script: value.script, ...(validTitles(value.titles) ? { titles: value.titles } : {}), ...(provenance(value.provenance) ? { provenance: value.provenance } : {}) })) } : {}) };
       }),
     projects: projects.filter((item): item is ContentProject =>
@@ -384,9 +385,11 @@ export function currentFactory(): FactoryState {
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-export function upsertScript(script: ScriptDraft) {
+export function upsertScript(script: ScriptDraft, editBaseline?: ScriptDraft) {
+  const current = state.scripts.find(item => item.id === script.id);
+  const saved = preserveScriptBody(current, script, editBaseline);
   const rest = state.scripts.filter((item) => item.id !== script.id);
-  update({ ...state, scripts: [{ ...script, updatedAt: new Date().toISOString() }, ...rest] });
+  update({ ...state, scripts: [{ ...saved, updatedAt: new Date().toISOString() }, ...rest] });
 }
 
 export function deleteScript(id: string) {

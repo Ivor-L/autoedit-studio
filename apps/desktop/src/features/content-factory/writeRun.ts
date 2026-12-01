@@ -1,3 +1,4 @@
+import { preserveScriptBody } from "./scriptBodyHistory";
 // Taking in the answer of a local-agent write run: one transaction that selects the new draft,
 // keeps it among the options, saves its publishing text and records the step notes and check.
 import type { ScriptCheckResult } from "./scriptCheck";
@@ -31,7 +32,7 @@ export function applyWriteAnswer(state: FactoryState, projectId: string, answer:
     if (item.id !== script.id) return item;
     const previous = item.versions ?? [];
     const versions = previous.some((value) => value.script === version.script) ? previous : [...previous, version].slice(-12);
-    return { ...item, title: answer.title, ...(version.titles ? { titles: version.titles } : {}), body: answer.script, adoptedAiDraft: answer.script, recordingProvenance: undefined, mode: "ai" as const, versions, updatedAt: at };
+    return preserveScriptBody(item, { ...item, title: answer.title, ...(version.titles ? { titles: version.titles } : {}), body: answer.script, adoptedAiDraft: answer.script, recordingProvenance: undefined, mode: "ai" as const, versions, updatedAt: at });
   }) : state.scripts;
   const topicNote = [answer.angle, answer.anchor ? `背书：${answer.anchor}` : ""].filter(Boolean).join(" · ");
   const projects = state.projects.map((item) => item.id !== projectId ? item : {

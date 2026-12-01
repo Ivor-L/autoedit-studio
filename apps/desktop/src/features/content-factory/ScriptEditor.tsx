@@ -1,5 +1,5 @@
 // Interactive writing uses the Work's local agent. Server-owned calendar writing stays separate.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button, Field, Select, Textarea } from "../../components/ui";
 import { currentFactory, upsertScript, type ScriptDraft } from "./store";
 import { DURATIONS, scriptStats } from "./contentModel";
@@ -27,9 +27,14 @@ export function ScriptEditor({ draft, styleNames, tx, heading, revision, referen
   const editorId = useId();
   const [versionError, setVersionError] = useState("");
   const { i18n } = useTranslation();
+  const bodyBaseline = useRef<ScriptDraft | undefined>(undefined);
+  useEffect(() => { bodyBaseline.current = undefined; }, [draft.id, busy]);
   const edit = (patch: Partial<ScriptDraft>) => {
     const current = currentFactory().scripts.find(item => item.id === draft.id);
-    if (current) upsertScript({ ...current, ...patch });
+    const work = currentFactory().projects.find(item => item.scriptId === draft.id);
+    if (patch.body !== undefined && (busy || work?.writeRequest && work.writeRequest.status !== "failed")) return;
+    if (patch.body !== undefined && current && bodyBaseline.current?.id !== current.id) bodyBaseline.current = structuredClone(current);
+    if (current) upsertScript({ ...current, ...patch }, patch.body !== undefined ? bodyBaseline.current : undefined);
   };
   useEffect(() => {
     if (!revision) return;
@@ -61,7 +66,9 @@ export function ScriptEditor({ draft, styleNames, tx, heading, revision, referen
     </div>} actions={actions} output={<>
     <div className="work-script-sheet" data-empty={!draft.body.trim()} aria-busy={busy}>
       <div className="work-sheet-heading"><label htmlFor={editorId}>{tx.scriptBody}</label><span>{etx.draft}</span></div>
-      <Textarea id={editorId} rows={10} className="work-script-body" aria-label={tx.scriptBody} placeholder={etx.emptyBody} value={draft.body}
+      <Textarea id={editorId} rows={10} className="work-script-body" aria-label={tx.scriptBody} placeholder={etx.emptyBody} value={draft.body} readOnly={busy}
+        onFocus={() => { const current = currentFactory().scripts.find(item => item.id === draft.id); bodyBaseline.current = current ? structuredClone(current) : undefined; }}
+        onBlur={() => { bodyBaseline.current = undefined; }}
         onChange={event => edit({ body: event.currentTarget.value, mode: "own" })} />
       <div className="work-sheet-meta"><small>{tx.scriptStats(stats.chars, stats.seconds)}</small>{busy ? <small role="status">{etx.writing}</small> : null}</div>
     </div>
@@ -77,7 +84,7 @@ export function ScriptEditor({ draft, styleNames, tx, heading, revision, referen
     {draft.versions?.length ? <details className="work-script-versions"><summary>{wtx.versions} · {draft.versions.length}</summary>
       {draft.versions.map((version, index) => <article className="work-version" key={`${index}-${version.title}`}>
         <strong>{version.title}</strong><p>{version.script}</p>
-        <Button size="sm" disabled={version.script === draft.body} onClick={() => { setVersionError(""); void selectScriptVersion(draft.id, version).catch(error => setVersionError(error instanceof Error ? error.message : String(error))); }}>{version.script === draft.body ? tx.selectedScript : wtx.select}</Button>
+        <Button size="sm" disabled={busy || version.script === draft.body} onClick={() => { setVersionError(""); void selectScriptVersion(draft.id, version).catch(error => setVersionError(error instanceof Error ? error.message : String(error))); }}>{version.script === draft.body ? tx.selectedScript : wtx.select}</Button>
       </article>)}
     </details> : null}
     {versionError && <p role="alert">{versionError}</p>}

@@ -9,6 +9,7 @@ export async function selectScriptVersion(scriptId: string, version: ScriptVersi
   const scope = profileScope(), draft = currentFactory().scripts.find(item => item.id === scriptId);
   const project = currentFactory().projects.find(item => item.scriptId === scriptId);
   if (!draft || !project || profileScopeManaged() && (!belongsToProfile(project, scope) || !scope.accountId) || !draft.versions?.some(item => item.script === version.script && item.title === version.title)) throw new DOMException("Version context changed", "AbortError");
+  if (project.writeRequest && project.writeRequest.status !== "failed") throw new Error("Writing is still running / 写稿进行中");
   const rejected = draft.body;
   const asr = version.provenance?.kind === "asr";
   upsertScript({ ...draft, title: version.title, titles: version.titles, body: version.script, mode: asr ? "own" : "ai",
