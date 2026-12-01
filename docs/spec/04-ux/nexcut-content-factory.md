@@ -1346,3 +1346,22 @@ PROJECT_DATA.style.samples contains actual bounded text from the existing safe s
 five weighted indexed samples first, historical raw files fill remaining slots. Historical
 samples remain labelled voice-calibration data, not newly admitted corpus. No raw text means
 step4 uses bundled lieflat-less-ai-tone; it never claims nonexistent author samples were read.
+
+
+### Authoritative source cards (P2.7)
+A submitted link inserts its server-owned source immediately; there is no parallel pending
+job card or client five-minute failure deadline. The list continues read-only polling while
+sources are fetching/transcribing/analyzing, and retries transient read failures. Detail
+observation also stays active until terminal status, scope change or unmount. Neither elapsed
+time, mounting nor observation admits paid work. Settled lists stop periodic observation.
+
+Source-only board cards use exact parsing/transcription/breakdown/credits/no-content/failed/
+ready labels. Hover/focus and touch reveal explicit cancel, retry, recharge and supplement as
+applicable. Failure reasons, including video-too-long, stay visible. Accepted/active work may
+reject cancellation without losing its task. Rejected402, timeout or malformed mutation
+receipts retain the card/error; no automatic mutation retry. Supplement requires entered text.
+
+Reposting an exact URL already in this profile focuses its source/associated Work card
+instead of sending a new admission or creating another card. New link acknowledgements are
+validated before insertion. Owner/scope/unmount fences prevent late results from crossing
+profiles. Canonically resolved aliases remain the backend's existing deduplication owner.

@@ -1,7 +1,7 @@
 // Sources are board entries first. Only deliberate topic selection creates a project.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "../../components/ui";
-import { IconArrowUp, IconClose, IconExternal } from "../../components/icons";
+import { IconArrowUp, IconExternal } from "../../components/icons";
 import { FactorySkeleton } from "./FactorySkeleton";
 import { SourceMeta } from "./SourceMeta";
 import { sourceResults, type SourceSort } from "./sourceMetrics";
@@ -10,7 +10,6 @@ import {
   ideaStatus,
   inspirationSnippet,
   inspirationSource,
-  jobState,
   type IdeaStatus,
 } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
@@ -19,6 +18,7 @@ import { forgetIdeaMedia, useIdeaMedia } from "./ideaMedia";
 import { InspirationDetail } from "./InspirationDetail";
 import { useProjectProgress } from "./projectProgress";
 import { breakdownClient } from "./breakdown";
+import { checkedLinkCapture, existingLinkSource, sourcePolling } from "./sourceBoard";
 import { matchesRadarTarget, type RadarTarget } from "./radarModel";
 import { usePolled } from "./shared";
 import { useFactory, type ContentProject, type ScriptDraft } from "./store";
@@ -37,15 +37,6 @@ import { recentWorkTopics } from "./recentTopics";
 
 
 type Tab = "projects" | "recommendations" | "calendar" | "radar";
-const LINK_POLL_MS = 2000;
-
-/** A pasted link the backend is still parsing into an idea. */
-interface PendingLink {
-  jobId: string;
-  url: string;
-  error?: string;
-}
-
 export function InspirationPage() {
   const tx = useFactoryText(), scope = useProfileScope();
   const surface = useRef<HTMLDivElement>(null);
@@ -62,13 +53,13 @@ export function InspirationPage() {
   const [sourceSearch, setSourceSearch] = useState("");
   const [sourceOrder, setSourceOrder] = useState<SourceSort>("recent");
   const [actionError, setActionError] = useState<unknown>(null);
-  const [pending, setPending] = useState<PendingLink[]>([]);
+  const [focusSource, setFocusSource] = useState<{ id: string; sequence: number }>();
   const [openId, setOpenId] = useState<string | null>(null);
   const listRoute = useRef<HTMLDivElement>(null), listScroll = useRef(0);
   useLayoutEffect(() => { if (!openId && listRoute.current) listRoute.current.scrollTop = listScroll.current; }, [openId]);
   const [polling, setPolling] = useState(true);
-  useEffect(() => { setPolling(true); const timer = setTimeout(() => setPolling(false), 300000); return () => clearTimeout(timer); }, [scope.epoch]);
   const list = usePolled<Inspiration[]>((signal, publish) => cloud.listInspirations(undefined, { signal, onPage: publish }), polling ? 4000 : 0, "inspirations");
+  useEffect(() => { setPolling(sourcePolling(list.data, list.error)); }, [list.data, list.error, scope.epoch]);
   useEffect(() => { const refresh = () => { void list.reload(); }; window.addEventListener(LOCAL_TRANSCRIPT_EVENT, refresh); return () => window.removeEventListener(LOCAL_TRANSCRIPT_EVENT, refresh); }, [list.reload]);
   const { state: factory, focus, status: factoryStatus } = useFactory();
   const [calendarEntryId, setCalendarEntryId] = useState<string | null>(null);
@@ -96,17 +87,6 @@ export function InspirationPage() {
     setActionError(null);
     try { await openInspiration(item); } catch (error) { if (alive.current) setActionError(error); }
   };
-  const settle = useCallback(async (jobId: string, error?: string, inspirationIds: string[] = []) => {
-    if (error) {
-      setPending((current) => current.map((item) => item.jobId === jobId ? { ...item, error } : item));
-      return;
-    }
-    const owner = profileScope(), sources = await cloud.listInspirations();
-    if (!sources.some(item => inspirationIds.includes(item.id))) throw new Error(tx.linkFailed);
-    if (!alive.current || !scopeIsCurrent(owner)) return;
-    list.setData(sources);
-    setPending(current => current.filter(item => item.jobId !== jobId));
-  }, [list.setData, tx.linkFailed]);
   const createRecommended = async (brief: TopicBrief) => {
     const owner = profileScope();
     const projectId = await projectForRecommendation(brief);
@@ -145,10 +125,7 @@ export function InspirationPage() {
           <ErrorNote error={list.error ?? actionError} tx={tx} />
           {list.error ? <Button size="sm" data-action="retry-inspirations" onClick={() => void list.reload()}>{tx.retry}</Button> : null}
           {!hasProjects && !factoryStatus.error && !list.error && (list.loading || !factoryStatus.ready) ? <FactorySkeleton variant="grid" count={3} /> : null}
-          <TopicBoard sources={list.data ?? []} onOpenSource={item => setOpenId(item.id)} onChanged={() => void list.reload()}>
-            {pending.map(item => <PendingLinkCard key={item.jobId} item={item} tx={tx} onSettled={settle}
-              onDismiss={() => setPending(current => current.filter(entry => entry.jobId !== item.jobId))} />)}
-          </TopicBoard>
+          <TopicBoard sources={list.data ?? []} focusSource={focusSource} onOpenSource={item => setOpenId(item.id)} onChanged={() => void list.reload()} />
         </> : <>
           <RadarRunButton tx={tx} onRan={() => { setRadarTarget(null); void list.reload(); }} />
           <section className="cf-section" aria-label={radarTarget ? tx.radarShowing(radarTarget.label) : tx.radarResults} data-radar-results>
@@ -177,25 +154,25 @@ export function InspirationPage() {
       </div>
     </div>
     {tab === "projects" ? <div className="cf-library-dock">
-          <IdeaComposer tx={tx}
-            onText={async (item) => {
-              list.setData((current) => [item, ...(current ?? []).filter((entry) => entry.id !== item.id)]);
-
-            }}
-            onLink={(jobId, url) => setPending((current) => [{ jobId, url }, ...current])} />
+          <IdeaComposer tx={tx} existingSources={list.data ?? []}
+            onText={async item => {
+              list.setData(current => [item, ...(current ?? []).filter(entry => entry.id !== item.id)]);
+              setFocusSource(current => ({ id: item.id, sequence: (current?.sequence ?? 0) + 1 }));
+            }} />
     </div> : null}
     </div>
   );
 }
 
 /**
- * The text/link add bar in the library footer. A link becomes a background parse (a pending card);
- * text of any length is saved at once. Enter submits, Shift+Enter starts a new line.
+ * The text/link add bar in the library footer. A link immediately uses its server-owned
+ * source card, not a parallel temporary job card. Text of any length is saved at once. Enter submits, Shift+Enter starts a new line.
  */
-export function IdeaComposer({ tx, onText, onLink }: {
+export function IdeaComposer({ tx, onText, onLink, existingSources = [] }: {
   tx: FactoryText;
   onText: (item: Inspiration) => Promise<void>;
-  onLink: (jobId: string, url: string) => void;
+  onLink?: (jobId: string, url: string) => void;
+  existingSources?: Inspiration[];
 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -249,11 +226,15 @@ export function IdeaComposer({ tx, onText, onLink }: {
     const owner = profileScope();
     try {
       if (isLink) {
-        const result = await cloud.createLinkInspiration(parsed.text);
-        if (alive.current && scopeIsCurrent(owner)) {
-          if (result.jobId) onLink(result.jobId, parsed.text);
-          else if (result.inspiration) await onText(result.inspiration);
-          else throw new Error(tx.linkFailed);
+        const existing = existingLinkSource(existingSources, parsed.text);
+        if (existing) await onText(existing);
+        else {
+          const result = await cloud.createLinkInspiration(parsed.text);
+          const source = checkedLinkCapture(result);
+          if (alive.current && scopeIsCurrent(owner)) {
+            await onText(source);
+            if (result.jobId) onLink?.(result.jobId, parsed.text);
+          }
         }
       } else {
         const item = await cloud.createTextInspiration(text);
@@ -294,54 +275,6 @@ export function IdeaComposer({ tx, onText, onLink }: {
       </div>
       <ErrorNote error={error} tx={tx} />
     </div>
-  );
-}
-
-function PendingLinkCard({ item, tx, onSettled, onDismiss }: {
-  item: PendingLink;
-  tx: FactoryText;
-  onSettled: (jobId: string, error?: string, inspirationIds?: string[]) => Promise<void>;
-  onDismiss: () => void;
-}) {
-  const { jobId, error } = item;
-  const failedText = tx.linkFailed;
-  useEffect(() => {
-    if (error) return undefined;
-    let stopped = false;
-    const owner = profileScope(), until = Date.now() + 300000;
-    let timer = 0;
-    const poll = async () => {
-      if (stopped || !scopeIsCurrent(owner)) return;
-      if (Date.now() >= until) { await onSettled(jobId, failedText); return; }
-      try {
-        const job = await cloud.linkJob(jobId);
-        if (stopped || !scopeIsCurrent(owner)) return;
-        const state = jobState(job.status);
-        if (state === "done") { await onSettled(jobId, undefined, job.inspirationIds); return; }
-        if (state === "failed") { await onSettled(jobId, job.error || failedText); return; }
-      } catch {
-        // A failed poll (network hiccup) just waits for the next one.
-      }
-      if (!stopped) timer = window.setTimeout(() => void poll(), LINK_POLL_MS);
-    };
-    timer = window.setTimeout(() => void poll(), LINK_POLL_MS);
-    return () => { stopped = true; window.clearTimeout(timer); };
-  }, [jobId, error, onSettled, failedText]);
-  return (
-    <article className={`cf-card cf-idea cf-idea-pending ${error ? "failed" : ""}`} data-link-job={jobId} aria-busy={!error}>
-      <span className="cf-card-body">
-        <span className={`cf-status ${error ? "failed" : "running"}`}>{error ? tx.linkFailed : tx.linkParsing}</span>
-        <span className="cf-snippet cf-link-text">{item.url}</span>
-        {error ? <span className="cf-note" role="alert">{error}</span> : null}
-      </span>
-      {error ? (
-        <div className="cf-card-corner cf-visible">
-          <button type="button" className="autoedit-icon-btn" aria-label={tx.close} onClick={onDismiss}>
-            <IconClose size={14} aria-hidden />
-          </button>
-        </div>
-      ) : null}
-    </article>
   );
 }
 

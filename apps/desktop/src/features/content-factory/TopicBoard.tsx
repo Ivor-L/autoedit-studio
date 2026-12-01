@@ -13,11 +13,12 @@ import { useIterationText } from "./iterationText";
 import { useFactoryText } from "./text";
 import { useFactoryBoardText } from "./factoryBoardText";
 import { ErrorNote, Modal } from "./FactoryParts";
-import { LinkCreditActions } from "./LinkCreditActions";
+import { SourceCardActions } from "./SourceCardActions";
 import "./iteration.css";
 
-export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sources: Inspiration[]; onOpenSource: (source: Inspiration) => void; onChanged: () => void; children?: ReactNode }) {
+export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSource }: { sources: Inspiration[]; onOpenSource: (source: Inspiration) => void; onChanged: () => void; children?: ReactNode; focusSource?: { id: string; sequence: number } }) {
   const tx = useIterationText(), common = useFactoryText(), board = useFactoryBoardText(), { state } = useFactory(), scope = useProfileScope();
+  const boardRoot = useRef<HTMLElement>(null);
   const dragging = useRef<{ key: string; scope: ProfileScope } | null>(null);
   const [inspected, setInspected] = useState<TopicBoardCard | null>(null);
   const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), locked = useRef(false), alive = useRef(true);
@@ -38,6 +39,16 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
   }, 0, "topic-board:calendar");
   const cards = buildTopicBoard({ projects: state.projects, scripts: state.scripts, sources, candidates: library.data ?? [], calendar: schedule.data ?? [] }, scope)
     .filter(card => !card.archived);
+  useEffect(() => {
+    if (!focusSource || !scopeIsCurrent(scope)) return;
+    const card = cards.find(card => card.source?.id === focusSource.id || card.project?.reference?.inspirationId === focusSource.id);
+    const nodes = boardRoot.current?.querySelectorAll<HTMLElement>("[data-topic-card]");
+    const node = Array.from(nodes ?? []).find(node => node.dataset.topicCard === card?.key);
+    node?.scrollIntoView({ block: "nearest", behavior: "auto" });
+    node?.querySelector<HTMLButtonElement>("[data-action=open-topic-card]")?.focus({ preventScroll: true });
+    // The focus token changes only on explicit capture/repost, not list polling.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusSource, scope]);
   const open = (card: TopicBoardCard) => {
     if (!scopeIsCurrent(scope)) return;
     if (card.project) openProject(card.project.id, "inspiration");
@@ -65,7 +76,7 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
     catch (err) { if (alive.current && scopeIsCurrent(scope)) setError(err); }
     finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
   };
-  return <section data-topic-board aria-label={common.projectsTitle}>
+  return <section ref={boardRoot} data-topic-board aria-label={common.projectsTitle}>
     <ErrorNote error={error || library.error || schedule.error} tx={common} />
     {library.error || schedule.error ? <Button size="sm" onClick={() => { void library.reload(); void schedule.reload(); }}>{tx.retry}</Button> : null}
     <div className="iteration-board">{(["todo", "doing", "done"] as BoardColumn[]).map(column => <section key={column} className="iteration-column" data-board-column={column}
@@ -82,9 +93,9 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
       {column === "todo" ? children : null}
       {cards.filter(c => c.column === column).map(card => {
         const title = card.title || common.untitled;
-        const stageLabel = card.source?.breakdownStatus === "credits" ? tx.credits : board.stage(card.stage, card.stageStatus);
+        const stageLabel = !card.project && card.source?.breakdownStatus ? tx[card.source.breakdownStatus] : board.stage(card.stage, card.stageStatus);
         const brief = card.project?.topicBrief || card.candidate?.brief || card.calendar?.topicBrief || card.source?.topicBrief;
-        return <article key={card.key} className="iteration-topic" data-topic-card={card.key} draggable={!!card.project}
+        return <article key={card.key} className="iteration-topic" data-topic-card={card.key} data-source-status={!card.project ? card.source?.breakdownStatus : undefined} draggable={!!card.project}
           onDragStart={event => {
             if (!card.project || busy || !scopeIsCurrent(scope)) { event.preventDefault(); return; }
             dragging.current = { key: card.key, scope };
@@ -101,7 +112,8 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
           {card.similar ? <span className="iteration-status">{tx.similar}: {card.similar}</span> : null}
           <span className="iteration-topic-meta" data-board-stage={card.stage} data-stage-status={card.stageStatus}><Badge tone={card.failed ? "error" : "neutral"}>{stageLabel}</Badge></span>
           </Button>
-          {card.source?.breakdownStatus === "credits" ? <LinkCreditActions sourceId={card.source.id} onChanged={onChanged} /> : null}
+          {!card.project && card.source?.breakdownError ? <p className="iteration-status" data-source-error>{card.source.breakdownError}</p> : null}
+          {!card.project && card.source?.breakdownStatus ? <SourceCardActions source={card.source} onChanged={onChanged} /> : null}
           {card.project && (card.column !== "done" || card.project.manualStatus === "done") ? <div className="iteration-topic-actions">
             <Button size="sm" disabled={busy} data-action={card.project.manualStatus === "done" ? "move-back-topic" : "complete-topic"}
               onClick={() => void complete(card, card.project?.manualStatus !== "done")}>{card.project.manualStatus === "done" ? board.moveBack : board.complete}</Button>

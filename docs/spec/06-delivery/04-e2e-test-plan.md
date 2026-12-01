@@ -684,3 +684,21 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   not repeat generation or billing. Rejected402/malformed/timeout repair never delivers a
   previous body as success; uncertainty stays observation-only without blind replay.
 - No new Main I/O, rules/pricing/schema/dependencies, paid calls or production deployment.
+
+
+### E2E-NEXCUT-source-board (P2.7)
+- Paste a supported link through real IdeaComposer/InspirationPage. Before completion, one
+  authoritative card exists even when list polling also returns it; no temporary job card.
+  Repost it and focus the same source/Work with no further paid admission.
+- Feed fetching/transcribing/analyzing/credits/no_content/failed/ready through real board;
+  verify distinct localized labels, hover/focus/touch actions and visible failure reasons.
+  Execute cancel, explicit retry, recharge-only external navigation and supplement submission.
+- Advance controlled observation past five minutes, retaining active status and continued
+  list/detail reads. Transient read failures recover; terminal/scope/unmount stops owned polls.
+- Exercise402, timeout, malformed acknowledgement, retry, duplicate click and late-owner/
+  unmount results at HTTP/IPC edges only. Never claim malformed success or automatic replay.
+- Overlong media uses real bounded decode/measurement and pipeline error handling: explicit
+  video-too-long source failure with no paid dispatch; exact limit remains valid, unrelated
+  malformed/network/credit errors preserve semantics and retry retains source/completed work.
+- Inspect full global/scoped CSS, en/zh light/dark1280/390 CDP screenshots, pointer/keyboard
+  actions, overflow/hit targets and console/network. Installed lifecycle remains a final gate.

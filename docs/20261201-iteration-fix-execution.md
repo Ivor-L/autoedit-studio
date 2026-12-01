@@ -438,3 +438,38 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
 - Desktop lint -> typecheck and docs585pass; shared fixture/rules byte comparison passes.
   Both request branches contain latest main. No Main I/O, dependency, schema, price,
   installed package or production changes.
+
+
+## P2.7 authoritative source cards and observation
+- Root cause: a second pending-job card diverged from the server source, imposed a false
+  five-minute failure and duplicated the real card; list polling independently expired.
+  Generic source stage labels hid parsing/transcription/breakdown and lacked inline actions.
+- Compare extending pending-card reconciliation with removing the duplicate owner. Choose
+  existing source DTO/list as the sole card owner; validate capture, insert immediately and
+  focus an exact already-scoped URL/associated Work without reauthorization. Backend owns
+  canonical alias resolution. Remove pending/deadline code rather than add another receipt.
+- Shared safe HTTP mutations remain explicit. Cards expose cancel/retry/credit/supplement,
+  preserve errors and guard scope/unmount/duplicate clicks. Running-source/error-driven
+  read polling has no elapsed-time failure; terminal lists stop it. No Main I/O added.
+- Oldb57e8be model regression fails at missing Transcribing stage. Public old-source
+  overlay independently fails exact labels, immediate authoritative capture and continued
+  five-minute observation; same actual page path passes current code. New public19cases
+  include capture/retry402/timeout/malformed, cancellation/supplement/topup, duplicate,
+  owner/unmount and read recovery/detail polling with controlled time and no mutation replay.
+- Existing layout fixture now distinguishes project completion controls from source actions,
+  retaining every drag/scope/manual-completion invariant. Adjacent template coordinate
+  click uncovered a pre-existing global pointer-events:none rule: scope board hiding and
+  explicitly enable visible inspector actions. Old inspector overlay reproduces the failure;
+  fixed same public template handoff passes without assertion removal.
+- Final `fix-p2.7-final-tests.log`:48pass/0skip, overlapping component/public/adjacent
+  groups. lint -> desktop types -> full build:js and docs585pass. Final8fullCSS CDP images
+  `source-board-ui-SgtIrH/current-visual` cover en/zh light/dark1280/390; parent inspected
+  screenshot1796157115466, viewport/card geometry and actual coordinate cancel pass,
+  console0/network0. Early missing fixture min-width override and quote-escape errors were
+  corrected and are not counted as product red evidence.
+- Backend typed measured AudioTooLong applies only after full PCM validation, retaining
+ 600second public ASR bound and unrelated malformed/network/402 semantics. Oldda0f07a
+  overlay6fail/10pass; current16pass (parent repeat16), focused306pass/4PGskips and full
+  NexCut1127pass/5PGskips. No schema/pricing or production/installed lifecycle mutation.
+- Initial public-test delegate stopped before writing; parent owns/validated final files.
+  Backend delegate completed and returned ownership. Each repository commits this item alone.

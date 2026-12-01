@@ -17,7 +17,7 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
   mode?: TopicReference["mode"]; onModeChange?: (mode: TopicReference["mode"]) => void;
 }) {
   const tx = useIterationText(), common = useFactoryText(), scope = useProfileScope();
-  const [value, setValue] = useState(item), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false), [timedOut, setTimedOut] = useState(false);
+  const [value, setValue] = useState(item), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const [mode, setMode] = useState(initialMode), [supplement, setSupplement] = useState("");
   const [visualQuote, setVisualQuote] = useState<{ totalCredits: number; balance: number } | null>(null);
   const alive = useRef(true), lock = useRef(false), generation = useRef(0);
@@ -37,10 +37,9 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
   useEffect(() => {
     if (!running) return;
     let stopped = false, timer: ReturnType<typeof setTimeout> | undefined;
-    const controller = new AbortController(), owner = profileScope(), until = Date.now() + 300000;
+    const controller = new AbortController(), owner = profileScope();
     const poll = async () => {
       if (stopped || !scopeIsCurrent(owner)) return;
-      if (Date.now() >= until) { setTimedOut(true); return; }
       try {
         const next = await cloud.getInspiration(item.id, controller.signal);
         if (stopped || !scopeIsCurrent(owner)) return;
@@ -50,7 +49,7 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
     };
     timer = setTimeout(() => void poll(), 2000);
     return () => { stopped = true; controller.abort(); clearTimeout(timer); };
-    // Status changes stop polling. Callback identity must not restart the deadline.
+    // Status/scope/unmount stop polling; elapsed time cannot declare a pipeline failure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, running, scope.epoch]);
   const action = async (name: string, run: (key: string) => Promise<void>) => {
@@ -74,7 +73,6 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
       {data ? <Badge>{data.sourceQuality === "transcript" ? tx.transcriptQuality : tx.textQuality}</Badge> : null}
     </div>
     <ErrorNote error={error || value.breakdownError} tx={common} />
-    {timedOut ? <p role="status">{tx.deadline}</p> : null}
     {!readOnly && value.breakdownStatus === "credits" ? <Button onClick={() => void action("recharge", async () => { const owner = profileScope(); const account = await api.nexcutAccountStatus(); if (scopeIsCurrent(owner) && account.user?.id === owner.accountId && account.rechargeUrl) openExternal(account.rechargeUrl); })}>{tx.credits} ↗</Button> : null}
     {!readOnly && !ready && !running ? <>
       {value.breakdownStatus === "no_content" ? <Textarea aria-label={tx.supplement} value={supplement} onChange={e => setSupplement(e.currentTarget.value)} /> : null}
