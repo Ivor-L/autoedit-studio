@@ -144,8 +144,7 @@ test("topic board derives doing and done from existing project pipeline progress
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
   assert.equal(count(html, 'data-topic-card="project:'), 2);
   assert.match(html, /data-board-column="doing"[\s\S]*?data-topic-card="project:p2"/);
-  assert.match(html, /data-board-column="doing"[\s\S]*?data-topic-card="project:p1"/);
-  assert.doesNotMatch(html, /data-board-column="done"[\s\S]*?data-topic-card="project:p1"/, "editing output is not full publication completion");
+  assert.match(html, /data-board-column="done"[\s\S]*?data-topic-card="project:p1"/, "Legacy edited outputs upgrade to completed without cover/publication");
   assert.ok(html.includes("第一条") && html.includes("第二条"));
   assert.equal(count(html, ">归档</button>"), 0, "cards derive state automatically without manual actions");
 });

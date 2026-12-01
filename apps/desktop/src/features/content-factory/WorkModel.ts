@@ -28,7 +28,7 @@ export function workStageStatus(project: ContentProject, script?: ScriptDraft): 
     publish: project.publishRecords?.length ? "done" : "idle",
   };
   for (const step of project.steps ?? []) {
-    if (["topic", "cover"].includes(step.stage)) status[step.stage] = step.status;
+    if (step.stage === "cover" || step.stage === "topic" && !["idle", "done"].includes(step.status)) status[step.stage] = step.status;
   }
   if (project.writeRequest?.question) status.topic = "waiting";
   return status;

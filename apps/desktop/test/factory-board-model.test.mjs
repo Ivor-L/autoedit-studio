@@ -9,24 +9,25 @@ const script = { id: "draft", title: "Our draft", body: "Actual owned script", u
 const recording = { upload: "recording", name: "Own video", accountId: "owner" };
 const publication = { id: "published", platform: "douyin", publishedAt: "2026-12-01" };
 
-test("Factory derives automatic stages from Work state, not tabs or legacy completion", async t => {
+test("Factory derives completion from finished editing or explicit manual completion", async t => {
   const f = await contentFactorySsr(t), { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
   const cases = [
     [{ topic: "", title: "" }, [], "topic", "idle", "todo"],
-    [{ activeStage: "publish", manualStatus: "done" }, [], "script", "idle", "todo"],
+    [{ activeStage: "publish", manualStatus: "done" }, [], "completed", "done", "done"],
     [{ writeRequest: { id: "write", status: "running" } }, [], "script", "running", "doing"],
     [{ writeRequest: { id: "write", status: "waiting", question: "Clarify" } }, [], "topic", "waiting", "doing"],
     [{ activeStage: "topic" }, [script], "presenter", "idle", "doing"],
     [{ presenterStatus: "processing" }, [script], "presenter", "running", "doing"],
     [{ recordedVideo: recording }, [script], "edit", "idle", "doing"],
     [{ presenterStatus: "completed", editStatus: "rendering" }, [script], "edit", "running", "doing"],
-    [{ recordedVideo: recording, editStatus: "done" }, [script], "cover", "idle", "doing"],
+    [{ recordedVideo: recording, editStatus: "done" }, [script], "completed", "done", "done"],
     [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "publish", "idle", "doing"],
-    [{ recordedVideo: recording, editStatus: "done", steps: [{ stage: "cover", status: "done" }] }, [script], "publish", "idle", "doing"],
+    [{ recordedVideo: recording, editStatus: "done", steps: [{ stage: "cover", status: "done" }] }, [script], "completed", "done", "done"],
     [{ scriptSkipped: true, recordedVideo: recording, editSkipped: true, coverSkipped: true, publishRecords: [publication] }, [], "completed", "done", "done"],
     [{ activeStage: "script", recordedVideo: recording, editStatus: "done", coverSkipped: true, publishRecords: [publication] }, [script], "completed", "done", "done"],
-    // Edited output alone is not publication/completion, even with the legacy manual flag.
-    [{ manualStatus: "done", presenterStatus: "done", editStatus: "done" }, [script], "cover", "idle", "doing"],
+    [{ title: "", topic: "", editStatus: "completed" }, [], "completed", "done", "done"],
+    // Neither cover nor publication is required after actual editing completion.
+    [{ manualStatus: "done", presenterStatus: "done", editStatus: "done" }, [script], "completed", "done", "done"],
   ];
   for (const [extra, scripts, stage, stageStatus, column] of cases) {
     const input = { projects: [project(extra)], scripts, sources: [] }, original = JSON.stringify(input);
@@ -53,7 +54,7 @@ test("Factory exposes actual failed production stages and running cover, without
     assert.deepEqual([card.stage, card.stageStatus, card.column, card.failed], [stage, "failed", "doing", true]);
   }
   const [cover] = buildTopicBoard({ projects: [project({ recordedVideo: recording, editStatus: "done", steps: [{ stage: "cover", status: "running" }] })], scripts: [script], sources: [] }, scope);
-  assert.deepEqual([cover.stage, cover.stageStatus, cover.column], ["cover", "running", "doing"]);
+  assert.deepEqual([cover.stage, cover.stageStatus, cover.column], ["completed", "done", "done"], "Cover progress cannot undo an actual completed edit");
 });
 
 test("Factory preserves origin/profile dedup, archived records and distinct breakdown topics", async t => {
@@ -61,7 +62,7 @@ test("Factory preserves origin/profile dedup, archived records and distinct brea
   const input = { projects: [project({ inspirationId: "source", recommendationId: "rec", calendarEntryId: "cal", archived: true, manualStatus: "done" }), project({ id: "duplicate", recommendationId: "rec" }), project({ id: "other-profile", profileId: "other" }), project({ id: "foreign", accountId: "foreign" }), project({ id: "legacy", accountId: undefined, profileId: undefined }), project({ id: "angle-1", origin: { kind: "breakdown", id: "source:1" }, inspirationId: "source" }), project({ id: "angle-2", origin: { kind: "breakdown", id: "source:2" }, inspirationId: "source" })], scripts: [], sources: [{ id: "source", title: "Source", body: "Evidence", profileId: "default" }, { id: "foreign-source", body: "Private", profileId: "other" }], candidates: [{ id: "rec", feedback: "saved", brief: { title: "Same origin" } }], calendar: [{ id: "cal", title: "Calendar", notes: "", status: "planned" }, { id: "linked", projectId: "work" }] };
   const original = JSON.stringify(input), cards = buildTopicBoard(input, scope);
   assert.deepEqual(cards.map(c => c.id), ["work", "legacy", "angle-1", "angle-2"]);
-  assert.equal(cards[0].archived, true); assert.equal(cards[0].column, "todo");
+  assert.equal(cards[0].archived, true); assert.equal(cards[0].column, "done");
   assert.equal(JSON.stringify(input), original);
   assert.deepEqual(buildTopicBoard(input, { ...scope, profileId: "other" }).map(c => c.id), ["other-profile", "rec", "foreign-source", "cal"]);
   assert.deepEqual(buildTopicBoard(input, { ...scope, accountId: null }), []);
@@ -72,20 +73,21 @@ test("Factory labels source preparation and calendar production, never as a fini
   const sources = ["fetching", "transcribing", "analyzing", "ready", "failed", "credits", "no_content"].map(breakdownStatus => ({ id: breakdownStatus, title: breakdownStatus, body: "Evidence", sourceType: "link", breakdownStatus }));
   const calendar = ["planned", "generating", "ready", "failed", "blocked", "uncertain"].map(status => ({ id: status, status, title: status, notes: "" }));
   const cards = buildTopicBoard({ projects: [], scripts: [], sources, calendar }, scope);
-  assert.deepEqual(cards.slice(0, 3).map(c => [c.stage, c.stageStatus, c.column]), [["source", "running", "doing"], ["source", "running", "doing"], ["source", "running", "doing"]]);
+  assert.deepEqual(cards.slice(0, 3).map(c => [c.stage, c.stageStatus, c.column]), [["source", "running", "todo"], ["source", "running", "todo"], ["source", "running", "todo"]]);
+  assert.ok(cards.slice(0, 7).every(c => c.column === "todo"), "Preparing and failed sources belong in Todo");
   assert.deepEqual(cards.slice(3, 7).map(c => [c.stage, c.stageStatus, c.failed]), [["script", "idle", false], ["source", "failed", true], ["source", "failed", true], ["source", "failed", true]]);
   assert.deepEqual(cards.slice(7).map(c => [c.stage, c.stageStatus, c.column]), [["script", "idle", "todo"], ["production", "running", "doing"], ["edit", "idle", "doing"], ["production", "failed", "doing"], ["production", "waiting", "doing"], ["production", "waiting", "doing"]]);
 });
 
 
-test("Factory renders localized actual-stage badges and one native card target, with no type/manual actions", async t => {
+test("Factory renders localized stages, separate accessible card actions and safe project dragging", async t => {
   const f = await contentFactorySsr(t); await f.setupProfile();
   const { TopicBoard } = await f.load("/src/features/content-factory/TopicBoard.tsx");
   const cases = [
-    [{ manualStatus: "done", activeStage: "publish" }, [], "Awaiting script", "待生产文案"],
+    [{ manualStatus: "done", activeStage: "publish" }, [], "Completed", "已完成"],
     [{ writeRequest: { id: "write", status: "running" } }, [], "Writing", "文案创作中"],
     [{ presenterStatus: "done", editStatus: "failed" }, [script], "Editing failed", "剪辑失败"],
-    [{ recordedVideo: recording, editStatus: "done" }, [script], "Awaiting cover", "待制作封面"],
+    [{ recordedVideo: recording, editStatus: "done" }, [script], "Completed", "已完成"],
     [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "Awaiting publication", "待发布"],
     [{ recordedVideo: recording, editSkipped: true, coverSkipped: true, publishRecords: [publication] }, [script], "Completed", "已完成"],
   ];
@@ -94,10 +96,78 @@ test("Factory renders localized actual-stage badges and one native card target, 
     for (const [language, label] of [["en", en], ["zh-CN", zh]]) {
       const html = f.render(createElement(TopicBoard, { sources: [], onOpenSource: () => {}, onChanged: () => {} }), language);
       assert.ok(html.includes(label), `${language}: ${label}`);
-      assert.equal((html.match(/<button /g) ?? []).length, 1, "One whole-card button only");
+      assert.match(html, /data-action="open-topic-card"/, "Native main action remains keyboard accessible");
+      assert.match(html, /draggable="true"/, "Owned project cards can be dragged");
       assert.equal((html.match(/iteration-topic-meta[^>]*><span class="badge/g) ?? []).length, 1, "Stage badge, no type badge");
-      assert.doesNotMatch(html, /draggable=|iteration-topic-actions|Mark complete|Archive|Restore|Smart edit|开始做|标记完成|归档|恢复|智能剪辑/);
-      assert.match(html, /<button [^>]*data-topic-card="project:work"[^>]*aria-label=/);
+      assert.doesNotMatch(html, /Archive|Restore|Smart edit|归档|恢复|智能剪辑/);
+      if (extra.manualStatus === "done") assert.match(html, /data-action="move-back-topic"/);
+      else if (extra.editStatus !== "done" && !extra.publishRecords) assert.match(html, /data-action="complete-topic"/);
+      assert.match(html, /<article [^>]*data-topic-card="project:work"/);
+      assert.match(html, /<button [^>]*aria-label=/);
     }
   }
+});
+
+
+test("P1.5 renamed topic retains derived topic completion and finished edit", async t => {
+  const f = await contentFactorySsr(t); await f.setupProfile();
+  const { updateWorkTopic, workStageStatus } = await f.load("/src/features/content-factory/WorkModel.ts");
+  const { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
+  const old = project({ editStatus: "done", steps: [{ stage: "topic", status: "idle", at: "2026-12-01" }] });
+  f.store.resetFactoryForTests({ version: 1, projects: [old], scripts: [script] });
+  updateWorkTopic("work", { title: "Renamed original topic" });
+  const renamed = f.store.currentFactory().projects[0];
+  assert.equal(workStageStatus(renamed, script).topic, "done");
+  assert.equal(buildTopicBoard({ projects: [renamed], scripts: [script], sources: [] }, scope)[0].column, "done");
+  assert.equal(renamed.topicHistory[0].title, "Our topic");
+  updateWorkTopic("work", { title: "" });
+  const cleared = f.store.currentFactory().projects[0];
+  assert.equal(workStageStatus(cleared, script).topic, "idle", "An empty title still needs a topic");
+  assert.equal(buildTopicBoard({ projects: [cleared], scripts: [script], sources: [] }, scope)[0].column, "done", "Actual edited result is never discarded by a topic edit");
+});
+
+
+test("P1.5 manual completion survives persistence; moving back preserves a finished edit timestamp", async t => {
+  const f = await contentFactorySsr(t); await f.setupProfile();
+  const { setTopicProjectState } = await f.load("/src/features/content-factory/flows.ts");
+  const { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
+  f.store.resetFactoryForTests({ version: 1, projects: [project({})], scripts: [script] });
+  await setTopicProjectState("work", { manualStatus: "done" });
+  const complete = f.store.normalizeFactory(JSON.parse(JSON.stringify(f.store.currentFactory())));
+  assert.equal(complete.projects[0].manualStatus, "done");
+  assert.ok(Number.isFinite(Date.parse(complete.projects[0].completedAt)));
+  assert.equal(buildTopicBoard({ ...complete, sources: [] }, scope)[0].column, "done");
+  f.store.resetFactoryForTests(complete);
+  await setTopicProjectState("work", { manualStatus: undefined });
+  assert.equal(f.store.currentFactory().projects[0].completedAt, undefined);
+  assert.equal(buildTopicBoard({ ...f.store.currentFactory(), sources: [] }, scope)[0].column, "doing");
+  f.store.patchProject("work", { manualStatus: "done", editStatus: "done", completedAt: "2026-12-01T12:00:00Z" });
+  await setTopicProjectState("work", { manualStatus: undefined });
+  assert.equal(f.store.currentFactory().projects[0].completedAt, "2026-12-01T12:00:00Z");
+  assert.equal(buildTopicBoard({ ...f.store.currentFactory(), sources: [] }, scope)[0].column, "done");
+});
+
+test("P1.5 completion account failures and stale owners leave the Work untouched", async t => {
+  const f = await contentFactorySsr(t); await f.setupProfile();
+  const { setTopicProjectState } = await f.load("/src/features/content-factory/flows.ts");
+  const { setProfileScope } = await f.load("/src/features/content-factory/profileScope.ts");
+  f.store.resetFactoryForTests({ version: 1, projects: [project({})], scripts: [script] });
+  const before = JSON.stringify(f.store.currentFactory());
+  for (const failure of [new DOMException("Timeout", "TimeoutError"), new Error("Malformed account response")]) {
+    f.api.nexcutAccountStatus = async () => { throw failure; };
+    await assert.rejects(setTopicProjectState("work", { manualStatus: "done" }));
+    assert.equal(JSON.stringify(f.store.currentFactory()), before);
+  }
+  f.api.nexcutAccountStatus = async () => ({ unexpected: true });
+  await assert.rejects(setTopicProjectState("work", { manualStatus: "done" }), /Account changed/);
+  assert.equal(JSON.stringify(f.store.currentFactory()), before);
+  f.api.nexcutAccountStatus = async () => ({ loggedIn: true, user: { id: "other-owner" } });
+  await assert.rejects(setTopicProjectState("work", { manualStatus: "done" }), /Account changed/);
+  let release;
+  f.api.nexcutAccountStatus = () => new Promise(resolve => { release = resolve; });
+  const pending = setTopicProjectState("work", { manualStatus: "done" });
+  while (!release) await new Promise(resolve => setImmediate(resolve));
+  setProfileScope("owner", "other", "default"); release({ loggedIn: true, user: { id: "owner" } });
+  await assert.rejects(pending, error => error.name === "AbortError");
+  assert.equal(JSON.stringify(f.store.currentFactory()), before);
 });

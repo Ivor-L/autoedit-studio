@@ -199,7 +199,7 @@ export async function setTopicProjectState(id: string, fields: Pick<IterationPro
   if (scopeIsCurrent(scope)) {
     const at = now();
     const completion = Object.prototype.hasOwnProperty.call(fields, "manualStatus")
-      ? { completedAt: fields.manualStatus === "done" ? project.completedAt ?? at : undefined } : {};
+      ? { completedAt: fields.manualStatus === "done" || ["done", "completed"].includes(project.editStatus || "") ? project.completedAt ?? at : undefined } : {};
     patchProject(id, { ...fields, ...completion, updatedAt: at });
   }
 }

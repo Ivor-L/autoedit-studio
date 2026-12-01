@@ -13,6 +13,6 @@ export function WorkTopicStep({ project }: { project: ContentProject }) {
   const tx = useWorkText(), text = useWorkTopicText(), topic = workTopic(project);
   return <div className="work-topic-step" data-work-topic>
     <Field label={text.sentence}><Textarea rows={3} aria-label={tx.topic} data-topic-sentence maxLength={2000} placeholder={text.placeholder} value={topic.title}
-      onChange={event => { updateWorkTopic(project.id, { title: event.currentTarget.value }); recordWorkStep(project.id, "topic", "idle", ""); }} /></Field>
+      onChange={event => { updateWorkTopic(project.id, { title: event.currentTarget.value }); recordWorkStep(project.id, "topic", event.currentTarget.value.trim() ? "done" : "idle", event.currentTarget.value.trim()); }} /></Field>
   </div>;
 }

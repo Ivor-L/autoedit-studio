@@ -286,14 +286,14 @@ window.iterationProbe = async () => {
   await render(<TopicBoard sources={[source]} onOpenSource={() => {}} onChanged={() => {}} />);
   await wait(() => document.querySelectorAll('[data-topic-card]').length >= 3).catch(error => { throw new Error(error.message + " cards=" + JSON.stringify(currentFactory().projects) + " DOM=" + document.body.textContent); });
   check(document.querySelectorAll('[data-board-column]').length === 3, "Three board columns");
-  check(![...document.querySelectorAll('[data-topic-card] button')].some(n => n.textContent === "Mark complete" || n.textContent === "Archive"), "Board cards are open-only, not completion editors");
+  check(document.querySelector('[data-action="complete-topic"]') && ![...document.querySelectorAll('[data-topic-card] button')].some(n => n.textContent === "Archive"), "Explicit completion is available without restoring unrelated archive controls");
   // Keep the persistence regression independently of the card's simplified presentation.
   await setTopicProjectState(a, { manualStatus: "done" });
   check(currentFactory().projects.find(p => p.id === a).manualStatus === "done", "Explicit completion still persists");
   await setTopicProjectState(a, { archived: true });
   await wait(() => !document.querySelector('[data-topic-card="project:' + a + '"]'));
   check(currentFactory().projects.find(p => p.id === a).archived, "Explicit archive persists");
-  scenarios.push("open-only-board-and-explicit-complete-archive-service");
+  scenarios.push("board-explicit-complete-and-retained-archive-service");
   await render(<IdeaComposer tx={factoryText("en")} onText={async item => { window.composed = item; }} onLink={(jobId, url) => { window.link = { jobId, url }; }} />);
   check(classifyIterationInput("Watch this https://example.com/v/2，copy!").kind === "link", "Shared-text extraction");
   check(classifyIterationInput("x".repeat(200)).kind === "script", "Own script detection");

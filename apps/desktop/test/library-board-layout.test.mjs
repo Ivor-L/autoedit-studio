@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-test("Factory board: automatic stages, native whole-card navigation and shell layout in en/zh light/dark 1280/390", { timeout: 90000 }, async () => {
+test("Factory board: edit/manual completion, owned drag, safe native navigation and en/zh light/dark 1280/390 layout", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "library-board-layout-"));
   await mkdir(join(temp, "home"));
   await build({
@@ -60,7 +60,7 @@ app.whenReady().then(async () => {
     await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...inputPoint});
     evidence.pointerFocus=await run('(()=>{const n=document.querySelector(".cf-composer-box"),d=document.querySelector(".cf-library-dock"),c=getComputedStyle(n),s=getComputedStyle(d);return{outline:c.outlineStyle,border:s.borderTopWidth,background:s.backgroundColor,position:s.position}})()');
     if(evidence.pointerFocus.outline!=="none"||parseFloat(evidence.pointerFocus.border)!==0||evidence.pointerFocus.background!=="rgba(0, 0, 0, 0)"||evidence.pointerFocus.position!=="absolute")throw Error("Floating pointer focus regression "+JSON.stringify(evidence.pointerFocus));
-    await run('(()=>{const cards=document.querySelectorAll("button[data-topic-card]");cards[cards.length-1].focus()})()');
+    await run('(()=>{const controls=document.querySelectorAll("[data-topic-card] button");controls[controls.length-1].focus()})()');
     await key("Tab","Tab",9);
     await run('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     evidence.inputKeyboardFocus=await run('getComputedStyle(document.querySelector(".cf-composer-box")).outlineStyle');
@@ -68,10 +68,10 @@ app.whenReady().then(async () => {
     await setup();
     await key("Tab","Tab",9);
     for(let index=0;index<15;index++){
-      if(await run('document.activeElement?.matches("button[data-topic-card]")'))break;
+      if(await run('document.activeElement?.matches("button[data-action=open-topic-card]")'))break;
       await key("Tab","Tab",9);
     }
-    evidence.keyboard=await run('(()=>{const n=document.activeElement;return{cardKey:n?.getAttribute("data-topic-card"),cardFocused:!!n?.matches("button[data-topic-card]"),focusVisible:!!n?.matches(":focus-visible"),outline:n?getComputedStyle(n).outlineStyle:null}})()');
+    evidence.keyboard=await run('(()=>{const n=document.activeElement;return{cardKey:n?.closest("[data-topic-card]")?.getAttribute("data-topic-card"),cardFocused:!!n?.matches("button[data-action=open-topic-card]"),focusVisible:!!n?.matches(":focus-visible"),outline:n?getComputedStyle(n).outlineStyle:null}})()');
     if(!evidence.keyboard.cardFocused||!evidence.keyboard.focusVisible||evidence.keyboard.outline==="none")throw Error("Keyboard focus missing "+JSON.stringify(evidence.keyboard));
     await key("Enter","Enter",13);await run('window.factoryBoardProbe.expectProject("pending")');
     await setup();await run('window.factoryBoardProbe.focus("project:pending")');await key(" ","Space",32);await run('window.factoryBoardProbe.expectProject("pending")');
@@ -84,8 +84,38 @@ app.whenReady().then(async () => {
     await setup();await pointer("calendar:scheduled");await run('window.factoryBoardProbe.expectCalendar()');
     await setup();evidence.guards=await run('window.factoryBoardProbe.guards()');
     evidence.progression=await run('window.factoryBoardProbe.progression()');
+    const completeAction=async(id,name,screenshot)=>{
+      const p=await run("window.factoryBoardProbe.actionTarget("+JSON.stringify("project:"+id)+","+JSON.stringify(name)+")");
+      await cdp("Input.dispatchMouseEvent",{type:"mouseMoved",...p});
+      await run('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+      await run("window.factoryBoardProbe.actionVisible("+JSON.stringify("project:"+id)+","+JSON.stringify(name)+")");
+      if(screenshot){const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,screenshot),Buffer.from(shot.data,"base64"));evidence.screenshots.push(screenshot);}
+      await cdp("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...p});
+      await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...p});
+    };
+    evidence.manual=[];
+    for(const [id,derived] of [["pending","todo"],["writing","doing"]]) {
+      await setup();
+      await completeAction(id,"complete-topic",id==="pending"?"library-board-hover-complete.png":null);
+      evidence.manual.push(await run("window.factoryBoardProbe.expectManual("+JSON.stringify(id)+",true,"+JSON.stringify("done")+")"));
+      await completeAction(id,"move-back-topic",id==="pending"?"library-board-hover-move-back.png":null);
+      evidence.manual.push(await run("window.factoryBoardProbe.expectManual("+JSON.stringify(id)+",false,"+JSON.stringify(derived)+")"));
+    }
+    await setup();await completeAction("manual-edit-completed","move-back-topic");
+    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("manual-edit-completed",false,"done")'));
+    await setup();evidence.dragMime=await run('window.factoryBoardProbe.ownedDrag("pending")');
+    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("pending",true,"done")'));
+    await completeAction("pending","move-back-topic");
+    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("pending",false,"todo")'));
+    evidence.accountGuards=[];
+    for(const mode of ["foreign","signed-out","failure"]) { await setup();evidence.accountGuards.push(await run("window.factoryBoardProbe.rejectCompletion("+JSON.stringify(mode)+")")); }
+    await setup();evidence.accountGuards.push(await run('window.factoryBoardProbe.rejectCompletion("foreign",true)'));
+    await setup();await run('window.factoryBoardProbe.topicEditor("cover")');
+    await run('(()=>{const n=document.querySelector("[data-topic-sentence]");n.focus();n.select()})()');
+    await cdp("Input.insertText",{text:"Our revised completed topic"});
+    evidence.titleEdit=await run('window.factoryBoardProbe.expectTopicEdited("cover","Our revised completed topic")');
     await cdp("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-    evidence.reducedMotion=await run('(()=>{const n=document.querySelector("button[data-topic-card]");return {matches:matchMedia("(prefers-reduced-motion:reduce)").matches,transition:getComputedStyle(n).transitionDuration}})()');
+    evidence.reducedMotion=await run('(()=>{const n=document.querySelector("button[data-action=open-topic-card]");return {matches:matchMedia("(prefers-reduced-motion:reduce)").matches,transition:getComputedStyle(n).transitionDuration}})()');
     if(!evidence.reducedMotion.matches||parseFloat(evidence.reducedMotion.transition)>0.001)throw Error("Reduced motion missing");
     evidence.entry={pointer:true,enter:true,space:true,sourceInspector:true,candidateInspector:true,calendarFocus:true,noAutoWrite:true};
     const empty=await run('window.factoryBoardProbe.setup("en","dark",true)');evidence.empty=empty;if(empty.violations.length||empty.cardCount!==0)throw Error("Empty board invalid");
@@ -102,10 +132,25 @@ app.whenReady().then(async () => {
   console.log("Library board CDP evidence: " + temp);
   assert.equal(code, 0, output.slice(-10000));
   const evidence = JSON.parse(await readFile(join(temp,"evidence.json"),"utf8"));
-  assert.equal(evidence.screenshots.length,16); assert.equal(evidence.layouts.length,24);
+  assert.equal(evidence.screenshots.length,18); assert.equal(evidence.layouts.length,24);
   assert.deepEqual(evidence.consoleErrors,[]); assert.deepEqual(evidence.network,[]);
   assert.deepEqual(evidence.entry,{pointer:true,enter:true,space:true,sourceInspector:true,candidateInspector:true,calendarFocus:true,noAutoWrite:true});
-  assert.equal(evidence.progression.length,8); assert.deepEqual(evidence.guards,{staleClickBlocked:true,dragCannotMutate:true});
+  assert.deepEqual(evidence.progression, [
+    {stage:"script",status:"running",column:"doing"}, {stage:"presenter",status:"idle",column:"doing"},
+    {stage:"presenter",status:"failed",column:"doing"}, {stage:"edit",status:"idle",column:"doing"},
+    {stage:"edit",status:"failed",column:"doing"}, ...Array.from({length:3},()=>({stage:"completed",status:"done",column:"done"})),
+  ]);
+  assert.deepEqual(evidence.guards,{staleClickBlocked:true,staleActionBlocked:true,forgedDropBlocked:true,endedDragBlocked:true,staleDragBlocked:true,mismatchedDragBlocked:true,nonDoneDropBlocked:true});
+  assert.deepEqual(evidence.manual.map(({id,done,column,persisted})=>({id,done,column,persisted})), [
+    {id:"pending",done:true,column:"done",persisted:true}, {id:"pending",done:false,column:"todo",persisted:true},
+    {id:"writing",done:true,column:"done",persisted:true}, {id:"writing",done:false,column:"doing",persisted:true},
+    {id:"manual-edit-completed",done:false,column:"done",persisted:true},
+    {id:"pending",done:true,column:"done",persisted:true}, {id:"pending",done:false,column:"todo",persisted:true},
+  ]);
+  for (const row of evidence.manual) assert.ok(row.column === "done" ? Number.isFinite(Date.parse(row.completedAt)) : row.completedAt === null, "Durable manual completion timestamp");
+  assert.equal(evidence.dragMime,"project:pending");
+  assert.deepEqual(evidence.accountGuards,[...(["foreign","signed-out","failure"].map(mode=>({mode,viaDrag:false,unchanged:true}))),{mode:"foreign",viaDrag:true,unchanged:true}]);
+  assert.deepEqual(evidence.titleEdit,{id:"cover",topic:"done",editStatus:"done",column:"done"});
   assert.equal(evidence.boundaries.prompts,0); assert.deepEqual(evidence.boundaries.unexpected,[]);
   assert.ok(!evidence.boundaries.requests.some(row => row.path.startsWith("/api/jobs")), "Factory never fetches standalone engine jobs");
   assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),[{path:"/topics/candidate/feedback",method:"PUT"}], "Only deliberate detail CTA writes feedback; no paid admission");

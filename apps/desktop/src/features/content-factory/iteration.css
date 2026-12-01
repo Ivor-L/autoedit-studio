@@ -36,3 +36,9 @@
   .iteration-topic .iteration-topic-open { min-height:44px; }
 }
 @media (prefers-reduced-motion:reduce) { .iteration-topic.iteration-topic-open { transition:none; } }
+
+.iteration-topic > .iteration-topic-open { display:grid; justify-content:stretch; align-items:start; gap:var(--space-2,8px); font-weight:var(--font-weight-normal); }
+.iteration-topic > .iteration-topic-open .iteration-topic-title { font-weight:var(--font-weight-semibold); }
+.iteration-topic-actions { display:flex; justify-content:flex-end; opacity:0; pointer-events:none; }
+.iteration-topic:hover > .iteration-topic-actions,.iteration-topic:focus-within > .iteration-topic-actions { opacity:1; pointer-events:auto; }
+@media (hover:none) { .iteration-topic-actions { opacity:1; pointer-events:auto; } }

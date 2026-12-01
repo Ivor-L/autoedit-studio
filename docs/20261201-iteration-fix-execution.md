@@ -72,7 +72,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Desktop1c41fb6; Backend0933ec8; same draft PRs |
 | P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Desktop875e3fd; persistence follow-upc3b7e8a |
 | P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Desktop60f2998 |
-| P1.4 | Complete | backend0933ec8replay20fail; desktop60f2998refunded retry red | backend1034pass/5PGskips; desktop14; lint/types/build/docs/CDP | Separate desktop/backend P1.4 commits |
+| P1.4 | Complete | backend0933ec8replay20fail; desktop60f2998refunded retry red | backend1034pass/5PGskips; desktop14; lint/types/build/docs/CDP | Desktop85eacd8; Backendb0e2ce1 |
+| P1.5 | Complete | 85eacd8model7fail; public old board regression |51combined pass; lint/types/build/docs;18CDP screenshots | Separate desktop P1.5 commit |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -157,3 +158,29 @@ Final P1.3 commit gate: `fix-p1.3-commit-{lint,types,electron-types,build,combin
   provider audio-key contract. Fix independently before P1.5; do not claim profile
   video-corpus acceptance from mocked upload calls.
 - No Main filesystem change, installation, live paid supplier or production deployment.
+
+
+### P1.1 upload identity follow-up
+Backend61f5d02corrects deterministic private audio IDs using the existing account-scoped
+ASR operation helper. The real provider audio-key validator remains active at upload and
+cleanup. Oldb0e2ce1video case fails; text/empty pass.194profile/transport/ASR/reconciliation
+cases pass. No schema/pricing/accepted-task identity change or production deployment.
+
+## P1.5 board completion verification
+- Baseline85eacd8model/page regression:7failed/14passed (`fix-p1.5-model-red.log`).
+  The public board baseline overlay also fails missing completion/drag contract; exact
+  scratch artifact is recorded by the browser test task.
+- Done means actual edit done/completed or manual done. Cover/publication is not required;
+  manual Move back clears only that override, preserves completed edit/time. Nonempty topic
+  titles override old idle/done steps; editing titles retains history and finished outputs.
+- Source preparation/failure cards remain Todo. Only current-profile project dragstart can
+  authorize drop-to-Done; forged, ended, mismatched, stale and non-Done drops are inert.
+  Explicit completion is account-checked; timeout/malformed/account-switch cannot mutate.
+- Final combined `fix-p1.5-final-combined.log`:51passed/0skipped. Separate Work workspace
+  UI replay passed in `fix-p1.5-adjacent2.log`. Groups overlap, not cumulative.
+- lint → desktop typecheck → full build:js pass; docs584pages. Browser evidence:
+  `library-board-layout-JgaR7e/`:16locale/theme/viewport screenshots +2hover states,
+  header/composer reserved space, pointer/Enter/Space, reduced motion, no console errors
+  or real network. No Main source or backend/engine changes in this item.
+- Broader `content-discovery-projects.test.mjs` retains the known missing reason/evidence
+  failure explicitly assigned to P2.1; no assertion weakened and no full-suite pass claimed.

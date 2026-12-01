@@ -70,7 +70,7 @@ test("cover bounds follow iteration policy: three lines by six characters in App
 test("owned templates remain breakdown references on board, not direct manual topics", async t => {
   const f = await setup(t), { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
   const cards = buildTopicBoard({ projects: [], scripts: [], sources: [{ id: "template", title: "Own template", body: "Real script", sourceType: "text", asTemplate: true, profileId: "profile", breakdownStatus: "analyzing" }] });
-  assert.equal(cards[0].kind, "inspiration"); assert.equal(cards[0].column, "doing"); assert.equal(cards[0].stageStatus, "running", "Admitted template breakdown is in progress, not a finished topic");
+  assert.equal(cards[0].kind, "inspiration"); assert.equal(cards[0].column, "todo"); assert.equal(cards[0].stageStatus, "running", "Admitted source stays Todo until ready, not an active or finished Work");
 });
 test("choosing a stored script version preserves the actual pair without admitting AI options as owned corpus", async t => {
   const f = await setup(t), { selectScriptVersion } = await f.load("/src/features/content-factory/scriptVersionPick.ts");

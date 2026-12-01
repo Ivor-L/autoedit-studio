@@ -471,7 +471,8 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 ### Follow-up creator simplification
 - Factory card pointer/Enter/Space opens exact details without auto-writing; standalone engine
   jobs never read/mounted, no manual status controls/type badge. Verify actual six-stage labels,
-  failure/retry status, no manual done override, scoped dedup and archived preservation.
+  failure/retry status, scoped dedup and archived preservation. P1.5 restores explicit manual
+  completion/Move back and owned-project drag-to-Done per the corrective list below.
 - Work entry default-open discussion has no duplicate toggle; only shell toggle closes/reopens
   preserving draft/model and no send. Check account/session switches suspend, approval denial,
   canonical candidate adoption, local workspace prepare failure/stale navigation/symlink denial.
@@ -540,3 +541,18 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   timeout,402and uncertain acknowledgements keep durable identity, never auto-dispatch.
 - Suites: backend `test_nexcut_iteration_reconciliation.py`, desktop
   `iteration-user-path.test.mjs`, existing feedback/integration/ASR/profile-generation suites.
+
+
+### E2E-NEXCUT-board-completion (P1.5)
+- Actual edit done/completed or manual done enters Done without cover/publication. Legacy
+  finished output upgrades correctly. Title edits retain topic completion and finished edit.
+- Native detail button retains pointer/Enter/Space navigation without auto-writing. Separate
+  hover/focus completion and manual Move back controls never nest buttons; touch can use them.
+- Manual completion/time survives persistence; clearing the override returns derived state
+  but does not erase a real edited result or its completion time. Account timeout/malformed
+  status/owner changes do not mutate the Work. Completion has no402/paid supplier branch.
+- Only an actual owned current-scope project drag can set manual done. Forged drops, stale
+  profile/owner and unready/nondraggable source cards cannot mutate. Preparing/failed sources
+  stay Todo. Existing dedup, archive storage and composer/header geometry remain covered.
+- Model/page/service regressions plus library-board-layout CDP en/zh light/dark1280/390;
+  built global/current CSS, zero unexpected console/network, keyboard and reduced motion.

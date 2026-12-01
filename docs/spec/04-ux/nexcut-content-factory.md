@@ -1120,9 +1120,14 @@ Latest user feedback supersedes the preceding manual board actions, duplicate di
 button, profile-wide giant editing form and full-width input footer.
 
 - Factory never loads/displays standalone Smart edit jobs. Smart edit stays independent.
-  Cards use one whole-card native keyboard/pointer action to inspect their exact detail.
-  No type badges, start/complete/archive controls or drag-to-change-status. The stage badge
-  and column derive actual production progress, not a viewed tab or legacy manual flag.
+  Cards retain a native keyboard/pointer detail action and no duplicate type/start/archive
+  controls. P1.5 supersedes the earlier completion restriction: an actual done/completed edit
+  or explicit manual done flag places a Work in Done, without cover/publication requirements.
+  Hover/focus exposes Mark complete or Move back for manual overrides; touch exposes the
+  same actions. Moving back clears only the manual flag, never an actual finished edit.
+  Owned project cards can be dragged to Done; only an in-memory current-scope drag is
+  accepted. Forged external payloads, stale scopes and unready source cards cannot mutate.
+  Fetching/transcribing/analyzing/failed source cards remain Todo, not active Works.
 - Work discussion starts open; only existing shell top-right panel toggle changes visibility.
   No extra AI discussion/open/close button. Content title/back/delete stay in a compact left
   header, never above the discussion. Existing session/model/draft/approval and scope safety
@@ -1146,7 +1151,7 @@ button, profile-wide giant editing form and full-width input footer.
 Topic has exactly one sentence field. No hidden audience/goal/outline/evidence/reference
 form. Explicit Agent generation supplements it; a chosen breakdown topic directly supplies
 the output card. Preserve typed provenance storage, never fabricate facts. Editing the sentence
-invalidates the previous completed-topic output; a late Agent result cannot overwrite that edit.
+updates the topic history without regressing a nonempty topic to idle or moving an actual completed edit out of Done; a late Agent result cannot overwrite that edit.
 Topic, script, presenter, edit and cover use shared surfaced input/output plates; actions are
 in the input plate's normal flow, never a persistent viewport footer. Output cards show real
 results/previews or a minimal empty state. Responsive stacking preserves access beside chat.

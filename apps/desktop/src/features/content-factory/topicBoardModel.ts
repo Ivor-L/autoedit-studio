@@ -16,6 +16,8 @@ export interface TopicBoardCard {
 /** Work owns stage semantics. The board only selects the actual outstanding stage and column. */
 function projectProgress(project: ContentProject, script?: ScriptDraft): Pick<TopicBoardCard, "stage" | "stageStatus" | "column" | "failed"> {
   const states = workStageStatus(project, script);
+  if (project.manualStatus === "done" || ["done", "completed"].includes(project.editStatus || ""))
+    return { stage: "completed", stageStatus: "done", column: "done", failed: false };
   // A real failure/running stage must remain visible even on incomplete legacy works.
   const stage = WORK_STAGES.find(stage => states[stage] === "failed")
     ?? WORK_STAGES.find(stage => states[stage] === "running" || states[stage] === "waiting")
@@ -72,7 +74,7 @@ export function buildTopicBoard(input: { projects: ContentProject[]; scripts: Sc
     const running = ["fetching", "transcribing", "analyzing"].includes(source.breakdownStatus || "");
     cards.push({ key: originKey("inspiration", source.id), kind: inspirationSource(source) === "manual" && !source.asTemplate ? "idea" : "inspiration", id: source.id,
       title: source.title || source.body.slice(0, 80), angle: source.breakdown?.oneLiner || source.summary || "", source,
-      column: failed || running ? "doing" : "todo", stage: failed || running ? "source" : "script",
+      column: "todo", stage: failed || running ? "source" : "script",
       stageStatus: failed ? "failed" : running ? "running" : "idle", failed, archived: false });
   }
   for (const item of input.calendar ?? []) {
