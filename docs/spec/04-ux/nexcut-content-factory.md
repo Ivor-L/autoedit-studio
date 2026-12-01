@@ -944,11 +944,24 @@ A maximum of five creator profiles share account-owned reusable assets but isola
 recommendations, inspirations, calendar, automation, Works and memory. Historical
 untagged data maps only to the account's default profile; foreign ownership never
 migrates. The default profile preserves Xiaoyi's shared source/consent configuration.
-The three-step wizard requires only name and direction; baseline save is free and
-immediately usable. Enhancement is optional, separately quoted by existing stages,
-server-durable and revision-fenced. Only verified own homepage corpus or explicitly
-confirmed own text enters local style distillation. Its result is a new local asset,
-explicitly attached and locally distilled; a server receipt alone is not a style.
+The four-step guided editor stores direction separately from identity, and tone separately
+from content format. Saving a new profile immediately admits server-side generation with
+configured direct credits; there is no quotation dialog. A402retains the created profile
+and displays top-up/retry. Admission is durable and idempotent, including interrupted
+acknowledgements; failed stages retry within the same root without recharging completed
+stages. Unknown accepted stages are observed, never blindly replayed.
+
+Generation runs owned homepage collection/ASR when present, strict whole-profile planning,
+keyword/creator-search suggestions and one profile-scoped radar collection. Read-only app
+observation displays progress and reloads the complete profile at completion. Generated
+fields are inferred, or linked only with verified own-homepage evidence. Explicit field
+edits/removal become user-owned and survive regeneration. A read-only `generatedFields` sourced projection keeps legacy pillar/keyword string arrays
+and creator-search contracts editable without changing their wire format. New optional fields preserve
+legacy clients; old nondefault direction/tone misplacements are lazily repaired, never
+rewriting the shared default profile. Recommendations are blocked while generation runs.
+Only verified own homepage corpus or explicitly confirmed own text enters local style
+distillation. Its result is a new local asset, explicitly attached and locally distilled;
+a server receipt alone is not a style. The factory has no second direction editor.
 
 A short sentence creates a saved idea, long pasted prose creates an existing-script
 Work, copied share text extracts its URL, and local-video intake creates an owned

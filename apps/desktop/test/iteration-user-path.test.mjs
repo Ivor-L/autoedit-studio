@@ -18,7 +18,7 @@ import { createRoot } from "react-dom/client";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { api } from "./src/lib/api";
-import { ProfileEnhancement } from "./src/features/content-factory/ProfileEnhancement";
+import { ProfileGenerationPanel } from "./src/features/content-factory/ProfileGenerationPanel";
 import { useAppStore } from "./src/stores/app-store";
 import { ProfilesPage } from "./src/features/content-factory/ProfilesPage";
 import { AutoeditNav } from "./src/features/autoedit/AutoeditNav";
@@ -27,7 +27,7 @@ import { BreakdownInspector } from "./src/features/content-factory/BreakdownInsp
 import { IdeaComposer } from "./src/features/content-factory/InspirationPage";
 import { TopicBoard } from "./src/features/content-factory/TopicBoard";
 import { baselineProfile, profiles as profileClient, profileEnhancement } from "./src/features/content-factory/profiles";
-import { loadProfiles, saveProfile, switchProfile, resetProfilesForTests, applyProfileMemory } from "./src/features/content-factory/profileStore";
+import { loadProfiles, saveProfile, switchProfile, resetProfilesForTests, applyProfileMemory, useProfiles, observeProfileGeneration } from "./src/features/content-factory/profileStore";
 import { profileScope, setProfileScope } from "./src/features/content-factory/profileScope";
 import { cloudRequest, cloud } from "./src/features/content-factory/cloud";
 import { topicFromBreakdown, usableBreakdown, breakdownClient } from "./src/features/content-factory/breakdown";
@@ -47,7 +47,7 @@ let account = "owner", pausedPatch, releasePatch;
 const requests = [], changes = [];
 const make = (id, name = id) => ({ ...baselineProfile(name, "Teach practical science"), id, revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" });
 let profiles = [make("default")];
-const savedIdeas = new Map(); let enhanceReads = 0, interruptEnhance = true, enhanceMode = "plain", retryInterrupt = true;
+const savedIdeas = new Map(); let enhanceReads = 0, interruptEnhance = false, enhanceMode = "plain", retryInterrupt = true;
 let styleCreates = 0, localPrompts = 0; const homepage = "https://www.douyin.com/user/MS4wLjABAAAAfixture";
 const breakdown = { oneLiner: "A useful evidence-backed pattern", hook: { quote: "What changed?", type: "question", why: "Concrete contrast" }, segments: [{ start: 2, end: 8, role: "Proof", summary: "Demonstration" }], whyViral: { reusable: ["Proof before claims"], notReusable: ["Unknown paid distribution"] }, commentNeeds: ["How does it work?"], template: "Problem → proof → lesson", topics: [{ title: "Our original topic", angle: "Explain the evidence", why: "Matches audience" }, { title: "Second original topic", angle: "Test a common belief", why: "Specific angle" }, { title: "Third original topic", angle: "Show a useful case", why: "Evidence" }], sourceQuality: "transcript", profileId: "default", profileRevision: 1, model: "fixture", createdAt: "2026-12-01" };
 let source = { id: "source", title: "SOMEONE ELSE'S ORIGINAL TITLE", body: "Real source text", transcript: "Real transcript evidence", sourceType: "link", profileId: "default", breakdownStatus: "ready", breakdown, actualCredits: 7 };
@@ -60,7 +60,7 @@ window.fetch = async (url, init = {}) => {
   requests.push({ path, query: u.search, method: init.method || "GET", body });
   let data;
   const strict = (value, keys) => check(value && Object.keys(value).every(k => keys.includes(k)), "Backend extra=forbid: " + JSON.stringify(value));
-  const wire = value => { strict(value, ["name", "direction", "platforms", "stage", "homepageLinks", "positioning", "boundaries", "styleId", "sources", "automation", "defaults"]); check(!("memory" in value), "Generic profile input must omit memory"); };
+  const wire = value => { strict(value, ["name", "direction", "platforms", "stage", "homepageLinks", "positioning", "boundaries", "styleId", "sources", "automation", "defaults", "audiencePains", "audienceInterests", "compliance", "style", "platformNotes"]); check(!("memory" in value), "Generic profile input must omit memory"); };
   if (path === "/profiles" && init.method === "POST") { wire(body); const p = { ...body, memory: [], id: "profile-" + profiles.length, revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }; profiles.push(p); data = { profile: p }; }
   else if (path === "/profiles") data = { profiles, defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 };
   else if (path.startsWith("/profiles/") && init.method === "PATCH") { strict(body, ["expectedRevision", "input"]); wire(body.input); check(body.expectedRevision >= 1, "Expected revision"); if (pausedPatch) await new Promise(resolve => { releasePatch = resolve; }); const previous = profiles.find(p => p.id === path.split("/")[2]); check(previous.revision === body.expectedRevision, "Server revision fence"); const p = { ...previous, ...body.input, memory: previous.memory, revision: previous.revision + 1 }; profiles = profiles.map(x => x.id === p.id ? p : x); data = { profile: p }; }
@@ -89,20 +89,28 @@ window.fetch = async (url, init = {}) => {
     data = { jobId: "topics-job", status: window.topicsStatus || "completed", credits: 2, result: { topics: breakdown.topics }, error: window.topicsStatus ? "Awaiting reconciliation" : null, ...(window.topicsStatus ? {} : { inspiration: source }) };
   }
   else if (path === "/inspirations/source") data = { inspiration: source };
-  else if (path.endsWith("/enhance/quote")) { strict(body, ["fetchHomepage", "maxItems", "maxDurationSeconds", "transcribe", "suggest", "plan"]); check(body.maxItems >= 1 && body.maxItems <= 5 && body.maxDurationSeconds >= 15, "Bounded enhancement quote"); data = { quoteId: "enhance-quote", totalCredits: 5, maximumCredits: 5, balance: 100, expiresAt: "2099-12-01", stages: [] }; }
-  else if (path.endsWith("/enhance")) { if (interruptEnhance) { interruptEnhance = false; throw new TypeError("Interrupted acceptance"); } strict(body, ["quoteId", "idempotencyKey"]); check(/^[A-Za-z0-9_-]{16,80}$/.test(body.idempotencyKey), "Enhancement retry identity"); data = { jobId: "enhance-job", profileId: path.split("/")[2], status: "queued", quoteId: body.quoteId, credits: 0, result: { stages: {}, corpus: [] }, error: null }; }
-  else if (path.endsWith("/retry")) { strict(body, ["operationId"]); check(/^[A-Za-z0-9_-]{16,80}$/.test(body.operationId), "Retry operation format"); if (retryInterrupt) { retryInterrupt = false; throw Error("Lost retry acceptance"); } enhanceMode = "corpus"; data = { jobId: "enhance-job", profileId: path.split("/")[2], status: "queued", quoteId: "enhance-quote", credits: 3, result: { stages: {}, corpus: [] }, error: null }; }
-  else if (path.includes("/enhance/jobs/")) { enhanceReads++; data = { jobId: "enhance-job", profileId: path.split("/")[2], status: "completed", quoteId: "enhance-quote", credits: 3, result: { profile: profiles.find(p => p.id === path.split("/")[2]), stages: {}, corpus: [] }, error: null };
-    if (enhanceMode !== "plain") data = { ...data, status: enhanceMode === "failed" || enhanceMode === "unknown" ? "failed" : "completed", result: {
-      profile: profiles[0], stages: { plan: { status: enhanceMode === "unknown" ? "uncertain" : enhanceMode === "failed" ? "failed" : "completed" } },
+  else if (path.endsWith("/generate")) {
+    strict(body, ["idempotencyKey"]); check(/^[A-Za-z0-9_-]{16,80}$/.test(body.idempotencyKey), "Durable generation retry identity");
+    if (interruptEnhance) { interruptEnhance = false; throw new TypeError("Interrupted acceptance"); }
+    const id = path.split("/")[2], jobId = id === "default" ? "enhance-job" : "generate-" + id;
+    profiles = profiles.map(p => p.id === id ? { ...p, generation: { status: "queued", jobId } } : p);
+    data = { jobId, profileId: id, status: "queued", quoteId: "internal", credits: 3, result: { stages: { plan: { status: "completed", credits: 3 } }, corpus: [] }, error: null };
+  }
+  else if (path.endsWith("/retry")) { strict(body, ["operationId"]); check(/^[A-Za-z0-9_-]{16,80}$/.test(body.operationId), "Retry operation format"); if (retryInterrupt) { retryInterrupt = false; throw Error("Lost retry acceptance"); } enhanceMode = "corpus"; data = { jobId: "enhance-job", profileId: path.split("/")[2], status: "queued", quoteId: "internal", credits: 3, result: { stages: { plan: { status: "completed", credits: 3 } }, corpus: [] }, error: null }; }
+  else if (path.includes("/enhance/jobs/")) {
+    enhanceReads++; const id = path.split("/")[2], status = enhanceMode === "failed" || enhanceMode === "unknown" ? "failed" : "completed";
+    profiles = profiles.map(p => p.id === id ? { ...p, generation: { status, jobId: "enhance-job" } } : p);
+    data = { jobId: "enhance-job", profileId: id, status, quoteId: "internal", credits: 3, result: {
+      profile: profiles.find(p => p.id === id), stages: { plan: { status: "completed", credits: 3 }, suggest: { status: enhanceMode === "unknown" ? "uncertain" : enhanceMode === "failed" ? "failed" : "completed", credits: 0 } },
       corpus: enhanceMode === "corpus" ? [{ id: "owned_home_1", profileId: "default", text: "Owned original speech with evidence. ".repeat(8), textKind: "transcript", homeUrl: homepage, sourceUrl: "https://www.douyin.com/video/123", provenance: "own_homepage_verified_creator" }] : [],
       styleExtraction: { execution: "desktop_agent", requiresLocalDistillation: enhanceMode === "corpus", corpusIds: enhanceMode === "corpus" ? ["owned_home_1"] : [] },
-    } };
+    }, error: null };
   }
   else if (path === "/probe") { await new Promise(resolve => { window.resolveProbe = resolve; }); data = { old: true }; }
   else throw new Error("Unexpected real network edge: " + String(url));
   return new Response(JSON.stringify({ ok: true, data }), { status: 200, headers: { "content-type": "application/json" } });
 };
+function GenerationPanel() { const state = useProfiles(); return <ProfileGenerationPanel profile={state.profiles.find(p => p.id === "default")} />; }
 const i18n = createInstance(); await i18n.init({ lng: "en", resources: {} });
 let root = createRoot(document.getElementById("root"));
 const render = async element => { root.render(<I18nextProvider i18n={i18n}>{element}</I18nextProvider>); await wait(() => true, 40); };
@@ -110,7 +118,7 @@ const wait = async (predicate, duration = 2500) => { const until = Date.now() + 
 const click = async selector => { const node = document.querySelector(selector); check(node, "Missing " + selector); node.click(); await new Promise(r => setTimeout(r, 30)); };
 const input = async (label, value) => { const node = document.querySelector('[aria-label="' + label + '"]'); check(node, "Missing input " + label); const setter = Object.getOwnPropertyDescriptor(node.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set; setter.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true })); await new Promise(r => setTimeout(r, 20)); };
 window.iterationProbe = async () => {
-  const scenarios = [];
+  const scenarios = [], safetyFailures = [];
   await loadProfiles(); check(profileScope().profileId === "default", "Default selected");
   await render(<ProfilesPage />); await wait(() => document.querySelector('[data-profile-card=default]'));
   await click('[data-action="new-profile"]');
@@ -124,9 +132,9 @@ window.iterationProbe = async () => {
   await click('[data-action="profile-next"]');
   await click('[data-action="save-profile"]');
   await wait(() => profileScope().profileId === "profile-1" && !document.querySelector('[data-profile-editor]'));
-  check(!document.querySelector('[data-profile-enhancement]') && !requests.some(r => /enhance|breakdown/.test(r.path)), "Baseline wizard never enhances or charges");
+  check(requests.filter(r => r.path === "/profiles/profile-1/generate").length === 1 && !requests.some(r => /quote|breakdown/.test(r.path) || r.path.endsWith("/enhance")), "Wizard directly admits server generation once without quote or Agent");
   check(profiles[1].homepageLinks["抖音"] === homepage, "Selected platform homepage saved");
-  scenarios.push("four-step-free-onboarding");
+  scenarios.push("four-step-direct-server-generation-onboarding");
   check(!buildTopicBoard({ projects: doc.projects, scripts: [], sources: [] }).length, "Additional profiles never inherit legacy data");
   const editsBefore = requests.filter(r => r.method === "PATCH").length;
   await render(<ProfilesPage />); await click('[data-profile-card=default] [data-action="manage-profile"]');
@@ -166,16 +174,17 @@ window.iterationProbe = async () => {
   const confirmed = await applyProfileMemory("default", { id: "memory-1", kind: "topic", text: "Always show real evidence", stage: "kept", refId: "user", confirmed: true });
   await saveProfile({ ...baselineProfile("Updated", "Direction"), memory: [] }, confirmed.profile);
   check(profiles[0].memory[0].confirmedByUser && profiles[0].memory[0].text === "Always show real evidence", "Explicit memory action and generic PATCH preserve confirmation at refreshed revision");
-  await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => { window.enhancementClosed = true; }} />);
-  const enhancedBefore = requests.filter(r => r.path.endsWith("/enhance")).length;
-  await click('[data-action="profile-enhance"]'); check(requests.filter(r => r.path.endsWith("/enhance")).length === enhancedBefore, "Enhancement quote never executes");
-  await click('[data-action="profile-enhance"]');
-  const firstEnhance = requests.find(r => r.path.endsWith("/enhance")); check(firstEnhance && enhanceReads === 0, "Lost acceptance is not silently resubmitted");
-  await render(<div />); await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => { window.enhancementClosed = true; }} />);
-  await click('[data-action="profile-enhance"]'); await wait(() => enhanceReads > 0 && window.enhancementClosed);
-  const enhanceRequests = requests.filter(r => r.path.endsWith("/enhance")); check(enhanceRequests.length === 2 && enhanceRequests[0].body.idempotencyKey === enhanceRequests[1].body.idempotencyKey, "Enhancement remount retry preserves frozen quote and operation");
-  // New optional enhancement paths use real component/service with IPC/HTTP edges only.
+  interruptEnhance = true;
+  await render(<GenerationPanel />);
+  await click('[data-action="regenerate-profile"]');
+  const firstEnhance = requests.find(r => r.path === "/profiles/default/generate"); check(firstEnhance && enhanceReads === 0, "Lost acceptance is not silently resubmitted");
+  await render(<div />); await render(<GenerationPanel />);
+  await click('[data-action="retry-profile-generation"]'); await click('[data-action="refresh-profile-generation"]');
+  await wait(() => document.body.textContent.includes("Generated"));
+  const enhanceRequests = requests.filter(r => r.path === "/profiles/default/generate"); check(enhanceRequests.length === 2 && enhanceRequests[0].body.idempotencyKey === enhanceRequests[1].body.idempotencyKey, "Generation remount retry preserves durable operation");
+  // Real component/service paths; mocks remain confined to HTTP and IPC edges.
   profiles[0] = { ...profiles[0], stage: "existing", homepageLinks: { "抖音": homepage } };
+  await loadProfiles(true);
   useAppStore.setState({ workspace: { path: "/fixture/local" }, activeSessionId: "visible-chat", runningSessions: {}, draftConfiguration: { providerId: "p", modelId: "chosen" }, providers: [{ id: "p", enabled: true, models: [{ id: "chosen" }] }], providerModels: {}, recentModels: [], settings: {} });
   Object.assign(api, {
     createNexcutStyle: async name => { styleCreates++; check(name.startsWith("Homepage-") && name.length <= 80, "Unique safe style asset"); return name; },
@@ -185,21 +194,25 @@ window.iterationProbe = async () => {
     prompt: async input => { localPrompts++; check(input.sessionId === "owned-style-agent", "Real local session dispatch"); return { accepted: true }; },
   });
   enhanceMode = "failed";
-  await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => {}} />);
-  await click('[data-action="profile-enhance"]'); await click('[data-action="profile-enhance"]'); await wait(() => document.querySelector('[data-action="retry-profile-enhancement"]'));
-  check(styleCreates === 0 && localPrompts === 0, "Quote/admission/observation never adopts samples");
-  await click('[data-action="retry-profile-enhancement"]');
-  await render(<div />); await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => {}} />); await wait(() => document.querySelector('[data-action="retry-profile-enhancement"]'));
-  await click('[data-action="retry-profile-enhancement"]'); await wait(() => document.querySelector('[data-action="adopt-enhancement-style"]'));
+  await render(<div />); await render(<GenerationPanel />);
+  await click('[data-action="regenerate-profile"]'); await click('[data-action="refresh-profile-generation"]'); await wait(() => document.querySelector('[data-action="retry-profile-generation"]'));
+  check(styleCreates === 0 && localPrompts === 0, "Admission/observation never adopts samples");
+  await click('[data-action="retry-profile-generation"]');
+  await render(<div />); await render(<GenerationPanel />); await wait(() => document.querySelector('[data-action="retry-profile-generation"]'));
+  await click('[data-action="retry-profile-generation"]'); await click('[data-action="refresh-profile-generation"]'); await wait(() => document.querySelector('[data-action="adopt-homepage-style"]'));
   const retries = requests.filter(r => r.path.endsWith("/retry")); check(retries.length === 2 && retries[0].body.operationId === retries[1].body.operationId && retries.every(r => r.path.includes("enhance-job/retry")), "Failed-stage retry retains frozen root job and operation across remount");
-  check(styleCreates === 0, "Owned corpus is still an explicit adoption");
-  await click('[data-action="adopt-enhancement-style"]'); await wait(() => localPrompts === 1);
+  check(styleCreates === 0 && profiles[0].generation.status === "completed", "Owned corpus is still an explicit adoption; completed plan receipt retains its original three credits");
+  await click('[data-action="adopt-homepage-style"]'); await wait(() => localPrompts === 1);
   check(styleCreates === 1 && profiles[0].styleId.startsWith("Homepage-") && useAppStore.getState().activeSessionId === "visible-chat", "Assign unique asset without switching conversation");
-  await render(<div />); await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => {}} />); await wait(() => document.querySelector('[data-action="adopt-enhancement-style"]'));
-  check(document.querySelector('[data-action="adopt-enhancement-style"]').disabled && localPrompts === 1, "Remount never replays adopted agent admission");
+  await render(<div />); await render(<GenerationPanel />); await wait(() => document.querySelector('[data-action="adopt-homepage-style"]'));
+  const adoptedButton = document.querySelector('[data-action="adopt-homepage-style"]');
+  if (!adoptedButton.disabled) safetyFailures.push("Submitted homepage adoption must remain disabled after remount");
+  if (!adoptedButton.disabled) await click('[data-action="adopt-homepage-style"]');
+  check(styleCreates === 1 && localPrompts === 1, "Remount never replays adopted agent admission even if UI is incorrectly enabled");
   enhanceMode = "unknown";
-  await render(<div />); await render(<ProfileEnhancement profile={profiles[0]} onUpdated={() => {}} />); await wait(() => document.body.textContent.includes("Unknown admission"));
-  check(!document.querySelector('[data-action="retry-profile-enhancement"]'), "Uncertain receipt requires manual reconciliation");
+  await observeProfileGeneration(await profileEnhancement.job("default", "enhance-job"));
+  await render(<div />); await render(<GenerationPanel />);
+  if (document.querySelector('[data-action="retry-profile-generation"], [data-action="regenerate-profile"]')) safetyFailures.push("Uncertain stage receipt requires manual reconciliation, never another paid admission");
   enhanceMode = "plain";
   const admission = await breakdownClient.start("source"); check(admission.status === "queued" && admission.inspiration.breakdownStatus === "analyzing", "Actual durable admission result");
   await breakdownClient.supplement("source", "Actual supplemented content");
@@ -263,7 +276,7 @@ window.iterationProbe = async () => {
   check(document.querySelector('[data-nav="autoedit-profiles"]').getAttribute("aria-current") === "page", "Profiles has its own active navigation module");
   check(!document.querySelector('[data-profile-switcher]'), "Legacy sidebar picker is removed");
   await click('[data-nav="autoedit-assets"]'); check(window.profileNavigation === "avatars", "Assets destination remains independent");
-  return { scenarios, noRealNetwork: true, requests: requests.length };
+  return { scenarios, safetyFailures, noRealNetwork: true, requests: requests.length };
 };
 window.iterationLanguage = async language => { await i18n.changeLanguage(language); await new Promise(r => setTimeout(r, 50)); };
 `;
@@ -282,4 +295,5 @@ window.iterationLanguage = async language => { await i18n.changeLanguage(languag
   const line = output.split(/\r?\n/).find(value => value.startsWith("ITERATION_PROBE ")); assert.ok(line, output);
   const result = JSON.parse(line.slice("ITERATION_PROBE ".length)); assert.equal(result.scenarios.length, 6); assert.equal(result.noRealNetwork, true);
   console.log("Iteration CDP screenshots: " + temp);
+  assert.deepEqual(result.safetyFailures, [], "Generation safety regressions (remaining legacy paths and CDP matrix still execute)");
 });

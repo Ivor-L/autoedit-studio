@@ -3,6 +3,7 @@ import { Badge, Button, Panel } from "../../components/ui";
 import { IconPlus, IconUser } from "../../components/icons";
 import { ErrorNote, PageHead } from "./FactoryParts";
 import { FactorySkeleton } from "./FactorySkeleton";
+import { ProfileGenerationPanel } from "./ProfileGenerationPanel";
 import { ProfileDetail } from "./ProfileDetail";
 import { useProfileEditorText } from "./profileEditorText";
 import { ProfileEditor } from "./ProfileEditor";
@@ -34,10 +35,11 @@ export function ProfilesPage() {
         {state.profiles.map(profile => <article className="cf-profile-card" key={profile.id} data-profile-card={profile.id} aria-label={profile.name}>
           <Button className="cf-profile-card-open" variant="ghost" aria-label={`${editorText.view} · ${profile.name}`} data-action="open-profile-detail" onClick={() => setDialog({ id: profile.id, mode: "detail" })}><span className="sr-only">{editorText.view}</span></Button>
           <div className="cf-profile-card-heading"><span className="cf-profile-icon" aria-hidden><IconUser size={22} /></span><div className="cf-profile-card-badges">{profile.id === state.activeId && <Badge tone="success">{tx.active}</Badge>}{profile.id === state.defaultProfileId && <Badge>{tx.default}</Badge>}</div></div>
-          <div className="cf-profile-card-content"><h3>{profile.name}</h3><p className="cf-profile-direction">{profile.positioning.identity.text.trim() || tx.noDirection}</p>
+          <div className="cf-profile-card-content"><h3>{profile.name}</h3><p className="cf-profile-direction">{profile.direction?.trim() || profile.positioning.identity.text.trim() || tx.noDirection}</p>
             {profile.platforms.length > 0 && <div className="cf-profile-platforms" aria-label={tx.platforms}>{profile.platforms.map(platform => <Badge key={platform}>{editorText.platformOptions.find(option => option.value === platform)?.label ?? platform}</Badge>)}</div>}
             <dl><div><dt>{tx.audience}</dt><dd>{profile.positioning.audience.text.trim() || tx.noAudience}</dd></div><div><dt>{tx.style}</dt><dd>{profile.styleId || tx.noStyle}</dd></div></dl>
           </div>
+          {profile.generation && <div className="cf-profile-card-generation"><ProfileGenerationPanel profile={profile} compact /></div>}
           <div className="cf-profile-card-actions"><Button data-action="manage-profile" onClick={() => setDialog({ id: profile.id, mode: "detail" })}>{editorText.view}</Button><Button data-action="switch-profile" variant={profile.id === state.activeId ? "ghost" : "primary"} disabled={profile.id === state.activeId} onClick={() => use(profile.id)}>{profile.id === state.activeId ? tx.selected : tx.use}</Button></div>
         </article>)}
       </div>

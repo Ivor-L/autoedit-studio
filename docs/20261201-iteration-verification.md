@@ -212,3 +212,13 @@ of [the UI correction record](20261201-ui-correction-plan.md). This supersedes t
 presentation record, not prior paid-quality/generic-Host/public-platform limitations. A real
 intermittent Main synchronous-file-open/quit stall was observed and recovered with explicit
 forced-exit authorization; it is still unfixed. No additional backend change or paid task.
+
+## Corrective iteration P1.1 addendum
+The ordered corrective work now supersedes prior optional-quotation profile onboarding.
+P0.1–P0.3 are committed/pushed with three draft PRs. P1.1 provides automatic server
+profile generation/direct configured credits, retained402profiles, durable retry/observation,
+strict sourced output and user-edit protection. Final focused desktop34and adjacent79
+checks pass; backend1008pass/5PostgreSQL-dependent skips. Desktop lint/types/build/docs and
+24responsive CDP screenshots pass. Exact item evidence is in
+[the corrective ledger](20261201-iteration-fix-execution.md); the original counts above remain
+historical, not cumulative or final all-item acceptance. No new deployment or installer.

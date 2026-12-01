@@ -436,7 +436,7 @@ components remain real. They supplement, not replace, live §6.6 writing-quality
 
 | Scenario | Public entry / observable acceptance | Repeatable suite |
 |---|---|---|
-| E2E-NEXCUT-iteration-profiles | three-step baseline, owned switch, enhancement restart/retry, real corpus-to-local asset, no cross-profile state | `iteration-user-path.test.mjs`, `enhancement-style.test.mjs` |
+| E2E-NEXCUT-iteration-profiles | guided baseline, automatic server generation/direct debit,402retention, restart/retry, sourced editing, real owned corpus-to-local asset and no cross-profile state | `profile-generation-user-path.test.mjs`, `profile-generation.test.mjs`, `iteration-user-path.test.mjs`, `enhancement-style.test.mjs` |
 | E2E-NEXCUT-topic-board | saved/source/calendar/origin dedupe, non-ready disabled, structured topic and reference, no original-title topic | `iteration-user-path.test.mjs`, `content-factory-flows.test.mjs` |
 | E2E-NEXCUT-work-six-steps | inert open, one explicit write, nonblocking question, dock/collapse/resize, adoption vs candidate, skips and publication | `work-stepper-user-path.test.mjs` |
 | E2E-NEXCUT-recording-intake | actual upload boundary, one owned Work with empty prose, reference prefill and immutable mappings | `work-m0-intake-user-path.test.mjs`, `work-m0-integration.test.mjs` |
@@ -483,3 +483,17 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Floating input: no full-width opaque footer/divider; actual pointer click without dark outline,
   keyboard focus cue; multiline expansion + scroll end keeps last card reachable. IME and
   submit/retry/error guards unchanged. Cover en/zh light/dark1280/390 with full global CSS.
+
+### E2E-NEXCUT-profile-generation-correction (P1.1)
+- Real ProfilesPage/editor/store/observer/detail sequence: create → direct generate → full
+  completion reload → edit/delete inferred field → regenerate; user edits persist.
+- HTTP/IPC supplier edges only:402retains profile, lost acknowledgement/malformed admission
+  reuses operation, bounded timeout, malformed/wrong-job GET fails closed, partial failure
+  retries existing root, unknown accepted stage only observes, late account response ignored.
+- Owned homepage corpus offers explicit local style distillation, once across remount; foreign
+  or unverified corpus cannot create/admit a style. Generated detail shows eight blocks.
+- Built global CSS plus current scoped CSS:24CDP screenshots across en/zh, light/dark,
+  1280/390 and detail/generating/credits; no overflow, console errors or real network.
+- Backend API/ORM tests cover both authenticated generate paths, immediate debit, concurrent
+  single admission, per-stage refund/retry, strict output, verified ASR, legacy compatibility,
+  user edits/deletions and real radar persistence with suppliers mocked at HTTP.

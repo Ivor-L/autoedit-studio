@@ -38,6 +38,7 @@ import { toggleWorkDiscussion, useWorkDiscussion } from "../content-factory/work
 import { useFactoryText } from "../content-factory/text";
 import { useCreatorJobObserver } from "../creator/useCreatorJobObserver";
 import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
+import { ProfileGenerationObserver } from "../content-factory/ProfileGenerationObserver";
 import { StyleFeedbackObserver } from "../content-factory/StyleFeedbackObserver";
 import { StyleRedistillationObserver } from "../content-factory/StyleRedistillationObserver";
 import { registerWorkVideoHandoff } from "../content-factory/WorkVideoHandoff";
@@ -389,6 +390,7 @@ export function AppShell() {
         <PluginRendererHost />
         <ExtensionPromptHost />
         <CreatorNoticeHost accountId={creatorAccountId} page={page} />
+        <ProfileGenerationObserver />
         <StyleFeedbackObserver accountId={creatorAccountId} />
         <StyleRedistillationObserver accountId={creatorAccountId} />
       </>

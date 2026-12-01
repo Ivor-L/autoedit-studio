@@ -2,10 +2,13 @@ import { useEffect, useSyncExternalStore } from "react";
 import { currentFactory, ensureFactoryLoaded, patchProject } from "./store";
 import { legacyProfilePatch, type IterationProject } from "./iterationProject";
 import { api } from "../../lib/api";
-import { profiles, PROFILE_LIMIT, type CreatorProfile, type CreatorProfileInput, type ProfileMemoryAction, type ProfileMemory } from "./profiles";
+import { profiles, PROFILE_LIMIT, type CreatorProfile, type CreatorProfileInput, type ProfileMemoryAction, type ProfileMemory, type ProfileEnhancementJob } from "./profiles";
 import { assertProfileScope, invalidateProfileScope, profileScope, setProfileScope, subscribeProfileScope } from "./profileScope";
+import { checkedGenerationJob, requestProfileGeneration } from "./profileGeneration";
 interface State { profiles: CreatorProfile[]; defaultProfileId: string | null; activeId: string | null; accountId: string | null; ready: boolean; error: unknown }
 let state: State = { profiles: [], defaultProfileId: null, activeId: null, accountId: null, ready: false, error: null };
+const observedJobs = new Map<string, ProfileEnhancementJob>();
+export const profileGenerationJob = (id: string) => observedJobs.get(id);
 const listeners = new Set<() => void>();
 let creating = 0;
 let generation = 0, loading: Promise<void> | null = null;
@@ -43,7 +46,7 @@ export function loadProfiles(force = false): Promise<void> {
   return task;
 }
 if (typeof window !== "undefined") window.addEventListener("nexcut-account-changed", () => {
-  ++generation; loading = null;
+  ++generation; loading = null; observedJobs.clear();
   emit({ profiles: [], defaultProfileId: null, activeId: null, accountId: null, ready: false, error: null });
   void loadProfiles(true);
 });
@@ -65,8 +68,16 @@ export async function saveProfile(input: CreatorProfileInput, existing?: Creator
     const result = existing ? await profiles.update(existing.id, input, existing.revision) : await profiles.create(input);
     await ownerGuard(scope);
     emit({ ...state, profiles: [...state.profiles.filter(p => p.id !== result.id), result] });
-    if (!existing) switchProfile(result.id);
-    return result;
+    if (!existing) {
+      try { await generateProfile(result.id, "resume"); }
+      catch (error) {
+        await ownerGuard(scope);
+        const updated = { ...result, generation: { status: "uncertain" as const, error: error instanceof Error ? error.message : String(error) } };
+        emit({ ...state, profiles: state.profiles.map(p => p.id === result.id ? updated : p) });
+      }
+      switchProfile(result.id);
+    }
+    return state.profiles.find(p => p.id === result.id) ?? result;
   } finally { if (!existing) creating--; }
 }
 /** Memory has its own explicit confirmation boundary; generic Save never applies drafts. */
@@ -94,6 +105,42 @@ export function useProfiles() {
 }
 export function useProfileScope() { return useSyncExternalStore(subscribeProfileScope, profileScope, profileScope); }
 /** Test-only reset; never changes the local content document. */
-export function resetProfilesForTests() { generation++; loading = null; invalidateProfileScope(); emit({ profiles: [], defaultProfileId: null, activeId: null, accountId: null, ready: false, error: null }); }
+export function resetProfilesForTests() { generation++; loading = null; observedJobs.clear(); invalidateProfileScope(); emit({ profiles: [], defaultProfileId: null, activeId: null, accountId: null, ready: false, error: null }); }
 
 export const activeCreatorProfile = () => state.profiles.find(p => p.id === state.activeId) ?? null;
+
+
+const generationRequests = new Map<string, Promise<void>>();
+export function generateProfile(id: string, mode: "resume" | "regenerate" = "resume", options: { timeoutMs?: number } = {}): Promise<void> {
+  const scope = profileScope(), key = JSON.stringify([scope.accountId, id]);
+  const pending = generationRequests.get(key); if (pending) return pending;
+  const task = (async () => {
+    await ownerGuard(scope);
+    const profile = state.profiles.find(p => p.id === id); if (!profile) throw new Error("Profile missing");
+    try {
+      const result = await requestProfileGeneration(profile, mode, options); await ownerGuard(scope);
+      if (result.job) observedJobs.set(id, result.job);
+      const latest = state.profiles.find(p => p.id === id); if (!latest) return;
+      emit({ ...state, profiles: state.profiles.map(p => p.id === id ? { ...p, generation: result.generation } : p) });
+    } catch (error) {
+      await ownerGuard(scope);
+      emit({ ...state, profiles: state.profiles.map(p => p.id === id ? { ...p, generation: { status: "uncertain", error: error instanceof Error ? error.message : String(error) } } : p) });
+      throw error;
+    }
+  })();
+  generationRequests.set(key, task); void task.finally(() => { if (generationRequests.get(key) === task) generationRequests.delete(key); }).catch(() => {});
+  return task;
+}
+export async function observeProfileGeneration(value: ProfileEnhancementJob): Promise<void> {
+  const scope = profileScope(); await ownerGuard(scope);
+  const profile = state.profiles.find(p => p.id === value.profileId); if (!profile) throw new Error("Profile missing");
+  const job = checkedGenerationJob(value, profile.id);
+  if (profile.generation?.jobId && profile.generation.jobId !== job.jobId) throw new Error("Generation job changed");
+  observedJobs.set(profile.id, job);
+  if (["completed", "failed", "credits", "cancelled"].includes(job.status)) {
+    await loadProfiles(true); await ownerGuard(scope);
+    const latest = state.profiles.find(p => p.id === profile.id);
+    if (!latest || latest.generation?.jobId && latest.generation.jobId !== job.jobId) return;
+  }
+  emit({ ...state, profiles: state.profiles.map(p => p.id === profile.id ? { ...p, generation: { status: job.status, jobId: job.jobId, error: job.error } } : p) });
+}

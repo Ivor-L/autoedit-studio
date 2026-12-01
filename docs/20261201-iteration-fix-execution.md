@@ -61,11 +61,31 @@ locally; genuine live-API/toolchain/user-approval blockers are recorded, not cou
 ## Tech debt
 Known installed internal.9 synchronous-open/shutdown stall is an observed defect, not fixed by
 prior UI work. Generic protocol smoke previously had two unresolved failures; prior partial
-passes are not this repair's acceptance. Initial desktop/engine task changes are uncommitted.
+passes are not this repair's acceptance. Desktop/engine initial changes were preserved in the P0.3 baseline commits.
 
 ## Item ledger
 | Item | State | Red evidence | Green evidence | Commit / PR |
 |---|---|---|---|---|
 | P0.1 | Complete | `fix-p0.1-red.log`, missing dispatcher import red |74passed; sole head20261201iterprod | Backend1b765e7; NexSkill#20 |
-| P0.2 | Complete | `fix-p0.2-red.log` unsafe github/main | gate + isolated Git regression pass | Backend same-name upstream; separate commit |
-| P0.3 | Pending | Initial dirty worktrees recorded | Pending | Pending |
+| P0.2 | Complete | `fix-p0.2-red.log` unsafe github/main | gate + isolated Git regression pass | Backend96ae9e3; NexSkill#20 |
+| P0.3 | Complete | `fix-p0.3-red.json` initial dirty task baseline | desktop lint/types/build +3UI suites; engine178tests/157subtests/1skip | Desktopc15634b/#20; Engine3493654/#9 |
+| P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Separate desktop/backend P1.1 commits; same draft PRs |
+
+## P1.1 profile generation verification
+- Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
+  `fix-p1.1-desktop-red.log`, `fix-p1.1-backend/red.log` and transport/provenance red logs.
+- Final desktop: lint → desktop typecheck → full build:js passed;34targeted tests passed,
+  including real guided creation/automatic generation/observer/details/edit/regenerate,
+  malformed/wrong-job GET,402, interrupted acknowledgements, bounded timeout, same-root retry,
+  scope changes and verified homepage style admission.79adjacent tests passed separately.
+-24CDP screenshots from built global CSS plus scoped styles: en/zh × light/dark ×1280/390
+  × detail/generating/credits. Geometry and console checks pass; zero real-network dispatch.
+  Evidence: `fix-p1.1-final2-desktop.log`, `profile-generation-ui-Xfbm5d/visual/`.
+- Backend:1008passed/5existing PostgreSQL-dependent skips;39focused generation+transport
+  cases pass. Sole Alembic head `20261201iterprod`; no new DDL. See sibling backend
+  `docs/20261201-profile-generation-backend.md`. Strict JSON applies to both actual transports.
+- docs:check verifies584pages after fixing the existing iteration ADR header/status syntax.
+- No Main filesystem change, engine source change, production mutation, live paid call,
+  installation or new package in this item. Installed20startup/20quit remains a final gate.
+- P1.2 and all later items are not completed by this commit. PostgreSQL skips, live-output
+  quality and installed full-flow/lifecycle acceptance remain explicit final qualification.

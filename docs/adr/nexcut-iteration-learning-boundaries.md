@@ -1,6 +1,8 @@
-# NexCut iteration learning and private media boundaries
+# ADR: NexCut iteration learning and private media boundaries
 
-Status: Accepted for this source candidate (2026-12-01); live qualification pending.
+## Status
+
+Accepted for this source candidate (2026-12-01); live qualification pending.
 
 ## Context
 

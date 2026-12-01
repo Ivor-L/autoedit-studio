@@ -47,6 +47,11 @@ window.fetch = async (url, init = {}) => {
   let data;
   if (path === "/profiles" && method === "GET") data = { profiles, defaultProfileId: "default" };
   else if (path === "/profiles" && method === "POST") { if (rejectCreate) return new Response(JSON.stringify({ ok: false, error: { code: "UNAVAILABLE", message: "Create unavailable" } }), { status: 503 }); check(!("memory" in body), "Generic save must not submit memory"); const profile = { ...body, memory: [], id: "new-" + ++sequence, revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }; profiles.push(profile); data = { profile }; }
+  else if (path.endsWith("/generate") && method === "POST") {
+    const id = path.split("/")[2], profile = profiles.find(p => p.id === id); check(profile, "Owned generated profile");
+    profile.generation = { status: "queued", jobId: "generate-" + id };
+    data = { jobId: "generate-" + id, profileId: id, quoteId: "internal", status: "queued", credits: 2, result: { stages: {} } };
+  }
   else if (path.startsWith("/profiles/") && method === "PATCH") {
     check(!("memory" in body.input), "Memory confirmation stays separate");
     const previous = profiles.find(profile => path === "/profiles/" + profile.id); check(previous, "Owned profile");
@@ -99,9 +104,9 @@ window.compactProbe = async () => {
   check(document.querySelector('[aria-label="' + tx.boundaries + '"]').value.endsWith("\n"), "Typing a newline retains the next boundary row");
   await input(tx.boundaries, "No invented claims\nNo invented claims");
   const saveButton = document.querySelector('[data-action="save-profile"]'); saveButton.click(); saveButton.click(); await wait(() => !document.querySelector('[data-profile-editor]'));
-  check(writes().length === 1 && profiles.length === 3, "Double click creates only once");
+  check(writes().filter(r => r.path === "/profiles").length === 1 && writes().filter(r => r.path.endsWith("/generate")).length === 1 && profiles.length === 3, "Double click creates and admits generation only once");
   check(profiles[2].stage === "existing" && profiles[2].platforms.length === 1 && profiles[2].homepageLinks["抖音"].includes("fixture") && profiles[2].boundaries.length === 1, "Explicit choices saved");
-  check(profiles[2].positioning.goal.text === "涨粉" && profiles[2].positioning.format.text === "图文 · 专业严谨", "Convenient goal format tone choices use existing wire fields");
+  check(profiles[2].direction === "Explain useful science" && profiles[2].positioning.identity.text === "" && profiles[2].positioning.goal.text === "涨粉" && profiles[2].positioning.format.text === "图文" && profiles[2].positioning.tone.text === "专业严谨", "Direction, identity, format and tone have separate fields");
   check(profileScope().profileId === "new-1", "Deliberate create retains existing completion semantics");
   scenarios.push("guided-create-cancel-required-back-platform-goal-format-tone-doubleclick");
 
@@ -170,7 +175,7 @@ window.compactProbe = async () => {
   await wait(() => document.querySelector('[data-action="new-profile"]').disabled);
   const count = writes().length; let capped = false; try { await saveProfile(baselineProfile("Sixth", "Direction")); } catch { capped = true; }
   check(capped && writes().length === count && profiles.length === 5, "Five-profile cap UI and service");
-  check(requests.every(request => /^\/profiles(?:\/[^/]+)?$/.test(request.path)) && ipc.every(value => value === "styles"), "No enhancement quote memory avatar preset agent or paid calls");
+  check(requests.every(request => /^\/profiles(?:\/[^/]+)?(?:\/generate|\/enhance\/jobs\/[^/]+)?$/.test(request.path)) && ipc.every(value => value === "styles"), "Only profile CRUD, automatic generation and read-only observation; no quotes or unrelated paid calls");
   styleFailure = true; await edit("rich"); await last(); await wait(() => document.documentElement.textContent.includes(tx.stylesUnavailable));
   check(document.querySelector('[aria-label="' + tx.style + '"]').textContent.includes("Archived style"), "Style read failure never clears current choice"); await cancel(); await closeDetail(); styleFailure = false;
   scenarios.push("max-five-no-paid-style-failure-visible");

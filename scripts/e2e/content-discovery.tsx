@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { Button } from "../../apps/desktop/src/components/ui";
-import { DiscoveryWorkspace, type DiscoveryView } from "../../apps/desktop/src/features/content-factory/DiscoveryWorkspace";
+import { DirectionCompatibilityFixture as DiscoveryWorkspace, type DiscoveryView } from "./direction-compatibility-fixture";
 import { discovery, type ContentDirectionInput, type DirectionState, type DiscoveryJob, type TopicBatch, type TopicBrief } from "../../apps/desktop/src/features/content-factory/discovery";
 import { discoveryJobKey } from "../../apps/desktop/src/features/content-factory/useDiscoveryJob";
 import { discoveryText } from "../../apps/desktop/src/features/content-factory/discoveryText";

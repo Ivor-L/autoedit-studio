@@ -11,7 +11,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 
-test("discovery: isolated Electron onboarding, quotes, review, cached topics, failure and restart paths", { timeout: 90000 }, async () => {
+test("legacy direction components: isolated quote, review, cache, failure and restart contracts (not an app destination)", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "content-discovery-ui-"));
   await mkdir(join(temp, "home"));
   await build({
@@ -92,10 +92,8 @@ test("discovery first frame keeps manual work and one navigation in both languag
     const html = ssr.render(createElement(DiscoveryWorkspace, { view: "projects", onViewChange() {}, onOpenRadar() {}, onCreateTopic: async () => {}, existingTopics: [] }, createElement("div", { "data-manual": true }, "Manual work")), language);
     assert.match(html, /data-manual="true"/);
     assert.equal((html.match(/role="tablist"/g) ?? []).length, 1);
-    for (const label of [tx.direction, tx.projects, tx.recommendations, tx.radar]) assert.ok(html.includes(label), label);
-    const preferences = html.match(/<button[^>]*data-action="edit-direction"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
-    assert.match(preferences, /<svg[^>]*aria-hidden="true"/);
-    assert.ok(preferences.includes(tx.direction), "preference label remains visible beside its icon");
+    for (const label of [tx.projects, tx.recommendations, tx.radar]) assert.ok(html.includes(label), label);
+    assert.doesNotMatch(html, /data-action="edit-direction"|data-direction-editor/, "Profiles are the only direction editor in the app");
     assert.doesNotMatch(html, /data-automation-panel|toggle-automation-details/);
   }
   assert.equal(calls, 0);
