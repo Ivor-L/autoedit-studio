@@ -1376,3 +1376,18 @@ including the endpoints; no timestamps means no invented timing. Original accept
 and times are retained for inspection, not rewritten into falsely exact ASR alignment.
 Malformed output, nonfinite/reversed intervals, unrelated quotes, missing comments and
 out-of-tolerance timestamps retain strict failure/refund/explicit-retry semantics.
+
+
+### Cross-profile topic receipt recovery (P2.9)
+A cross-profile topic request reuses the owned source evidence without refetch, ASR or
+full breakdown. Before configured-credit admission there is no committed clone; rejection
+rolls back the snapshot. Once admitted, a retained failed/non-running evidence copy and
+durable topic receipt remain observable after supplier failure or unknown acceptance.
+Only affirmative provider acceptance may hold credits; ordinary timeout, invalid JSON,
+schema failure or provider error refunds. The original profile source remains unchanged.
+An explicit retry reuses completed topic results without another debit, including after
+cancellation. Cancellation fences late delivery; an explicit replay can restore the
+completed receipt. A failed receipt needs a fresh operation; unknown/in-flight receipts
+never authorize another paid dispatch. Generic source Retry recognizes retained topic
+receipts, never reruns full source processing. The App accepts uncertain admissions only
+with a nonempty receipt identity and refreshes observation without inventing running state.

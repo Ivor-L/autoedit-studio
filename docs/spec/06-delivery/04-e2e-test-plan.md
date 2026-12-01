@@ -713,3 +713,21 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Timeout/402/malformed provider and invalid evidence refund, never silently retry; an explicit
   retry uses a fresh failed-stage receipt and can succeed with tolerant but valid evidence.
 - Regression against d79ff8e must fail behaviorally; no supplier call or UI/Main change.
+
+
+### E2E-NEXCUT-retopics-transaction (P2.9)
+- From an owned ready source, choose another profile and regenerate topics. Inspect the
+  real provider edge: no fetching/transcribing/analyzing clone; one reserved configured
+  topic charge, no fetch/ASR/full-analysis dispatch, source fields remain unchanged.
+- Initial402/configuration failure leaves no clone/receipt/debit. Supplier402, timeout,
+ 500, malformed/prose/trailing JSON or invalid topics refund and leave retained evidence
+  non-running. Same failed operation only observes; explicit new operation succeeds once.
+- Cancel during delivery, then replay the completed receipt: late success cannot undo
+  cancellation; explicit replay restores ready without another debit. Generic source Retry
+  also preserves completed stages. Active/accepted-unknown receipts reject new operations;
+  GET never authorizes work, expiry refunds, refunded late replies cannot deliver.
+- App source-card Retry accepts a well-formed uncertain receipt and reloads the source,
+  preserving failed/non-running state and avoiding automatic replay. Reject missing
+  receipt identity, wrong source, unknown status; exercise402/timeout/malformed retries.
+- Cover same/cross profile, ownership/credit scope/conflicting operation, frozen context
+  and profile edits during provider await. SQLite tests do not prove PostgreSQL row locks.

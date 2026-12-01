@@ -492,3 +492,26 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   (`fix-p2.8-all-final.log`), unique head20261201iterprod, AST/compile/diffcheck pass.
   Desktop documentation-only lint/typecheck/docs585pass; no new UI/Main or engine change.
   No production deployment, installed package or final lifecycle acceptance claimed.
+
+
+## P2.9 transactional cross-profile topic recovery
+- Root cause: the backend committed a false analyzing clone before credit admission;
+  failed admission/generation stranded it, and cancelled ready evidence could not recover
+  completed topic receipts. Choose an atomic non-running retained evidence snapshot over
+  deferred alternate identity; preserve configured billing and the original source.
+- Pre-admission402/configuration rejection rolls back clone/receipt/debit. Admitted supplier
+  failure refunds but retains evidence; accepted unknown remains the same durable receipt.
+  Explicit retry never refetches, retranscribes or repeats full analysis. Account-locked
+  result merge plus cancellation generation fences late delivery and duplicate accounting;
+  completed replay restores ready without another charge. Strict whole JSON remains required.
+- Exact compile-valid old263c13b overlay27behavioral failures/8passes; fixed35new cases,
+  focused85pass and full NexCut1199pass/5PostgreSQL-gated skips. Parent reran35pass;
+  unique Alembic head20261201iterprod. ProviderHTTP/accepted edge only replaced.
+- Client generic retry must accept a nonempty-ID uncertain admission instead of treating
+  valid observation as malformed. Old782646e fails the new receipt regression with
+  Invalid breakdown admission. Fixed receipt and public source-card group23pass/0skip,
+  including402/timeout/malformed, explicit retry and no automatic unknown redispatch.
+- lint -> desktop types -> build:js and docs585pass. FullCSS8CDP en/zh light/dark1280/390,
+  coordinate action, geometry, console0/network0; parent inspected screenshot1796158692799
+  from source-board-ui-hU45SE. No Main I/O, schema, dependency, pricing or production change.
+  Installed final package and20normalstart/20normalquit remain final-iteration gates.

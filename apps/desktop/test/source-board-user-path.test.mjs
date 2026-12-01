@@ -8,7 +8,7 @@ import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
 const root = repositoryRoot(), baseline = "b57e8be";
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const scenarios = ["labels", "capture", "capture-402", "capture-timeout", "capture-malformed", "poll", "detail-poll", "actions", "402", "timeout", "malformed", "duplicate", "late-owner", "unmount", "visual"];
+const scenarios = ["labels", "capture", "capture-402", "capture-timeout", "capture-malformed", "poll", "detail-poll", "actions", "uncertain", "402", "timeout", "malformed", "duplicate", "late-owner", "unmount", "visual"];
 test("P2.7 source cards, deliberate actions and persistent observation", { timeout: 180000 }, async t => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "source-board-ui-"));
   const source = await readFile(join(root, "apps/desktop/test/source-board-user-path-fixture.tsx"), "utf8");

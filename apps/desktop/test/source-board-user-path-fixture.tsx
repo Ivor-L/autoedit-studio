@@ -49,6 +49,7 @@ window.fetch = (async (input, init = {}) => {
     if (mode === "402") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Insufficient credits" } }), { status: 402 });
     if (mode === "timeout") throw new DOMException("Offline timeout", "TimeoutError");
     if (mode === "malformed") return response({ status: "queued" });
+    if (mode === "uncertain") return response({ jobId: "retained-topic-receipt", status: "uncertain", credits: 7, result: {}, inspirationIds: [id], inspiration: sources.find(s => s.id === id) });
     if (path === "/inspirations/link") {
       const item = { ...source("new", "fetching"), sourceUrl: body.url };
       sources = [item, ...sources.filter(s => s.id !== item.id)];
@@ -124,6 +125,14 @@ async function probe(scenario: string) {
     await wait(() => card("empty")?.dataset.sourceStatus === "analyzing", "supplement reload");
     const creditsBefore = mutations().length; await click(button("credits", "recharge-link")); check(opened[0] === "https://billing.invalid/topup" && mutations().length === creditsBefore, "topup never admits");
     await click(button("failed", "retry-source")); await wait(() => card("failed")?.dataset.sourceStatus === "analyzing", "explicit retry reload");
+  } else if (scenario === "uncertain") {
+    await render([source("failed", "failed")]); mode = "uncertain";
+    const reads = requests.filter(r => r.path === "/inspirations" && r.method === "GET").length;
+    await click(button("failed", "retry-source"));
+    await wait(() => requests.filter(r => r.path === "/inspirations" && r.method === "GET").length > reads, "uncertain receipt refreshes observation");
+    check(!document.querySelector('[role="alert"]') && card("failed")?.dataset.sourceStatus === "failed", "uncertain is valid observation, not fake running or malformed");
+    const before = mutations().length; await step(300001);
+    check(mutations().length === before, "uncertain observation never auto-retries");
   } else if (["402", "timeout", "malformed"].includes(scenario)) {
     await render([source("failed", "failed")]); mode = scenario; await click(button("failed", "retry-source"));
     await wait(() => document.querySelector('[role="alert"]'), "visible rejected receipt"); check(card("failed")?.dataset.sourceStatus === "failed", "error retains source state");
