@@ -1508,3 +1508,23 @@ separation and sample thresholds do not change. Raw snapshot history remains sou
 and immutable, including operation, timestamp and OCR confirmation provenance. Merged
 cohort members do not attribute their combined values to the final source. Existing paid
 operation receipts/replays/conflicts/refunds and frozen review results remain unchanged.
+
+
+### Conclusion-owned sample threshold (P3.2)
+A review's eligibility never borrows another cohort's sample count. The additive optional
+conclusionCohort identifies exact platform/contentType/series/isSponsored/window keys.
+A legacy omitted selector resolves only to one applicable cohort (containing the request
+Work when present); explicit null or ambiguous/mismatched/invalid selectors cannot grant
+profile authority. Backend validates model selectors against frozen deterministic evidence
+and computes eligibility, not the model's boolean. Fewer than4group members or fewer than4
+observed views/interactions cannot authorize changing a pillar/series or promoting memory.
+A legal interpretation without unambiguous ownership may still be read as a suggestion.
+
+The confirmation UI shows a localized four-sample explanation and disabled action. The
+service independently checks the same cohort before profile PATCH; the memory entry uses
+the same rule. Kept/stopped server memory actions revalidate the frozen review, including
+legacy wrong-any-group receipts, without changing them or rerunning a paid review.
+Single applicable historical groups remain compatible. No change to3-sample preliminary
+interpretation, paid admission/refunds, explicit consent or other review action routing.
+The actual form handles402/timeout/malformed profile responses and explicit Retry; duplicate
+clicks dispatch once, stale account/Work/proposal or disposal cannot close another proposal.

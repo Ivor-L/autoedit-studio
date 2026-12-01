@@ -15,7 +15,7 @@ export interface MetricSnapshot {
   derived: { deepEngagementRate: number | null; followersPerThousand: number | null; interactions: number | null };
 }
 export interface MetricCohort {
-  platform: string; contentType: string; series?: string; isSponsored: boolean; window: MetricWindow; sampleCount: number;
+  platform: string; contentType: string; series?: string | null; isSponsored: boolean; window: MetricWindow; sampleCount: number;
   evidenceLevel: "data_only" | "preliminary" | "eligible_for_confirmation"; memoryEligible: boolean;
   stats: Record<string, { n: number; median: number | null; p75: number | null }>;
   members: Array<{ recordId: string; projectId: string; metrics: Metrics; uncertain: boolean }>;
@@ -24,6 +24,7 @@ export type ReviewConclusion = "scale" | "repackage" | "change_series" | "adapt_
 export interface ContentReview {
   id?: string; profileId: string; projectId?: string; cohorts: MetricCohort[]; conclusion: ReviewConclusion | null;
   summary?: string; memoryEligible: boolean; uncertain: boolean; credits?: number; status?: string; error?: string;
+  conclusionCohort?: import("./reviewEvidence").ReviewCohortIdentity | null;
   experiment: { variable: "opening" | "title" | "cover" | "avatar" | "preset" | "publishTime"; hypothesis: string; successCriterion: string; window: MetricWindow } | null;
 }
 export interface WeeklyReview { profileId: string; weekStart: string; publishedCount: number; completedCount: number | null; productionSeconds: number | null; strongestContent: { projectId: string; metrics: Metrics } | null; cohorts: MetricCohort[]; experiment: ContentReview["experiment"] }

@@ -9,6 +9,7 @@ import { analyticsClient, METRIC_FIELDS, metricInputs, parseMetricInputs, review
 import type { ContentProject } from "./store";
 import { PROFILE_EVENT } from "./profileScope";
 import { workProductionSeconds } from "./reviewActions";
+import { reviewMemoryEligible } from "./reviewEvidence";
 import "./publish-analytics.css";
 
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -107,7 +108,7 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
         {review.cohorts.map((cohort, i) => <article key={i}><strong>{cohort.platform} · {cohort.sampleCount} {tx.samples}</strong><div className="cf-cohort-stats">{Object.entries(cohort.stats).filter(([, value]) => value.n > 0).map(([key, value]) => <p key={key}>{tx.fields[key as MetricField] ?? key}: {tx.median} {value.median ?? "—"} · {tx.p75} {value.p75 ?? "—"}</p>)}</div></article>)}
         {review.experiment && <div><h4>{tx.experiment}: {review.experiment.variable}</h4><p>{tx.hypothesis}: {review.experiment.hypothesis}</p><p>{tx.criterion}: {review.experiment.successCriterion} · {review.experiment.window}</p></div>}
         {review.conclusion && reviewAction(review.conclusion) !== "none" && onAction && <Button onClick={() => onAction(reviewAction(review.conclusion!), review)}>{tx.execute}</Button>}
-        {review.id && profileId && review.memoryEligible && review.summary && <Button disabled={busy} onClick={() => void run(async () => { await analyticsClient.memory(profileId, { id: `review-${review.id}`, kind: review.conclusion === "stop" ? "avoid" : "topic", text: review.summary!.slice(0, 1000), stage: review.conclusion === "stop" ? "stopped" : "observed", refId: review.id!, confirmed: true }); })}>{tx.remember}</Button>}
+        {review.id && profileId && reviewMemoryEligible(review, project.id) && review.summary && <Button disabled={busy} onClick={() => void run(async () => { await analyticsClient.memory(profileId, { id: `review-${review.id}`, kind: review.conclusion === "stop" ? "avoid" : "topic", text: review.summary!.slice(0, 1000), stage: review.conclusion === "stop" ? "stopped" : "observed", refId: review.id!, confirmed: true }); })}>{tx.remember}</Button>}
       </section>}
     </>}
   </section>;

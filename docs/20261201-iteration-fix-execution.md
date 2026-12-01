@@ -660,3 +660,30 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   Current TikHub adapter still does not emit public views: persisted provider-edge fixture
   tests that combination; separate actual public transport tests preserve observed-only
   counters. No new collector capability, Main I/O/schema/price/production/installer claim.
+
+
+## P3.2 conclusion-owned four-sample profile changes
+- Root cause: Desktop applied a pillar without checking evidence, and server eligibility
+  could borrow an unrelated large cohort. Add exact optional conclusionCohort identity
+  (platform/contentType/series/isSponsored/window), unique legacy fallback, conservative
+  ambiguous/null/mismatched result. Use own group>=4 and views/interactions n>=4, never
+  model-provided counts/booleans. Profile-mutation service and UI/observed memory entry
+  share the same check. No Main I/O, P3.5 scale routing or other later-item changes.
+- Four new Desktop service cases first fail actual missing rejection on old0f89ff1.
+  Permanent compile-valid old confirmation overlay3behavioral reds with Console0/network0.
+  Newmodel/service/public21pass, finaladjacent34pass (fix-p3.2-final-desktop-tests.log),
+  tightened21pass exactemptyseries/trueboolean/id/conclusion guards. Valid four samples
+  use real profile store/client PATCH. Bad402/timeout/malformed ack shows error; explicit
+  retry only; duplicate once; owner/unmount late responses cannot close another proposal.
+- Newpublic unmount test exposed actual old onClose after disposal; added component
+  lifecycle/proposal/scope guard and reran green. Existing fixtures now include actual
+  cohort members/stats instead of unproved globalflags, preserving all original assertions.
+- FullCSS16CDP variants en/zh light/dark1280/390/blockedeligible, actual coordinate clicks,
+  card/button geometry/hit, Console0/network0. Parent viewed SwLc3C screenshot1796166094579.
+  Desktop lint/types/fullbuild/docs585pass. Backendnew100/focused196/full1356pass5PGskips
+ 228.94s (p32-all-nexcut-final-rerun.log); old0c44e1b analytics overlay76behavioral failures/
+ 24passes, no setup/syntax errors. Unique Alembic20261201iterprod and syntax/diffcheck pass.
+  Omitted model selector has unique-only compatibility; explicit modelnull is invalid,
+  refunded like other malformed selectors. Returnednull is unresolved omission. Frozen
+  legacy receipt memory actions independently verify exact own evidence; no rewrite/rebill.
+  Parent backend100 and Desktop final34 reruns precede independent commits.

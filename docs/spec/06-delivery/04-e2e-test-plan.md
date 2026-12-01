@@ -797,3 +797,17 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   current39new cases and full1256pass/5isolatedPGskips.
 - Existing Desktop raw-history/client/cohort presentation8tests pass without runtime edits.
   Adapter public views remain unsupported; persisted edge fixture does not claim capture.
+
+
+### E2E-NEXCUT-review-own-cohort-threshold (P3.2)
+- Old Desktop0f89ff1 compiled confirmation overlay fails small/ambiguous/selected-small
+  group actions; old service admits4unproven mutations. Current service and UI reject
+  despite a misleading global memoryEligible flag; real four-sample profile PATCH succeeds.
+- Exact five-key selector, legacy unique fallback, missing/ambiguous/null/foreign groups,
+  actual observed metric count, project scope and insufficient conclusion remain closed.
+- Real profile-client/store HTTP402/timeout/malformed response→visible error→explicit Retry,
+  duplicate submission, account change and disposal while PATCH pending. No model calls.
+- Full global/scoped CSS16CDP locale/theme/viewport/eligible variants, actual coordinate
+  disabled/enabled confirmation, card/button bounds/hit targets and Console0/network0.
+- Backend covers own-vs-unrelated4sample cohorts, strict provider selectors and frozen
+  legacy memory admission without rebilling; exact old/new/full results recorded in ledger.

@@ -34,7 +34,7 @@ test("review actions preserve original work, create one scoped next episode/plat
   const f = await setup(t), actions = await f.load("/src/features/content-factory/reviewActions.ts");
   const source = { id: "work", profileId: "profile", accountId: "owner", title: "Original", scriptId: "script", topic: "Original topic", createdAt: "2026-12-01", steps: [{ stage: "script", status: "done", summary: "done", at: "2026-12-01T00:00:10Z", startedAt: "2026-12-01T00:00:00Z", completedAt: "2026-12-01T00:00:10Z" }] };
   f.store.resetFactoryForTests({ version: 1, projects: [source], scripts: [{ id: "script", body: "Original facts and wording", title: "Original", mode: "ai", updatedAt: "2026-12-01" }] });
-  const review = { id: "review", profileId: "profile", conclusion: "scale", summary: "Continue the evidence", memoryEligible: true, cohorts: [] };
+  const review = { id: "review", profileId: "profile", conclusion: "scale", summary: "Continue the evidence", memoryEligible: true, cohorts: [{ platform: "抖音", contentType: "presenter", isSponsored: false, window: "72h", sampleCount: 4, stats: { views: { n: 4, median: 100, p75: 120 } }, members: [{ projectId: "work", recordId: "record", metrics: { views: 100 } }] }] };
   const [one, two] = await Promise.all([actions.createReviewWork("work", review, "Next experiment"), actions.createReviewWork("work", review, "Next experiment")]); assert.equal(one, two);
   assert.equal(f.store.currentFactory().projects.length, 2); assert.equal(f.store.currentFactory().scripts.find(item => item.id === "script").body, "Original facts and wording");
   const adapted = await actions.createReviewWork("work", review, "Platform version", "小红书");

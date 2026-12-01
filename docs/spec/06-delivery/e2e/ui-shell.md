@@ -4582,3 +4582,11 @@ open/history replay/scope invalidation clears or masks it without a model/paid d
 CDP en/zh light/dark desktop/narrow views cover coordinate/keyboard reopen, dot bounds,
 prose separation and existing transcript/Composer geometry. Account read exceptions and
 explicit Retry retain suspension, existing mapped session, draft, model and approvals.
+
+
+### P3.2 review cohort confirmation
+Work profile-change confirmation requires the conclusion's own unambiguous cohort with
+>=4samples and enough observed metric values, not another group's/global boolean.
+Localized explanation and disabled button remain readable in en/zh light/dark1280/390.
+Actual CDP coordinates exercise blocked/eligible actions; real profile PATCH exceptions,
+explicit retry, duplicate guard and late account/disposal fence preserve consent.
