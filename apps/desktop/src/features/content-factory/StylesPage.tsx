@@ -4,7 +4,7 @@
 import { useState } from "react";
 import type { NexcutLocalStyle } from "@pi-desktop/shared";
 import { Button } from "../../components/ui";
-import { IconCloudDown, IconFolderOpen, IconPencil, IconPlus, IconSparkles } from "../../components/icons";
+import { IconCloudDown, IconEye, IconFolderOpen, IconPencil, IconPlus, IconSparkles } from "../../components/icons";
 import { api } from "../../lib/api";
 import { SkeletonGrid } from "../autoedit/Skeleton";
 import { cloud } from "./cloud";
@@ -12,6 +12,7 @@ import { parseLinks, styleDistillPrompt } from "./contentModel";
 import { ErrorNote, Modal, PageHead, errorText } from "./FactoryParts";
 import { startProjectWithStyle } from "./flows";
 import { startAgentTask, usePolled } from "./shared";
+import { StyleDetail } from "./StyleDetail";
 import { useFactoryText, type FactoryText } from "./text";
 
 /** Main rejects shorter pasted samples (nexcut-local addLocalStyleText). */
@@ -25,16 +26,47 @@ export async function syncStyleToCloud(name: string): Promise<void> {
   else await cloud.createStyle(name, local.profile, local.summary);
 }
 
+/** 同步到小程序 with its progress and outcome line, shared by a card and the detail view. */
+function useStyleSync(name: string, tx: FactoryText) {
+  const [syncing, setSyncing] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const sync = async () => {
+    setSyncing(true);
+    setNote(null);
+    try {
+      await syncStyleToCloud(name);
+      setNote(tx.synced);
+    } catch (error) {
+      setNote(errorText(error, tx));
+    } finally {
+      setSyncing(false);
+    }
+  };
+  return { syncing, note, sync };
+}
+
 export function StylesPage() {
   const tx = useFactoryText();
   const styles = usePolled(() => api.listNexcutStyles());
   const [creating, setCreating] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const reveal = (name?: string) => {
     setActionError(null);
     api.revealNexcutStyles(name).catch(setActionError);
   };
   const list = styles.data ?? [];
+  const opened = open ? list.find((style) => style.name === open) : undefined;
+  if (opened) {
+    return (
+      <div className="route-scroll">
+        <div className="page-frame autoedit-frame-wide">
+          <PageHead title={tx.stylesTitle} />
+          <OpenedStyle key={opened.name} style={opened} tx={tx} onBack={() => setOpen(null)} onReveal={() => reveal(opened.name)} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="route-scroll">
       <div className="page-frame autoedit-frame-wide">
@@ -51,7 +83,7 @@ export function StylesPage() {
         {styles.data && list.length === 0 ? <p className="dest-row-meta cf-empty">{tx.stylesEmpty}</p> : null}
         <div className="cf-grid">
           {list.map((style) => (
-            <StyleCard key={style.name} style={style} tx={tx} onReveal={() => reveal(style.name)} />
+            <StyleCard key={style.name} style={style} tx={tx} onOpen={() => setOpen(style.name)} onReveal={() => reveal(style.name)} />
           ))}
         </div>
       </div>
@@ -69,49 +101,65 @@ export function StylesPage() {
   );
 }
 
-function StyleCard({ style, tx, onReveal }: { style: NexcutLocalStyle; tx: FactoryText; onReveal: () => void }) {
-  const [syncing, setSyncing] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const sync = async () => {
-    setSyncing(true);
-    setNote(null);
-    try {
-      await syncStyleToCloud(style.name);
-      setNote(tx.synced);
-    } catch (error) {
-      setNote(errorText(error, tx));
-    } finally {
-      setSyncing(false);
-    }
-  };
+function OpenedStyle({ style, tx, onBack, onReveal }: { style: NexcutLocalStyle; tx: FactoryText; onBack: () => void; onReveal: () => void }) {
+  const { syncing, note, sync } = useStyleSync(style.name, tx);
+  return (
+    <StyleDetail
+      style={style}
+      tx={tx}
+      syncing={syncing}
+      note={note}
+      onBack={onBack}
+      onUse={() => void startProjectWithStyle(style.name)}
+      onSync={() => void sync()}
+      onDistill={() => void startAgentTask(styleDistillPrompt({ name: style.name, again: style.distilled }))}
+      onReveal={onReveal}
+    />
+  );
+}
+
+function StyleCard({ style, tx, onOpen, onReveal }: { style: NexcutLocalStyle; tx: FactoryText; onOpen: () => void; onReveal: () => void }) {
+  const { syncing, note, sync } = useStyleSync(style.name, tx);
   return (
     <article className="cf-card cf-style" tabIndex={-1}>
       <div className="cf-card-body">
-        <div className="cf-card-tags">
-          <span className={`autoedit-chip ${style.distilled ? "done" : ""}`}>{style.distilled ? tx.distilled : tx.pending}</span>
-          <span className="cf-meta">{tx.samples(style.sampleCount)}</span>
-        </div>
+        {style.builtin ? null : (
+          <div className="cf-card-tags">
+            <span className={`autoedit-chip ${style.distilled ? "done" : ""}`}>{style.distilled ? tx.distilled : tx.pending}</span>
+            <span className="cf-meta">{tx.samples(style.sampleCount)}</span>
+          </div>
+        )}
         <strong className="cf-card-title">{style.name}</strong>
         {style.summary ? <p className="cf-snippet">{style.summary}</p> : null}
+        {style.builtin ? <span className="cf-meta cf-builtin-mark" data-builtin-style>{tx.builtinStyle}</span> : null}
         {note ? <p className="cf-note" role="status">{note}</p> : null}
       </div>
-      <div className="cf-card-actions">
-        <button
-          type="button"
-          className="autoedit-act primary"
-          onClick={() => void startAgentTask(styleDistillPrompt({ name: style.name, again: style.distilled }))}
-        >
-          <IconSparkles size={14} aria-hidden /> {style.distilled ? tx.redistill : tx.distill}
+      {/* Clicking the card outside its buttons opens the style. */}
+      <div className="cf-card-actions" onClick={(event) => { if (event.target === event.currentTarget) onOpen(); }}>
+        <button type="button" className="autoedit-act primary" data-action="view-style" onClick={onOpen}>
+          <IconEye size={14} aria-hidden /> {tx.viewStyle}
         </button>
+        {/* A built-in style has no samples of its own to distill from. */}
+        {style.builtin ? null : (
+          <button
+            type="button"
+            className="autoedit-act"
+            onClick={() => void startAgentTask(styleDistillPrompt({ name: style.name, again: style.distilled }))}
+          >
+            <IconSparkles size={14} aria-hidden /> {style.distilled ? tx.redistill : tx.distill}
+          </button>
+        )}
         <button type="button" className="autoedit-act" onClick={() => void startProjectWithStyle(style.name)}>
           <IconPencil size={14} aria-hidden /> {tx.useStyle}
         </button>
-        <button type="button" className="autoedit-act" disabled={!style.distilled || syncing} onClick={() => void sync()}>
+        <button type="button" className="autoedit-act" disabled={!style.distilled || syncing} title={tx.syncCloudHint} onClick={() => void sync()}>
           <IconCloudDown size={14} aria-hidden /> {syncing ? tx.syncing : tx.syncCloud}
         </button>
-        <button type="button" className="autoedit-act" onClick={onReveal}>
-          <IconFolderOpen size={14} aria-hidden /> {tx.openFolder}
-        </button>
+        {style.builtin ? null : (
+          <button type="button" className="autoedit-act" onClick={onReveal}>
+            <IconFolderOpen size={14} aria-hidden /> {tx.openFolder}
+          </button>
+        )}
       </div>
     </article>
   );

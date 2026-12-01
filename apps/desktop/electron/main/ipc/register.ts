@@ -1,7 +1,7 @@
 import type { NexcutAccount } from "../nexcut-account";
 import { NEXCUT_LOCKED_CHANNELS, NexcutGatewayLockedError, nexcutGatewayEnforced, syncNexcutProviderMarker } from "../nexcut-gateway";
 import { join } from "node:path";
-import { app, dialog, shell, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from "electron";
+import { app, dialog, net, shell, type BrowserWindow, type IpcMain, type IpcMainInvokeEvent } from "electron";
 import { err, ErrorCodes, IPC, ok, type LifecycleDialogChoice, type Result } from "@pi-desktop/shared";
 import type { AgentHostBridge } from "../agent-host-bridge";
 import type { AgentSidecar } from "../agent-sidecar";
@@ -14,6 +14,7 @@ import { registerAppIpc } from "./app-ipc";
 import { registerDiagnosticsIpc } from "./diagnostics-ipc";
 import { registerStartupAnimationIpc } from "./startup-animation-ipc";
 import { registerNexcutLocalIpc } from "./nexcut-local-ipc";
+import { resolveBuiltinStylesDir } from "../nexcut-local";
 import { registerMarketIpc } from "./market-ipc";
 import { registerMcpIpc } from "./mcp-ipc";
 import type { McpOAuthManager } from "../mcp-oauth";
@@ -600,6 +601,8 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     dataDir,
     documentsDir: () => app.getPath("documents"),
     openPath: (path) => shell.openPath(path),
+    builtinStylesDir: resolveBuiltinStylesDir,
+    fetchMedia: (url) => net.fetch(url),
   });
 
 

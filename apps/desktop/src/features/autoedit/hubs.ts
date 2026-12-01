@@ -4,7 +4,8 @@ import { createContext, useContext, type ReactNode } from "react";
 export type HubId = "factory" | "assets";
 
 export const HUB_PAGES = {
-  factory: ["inspiration", "projects"],
+  // Projects live on the idea page (above the ideas); "projects" is only the route of one project.
+  factory: ["inspiration"],
   assets: ["avatars", "styles", "presets", "materials"],
 } as const;
 
