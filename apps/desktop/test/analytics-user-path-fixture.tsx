@@ -8,6 +8,7 @@ import { WorkStyleSuggestions } from "../src/features/content-factory/WorkStyleS
 import type { StyleLearningState, StyleLearningCommand, ChatMessage } from "@pi-desktop/shared";
 import type { PublishRecord, MetricSnapshot, Metrics, ReviewConclusion, ContentReview } from "../src/features/content-factory/publishAnalytics";
 import { setProfileScope } from "../src/features/content-factory/profileScope";
+import { ensureFactoryLoaded, resetFactoryForTests } from "../src/features/content-factory/store";
 import "../src/styles/tokens.css";
 import "../src/styles/ui-kit.css";
 import "../src/features/content-factory/publish-analytics.css";
@@ -17,22 +18,30 @@ const i18n = createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: {} }, "zh-CN": { translation: {} } } });
 let account = "owner", records: PublishRecord[] = [], snapshots: MetricSnapshot[] = [], mode: ReviewConclusion = "insufficient_samples";
 const writes: Array<{ path: string; body: Record<string, unknown> }> = [], actions: Array<{ action: string; review: ContentReview }> = [], styleWrites: StyleLearningCommand[] = [];
-const project = { id: "work", title: "Original work", createdAt: "2026-12-01", profileId: "profile", steps: [] };
+const project = { id: "work", title: "Original work", createdAt: "2026-12-01", profileId: "profile", accountId: "owner", scriptId: "selected-script", avatarId: "selected-avatar", editChoices: { preset: "serif" }, writeDetails: { opening: "Old unused opening" }, publishCopy: { platforms: [{ platform: "抖音", titles: ["Unselected title"], covers: [], openings: ["Unselected opening"] }] }, steps: [] };
 const style: StyleLearningState = { version: 1, adjustments: [], corpus: [], editSignals: [], acknowledgedProjects: [], lastDistilledAt: null, distilledCorpusIds: [], candidate: null, versions: [] };
 const proposal: ChatMessage = { createdAt: "2026-12-01", id: "proposal", role: "assistant", status: "complete", content: '```nexcut-style\n{"rule":"State the result first","kind":"structure","example":{"before":"Long preface","after":"The result"}}\n```' };
 Object.assign(api, {
+  loadNexcutFactory: async () => null, saveNexcutFactory: async () => {},
   nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: account } }),
   nexcutStyleLearning: async (_name: string, command?: StyleLearningCommand) => { if (command) { styleWrites.push(command); if (command.action === "propose-adjustment") style.adjustments = [{ ...command.input, id: "rule", stage: "observed", evidence: [], createdAt: "2026-12-01", updatedAt: "2026-12-01" }]; if (command.action === "set-adjustment") style.adjustments[0].stage = command.stage; } return style; },
 });
 setProfileScope("owner", "profile", "profile");
+await ensureFactoryLoaded();
+resetFactoryForTests({ version: 1, projects: [project], scripts: [{ id: "selected-script", title: "Selected publication title", body: "Actual first paragraph.\nStill the opening.\n\nSecond paragraph is not the opening.", updatedAt: "2026-12-01" }] });
 let holdPublic: (() => void) | undefined, paused = false;
+let publicationMode = "ok", publicationCalls = 0;
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(String(input)), path = url.pathname.replace("/api/cloud/content", "");
   check(url.searchParams.get("profileId") === "profile", "Every analytics call carries profile query");
   const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
   let data: unknown;
   if (path.endsWith("/quote")) data = { totalCredits: 2, sufficient: true, estimateOnly: true };
-  else if (path === "/publish-records" && init.method === "POST") { check(body.publishedAt.endsWith("Z"), "Timestamp is UTC wire format"); const known = records.find(row => row.platform === body.platform && row.url === body.url && row.publishedAt === body.publishedAt);
+  else if (path === "/publish-records" && init.method === "POST") { publicationCalls++;
+    if (publicationMode === "402") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Controlled402" } }), { status: 402 });
+    if (publicationMode === "timeout") throw new DOMException("Controlled publication timeout", "TimeoutError");
+    if (publicationMode === "malformed") return new Response("{");
+    check(body.publishedAt.endsWith("Z"), "Timestamp is UTC wire format"); const known = records.find(row => row.platform === body.platform && row.url === body.url && row.publishedAt === body.publishedAt);
     const row = known ?? { ...body, id: records.length ? "record-" + (records.length + 1) : "record", profileId: "profile" };
     if (!known) records = [...records, row]; writes.push({ path, body }); data = { record: row }; }
   else if (path === "/publish-records") data = { items: records };
@@ -57,6 +66,9 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   check(styleWrites.length === 0, "Rendering a preference never adopts it");
   input(document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!, "https://www.douyin.com/video/1234567890");
   await click("Mark published"); await wait(() => records.length === 1 && document.body.textContent?.includes("Data snapshots") || document.querySelector(".cf-metrics-inputs"));
+  check(records[0].attribution.opening === "Actual first paragraph.\nStill the opening.", "P3.4 publication freezes actual selected opening");
+  check(records[0].attribution.title === "Selected publication title" && records[0].attribution.avatarId === "selected-avatar" && records[0].attribution.presetId === "serif", "P3.4 actual selected title/avatar/preset frozen");
+  check((records[0].attribution.topic as { title: string }).title === project.title && !JSON.stringify(records[0].attribution.opening).includes("Unselected"), "P3.4 own topic and actual opening not unadopted candidates");
   await wait(() => document.querySelector(".cf-metrics-inputs input"));
   const count = document.querySelectorAll<HTMLInputElement>(".cf-metrics-inputs input"); input(count[2], "0");
   await click("Save metrics"); await wait(() => snapshots.length === 1);
@@ -92,3 +104,21 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   return { records: records.length, snapshots: snapshots.length, scenarios: 10, realNetwork: false };
 };
 (window as unknown as { language: (value: string) => Promise<void> }).language = async (language: string) => { await i18n.changeLanguage(language); };
+
+(window as unknown as { publicationFailureProbe: () => Promise<unknown> }).publicationFailureProbe = async () => {
+  // Stay on the real mounted form; failed submission retains identical frozen attribution.
+  for (const failure of ["402", "timeout", "malformed"]) {
+    await wait(() => document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!.value === "");
+    const before = records.length, count = publicationCalls;
+    input(document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!, "https://www.bilibili.com/video/BV1xx411c7mD?retry=" + failure);
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    publicationMode = failure; await click("Mark published"); await wait(() => document.querySelector('[role="alert"]'));
+    check(records.length === before && publicationCalls === count + 1, "Publication failure has no extra write");
+    publicationMode = "ok"; await click("Mark published"); await wait(() => records.length === before + 1);
+    const saved = records.at(-1)!;
+    check(saved.attribution.opening === "Actual first paragraph.\nStill the opening." && saved.attribution.title === "Selected publication title", "Explicit retry retains actual frozen publication evidence");
+    check(publicationCalls === count + 2, "Only explicit retry dispatched");
+    await wait(() => document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!.value === "" && !document.querySelector('[role="alert"]'));
+  }
+  return { retries: 3, records: records.length };
+};

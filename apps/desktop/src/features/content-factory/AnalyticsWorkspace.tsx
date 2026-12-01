@@ -10,6 +10,7 @@ import type { ContentProject } from "./store";
 import { PROFILE_EVENT } from "./profileScope";
 import { workProductionSeconds } from "./reviewActions";
 import { reviewMemoryEligible } from "./reviewEvidence";
+import { publicationAttribution } from "./publicationAttribution";
 import "./publish-analytics.css";
 
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -72,7 +73,7 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
     {(error || records.error || snapshots.error) && <div role="alert">{error ?? records.error ?? snapshots.error}<Button size="sm" onClick={() => { void records.reload(); void snapshots.reload(); }}>{tx.retry}</Button></div>}
     <form className="cf-publish-record-form" onSubmit={event => { event.preventDefault(); void run(async current => {
       const saved = await analyticsClient.saveRecord({ projectId: project.id, platform, url, publishedAt: new Date(publishedAt).toISOString(), isSponsored: sponsored,
-        contentType: project.series ? "series" : project.presenterMode === "recorded" ? "edit" : "presenter", series: project.series, productionSeconds: workProductionSeconds(project), externalFactors: factors, attribution: { topic: project.topicBrief, avatarId: project.avatarId, presetId: project.editChoices?.preset, steps: project.steps, publishCopy: project.publishCopy } }, profileId);
+        contentType: project.series ? "series" : project.presenterMode === "recorded" ? "edit" : "presenter", series: project.series, productionSeconds: workProductionSeconds(project), externalFactors: factors, attribution: publicationAttribution(project) }, profileId);
       if (current()) { setSelected(saved.record.id); setUrl(""); await records.reload(); }
     }); }}>
       <Select aria-label={tx.platform} value={platform} onChange={event => setPlatform(event.currentTarget.value)}>{["抖音", "视频号", "小红书", "B站"].map(item => <option key={item}>{item}</option>)}</Select>

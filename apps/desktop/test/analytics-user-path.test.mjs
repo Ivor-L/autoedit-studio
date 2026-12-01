@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -13,7 +13,9 @@ test("Publish analytics user path: publication, missing metrics, OCR confirmatio
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "analytics-ui-"));
   await mkdir(join(temp, "home"));
   const source = await readFile(join(root, "apps/desktop/test/analytics-user-path-fixture.tsx"), "utf8");
-  await build({
+  const old = execFileSync("git", ["show", "6500675:apps/desktop/src/features/content-factory/AnalyticsWorkspace.tsx"], { cwd: root, encoding: "utf8" });
+  await writeFile(join(temp, "baseline-AnalyticsWorkspace.tsx"), old);
+  const options = {
     stdin: { contents: source, resolveDir: join(root, "apps/desktop/test"), sourcefile: "analytics-user-path-fixture.tsx", loader: "tsx" },
     outfile: join(temp, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" },
@@ -22,46 +24,63 @@ test("Publish analytics user path: publication, missing metrics, OCR confirmatio
       plugin.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: "vite-url" }));
       plugin.onLoad({ filter: /.*/, namespace: "vite-url" }, () => ({ contents: 'export default "unused-fixture-worklet.js"', loader: "js" }));
     } }], loader: { ".png": "dataurl", ".woff": "dataurl", ".woff2": "dataurl", ".ttf": "dataurl" }, nodePaths: [join(root, "apps/desktop/node_modules")],
-  });
+  };
+  await build(options);
+  await build({ ...options, outfile: join(temp, "baseline.js"), plugins: [{ name: "6500675-attribution-overlay", setup(plugin) {
+    plugin.onLoad({ filter: /AnalyticsWorkspace\.tsx$/ }, () => ({ contents: old, resolveDir: join(root, "apps/desktop/src/features/content-factory"), loader: "tsx" }));
+  } }, ...options.plugins] });
   const assets = join(root, "apps/desktop/out/renderer/assets");
   const css = (await readdir(assets)).find(name => /^index-.*\.css$/.test(name));
   assert.ok(css, "Existing desktop build styles are required");
   await writeFile(join(temp, "global.css"), await readFile(join(assets, css)));
   await writeFile(join(temp, "index.html"), '<!doctype html><html data-theme="dark" data-platform="darwin"><meta charset="utf-8"><link rel="stylesheet" href="global.css"><link rel="stylesheet" href="renderer.css"><body><div id="root"></div><script type="module" src="renderer.js"></script></body></html>');
+  await writeFile(join(temp, "baseline.html"), '<!doctype html><html data-theme="dark" data-platform="darwin"><meta charset="utf-8"><link rel="stylesheet" href="global.css"><link rel="stylesheet" href="baseline.css"><body><div id="root"></div><script type="module" src="baseline.js"></script></body></html>');
   await writeFile(join(temp, "main.cjs"), `
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path"), fs = require("node:fs");
-app.setPath("userData", path.join(__dirname, "profile"));
+const baseline = process.argv.includes("--baseline");
+app.setPath("userData", path.join(__dirname, baseline ? "baseline-profile" : "profile"));
+app.setPath("sessionData", path.join(__dirname, baseline ? "baseline-session" : "session"));
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1280, height: 900, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
-  win.webContents.session.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*"] }, (_details, cb) => cb({ cancel: true }));
+  const network = [];
+  win.webContents.session.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] }, (details, cb) => { network.push(details.url); cb({ cancel: true }); });
   const errors = [];
   win.webContents.on("console-message", event => { console.error(event.message); if (event.level === "error") errors.push(event.message); });
   try {
-    await win.loadFile(path.join(__dirname, "index.html"));
+    await win.loadFile(path.join(__dirname, baseline ? "baseline.html" : "index.html"));
     const result = await win.webContents.executeJavaScript("window.probe()");
+    const retries = await win.webContents.executeJavaScript("window.publicationFailureProbe()");
+    if (retries.retries !== 3) throw Error("Publication exception retry coverage");
     win.webContents.debugger.attach("1.3");
-    for (const language of ["en", "zh-CN"]) for (const width of [1280, 390]) {
+    for (const language of ["en", "zh-CN"]) for (const theme of ["light", "dark"]) for (const width of [1280, 390]) {
       await win.webContents.executeJavaScript("window.language(" + JSON.stringify(language) + ")");
+      await win.webContents.executeJavaScript('document.documentElement.dataset.theme=' + JSON.stringify(theme));
       await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await win.webContents.executeJavaScript("new Promise(resolve => setTimeout(resolve, 150))");
       const layout = await win.webContents.executeJavaScript('({ width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth })');
       if (layout.scroll > layout.width) throw new Error("Responsive overflow: " + JSON.stringify(layout));
-      fs.writeFileSync(path.join(__dirname, "analytics-" + language + "-" + width + ".png"), (await win.webContents.capturePage()).toPNG());
+      fs.writeFileSync(path.join(__dirname, "analytics-" + language + "-" + theme + "-" + width + ".png"), (await win.webContents.capturePage()).toPNG());
     }
-    if (errors.length) throw new Error("Console errors: " + errors.join("\\n"));
+    if (errors.length || network.length) throw new Error("Console/network errors: " + JSON.stringify({ errors, network }));
     console.log("ANALYTICS_PROBE " + JSON.stringify(result)); app.exit(0);
-  } catch (error) { console.error(error?.stack ?? error); app.exit(1); }
+  } catch (error) { fs.writeFileSync(path.join(__dirname, baseline ? "baseline-failure.json" : "failure.json"), JSON.stringify({ message: error.message, errors, network })); console.error(error?.stack ?? error); app.exit(1); }
 });`);
   const env = { ...process.env, HOME: join(temp, "home") }; delete env.ELECTRON_RUN_AS_NODE;
-  const child = spawn(resolveElectronBinary(root).electronBinary, [join(temp, "main.cjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
+  const run = async baseline => {
+  const child = spawn(resolveElectronBinary(root).electronBinary, [join(temp, "main.cjs"), ...(baseline ? ["--baseline"] : [])], { env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) { stream.setEncoding("utf8"); stream.on("data", chunk => { output += chunk; }); }
   const timer = setTimeout(() => child.kill("SIGKILL"), 75000);
   let code;
   try { code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); }); }
   finally { clearTimeout(timer); }
-  assert.equal(code, 0, output.slice(-8000));
-  assert.match(output, /ANALYTICS_PROBE/);
+  await writeFile(join(temp, baseline ? "baseline-process.log" : "process.log"), output);
+  return { code, output };
+  };
+  const red = await run(true); assert.notEqual(red.code, 0); assert.match(red.output, /P3\.4 publication freezes actual selected opening/);
+  const failure = JSON.parse(await readFile(join(temp, "baseline-failure.json"), "utf8")); assert.deepEqual(failure.errors, []); assert.deepEqual(failure.network, []);
+  const green = await run(false); assert.equal(green.code, 0, green.output.slice(-8000));
+  assert.match(green.output, /ANALYTICS_PROBE/);
   console.log("Publish analytics UI evidence: " + temp);
 });

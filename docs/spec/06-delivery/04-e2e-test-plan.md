@@ -826,3 +826,16 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   cases, full1404pass/5PGgates skipped. PostgreSQL offline SQL is not live qualification.
 - Desktop actual shared menu and form retains3independent publication links and original
   snapshots; consumer tests pass without a second client data model/runtime change.
+
+
+### E2E-NEXCUT-review-publication-attribution (P3.4)
+- Actual Desktop publication freezes chosen title/body opening, own topic/avatar/preset;
+  unselected candidates and recording-stale avatar cannot masquerade as actual choices.
+- Old6500675 AnalyticsWorkspace compiled overlay fails actual opening freeze; current
+  real form/client/store path passes. Publication402/timeout/malformed response and explicit
+  retry retain attribution; raw source history and repeated publications remain separate.
+- Backend per-record UTC time and bounded frozen attribution reach baseline/model/weekly;
+  missing legacy fields remain unknown, unsafe arbitrary blobs excluded, owner/profile/
+  publication/window isolation and frozen completed review replay tested.
+- True provider timeout/402/malformed failure/refund/explicit retry remains; final old/new
+  and full results in execution ledger. No extra AI call or current-Work historical lookup.

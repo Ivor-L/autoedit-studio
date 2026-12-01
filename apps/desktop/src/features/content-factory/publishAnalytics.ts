@@ -18,7 +18,7 @@ export interface MetricCohort {
   platform: string; contentType: string; series?: string | null; isSponsored: boolean; window: MetricWindow; sampleCount: number;
   evidenceLevel: "data_only" | "preliminary" | "eligible_for_confirmation"; memoryEligible: boolean;
   stats: Record<string, { n: number; median: number | null; p75: number | null }>;
-  members: Array<{ recordId: string; projectId: string; metrics: Metrics; uncertain: boolean }>;
+  members: Array<{ recordId: string; projectId: string; publishedAt?: string | null; attribution?: Record<string, unknown>; metrics: Metrics; uncertain: boolean }>;
 }
 export type ReviewConclusion = "scale" | "repackage" | "change_series" | "adapt_platform" | "stop" | "insufficient_samples";
 export interface ContentReview {

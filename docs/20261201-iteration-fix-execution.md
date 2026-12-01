@@ -714,3 +714,26 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   separately inspectable records and original snapshot identities. Consumer4pass with no
   runtime/UI changes; broader final gates precede commit. Native-select setter fixture
   mistake was corrected to actual shared-menu clicks, not counted as product red.
+
+
+## P3.4 frozen per-publication review attribution
+- Root cause: cohort members discarded stored attribution/publishedAt; Desktop never
+  froze the actual selected opening. Add small pure publicationAttribution snapshot from
+  own selected script title/first bounded paragraph, structured own topic/avatar/preset
+  and cloned existing relay/packaging data. Recorded Works omit stale avatar; no guessed
+  generated opening, whole script, current-profile historical fallback or Main I/O.
+- Desktop real publication test first fails actual opening freeze on old6500675; permanent
+  compile-valid AnalyticsWorkspace-only overlay same business red, Console0/network0.
+  Pure tests cover immutable clone, missing/foreign script, recordings, CRLF and bounds.
+  Real form source/title/avatar/preset assertions plus publication402/timeout/malformed
+  response→explicit Retry preserve actual attribution. Failed fixture setter/testfile/
+  post-success sync were corrected, not counted as business reds.
+- Desktop adjacent35pass/0skip before finaloverlay/exceptions, lint/types/fullbuild/docs586
+  pass. Final Desktop35pass (fix-p3.4-desktop-last-tests.log), all static gates pass.
+  FullCSS8locale/theme/viewport CDP views, parent screenshot1796169501481 and no console/
+  network errors; no UI redesign. Backendnew34/focused278/full1438pass5PGskips278.76s
+  (p34-full-final.log), old7c4269f exact overlay33behavioral failures/1pass; parent34rerun.
+  Projection carries only bounded actualtopic/opening/title/avatar/preset plus frozen UTC
+  publication time; excludes arbitrary nested blobs/steps/candidatepackaging, missingold
+  fields remain unknown. Preview/model/weekly shareprojection, finishedreviewsstayfrozen.
+  AST/diff/unique20261202pubrepeathead pass; no schema/pricing/production changes.

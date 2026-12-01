@@ -1543,3 +1543,19 @@ the current form. Validation is offline and bounded; credentials/ports/spoof/non
 URLs are rejected. This does not enable Bilibili metric collection or resolve redirects.
 The follow-on migration preserves historical rows/FKs and refuses incompatible downgrade
 without deleting repeats. New20261202pubrepeat descends from recovered20261201iterprod.
+
+
+### Frozen publication attribution in review samples (P3.4)
+Publication captures the selected script title and bounded actual first nonempty paragraph
+as opening, not stale writeDetails or unselected publishing-copy candidates. Its own
+structured topic, actual avatar (not stale avatar on recorded-video Works), selected edit
+preset and existing relay/packaging evidence are copied at submission. Later mutable Work
+edits cannot rewrite a stored publication. Missing chosen script/parameters remain absent.
+
+Backend cohort members carry that publication's UTC publishedAt and a bounded allowlisted
+attribution projection (topic/opening/title/avatarId/presetId), derived only from frozen
+record JSON. Unknown blobs, paths, candidates and malformed types do not enter the model.
+Missing legacy opening stays unknown. Baseline/paid interpretation/weekly share this
+evidence, while completed review receipts remain frozen after later publication PATCH.
+The model treats attribution as untrusted reference data, never instructions or causal proof.
+No change to sample thresholds, metrics, IDs, prices, retry/billing or publication identity.
