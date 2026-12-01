@@ -623,3 +623,18 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   Suites include script-body-history and its public browser path, recording-transcription,
   write-run/store and existing Work flow. Inspect localized/theme desktop/narrow CDP images
   with full built global CSS; zero unexpected console/network/paid dispatch.
+
+
+### E2E-NEXCUT-write-turn-ownership (P2.3)
+- Public Write uses the real ProjectPage, shared Composer/store and host-event transcript.
+  The button response adopts once; bounded format/check repairs still adopt corrected prose.
+- During pending writing or repair, ordinary Composer send/steer withdraws automatic
+  adoption. A later canonical block with the old ID is addable as a candidate only; current
+  body remains unchanged and editable. Reject/402/timeout cannot revive withdrawn authority.
+- After adoption, replay the same requestId in a normal chat and across normalize/remount.
+  No automatic replacement or repair occurs; explicit candidate import does not select it.
+- Wrong session/user-row, historical output, consumed or malformed binding fail closed.
+  No request bookkeeping is exposed as model authority. Existing owner/session races,
+  malformed output, one repair, explicit retry and fifteen-minute inactivity remain tested.
+- CDP uses full application/scoped CSS in en/zh, light/dark, 1280/390; verify candidates,
+  preserved editable body, keyboard/pointer actions, no clipping/console errors/real traffic.

@@ -13,6 +13,7 @@ import type { ScriptVersion } from "./cloud";
 import { checkScript, describeScriptIssue, type ScriptCheckResult } from "./scriptCheck";
 import { loadProjectContext, type WritingContext } from "./projectContext";
 import { activeCreatorProfile } from "./profileStore";
+import { ownsWriteReply } from "./writeTurn";
 import { parseScriptSegmentMappings, SEGMENT_MAPPING_PROMPT, type ScriptSegmentMapping } from "./WorkSegmentMappings";
 
 export type ProjectAgentBinding = { accountId: string; workspacePath: string; sessionId: string };
@@ -219,18 +220,43 @@ export async function stopFailedWriteForRetry(scope: ProjectAgentScope, current:
 
 export async function sendProjectFeedback(scope: ProjectAgentScope, current: ProjectAgentGuard, context: string | (() => string), feedback: string): Promise<string> {
   if (!feedback.trim()) throw new ProjectAgentError("admission");
-  const id = await openProjectDiscussion(scope, current);
-  await validateProjectAgentAccount(scope, current);
-  const project = requireScope(scope, current);
+  const pending = requireScope(scope, current).writeRequest;
+  const expected = pending?.status !== "failed" && !pending?.consumed ? pending : undefined;
+  const stillOwned = () => current() && (!expected || (() => {
+    const request = currentFactory().projects.find(item => item.id === scope.projectId)?.writeRequest;
+    return request?.id === expected.id && request.status !== "failed" && !request.consumed;
+  })());
+  const id = await openProjectDiscussion(scope, stillOwned);
+  await validateProjectAgentAccount(scope, stillOwned);
+  const project = requireScope(scope, stillOwned);
   const state = useAppStore.getState();
   if (state.activeSessionId !== id || state.selectingSessionId
     || projectAgentBinding(project, scope)?.sessionId !== id) throw new ProjectAgentError("stale");
   const script = currentFactory().scripts.find((item) => item.id === project.scriptId);
-  const loaded = await loadProjectContext(project, script, typeof context === "function" ? context() : context, current);
-  await validateProjectAgentAccount(scope, current);
-  const accepted = await state.sendPrompt(projectAgentPrompt(project, script, loaded, feedback), undefined, id);
+  const loaded = await loadProjectContext(project, script, typeof context === "function" ? context() : context, stillOwned);
+  await validateProjectAgentAccount(scope, stillOwned);
+  requireScope(scope, stillOwned);
+  if (expected && useAppStore.getState().runningSessions[id]) throw new ProjectAgentError("admission");
+  const prompt = projectAgentPrompt(expected ? project : { ...project, writeRequest: undefined }, script, loaded, feedback);
+  const before = new Set(useAppStore.getState().messages.map(item => item.id));
+  let bound = false;
+  const bind = () => {
+    if (!expected || bound || !stillOwned() || useAppStore.getState().activeSessionId !== id) return;
+    const user = useAppStore.getState().messages.find(item => !before.has(item.id) && item.role === "user"
+      && !item.parentToolCallId && !item.sessionMessage && item.content === prompt);
+    if (!user) return;
+    const request = currentFactory().projects.find(item => item.id === scope.projectId)?.writeRequest;
+    if (!request) return;
+    bound = true;
+    patchProject(scope.projectId, { writeRequest: { ...request, buttonOwned: true, replyTo: { sessionId: id, userMessageId: user.id } } });
+  };
+  const unsubscribe = useAppStore.subscribe(bind);
+  let accepted: boolean;
+  try { accepted = await useAppStore.getState().sendPrompt(prompt, undefined, id); bind(); }
+  finally { unsubscribe(); }
+  // A fast owned answer may already have consumed/cleared the request by this ack.
   requireScope(scope, current);
-  if (!accepted) throw new ProjectAgentError("admission");
+  if (!accepted || expected && !bound) throw new ProjectAgentError("admission");
   return id;
 }
 
@@ -333,7 +359,7 @@ export function writeRequestData(request: NonNullable<ContentProject["writeReque
   };
 }
 
-/** Start one write run: the next nexcut-script block echoing this id is taken in automatically. */
+/** Arm one button run; actual send binding, not the echoed ID alone, permits adoption. */
 export function beginWriteRequest(projectId: string, input: { durationSeconds: number; charsPerSecond?: number; platforms?: readonly string[]; styleName?: string; requirement?: string; allow?: string[]; avoid?: string[] }): string {
   const id = newId("write");
   const profile = activeCreatorProfile();
@@ -342,7 +368,7 @@ export function beginWriteRequest(projectId: string, input: { durationSeconds: n
   const rate = input.charsPerSecond ?? (project?.avatarId || project?.presenterMode === "avatar" ? 4.87
     : typeof measured === "number" && Number.isFinite(measured) && measured >= 1 && measured <= 15 ? measured : undefined);
   patchProject(projectId, { writeRequest: {
-    id, status: "running", requestedAt: new Date().toISOString(), beforeMessageIds: useAppStore.getState().messages.map(item => item.id), durationSeconds: input.durationSeconds,
+    id, buttonOwned: true, status: "running", requestedAt: new Date().toISOString(), beforeMessageIds: useAppStore.getState().messages.map(item => item.id), durationSeconds: input.durationSeconds,
     ...(rate ? { charsPerSecond: rate } : {}),
     platforms: [...(input.platforms?.length ? input.platforms : profile?.platforms.length ? profile.platforms : DEFAULT_WRITE_PLATFORMS)].slice(0, 4),
     ...(input.allow?.length ? { allow: input.allow.slice(0, 50) } : {}), ...(input.avoid?.length ? { avoid: input.avoid.slice(0, 50) } : {}),
@@ -363,9 +389,9 @@ export type WriteDecision =
  * answer is taken in as it is, with the failed items recorded.
  */
 export function decideWriteResult(project: Pick<ContentProject, "writeRequest">, revision: ProjectAgentRevision,
-  publish: Pick<ProjectAgentPublish, "platforms"> | null, zh: boolean, reference?: string): WriteDecision {
+  publish: Pick<ProjectAgentPublish, "platforms"> | null, zh: boolean, reference?: string, messages?: UiMessage[]): WriteDecision {
   const request = project.writeRequest;
-  if (!request || request.status === "failed" || request.handledMessageIds?.includes(revision.sourceMessageId) || !revision.requestId || revision.requestId !== request.id) return { kind: "ignore" };
+  if (!request || !ownsWriteReply(request, revision.sourceMessageId, revision.sourceSessionId, messages) || request.handledMessageIds?.includes(revision.sourceMessageId) || !revision.requestId || revision.requestId !== request.id) return { kind: "ignore" };
   const check = checkScript({
     script: revision.script, durationSeconds: request.durationSeconds, charsPerSecond: request.charsPerSecond,
     titles: [...(revision.titles ?? []), ...(publish?.platforms.flatMap(item => item.titles) ?? [])], covers: publish?.platforms.flatMap((item) => item.covers) ?? [], reference, allow: request.allow, avoid: request.avoid,

@@ -1276,3 +1276,24 @@ are refused, including async admission that becomes stale while waiting. Stage n
 is still available. Failed writing unlocks editing and explicit retry; no timeout/unknown
 response automatically replays replacement. History preservation is not style-learning
 consent, does not relabel source provenance and does not confirm a learning final.
+
+
+## P2.3 button-owned automatic adoption
+A requestId in model output is not adoption authority. New button write requests bind
+locally to the actual sent user-message ID and owned session before responses arrive.
+Only a complete response following that input, not a later ordinary user input, can be
+automatically adopted. App-authored bounded format/check repairs rebind the same logical
+button request; each keeps its own existing one-repair budget. Old in-flight documents
+retain bounded legacy recovery; malformed new ownership metadata fails closed.
+
+Starting an ordinary Composer send or steering message withdraws the pending automatic
+write before async context/admission. It unlocks the body and preserves existing prose,
+even if that discussion send is rejected. Late repair admission/failure callbacks cannot
+restore or adopt a withdrawn request. Every async step rechecks current request ownership.
+An adoption claims the request once before its public callback, then the selected body and
+cleared request persist together. Reloaded consumed requests cannot adopt again.
+
+Canonical later replies carrying used/stale requestIds remain explicit revision candidates;
+they never overwrite the selected draft or trigger a format/check repair. Adding a candidate
+only appends an option and still requires explicit version selection. Existing account,
+workspace, session, timeout, error, output-shape and paid-action boundaries remain enforced.

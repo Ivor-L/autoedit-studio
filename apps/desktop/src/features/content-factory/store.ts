@@ -120,6 +120,8 @@ export interface ContentProject {
   durationSeconds?: number;
   /** The pending local-agent write run; its nexcut-script answer is taken in automatically. */
   writeRequest?: WriteRequest;
+  /** Bounded consumed-message receipts, independent of renderer import caches. */
+  writeAdoptions?: Array<{ requestId: string; sessionId: string; messageId: string }>;
   /** One-line notes per production step (the relay summary the stepper and later chats read). */
   stepNotes?: Partial<Record<WorkStage, StepNote>>;
   /** The last write run's deterministic check, kept to show what did not pass. */
@@ -163,6 +165,10 @@ export interface WriteRequest {
   retried?: boolean;
   formatRetried?: boolean;
   beforeMessageIds?: string[];
+  /** Local ownership; never copied from model output. */
+  buttonOwned?: boolean;
+  replyTo?: { sessionId: string; userMessageId: string };
+  consumed?: boolean;
   formatHandledMessageIds?: string[];
   lastOutputAt?: string;
   status?: "running" | "waiting" | "failed";
@@ -491,6 +497,9 @@ function normalizeWorkMetadata(project: ContentProject): ContentProject {
     || typeof value.coverSetup.words !== "string" || value.coverSetup.words.length > 2000)) delete value.coverSetup;
   if (value.writeDetails && (value.writeDetails.opening !== undefined && typeof value.writeDetails.opening !== "string"
     || value.writeDetails.altAngles !== undefined && (!Array.isArray(value.writeDetails.altAngles) || !value.writeDetails.altAngles.every(item => typeof item === "string" && item.length <= 500)))) delete value.writeDetails;
+  if (value.writeAdoptions !== undefined) value.writeAdoptions = Array.isArray(value.writeAdoptions)
+    ? value.writeAdoptions.filter(item => item && [item.requestId, item.sessionId, item.messageId]
+      .every(value => typeof value === "string" && !!value && value.length <= 200)).slice(-100) : [];
   if (value.writeRequest?.handledMessageIds !== undefined && !Array.isArray(value.writeRequest.handledMessageIds)) value.writeRequest = { ...value.writeRequest, handledMessageIds: [] };
   if (value.activeStage !== undefined && !WORK_STAGES.includes(value.activeStage)) delete value.activeStage;
   if (value.steps !== undefined) value.steps = Array.isArray(value.steps) ? value.steps.filter(step => step && WORK_STAGES.includes(step.stage)
@@ -509,6 +518,14 @@ function normalizeWorkMetadata(project: ContentProject): ContentProject {
       ...(request.beforeMessageIds !== undefined ? { beforeMessageIds: ids(request.beforeMessageIds) } : {}),
       ...(request.formatHandledMessageIds !== undefined ? { formatHandledMessageIds: ids(request.formatHandledMessageIds) } : {}) };
     if (typeof request.formatRetried !== "boolean") delete value.writeRequest.formatRetried;
+    if (request.buttonOwned !== undefined) value.writeRequest.buttonOwned = true;
+    if (request.consumed !== undefined) value.writeRequest.consumed = request.consumed !== false;
+    if (request.replyTo !== undefined) {
+      const reply = request.replyTo;
+      value.writeRequest.buttonOwned = true;
+      if (!reply || typeof reply.sessionId !== "string" || !reply.sessionId || reply.sessionId.length > 200
+        || typeof reply.userMessageId !== "string" || !reply.userMessageId || reply.userMessageId.length > 200) delete value.writeRequest.replyTo;
+    }
     if (typeof request.lastOutputAt !== "string" || !Number.isFinite(Date.parse(request.lastOutputAt))) delete value.writeRequest.lastOutputAt;
   }
   if (value.writeRequest && (typeof value.writeRequest.id !== "string" || !Number.isFinite(value.writeRequest.durationSeconds)

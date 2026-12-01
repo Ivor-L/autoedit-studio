@@ -323,3 +323,30 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   `script-body-history-ui-lVJkgR/current-visual/` use full built/current CSS. Parent viewed
   actual images; zero console errors/real traffic and no clipping. Final replay image path
   is recorded in the final test log. No new package/installed lifecycle claim.
+
+
+## P2.3 automatic write ownership
+- Root cause: matching requestId alone did not bind the response to the button's actual
+  input; ordinary Composer context omitted the ID but left persisted adoption armed.
+- Compared model echo/display turnId with actual local send binding. Select the actual
+  sent user-message ID + session, persisted before response, without changing public IPC.
+  Turn IDs are display grouping, not authorization. Revoke before normal send/steer, and
+  claim once before adoption. Bounded App repairs rebind only while the request remains live.
+- New ownership fields are optional for legacy in-flight documents; bad new bindings fail
+  closed. No Main I/O, backend/schema, price, paid dispatch or production changes.
+- Old97a87e5 fails both new decision regressions (`fix-p2.3-red.log`): consumed and ordinary
+  chat replies incorrectly adopt. Four public old-source journeys also fail behaviorally,
+  not due to import/runtime errors; baseline excludes the new-only helper entirely.
+- Final `fix-p2.3-final-tests.log`:73pass/0skip, including public26old/current cases,
+  write recovery, snapshots and storage; adjacent30pass overlaps and is not cumulative.
+  lint -> desktop typecheck -> full build:js and docs585pages pass. No new Main I/O.
+- Actual button-send user row/session binding is persisted before response; fast answers
+  before admission acknowledgement work. Normal send/queue/steer withdraws authority even
+  when rejected. Late format/check repair callbacks cannot rearm or replace the body.
+ 402, timeout, false admission, malformed output, both one-repair budgets and scoped races
+  remain tested. Local consumed-message receipts hide applied exact messages after a fresh
+  renderer/document reload; later same-ID replies remain addable, never auto-selected.
+- Eight CDP variants `write-turn-ui-H8fz9o/current-visual/` use full built/scoped CSS,
+  en/zh light/dark1280/390. Parent viewed actual gallery images; no clipping, console errors
+  or real network. A separate final26case replay also passed with the same production hashes.
+  Reopen evidence is renderer/module recovery, not installed OS lifecycle qualification.

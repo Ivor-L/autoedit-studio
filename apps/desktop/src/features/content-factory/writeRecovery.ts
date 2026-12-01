@@ -1,15 +1,17 @@
 import type { UiMessage } from "@pi-desktop/shared";
 import type { WriteRequest } from "./store";
+import { ownsWriteReply } from "./writeTurn";
 import { parseProjectAgentRevision } from "./projectAgent.ts";
 
 export const WRITE_INACTIVITY_MS = 15 * 60 * 1000;
 export type WriteRecoveryDecision = { kind: "none" } | { kind: "fail"; reason: "timeout" | "format" | "aborted" } | { kind: "repair"; messageIds: string[] };
 /** Pure completed-turn/clock decision. No dispatch or persistence is hidden here. */
 export function decideWriteRecovery(request: WriteRequest, messages: UiMessage[], running: boolean, now: number, lastOutputAt: number): WriteRecoveryDecision {
-  if (request.status === "failed") return { kind: "none" };
+  if (request.status === "failed" || request.consumed) return { kind: "none" };
   const before = new Set(request.beforeMessageIds ?? []);
   const started = Date.parse(request.requestedAt);
   const fresh = messages.filter(item => item.role === "assistant" && !item.parentToolCallId && !item.toolName && !item.toolCallId && !before.has(item.id)
+    && ownsWriteReply(request, item.id, request.replyTo?.sessionId ?? "", messages)
     && (request.beforeMessageIds !== undefined || Number.isFinite(Date.parse(item.createdAt)) && Date.parse(item.createdAt) >= started));
   if (!running && fresh.some(item => parseProjectAgentRevision(item, "recovery", false)?.requestId === request.id && !request.handledMessageIds?.includes(item.id))) return { kind: "none" };
   const messageTimes = fresh.map(item => Date.parse(item.createdAt)).filter(value => Number.isFinite(value) && value <= now);

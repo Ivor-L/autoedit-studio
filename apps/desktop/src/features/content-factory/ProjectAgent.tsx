@@ -30,6 +30,7 @@ import { prepareWorkWorkspace } from "./workWorkspace";
 import { WorkPaidActionCards } from "./WorkPaidActionCards";
 import type { WorkPaidReview } from "./workPaidActions";
 import { applyWriteProgress } from "./writeProgress";
+import { ownsWriteReply, consumeWriteTurn, revokeWriteTurn } from "./writeTurn";
 import { applyWorkTopicProposal } from "./workTopicEditing";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
 
@@ -174,6 +175,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     if (!send) openingFor.current = key;
     locked.current = true; setBusy(true); setError(null);
     const current = guardFor(scope, epoch.current), submitted = preset ?? "";
+    let writeId: string | undefined;
     try {
       // Bind before arming the request: failed session/account admission cannot consume a write.
       const openedId = await openProjectDiscussion(scope, current);
@@ -184,7 +186,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
         if (!currentProject) throw new ProjectAgentError("stale");
         await stopFailedWriteForRetry(scope, current, openedId);
         const loaded = await loadProjectContext(currentProject, currentScript, latest.current.context, current);
-        beginWriteRequest(project.id, { ...writeInput(), ...writingCheckPolicy(loaded) });
+        writeId = beginWriteRequest(project.id, { ...writeInput(), ...writingCheckPolicy(loaded) });
         patchProject(project.id, { startWriting: false, writingStartedAt: new Date().toISOString() });
         recordWorkStep(project.id, "script", "running", wtx.progress[0]);
       }
@@ -197,7 +199,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
       if (current()) {
         showError(value);
         const latestProject = currentFactory().projects.find(item => item.id === project.id);
-        if (send && latestProject?.writeRequest) {
+        if (send && writeId && latestProject?.writeRequest?.id === writeId) {
           patchProject(project.id, { writeRequest: { ...latestProject.writeRequest, status: "failed" } });
           recordWorkStep(project.id, "script", "failed", tx.admission);
         }
@@ -266,6 +268,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     pendingAction.current = null;
     if (!scope || !liveRef.current || !bound) throw new ProjectAgentError("stale");
     const current = guardFor(scope, epoch.current), id = bound.id;
+    revokeWriteTurn(project.id);
     await validateProjectAgentAccount(scope, current);
     const state = useAppStore.getState();
     const latestProject = currentFactory().projects.find(item => item.id === project.id);
@@ -333,7 +336,9 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
   // The answer to this Work's pending write run is taken in without a click: a failed check
   // asks the same chat to fix only those problems once, the next answer is taken in as it is.
   const pendingWrite = project.writeRequest?.id;
-  const writeAnswer = pendingWrite ? [...candidates].reverse().find((revision) => revision.requestId === pendingWrite && !project.writeRequest?.handledMessageIds?.includes(revision.sourceMessageId)) : undefined;
+  const writeAnswer = pendingWrite ? [...candidates].reverse().find((revision) => revision.requestId === pendingWrite
+    && !project.writeRequest?.handledMessageIds?.includes(revision.sourceMessageId)
+    && ownsWriteReply(project.writeRequest!, revision.sourceMessageId, revision.sourceSessionId, messages)) : undefined;
   useEffect(() => {
     if (!writeAnswer || !scope || !live || !onAdopt) return;
     const handledKey = JSON.stringify(["write", projectAgentRevisionKey(scope, writeAnswer)]);
@@ -342,21 +347,21 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     if (!latestProject?.writeRequest || latestProject.writeRequest.id !== writeAnswer.requestId) return;
     const message = useAppStore.getState().messages.find((item) => item.id === writeAnswer.sourceMessageId);
     const publish = message ? parseProjectAgentPublish(message, writeAnswer.sourceSessionId, false) : null;
-    const decision = decideWriteResult(latestProject, writeAnswer, publish, zh, reference);
+    const decision = decideWriteResult(latestProject, writeAnswer, publish, zh, reference, useAppStore.getState().messages);
     if (decision.kind === "ignore") return;
     importProjectAgentRevision(handledKey, () => {
-      if (decision.kind === "adopt") { onAdopt(writeAnswer, publish, decision.check); return; }
+      if (decision.kind === "adopt") { if (consumeWriteTurn(project.id, writeAnswer.requestId!, writeAnswer)) onAdopt(writeAnswer, publish, decision.check); return; }
       patchProject(project.id, { writeRequest: { ...latestProject.writeRequest!, retried: true, handledMessageIds: [...(latestProject.writeRequest?.handledMessageIds ?? []), writeAnswer.sourceMessageId] } });
     });
     if (decision.kind === "retry") {
       const current = guardFor(scope, epoch.current);
       void sendProjectFeedback(scope, current, () => latest.current.context, decision.feedback).catch((value) => {
-        if (current()) { showError(value); onAdopt(writeAnswer, publish, decision.check); }
+        if (current()) { showError(value); if (consumeWriteTurn(project.id, writeAnswer.requestId!, writeAnswer)) onAdopt(writeAnswer, publish, decision.check); }
       });
     }
     // Runs once per finished answer; everything else is read fresh above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writeAnswer?.sourceMessageId, live]);
+  }, [writeAnswer?.sourceMessageId, live, project.writeRequest?.replyTo?.userMessageId]);
 
   // A deliberate entry-point marker is consumed once, not on ordinary opens/remounts.
   useEffect(() => {
@@ -374,10 +379,10 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
   }, [command?.id, key, project.startWriting, script?.id, busy]);
   const tail = live ? messages.filter(item => item.role === "assistant" && !item.parentToolCallId).at(-1) : undefined;
   useEffect(() => {
-    if (!tail) return;
+    if (!tail || !project.writeRequest || !ownsWriteReply(project.writeRequest, tail.id, activeId ?? "", messages)) return;
     applyWriteProgress(project.id, tail.content);
     // Informational stream updates do not dispatch any action.
-  }, [tail?.content, open, project.id]);
+  }, [tail?.content, open, project.id, project.writeRequest?.replyTo?.userMessageId]);
   // Explicit packaging/angle buttons adopt their own next result; ordinary chat stays a suggestion.
   useEffect(() => {
     const pending = pendingAction.current;
@@ -411,7 +416,8 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     if (!live || !scope || !project.writeRequest || busy) return;
     const requestId = project.writeRequest.id, ownedSession = activeId;
     const before = new Set(project.writeRequest.beforeMessageIds ?? []);
-    const output = messages.filter(item => item.role === "assistant" && !item.parentToolCallId && !before.has(item.id));
+    const output = messages.filter(item => item.role === "assistant" && !item.parentToolCallId && !before.has(item.id)
+      && ownsWriteReply(project.writeRequest!, item.id, activeId ?? "", messages));
     const signature = JSON.stringify(output.map(item => [item.id, item.content, item.thinking, item.status]));
     const clock = outputClock.current;
     if (clock.requestId !== requestId) { clock.requestId = requestId; clock.signature = signature; clock.at = Math.max(Date.parse(project.writeRequest.lastOutputAt ?? project.writeRequest.requestedAt), ...output.map(item => Date.parse(item.createdAt)).filter(value => Number.isFinite(value) && value <= Date.now())); }
@@ -440,6 +446,12 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     // Clock/protocol state is read from the current owned store; no implicit paid tools.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, running, messages, project.writeRequest?.id, project.writeRequest?.status, busy]);
+  const suggestionCandidates = candidates.filter(item => {
+    if (!item.requestId) return true;
+    if (project.writeAdoptions?.some(receipt => receipt.sessionId === item.sourceSessionId && receipt.messageId === item.sourceMessageId)) return false;
+    const handledKey = scope && JSON.stringify(["write", projectAgentRevisionKey(scope, item)]);
+    return !handledKey || !isProjectAgentRevisionImported(handledKey);
+  });
   const resize = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = event.clientX, initial = width, target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
@@ -460,8 +472,8 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
           {project.writeRequest.question ? <p>{project.writeRequest.question}</p> : null}
           {project.writeRequest.status === "failed" ? <Button size="sm" onClick={() => void act(true, quickActionRequest("write", zh), "write")}>{wtx.retry}</Button> : null}</div> : null}
         {live && bound ? <>
-          {onRevision && candidates.filter(item => !item.requestId).length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.candidates}>
-            {candidates.filter(item => !item.requestId).map(revision => {
+          {onRevision && suggestionCandidates.length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.candidates}>
+            {suggestionCandidates.map(revision => {
               const imported = !!scope && isProjectAgentRevisionImported(projectAgentRevisionKey(scope, revision));
               return <div key={revision.sourceMessageId}><span>{revision.title}</span><Button size="sm" disabled={imported} onClick={() => void add(revision)}>{imported ? tx.added : tx.add}</Button></div>;
             })}

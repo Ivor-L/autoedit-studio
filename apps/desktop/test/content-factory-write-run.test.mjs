@@ -16,7 +16,9 @@ test("a write run: the prompt carries its request, only the echoing answer is ta
     projects: [{ id: "p", title: "作品", createdAt: "now", scriptId: "s" }] });
 
   const id = agent.beginWriteRequest("p", { durationSeconds: 60, styleName: "财经博主", requirement: "  语气冲一点 " });
+  f.store.patchProject("p", { writeRequest: { ...f.store.currentFactory().projects[0].writeRequest, replyTo: { sessionId: "sess", userMessageId: "button-input" } } });
   const project = f.store.currentFactory().projects[0];
+  const ownedMessages = revision => [{ id: "button-input", role: "user", status: "complete", content: "Button input" }, { id: revision.sourceMessageId, role: "assistant", status: "complete", content: "Answer" }];
   assert.equal(project.writeRequest.id, id);
   assert.deepEqual(project.writeRequest.platforms, ["抖音", "视频号", "小红书", "B站"]);
   const prompt = agent.projectAgentPrompt(project, f.store.currentFactory().scripts[0], "{}", agent.quickActionRequest("write", true));
@@ -39,16 +41,16 @@ test("a write run: the prompt carries its request, only the echoing answer is ta
   assert.equal(first.angle, "讲给上班族");
   assert.equal(first.anchor, undefined, "empty optional fields are dropped");
   const publish = agent.parseProjectAgentPublish(firstMessage, "sess", false);
-  const retry = agent.decideWriteResult(project, first, publish, true);
+  const retry = agent.decideWriteResult(project, first, publish, true, undefined, ownedMessages(first));
   assert.equal(retry.kind, "retry");
   assert.match(retry.feedback, /^检查没过/); assert.match(retry.feedback, /说白了/); assert.match(retry.feedback, /需要再加/);
   assert.ok(retry.feedback.includes(id));
 
-  const second = agent.decideWriteResult({ writeRequest: { ...project.writeRequest, retried: true } }, first, publish, true);
+  const second = agent.decideWriteResult({ writeRequest: { ...project.writeRequest, retried: true } }, first, publish, true, undefined, ownedMessages(first));
   assert.equal(second.kind, "adopt", "after one fix round the answer is taken in as it is");
   assert.equal(second.check.ok, false);
   const good = agent.parseProjectAgentRevision(message(longBody), "sess", false);
-  const clean = agent.decideWriteResult(project, good, publish, true);
+  const clean = agent.decideWriteResult(project, good, publish, true, undefined, ownedMessages(good));
   assert.equal(clean.kind, "adopt");
   assert.equal(clean.check.ok, true);
 
