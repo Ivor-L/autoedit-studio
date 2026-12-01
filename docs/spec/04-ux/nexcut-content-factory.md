@@ -1111,8 +1111,10 @@ only explicit switch (or the existing deliberate new-profile completion) changes
 Legacy dropdown/manage/plus controls no longer occupy the sidebar header.
 
 Works keeps Todo/Doing/Done and owned exact task/source identities, but removes the
-library search, All/Avatar/Smart-edit and Archived selectors, and the library video drop
-zone/button. Video editing remains in Smart edit; Work-level recording/ASR is retained.
+library search and Archived selectors, and the library video drop zone/button. P2.12
+supersedes the earlier removal of All/Avatar/Smart edit: the top type filter defaults to
+All and includes independent owned cuts. Video intake remains in Smart edit;
+Work-level recording/ASR is retained.
 Compact type/status chips never stretch like progress bars. The text/link idea composer
 has reserved layout space and cannot cover card actions. No extra paid authorization.
 
@@ -1130,8 +1132,9 @@ apply ordinary-chat revisions, publish or discard unsaved text. Verify en/zh lig
 Latest user feedback supersedes the preceding manual board actions, duplicate discussion
 button, profile-wide giant editing form and full-width input footer.
 
-- Factory never loads/displays standalone Smart edit jobs. Smart edit stays independent.
-  Cards retain a native keyboard/pointer detail action and no duplicate type/start/archive
+- P2.12 supersedes the earlier standalone-edit exclusion: Factory reads and displays owned
+  independent cuts alongside creator records under All, with Avatar / Smart edit filters.
+  Cards retain a native keyboard/pointer detail action and no duplicate start/archive
   controls. P1.5 supersedes the earlier completion restriction: an actual done/completed edit
   or explicit manual done flag places a Work in Done, without cover/publication requirements.
   Hover/focus exposes Mark complete or Move back for manual overrides; touch exposes the
@@ -1431,3 +1434,40 @@ writing discussion once. Reopen/remount cannot create another Work or writing re
 Feedback402/timeout/invalid identity or state leaves a retryable error, does not navigate
 or authorize writing, and explicit retry reuses the already-created deduplicated Work.
 Existing ordinary Work opening, source inspection, completion and calendar focus remain inert.
+
+
+### Board type filter and independent edits (P2.12)
+The top shared SegmentedControl offers All / Avatar / Smart edit (全部 / 数字人 / 智能剪辑),
+defaulting to All. It changes only the local read-only projection, with native focus and
+Enter/Space activation; no model admission, job mutation, notice or media/Work creation.
+The earlier installed-screen decision excluding independent cuts is superseded only here.
+Search, archive and local-video intake controls are not restored.
+
+The minimal type partition follows existing record ownership, not inferred production
+media: every Factory Work (including an owned recording or a Work with an editJobId),
+source, saved candidate and calendar entry remains in the Avatar/creator lane. Independent
+engine cuts are the Smart edit lane. There is no persisted project-type discriminator;
+a recording does not convert a Work or duplicate its linked cut. All is the union in one
+Todo/Doing/Done board, Avatar excludes standalone cuts, and Smart edit excludes Factory
+records. Column counts and empty states use the selected union. Existing Factory origin
+selection, manual completion/drag, source actions and P2.11 intentional creation stay intact.
+
+The existing buildSmartEditBoard projection is authoritative: at most 500 entries; a proven
+account, a matching profile or default-only untagged job, valid identity/status and no
+link from ANY local Work. Archived, other-profile and other-account Work links still win.
+Unknown/foreign ownership never inherits the active account. Only done is Done; every
+other valid engine status, including failed/review/planned/draft, is inspectable in Doing.
+Archived Factory Works remain hidden; no duplicate linked-edit representation is shown.
+
+The existing cancellable GET reader uses a 15-second deadline, non-overlapping 4-second
+polls only while the authoritative owned independent projection contains queued/running
+jobs, and stops on terminal-only replies, read errors, scope change or unmount. Loading
+and an explicit Retry are visible in All/Smart edit without hiding otherwise available
+Factory data. HTTP402/503, timeout and malformed reads never resubmit a task or poll
+through an error. Filter clicks never fetch; only explicit Retry restarts a failed read.
+Late results and stale/unmounted card handlers cannot cross scope or navigate. Activating
+a cut reuses the exact existing Smart edit detail route, without writing a notice.
+
+Explicit text/link capture or repost reveals its current owned source through Smart edit
+filtering by selecting All, then focuses the authoritative source/linked Work once. It
+does not redispatch a duplicate link or repeatedly reset subsequent manual filtering.

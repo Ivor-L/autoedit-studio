@@ -567,3 +567,27 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   docs585pass. Old TopicBoard overlay fails actual automatic-writing behavior, current
   full path dispatches once. Fixture missing batchId and per-open
   request-baseline errors were corrected, not claimed as product regressions.
+
+
+## P2.12 board type filter and independent edit projection
+- Root cause: the authoritative SmartEditBoard projection existed but Factory had no
+  reader/filter/card wiring. Shared localized All / Avatar / Smart edit defaults to All.
+  Creator records (including recorded Works, sources/candidates/calendar) remain Avatar;
+  independently owned cuts occupy Smart edit. All unions selected counts and columns.
+- Reuse exact ownership/default-only untagged/500-entry/ANY linked-project dedup rules,
+  even archived/foreign-profile links. GET-only loading and15-second deadline/4-second
+  active observation stop on error/terminal/scope/disposal. Explicit Retry never submits
+  another task; stale/unmounted card clicks cannot navigate or write a notice.
+- Compile-valid535e1d6 overlay fails missing filter and missing standalone cards, with
+  Console0/network0. Real Factory/store/clients/EditPage, only HTTP/IPC edges replaced.
+  HTTP402/503, timeout/deadline, malformed JSON/shape, retry, lateowner/profile/unmount
+  covered. Preserve P1.5 completion/drag and P2.11 saved-start/receipt failures.
+- Parent found capture/repost under Smart edit hid its source; two public tests first
+  failed actual reveal behavior (fix-p2.12-focus-red.log), then passed after one-shot
+  reveal to All and source focus. Later manual filtering is not overridden. Source group
+ 22pass/0skip; combined final103pass/0skip (fix-p2.12-final-tests.log). Parent lint/types/
+  fullbuildJS/docs585 pass. No Main I/O or B/E change.
+- FullCSS24CDP variants en/zh light/dark1280/390, real coordinates/Enter/Space/exact cut
+  route and clipping/hit/Console0/network0 checks. Parent viewed UGVrMY gallery screenshot
+ 1796162542544. Existing board18screenshots and source/workspace paths retained.
+  No installed-package/lifecycle/paid-provider or production claim.

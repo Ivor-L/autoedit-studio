@@ -86,6 +86,7 @@ window.fetch = async (value, init = {}) => {
   }
   if (savedCandidate && path === "/api/cloud/content/topics/saved/feedback" && method === "PUT") { savedCandidate = false; return response({ item: { id: "saved", brief: { ...brief, recommendationId: "saved", batchId: "saved-batch" }, feedback: "selected" } }); }
   if (method !== "GET") { unexpected.push(method + ":" + path); throw Error("No paid/mutation HTTP permitted"); }
+  if (path === "/api/jobs") return new Response("[]");
   if (path === "/api/presets" || path === "/api/effects") return new Response("[]");
   if (path === "/api/cloud/content/avatars") return response({ items: [] });
   if (path === "/api/cloud/content/profiles") return response({ profiles: [profile], defaultProfileId: "profile", activeProfileId: "profile" });

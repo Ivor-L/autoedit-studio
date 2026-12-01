@@ -41,6 +41,7 @@ window.fetch = (async (input, init = {}) => {
   requests.push({ path, method, body });
   if (path === "/profiles") return response({ profiles: [{ ...baselineProfile("Offline", "Evidence"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 });
   if (path === "/inspirations" && method === "GET") { if (listFails) throw Error("Offline read"); return response({ items: sources, nextCursor: null }); }
+  if (path === "/api/jobs" && method === "GET") return new Response("[]");
   if (path === "/topics/library") return response({ items: [], nextCursor: null });
   if (path === "/calendar") return response({ items: [], workerAvailable: false });
   const id = path.split("/")[2];
@@ -87,6 +88,17 @@ async function probe(scenario: string) {
     for (const [id, label] of Object.entries({ fetching: "解析中", transcribing: "转写中", analyzing: "拆解中", credits: "积分不足", no_content: "没取到内容", failed: "拆解失败", ready: "拆好" })) check(card(id)?.innerText.includes(label), "distinct authoritative stage " + label);
     check(document.querySelectorAll('[data-action="cancel-source"]').length === 3, "active cards expose cancel");
     check(button("failed", "retry-source") && button("no_content", "supplement-source"), "explicit retry/supplement");
+  } else if (scenario === "capture-filter" || scenario === "new-filter") {
+    await render(scenario === "capture-filter" ? [source("new", "fetching")] : []);
+    await click(document.querySelectorAll<HTMLButtonElement>('[data-topic-board] [role="radio"]')[2]);
+    check(cards().length === 0, "Smart edit hides creator sources");
+    const before = mutations().length; await add();
+    await wait(() => !!card("new"), "explicit link capture reveals source through type filter");
+    check(document.querySelectorAll('[data-topic-board] [role="radio"]')[0]?.getAttribute("aria-checked") === "true", "capture resets type to All");
+    check(mutations().length === before + (scenario === "capture-filter" ? 0 : 1), "capture retains authoritative admission count");
+    check(document.activeElement?.closest("[data-topic-card]") === card("new"), "captured source focused after filter reset");
+    await click(document.querySelectorAll<HTMLButtonElement>('[data-topic-board] [role="radio"]')[2]);
+    check(!card("new") && document.querySelectorAll('[data-topic-board] [role="radio"]')[2]?.getAttribute("aria-checked") === "true", "handled capture cannot override later manual filter");
   } else if (scenario === "capture") {
     await render([]); await add(); await wait(() => !!card("new"), "link immediately inserts authoritative source");
     check(!document.querySelector("[data-link-job]"), "no duplicate pending job card");

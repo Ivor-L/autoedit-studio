@@ -5,6 +5,9 @@
 .iteration-memory { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2, 8px); }
 .iteration-memory textarea { flex:1 1 100%; }
 /* Board: one native navigation target per card; automatic stage chips stay compact. */
+.iteration-board-filter { display:flex; flex-wrap:wrap; margin-bottom:var(--space-4, 16px); min-width:0; }
+.iteration-board-filter .settings-segment { max-width:100%; }
+.iteration-board-filter .settings-segment-item { min-height:32px; }
 .iteration-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4, 16px); align-items:start; }
 .iteration-column { min-width:0; display:grid; gap:var(--space-2, 8px); align-content:start; }
 .iteration-column .iteration-column-heading { margin:0 0 var(--space-1, 4px); padding:var(--space-2, 8px) 0; font-size:var(--text-sm); font-weight:var(--font-weight-medium); color:var(--ds-text-secondary); display:flex; gap:var(--space-2, 8px); align-items:center; }
@@ -32,6 +35,7 @@
 .iteration-breakdown-topic { padding:var(--space-3, 12px); display:grid; gap:var(--space-2, 8px); }
 .iteration-status { color:var(--ds-text-secondary); font-size:var(--text-sm); }
 @media (max-width:760px) {
+  .iteration-board-filter .settings-segment-item { min-height:44px; }
   .iteration-board,.iteration-factors,.iteration-form-grid { grid-template-columns:minmax(0,1fr); }
   .iteration-topic .iteration-topic-open { min-height:44px; }
 }

@@ -60,7 +60,7 @@ app.whenReady().then(async () => {
     await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...inputPoint});
     evidence.pointerFocus=await run('(()=>{const n=document.querySelector(".cf-composer-box"),d=document.querySelector(".cf-library-dock"),c=getComputedStyle(n),s=getComputedStyle(d);return{outline:c.outlineStyle,border:s.borderTopWidth,background:s.backgroundColor,position:s.position}})()');
     if(evidence.pointerFocus.outline!=="none"||parseFloat(evidence.pointerFocus.border)!==0||evidence.pointerFocus.background!=="rgba(0, 0, 0, 0)"||evidence.pointerFocus.position!=="absolute")throw Error("Floating pointer focus regression "+JSON.stringify(evidence.pointerFocus));
-    await run('(()=>{const controls=document.querySelectorAll("[data-topic-card] button");controls[controls.length-1].focus()})()');
+    await run('(()=>{const controls=document.querySelectorAll("[data-topic-board] button");controls[controls.length-1].focus()})()');
     await key("Tab","Tab",9);
     await run('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
     evidence.inputKeyboardFocus=await run('getComputedStyle(document.querySelector(".cf-composer-box")).outlineStyle');
@@ -160,7 +160,8 @@ app.whenReady().then(async () => {
   assert.deepEqual(evidence.accountGuards,[...(["foreign","signed-out","failure"].map(mode=>({mode,viaDrag:false,unchanged:true}))),{mode:"foreign",viaDrag:true,unchanged:true}]);
   assert.deepEqual(evidence.titleEdit,{id:"cover",topic:"done",editStatus:"done",column:"done"});
   assert.equal(evidence.boundaries.prompts,0); assert.deepEqual(evidence.boundaries.unexpected,[]);
-  assert.ok(!evidence.boundaries.requests.some(row => row.path.startsWith("/api/jobs")), "Factory never fetches standalone engine jobs");
+  assert.ok(evidence.boundaries.requests.some(row => row.path === "/api/jobs" && row.method === "GET"), "P2.12 reads owned standalone jobs without admission");
+  assert.ok(evidence.boundaries.requests.filter(row => row.path.startsWith("/api/jobs")).every(row => row.path === "/api/jobs" && row.method === "GET"), "No task detail, mutation or paid engine path during board inspection");
   assert.deepEqual(evidence.selectionRetries,["402","timeout","malformed"]);
   assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),Array.from({length:7},()=>({path:"/topics/candidate/feedback",method:"PUT"})), "Only deliberate detail CTA/retry writes feedback; no paid admission");
 });

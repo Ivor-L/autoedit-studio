@@ -751,3 +751,16 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   one handoff even under double-click. Ordinary board opening/completion remain inert.
 - The board fixture's original drag/manual completion/scope/keyboard/18screenshot assertions
   remain. FullCSS en/zh light/dark1280/390, Console0/network0 and real coordinate CTA.
+
+
+### E2E-NEXCUT-board-type-filter (P2.12)
+- Compile the 535e1d6 overlay: missing shared filter and standalone jobs fail behaviorally.
+- Production Factory: All / Avatar / Smart edit, exact counts, one linked representation,
+  proven owner/profile, default-only untagged jobs and the 500-entry bound.
+- GET-only deadline/402/503/timeout/malformed failures stop polling; explicit Retry,
+  scope/owner changes and disposal reject late data. Open the exact existing cut.
+- Capture/repost a link while Smart edit is selected: All reveals and focuses the source;
+  duplicate admission remains zero, new capture admits once, later filtering stays local.
+- Preserve manual completion/drag, source actions, P2.11 saved automatic writing and
+  existing workspace interactions. Full global/scoped CSS, en/zh light/dark1280/390,
+  coordinate/keyboard controls, bounds/hit targets and Console0/network0.

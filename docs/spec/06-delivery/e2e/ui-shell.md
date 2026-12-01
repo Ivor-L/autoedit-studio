@@ -4538,3 +4538,38 @@ installed default-profile CDP observations supplement offline fixtures.
   coordinate clicks, bounds/overflow/hit-target checks, Console0 and actual network0 use
   disposable ended Electron profiles. This is offline candidate evidence, not an installed
   lifecycle or real paid-provider acceptance claim.
+
+
+### E2E-NEXCUT-P2-12
+
+- Enter via ContentFactoryPage → InspirationPage → TopicBoard with real stores and cloud/
+  engine clients. All is selected; the shared All / Avatar / Smart edit radiogroup retains
+  English/Chinese labels, native keyboard focus and Enter/Space operation. Compiled 535e1d6
+  overlays fail specifically for the missing filter and missing standalone integration.
+- In one board, count all creator Works (including a recording-linked Work), source, saved
+  candidate and calendar cards plus independent cuts. Avatar retains all creator records;
+  Smart edit shows only proven independent cuts; All is their deduplicated union. Failed
+  cuts stay Doing; done moves to Done through GET observation. Verify filtered counts,
+  empty columns, archived Works, other accounts/profiles, default-only untagged jobs,
+  unknown owner/status/profile and duplicate IDs. The 500-entry limit and every valid non-done status are exercised. Every local editJobId link wins even if
+  its Work is archived, foreign-account or other-profile. Reuse the authoritative projection.
+- Click a visible cut: only its existing EditPage exact detail is read, without mutation,
+  model dispatch, Work/media generation or notice creation. Stale owner/profile/unmounted
+  buttons are inert; held old replies cannot replace new scoped data. Unmount stops polls.
+- Exercise active→done, active→HTTP failure,402/503, thrown timeout, malformed envelope/JSON
+  and 15-second held read. All retains available creator data while loading/failing. Smart
+  edit exposes error/Retry with correct zero counts, never auto-retries after time advances;
+  explicit Retry is a single GET and keeps the selected filter. Hidden/unknown/linked jobs
+  do not keep polling alive. Filter clicks do not fetch or admit paid work.
+- `apps/desktop/test/factory-board-filter-user-path.test.mjs` mocks only HTTP/host edges;
+  full built global CSS + scoped CSS, actual coordinate clicks, 24 screenshots in an HTML
+  gallery (en/zh × light/dark ×1280/390 ×three filters), viewport/card overflow/clipping,
+  minimum hit areas, Console0/network0 and keyboard selection. Use the real narrow shell
+  fixture `--ds-main-pane-min-width:0`, disposable profiles and stopped Electron children.
+- Adjacent library-board-layout retains all 18 screenshots, completion/drag/keyboard/scope,
+  P2.11 one-shot automatic candidate marker and402/timeout/malformed selection retries.
+  Source-board and breakdown-detail fixtures allow only the newly legitimate empty GET
+  `/api/jobs` edge, retaining inert inspection assertions; saved-start still reaches the
+  real Work discussion. Work-stepper workspace keeps real stores and legal profile/
+  reference/publication receipts. Offline candidate evidence is not installed lifecycle,
+  paid-provider, deployment or release acceptance.

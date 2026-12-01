@@ -65,7 +65,7 @@ window.fetch = (async (input, init = {}) => {
   if (path === "/calendar/scheduled") return response({ item: items[0] });
   if (path === "/avatars") return response({ avatars: [], items: [] });
   if (path === "/api/presets") return new Response("[]");
-  if (path === "/api/jobs") { unexpected.push("standalone job listing"); return new Response(JSON.stringify([{ id: "engine-only", title: "Standalone smart edit MUST NOT show", accountId: "owner", status: "done" }])); }
+  if (path === "/api/jobs") return new Response(JSON.stringify(empty ? [] : [{ id: "engine-only", title: "Standalone owned smart edit", accountId: "owner", profileId: "default", status: "done" }]));
   unexpected.push(method + " " + path); throw Error("Unexpected network " + path);
 }) as typeof fetch;
 await ensureFactoryLoaded(); await loadProfiles(true);
@@ -110,7 +110,8 @@ function layout() {
   const reserved = parseFloat(getComputedStyle(scroll.querySelector(".page-frame")!).paddingBottom);
   if (dr.bottom > innerHeight + 1 || sr.height < 200 || (sr.bottom > dr.top + 1 && reserved < dr.height + 20)) violations.push("footer lacks reserved content space");
   if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1) for (const node of document.querySelectorAll("[data-topic-card]")) if (node.getBoundingClientRect().bottom > dr.top) violations.push("last card hidden under footer");
-  if (document.querySelector('[data-smart-edit-card], .iteration-board-controls, [data-local-video-intake], input[type="file"], [data-topic-board] input, [data-topic-board] [role="group"]')) violations.push("removed UI returned");
+  if (document.querySelector('.iteration-board-controls, [data-local-video-intake], input[type="file"], [data-topic-board] input, [data-topic-board] [role="group"]')) violations.push("removed UI returned");
+  if (document.querySelectorAll("[data-smart-edit-card]").length !== (empty ? 0 : 1)) violations.push("owned standalone edit integration");
   for (const key of ["project:archived", "project:foreign", "project:other-profile", "inspiration:linked-source", "recommendation:linked", "calendar:linked-calendar"]) if (card(key)) violations.push("scope/dedup: " + key);
   for (const node of document.querySelectorAll<HTMLElement>("[data-topic-card]")) {
     const r = node.getBoundingClientRect();
@@ -228,5 +229,5 @@ Object.assign(window, { factoryBoardProbe: {
     check(column("project:pending") === "todo", "Safety checks preserve derived Todo");
     return { staleClickBlocked: true, staleActionBlocked: true, forgedDropBlocked: true, endedDragBlocked: true, staleDragBlocked: true, mismatchedDragBlocked: true, nonDoneDropBlocked: true };
   },
-  result() { check(!unexpected.length && !prompts, "No engine-only reads, IPC, or models: " + JSON.stringify(unexpected)); return { requests, unexpected, prompts, saves, empty }; },
+  result() { check(!unexpected.length && !prompts, "Only expected reads, no unexpected IPC or models: " + JSON.stringify(unexpected)); return { requests, unexpected, prompts, saves, empty }; },
 } });
