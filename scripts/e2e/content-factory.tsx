@@ -531,6 +531,8 @@ async function checkSelection(scope: ParentNode = document) {
   const results = step("script").querySelector<HTMLElement>("[data-script-options]")!;
   const setup = step("script").querySelector<HTMLElement>(".cf-script-settings")!;
   assert(results && !setup.contains(results) && results.classList.contains("cf-form-panel"), "results have their own plate below setup");
+  assert(step("script").querySelector('[data-script-step="choose"]') && !briefInput(), "after generating, the card moves to step two (挑方案) and folds the request");
+  assert(setup.querySelector(".cf-script-request-text")?.textContent === requestedBrief, "step two still shows the request it answered");
   assert(step("script").querySelectorAll("[data-script-title]").length === 10 && step("script").querySelectorAll(".cf-version-copy p").length === 4, "five titles precede readable paragraphs in each version");
   click(step("script").querySelector<HTMLButtonElement>('[data-script-card="1"] [data-script-title="1"]')!);
   assert(submitButton().disabled, "choosing a headline alone never chooses a script");
@@ -544,15 +546,21 @@ async function checkSelection(scope: ParentNode = document) {
   click(document.querySelector<HTMLButtonElement>('[data-action="project-back"]')!);
   await until(() => card("三秒开头"), "return before merged brief persistence check");
   click(card("三秒开头")!.querySelector<HTMLButtonElement>(".cf-idea-open")!);
+  await until(() => step("script").querySelector('[data-script-step="choose"]'), "a Work with options reopens on step two");
+  click(step("script").querySelector<HTMLButtonElement>('[data-action="edit-script-request"]')!);
   await until(() => briefInput()?.value === requestedBrief, "merged creative brief survives project reopening");
+  assert(step("script").querySelector('[data-action="view-script-options"]')?.textContent === "查看方案（2）", "step one can return to the existing options without regenerating");
   assert(currentFactory().projects.find(item => item.inspirationId === "i1")!.id === openedProjectId, "reopen preserves exact project/source identity");
   type(step("script").querySelector<HTMLTextAreaElement>("[data-script-requirement]")!, "换一个开场角度");
   click(step("script").querySelector<HTMLButtonElement>('[data-action="generate-script"]')!);
-  await until(() => !(step("script").querySelector('[data-action="generate-script"]') as HTMLButtonElement).disabled, "regeneration settles");
+  await until(() => step("script").querySelector('[data-script-step="choose"]'), "regeneration returns to step two");
   assert(currentFactory().scripts.some(item => item.body === script && item.mode === "ai"), "regeneration preserves selection");
-  assert(briefInput().value === "换一个开场角度" && currentFactory().scripts.some(item => item.body === script && item.creationBrief === "换一个开场角度"), "regeneration retains merged brief and selected body independently");
+  assert(step("script").querySelector(".cf-script-request-text")?.textContent === "换一个开场角度" && currentFactory().scripts.some(item => item.body === script && item.creationBrief === "换一个开场角度"), "regeneration retains merged brief and selected body independently");
+  click(step("script").querySelector<HTMLButtonElement>('[data-action="edit-script-request"]')!);
   scriptFailure = true; click(step("script").querySelector<HTMLButtonElement>('[data-action="generate-script"]')!);
   await until(() => step("script").querySelector('[role="alert"]'), "generation failure is visible");
+  assert(step("script").querySelector('[data-script-step="request"]'), "a failed generation stays on step one with its error");
+  click(step("script").querySelector<HTMLButtonElement>('[data-action="view-script-options"]')!);
   assert(step("script").querySelector('[data-script-version][aria-pressed="true"]') && currentFactory().scripts.some(item => item.body === script), "generation failure retains chosen option");
   scriptFailure = false;
   click(step("script").querySelector<HTMLButtonElement>('[data-action="edit-selected-script"]')!);
@@ -975,7 +983,7 @@ Object.assign(window, {
     const manual = document.querySelector<HTMLTextAreaElement>(".cf-body-input")!;
     manual.focus();
     await Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {})));
-    assert(getComputedStyle(manual).boxShadow === "none" && getComputedStyle(manual).outlineStyle === "none" && manual.getBoundingClientRect().height <= 300, "manual body stays compact without focus stroke");
+    assert(getComputedStyle(manual).boxShadow === "none" && getComputedStyle(manual).outlineStyle === "none" && manual.getBoundingClientRect().height >= 300 && manual.getBoundingClientRect().height <= innerHeight * 0.7 + 1, "manual body is tall enough to read, bounded by the window, without focus stroke");
     assert(document.documentElement.scrollWidth <= innerWidth, "authoring has no horizontal overflow");
     return { compact: true, focus: true, theme };
   },

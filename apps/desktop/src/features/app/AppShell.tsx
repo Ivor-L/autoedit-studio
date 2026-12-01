@@ -34,6 +34,8 @@ import { LoginGate, UpgradeGate, useAccount } from "../autoedit/AutoeditAccount"
 import { useAppShellRuntime } from "./useAppShellRuntime";
 import { useAccountModelCatalog } from "./useAccountModelCatalog";
 import { isContentFactoryPage } from "../content-factory/pages";
+import { toggleWorkDiscussion, useWorkDiscussion } from "../content-factory/workDiscussion";
+import { useFactoryText } from "../content-factory/text";
 import { useCreatorJobObserver } from "../creator/useCreatorJobObserver";
 import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
 
@@ -127,6 +129,12 @@ export function AppShell() {
     });
   }, [page, ready, workPanelOpen]);
 
+  // Content-factory pages: the panel button shows the Work's AI discussion; the files/browser
+  // work panel belongs to conversations and is not shown here (its own state is untouched).
+  const factoryPage = isContentFactoryPage(page);
+  const workDiscussion = useWorkDiscussion();
+  const factoryTx = useFactoryText();
+  const shellPanelShown = !factoryPage && presentedWorkPanelOpen;
   const pendingWorkPanelWidth = workPanelLayout({
     containerWidth: shellWidth,
     sidebarWidth,
@@ -229,7 +237,7 @@ export function AppShell() {
                 <div
                   className={cx(
                     "main-titlebar",
-                    presentedWorkPanelOpen && "work-panel-open",
+                    shellPanelShown && "work-panel-open",
                   )}
                 >
                   {sidebarCollapsed && (
@@ -320,7 +328,7 @@ export function AppShell() {
             </section>
           )}
 
-          {(presentedWorkPanelOpen || workPanelExiting) && (
+          {!factoryPage && (presentedWorkPanelOpen || workPanelExiting) && (
             <Suspense
               fallback={
                 <aside
@@ -357,11 +365,12 @@ export function AppShell() {
           <TooltipButton
             type="button"
             className="app-work-panel-toggle no-drag"
-            tooltip={workPanelToggleTooltip}
-            ariaLabel={workPanelToggleTooltip}
-            aria-pressed={workPanelOpen || presentedWorkPanelOpen}
-            disabled={!activeSessionId && !presentedWorkPanelOpen && !workPanelExiting}
-            onClick={togglePresentedWorkPanel}
+            tooltip={factoryPage ? factoryTx.aiDiscussion : workPanelToggleTooltip}
+            ariaLabel={factoryPage ? factoryTx.aiDiscussion : workPanelToggleTooltip}
+            aria-pressed={factoryPage ? workDiscussion.open : workPanelOpen || presentedWorkPanelOpen}
+            disabled={factoryPage ? !workDiscussion.available : !activeSessionId && !presentedWorkPanelOpen && !workPanelExiting}
+            data-work-discussion-toggle={factoryPage || undefined}
+            onClick={factoryPage ? toggleWorkDiscussion : togglePresentedWorkPanel}
           >
             <span className="app-work-panel-toggle-icon" aria-hidden>
               <IconPanel size={15} />

@@ -1422,3 +1422,21 @@
 .cf-output-panel .cf-step-actions { gap: 6px; }
 .cf-output-panel .cf-step-actions > .btn { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 1100px) { .cf-output-frame.cf-video-slot { max-height: 360px; } }
+
+/* 文案 column layout (2026-11-30): 资料 folds into the AI settings, inputs grow with their text,
+   and the selects keep a readable width instead of three fields squeezed into one row. */
+.cf-script-column .cf-editor-side .cf-form-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cf-script-column .cf-editor-side .cf-form-body > .cf-field { grid-column: 1 / -1; }
+.cf-script-column [data-script-requirement] { min-height: 112px; max-height: 45vh; field-sizing: content; resize: vertical; }
+.cf-project-route .cf-script-column .cf-body-input { height: auto; min-height: 320px; max-height: 70vh; field-sizing: content; resize: vertical; }
+.cf-script-settings .project-materials { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.cf-script-settings .project-materials-header strong { font-size: var(--text-sm); font-weight: var(--font-weight-normal); color: var(--ds-text-secondary); }
+.cf-script-settings .project-materials-entry-actions > .btn { white-space: nowrap; }
+.cf-script-settings .project-materials-dropzone:not(.has-materials) { min-height: 0; padding: 6px 8px; margin-top: 8px; }
+
+/* 挑方案 step: the request shrinks to two lines with 修改要求; options get the space. */
+.cf-script-request { gap: 10px; }
+.cf-script-request-row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.cf-script-request-text { flex: 1; min-width: 0; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ds-text-secondary); font-size: var(--text-sm); line-height: var(--leading-normal); white-space: pre-wrap; }
+.cf-script-request-row > .btn { flex: none; white-space: nowrap; margin-top: -4px; }
+.cf-script-column .cf-editor-side .cf-form-body > .cf-view-options { grid-column: 1 / -1; justify-self: start; }

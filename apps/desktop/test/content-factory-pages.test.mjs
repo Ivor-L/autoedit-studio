@@ -99,13 +99,16 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
   const steps = [...html.matchAll(/data-step="(\w+)"/g)].map((match) => match[1]);
   assert.deepEqual(steps, ["script", "presenter", "edit"]);
-  assert.ok(html.includes('aria-label="灵感/创作要求"'), "one merged idea/brief input");
+  // A Work with a chosen AI script opens on step two (挑方案): the request shrinks to one line.
+  assert.match(html, /data-script-step="choose"/);
+  assert.ok(!html.includes("data-script-requirement") && html.includes('data-action="edit-script-request"'), "request folded with 修改要求");
   assert.match(html, /cf-step done [^"]*" data-step="script"/);
   assert.ok(html.includes("大家好啊。</p>"), "chosen AI script appears as a selected option");
   assert.match(html, /data-action="select-script-version"/);
   assert.ok(!html.includes('aria-label="正文" placeholder='), "AI mode has no body input");
   assert.ok(html.includes("5 字 · 约 1 秒"));
-  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
+  for (const label of ["写作风格", "目标时长", "生成几版"]) assert.ok(!html.includes(`>${label}<`), `${label} stays in step one`);
+  for (const label of ["数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
     assert.ok(html.includes(label), label);
   }
   assert.ok(!html.includes('<input aria-label="标题"'), "the project name replaces the editable script title");

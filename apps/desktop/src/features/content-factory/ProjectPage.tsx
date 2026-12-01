@@ -110,8 +110,7 @@ export function ProjectPage({ project, script, tx, onBack }: {
         <ErrorNote error={deleteError} tx={tx} />
         <ol className="cf-steps">
           <li className={`cf-step ${stages.script} cf-script-column`} data-step="script">
-            <ProjectMaterials project={project} />
-            {script ? <ScriptEditor key={script.id} draft={script} initialBrief={initialBrief} reference={reference} materials={materialInputs} revision={revision} discussion={discussion} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx}
+            {script ? <ScriptEditor key={script.id} draft={script} initialBrief={initialBrief} reference={<>{reference}<ProjectMaterials project={project} /></>} materials={materialInputs} revision={revision} discussion={discussion} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx}
               heading={<StepHeading state={stages.script} label={tx.stages.script} tx={tx} extra={<ScriptModeSwitch draft={script} tx={tx} />} />} /> : null}
           </li>
           <Step stage="presenter" state={stages.presenter} label={tx.stages.presenter} tx={tx}>

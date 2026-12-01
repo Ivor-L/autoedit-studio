@@ -1,4 +1,5 @@
-// Manual mode edits a script; AI mode generates candidates and explicitly selects one.
+// Manual mode edits a script; AI mode generates candidates and explicitly selects one, in two
+// steps so the card stays short: 填要求 (request and settings) → 挑方案 (the generated options).
 // Only a chosen candidate changes the existing persisted draft body.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Field, SegmentedControl, Select, Textarea } from "../../components/ui";
@@ -56,6 +57,8 @@ export function ScriptEditor({ draft, topic, styleNames, tx, topicBrief, heading
   }, [revision, draft.id]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // A Work that already has options opens on them; a successful generation moves there too.
+  const [step, setStep] = useState<"request" | "choose">(() => draft.body.trim() || draft.versions?.length ? "choose" : "request");
   const alive = useRef(true), locked = useRef(false), generation = useRef(0);
   useEffect(() => {
     alive.current = true;
@@ -118,6 +121,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx, topicBrief, heading
           const next = result.versions ?? [];
           setVersions(next);
           edit({ versions: next });
+          if (next.length) setStep("choose");
         }
       } catch (err) {
         // Keep the key while the job may still finish (still writing, or the page was left).
@@ -144,38 +148,7 @@ export function ScriptEditor({ draft, topic, styleNames, tx, topicBrief, heading
       {discussion}
     </div>
   </section>;
-  return <div className="cf-editor cf-ai-editor" data-ai-script-editor>
-    <aside className="cf-script-settings cf-form-panel cf-editor-side" aria-label={tx.generate}>
-      {heading}
-      <div className="cf-form-body">
-        <div className="cf-field-wide"><Field label={tx.scriptRequirement}>
-          <Textarea aria-label={tx.scriptRequirement} data-script-requirement rows={3} placeholder={tx.scriptRequirementPh} value={requirement} disabled={busy}
-            onChange={(event) => edit({ creationBrief: event.currentTarget.value })} />
-        </Field>{requirement.length > CREATION_BRIEF_MAX ? <p className="cf-error" role="alert">{tx.creationBriefTooLong}</p> : null}</div>
-        {reference}
-        <Field label={tx.scriptStyle}><Select aria-label={tx.scriptStyle} data-script-style value={draft.styleName ?? ""} disabled={busy}
-          onChange={(event) => edit({ styleName: event.currentTarget.value || undefined })}>
-          <option value="">{tx.noStyle}</option>
-          {styleNames.map((name) => <option key={name} value={name}>{name}</option>)}
-          {draft.styleName && !styleNames.includes(draft.styleName) ? <option value={draft.styleName}>{draft.styleName}</option> : null}
-        </Select></Field>
-        <Field label={tx.scriptDuration}><Select aria-label={tx.scriptDuration} data-script-duration value={duration} disabled={busy} onChange={(event) => setDuration(Number(event.currentTarget.value))}>
-          {DURATIONS.map((value) => <option key={value} value={value}>{value} {tx.seconds}</option>)}
-        </Select></Field>
-        <div className="cf-field"><span className="cf-label">{tx.scriptVersions}</span>
-          <SegmentedControl className="settings-segment-contrast" label={tx.scriptVersions} value={String(versionCount)} disabled={busy} onChange={(value) => setVersionCount(Number(value))}
-            options={VERSION_COUNTS.map((value) => ({ value: String(value), label: String(value) }))} />
-        </div>
-        <ErrorNote error={error} tx={tx} />
-        <div className="cf-side-actions">
-          <small className="cf-note">{quote.quote ? qtx.estimate : quote.error ? qtx.unavailable : qtx.waiting}</small>
-          <Button variant="primary" disabled={!canGenerate} title={source ? undefined : tx.generateNeeds} data-action="generate-script" onClick={() => void generate()}>
-            <IconSparkles size={14} aria-hidden /> {busy ? tx.generating : quotedLabel(tx.generate, quote.quote, i18n.language)}
-          </Button>
-        </div>
-      </div>
-    </aside>
-    {choices.length ? <section className="cf-script-options cf-form-panel" aria-label={tx.scriptOptions} data-script-options>
+  const optionsList = <section className="cf-script-options cf-form-panel" aria-label={tx.scriptOptions} data-script-options>
       <div className="cf-discovery-row"><strong>{tx.scriptOptions}</strong>
         {draft.body.trim() ? <Button size="sm" data-action="edit-selected-script" onClick={() => edit({ mode: "own" })}>{tx.editSelectedScript}</Button> : null}
       </div>
@@ -203,7 +176,50 @@ export function ScriptEditor({ draft, topic, styleNames, tx, topicBrief, heading
           </article>;
         })}
       </div>
-    </section> : null}
-    {choices.length ? discussion : null}
+    </section>;
+  if (step === "choose" && choices.length) return <div className="cf-editor cf-ai-editor" data-ai-script-editor data-script-step="choose">
+    <section className="cf-script-settings cf-form-panel cf-script-request" aria-label={tx.scriptRequirement}>
+      {heading}
+      <div className="cf-script-request-row">
+        <p className="cf-script-request-text">{requirement}</p>
+        <Button size="sm" variant="ghost" data-action="edit-script-request" onClick={() => setStep("request")}>{tx.editScriptRequest}</Button>
+      </div>
+    </section>
+    {optionsList}
+    {discussion}
+  </div>;
+  return <div className="cf-editor cf-ai-editor" data-ai-script-editor data-script-step="request">
+    <aside className="cf-script-settings cf-form-panel cf-editor-side" aria-label={tx.generate}>
+      {heading}
+      <div className="cf-form-body">
+        <div className="cf-field-wide"><Field label={tx.scriptRequirement}>
+          <Textarea aria-label={tx.scriptRequirement} data-script-requirement rows={3} placeholder={tx.scriptRequirementPh} value={requirement} disabled={busy}
+            onChange={(event) => edit({ creationBrief: event.currentTarget.value })} />
+        </Field>{requirement.length > CREATION_BRIEF_MAX ? <p className="cf-error" role="alert">{tx.creationBriefTooLong}</p> : null}</div>
+        {reference}
+        <Field label={tx.scriptStyle}><Select aria-label={tx.scriptStyle} data-script-style value={draft.styleName ?? ""} disabled={busy}
+          onChange={(event) => edit({ styleName: event.currentTarget.value || undefined })}>
+          <option value="">{tx.noStyle}</option>
+          {styleNames.map((name) => <option key={name} value={name}>{name}</option>)}
+          {draft.styleName && !styleNames.includes(draft.styleName) ? <option value={draft.styleName}>{draft.styleName}</option> : null}
+        </Select></Field>
+        <Field label={tx.scriptDuration}><Select aria-label={tx.scriptDuration} data-script-duration value={duration} disabled={busy} onChange={(event) => setDuration(Number(event.currentTarget.value))}>
+          {DURATIONS.map((value) => <option key={value} value={value}>{value} {tx.seconds}</option>)}
+        </Select></Field>
+        <div className="cf-field"><span className="cf-label">{tx.scriptVersions}</span>
+          <SegmentedControl className="settings-segment-contrast" label={tx.scriptVersions} value={String(versionCount)} disabled={busy} onChange={(value) => setVersionCount(Number(value))}
+            options={VERSION_COUNTS.map((value) => ({ value: String(value), label: String(value) }))} />
+        </div>
+        <ErrorNote error={error} tx={tx} />
+        {choices.length ? <Button size="sm" variant="ghost" className="cf-view-options" data-action="view-script-options" disabled={busy} onClick={() => setStep("choose")}>{tx.viewScriptOptions(choices.length)}</Button> : null}
+        <div className="cf-side-actions">
+          <small className="cf-note">{quote.quote ? qtx.estimate : quote.error ? qtx.unavailable : qtx.waiting}</small>
+          <Button variant="primary" disabled={!canGenerate} title={source ? undefined : tx.generateNeeds} data-action="generate-script" onClick={() => void generate()}>
+            <IconSparkles size={14} aria-hidden /> {busy ? tx.generating : quotedLabel(tx.generate, quote.quote, i18n.language)}
+          </Button>
+        </div>
+      </div>
+    </aside>
   </div>;
 }
+
