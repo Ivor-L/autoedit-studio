@@ -3,7 +3,7 @@ import { Button, Input } from "../../components/ui";
 import { IconChevronLeft } from "../../components/icons";
 import { flushSync } from "react-dom";
 import { useAppStore } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import type { WorkPaidReview } from "./workPaidActions";
 import { useWorkDiscussion } from "./workDiscussion";
 import { api } from "../../lib/api";

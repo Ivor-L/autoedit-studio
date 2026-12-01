@@ -10,7 +10,7 @@ import "../../apps/desktop/src/features/content-factory/work-workspace.css";
 import { ensureFactoryLoaded, currentFactory, upsertProject, upsertScript } from "../../apps/desktop/src/features/content-factory/store";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 import { api } from "../../apps/desktop/src/lib/api";
-import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/accountEvents";
 import { baselineProfile } from "../../apps/desktop/src/features/content-factory/profiles";
 
 window.addEventListener("error", event => console.error(event.error?.stack ?? event.message));

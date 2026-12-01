@@ -23,7 +23,7 @@ import type { ProjectProgress } from "./projectProgress";
 import { jobState } from "./contentModel";
 import { WorkAvatarPicker } from "./WorkAvatarPicker";
 import { useWorkPresenterText } from "./workPresenterText";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { PROFILE_EVENT, profileScope, profileScopeKey, scopeIsCurrent } from "./profileScope";
 import "./work-presenter.css";
 

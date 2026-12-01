@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { styleNeedsRedistillation } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
 import { subscribeStyleLearning } from "../../lib/style-learning-events";

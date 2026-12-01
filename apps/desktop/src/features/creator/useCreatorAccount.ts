@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 
 /** Account refresh invalidates synchronously, before an old reply can expose actions. */
 export function useCreatorAccount(): string | null {

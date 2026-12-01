@@ -7,7 +7,7 @@ import { Composer } from "../../components/Composer";
 import { SessionPane } from "../../components/SessionPane";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { usePolled } from "./shared";
 import { openStyleDiscussion, parseStyleProposals, styleDiscussionPrompt, type StyleProposal } from "./styleDiscussion";
 import "./style-learning.css";

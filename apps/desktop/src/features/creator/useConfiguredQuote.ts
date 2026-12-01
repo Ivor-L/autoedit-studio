@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ENGINE } from "../autoedit/engine";
 import { engineFetch } from "../autoedit/engine-client";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 
 export interface ConfiguredQuote {
   totalCredits: number;

@@ -8,7 +8,7 @@ import { IconRefresh, IconMic, IconListChecks, IconTextSelect, IconChat } from "
 import { api } from "../../lib/api";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore, type AppState } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { currentFactory, patchProject, type ContentProject, type PublishCopy, type ScriptDraft, type WorkStage } from "./store";
 import type { ScriptVersion } from "./cloud";
 import { checkScript, describeScriptIssue, type ScriptCheckResult } from "./scriptCheck";

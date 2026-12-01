@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Checkbox, Input, Select } from "../../components/ui";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { quotedLabel, useConfiguredQuote } from "../creator/useConfiguredQuote";
 import { usePolled } from "./shared";
 import { analyticsClient, METRIC_FIELDS, metricInputs, parseMetricInputs, reviewAction,

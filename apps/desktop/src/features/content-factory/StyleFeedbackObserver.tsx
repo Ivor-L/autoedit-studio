@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { useFactory } from "./store";
 import { collectStyleFinals, subscribeStyleFinals } from "./styleFinal";
 export { styleFinalInput } from "./styleFinal";

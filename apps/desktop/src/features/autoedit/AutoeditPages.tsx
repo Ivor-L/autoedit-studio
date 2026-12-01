@@ -39,7 +39,8 @@ import {
   type StoryboardScene,
   EngineError,
 } from "./engine";
-import { LoginModal, notifyAccountChanged, openExternal, useAccount } from "./AutoeditAccount";
+import { LoginModal, openExternal, useAccount } from "./AutoeditAccount";
+import { notifyAccountChanged } from "./accountEvents";
 import { useAutoeditText, type AutoeditText } from "./text";
 import { GlyphBadges } from "./Glyphs";
 import { SelectedVideoPreview } from "./SelectedVideoPreview";

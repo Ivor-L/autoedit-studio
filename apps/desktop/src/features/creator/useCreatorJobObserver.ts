@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import i18n from "i18next";
 import { api } from "../../lib/api";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { ensureFactoryLoaded, factoryReady } from "../content-factory/store";
 import { createCreatorJobObserver, readCreatorStatus } from "./jobObserver";
 import { creatorNotices, readCreatorNotice } from "./jobNotices";

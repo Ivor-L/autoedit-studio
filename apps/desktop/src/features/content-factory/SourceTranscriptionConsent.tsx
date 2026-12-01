@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import type { Inspiration } from "./cloud";
 import { sourceAsrConsent, type SourceConsentState } from "./sourceAsrConsent";
 import type { FactoryText } from "./text";

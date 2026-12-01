@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, Panel } from "../../components/ui";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { quotedLabel, useConfiguredQuote } from "../creator/useConfiguredQuote";
 import { cloud } from "./cloud";
 import { currentFactory, type ContentProject, type ScriptDraft } from "./store";

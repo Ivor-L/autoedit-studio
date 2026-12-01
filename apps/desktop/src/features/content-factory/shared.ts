@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "../autoedit/draftHome";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { CloudError, cloudErrorText } from "./cloud";
 import { PROFILE_EVENT, profileScopeKey } from "./profileScope";
 import { useFactoryText } from "./text";

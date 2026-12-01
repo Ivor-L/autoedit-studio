@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useAppStore } from "../../stores/app-store";
-import { notifyAccountChanged } from "../autoedit/AutoeditAccount";
+import { notifyAccountChanged } from "../autoedit/accountEvents";
 import { engineStatus } from "../autoedit/engine-client";
 import { creatorError, creatorErrorCopy } from "./errors";
 import "./creator.css";
