@@ -1471,3 +1471,18 @@ a cut reuses the exact existing Smart edit detail route, without writing a notic
 Explicit text/link capture or repost reveals its current owned source through Smart edit
 filtering by selecting All, then focuses the authoritative source/linked Work once. It
 does not redispatch a duplicate link or repeatedly reset subsequent manual filtering.
+
+
+### Collapsed discussion rail and unread observation (P2.13)
+The always-mounted Work discussion collapses to a44px in-flow rail, not zero width.
+A shared ghost Button reopens it with native keyboard/pointer access and a localized
+accessible label. Desktop and narrow layouts reserve the rail beside the Work; it
+never overlays prose, hides the Work or changes the shared session runtime.
+Only new nonempty top-level assistant content from the validated Work/account/session
+marks the collapsed rail unread. Initial history, replay/status-only changes, users,
+tools and delegated output do not. Opening clears the dot; invalidated account, session,
+workspace or Work hides it synchronously. Retention is bounded to2000 visible replies.
+Opening/closing cannot dispatch prompts, create another mapped session, authorize paid
+actions or adopt a revision. Existing Composer draft/model/approval and button-owned
+adoption behavior remain. Account402/timeout/malformed reads remain suspended; explicit
+Retry revalidates/reuses the mapped discussion without sending. No persisted format change.

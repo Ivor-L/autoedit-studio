@@ -591,3 +591,31 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   route and clipping/hit/Console0/network0 checks. Parent viewed UGVrMY gallery screenshot
  1796162542544. Existing board18screenshots and source/workspace paths retained.
   No installed-package/lifecycle/paid-provider or production claim.
+
+
+## P2.13 collapsed discussion rail and scoped unread state
+- Root cause: collapsed CSS forced zero width and tx.unread had no observer. Restore
+ 44px in-flow rail with shared localized accessible Button; mobile retains Work beside
+  rail. No sending/adoption/paid authority or Main I/O changes. Existing shared state,
+  Composer draft/model/approvals and real session binding remain authoritative.
+- Extract bounded read-only observation from the large ProjectAgent: only fresh nonempty
+  top-level assistant content in validated owner/workspace/Work/session marks unread.
+  Opening clears; initial/replayed history/status-only/user/tool/delegate stays quiet;
+  scope invalidation masks synchronously. No persisted format or store workflow added.
+- New real-event fixture assertions first fail on old c75da15 missing rail; permanent
+  compile-valid ProjectAgent/CSS overlay checks the same behavioral red with Console0/
+  network0. Current close→output→dot→rail→clear preserves draft/model and never sends
+  or creates again.402/timeout/malformed account observation plus explicit Retry tested.
+- Targeted36pass/0skip (fix-p2.13-targeted-first.log) includes real dock, bounded/scoped
+  read model, paid-action consent, button-owned write and six-stage workspace behavior.
+  FullCSS8locale/theme/viewport variants with16screenshots, real CDP coordinates and
+  Enter/Space, rail/dot/Work/hit/Composer bounds, Console0/network0. Parent screenshot
+  review found an undefined dot color token; corrected to existing ds-error and added
+  actual nontransparent color plus panel viewport/paint synchronization assertions.
+  Existing workspace tests now require exactly one collapsed rail while still rejecting
+  duplicate header/open-pane controls. Final visual3pass and workspace32variants retain
+  all prior assertions. Parent viewed final31QIvK screenshot1796163374237. Final combined
+ 58pass/0skip (fix-p2.13-final-all.log), lint/types/buildJS/docs585 pass before commit.
+- Stricter network assertions found an old missing profile HTTP fixture; replaced only
+  external profiles/context with valid offline DTOs. Blocked request was not sent and
+  this setup correction is not claimed as a product red. No installed lifecycle claim.

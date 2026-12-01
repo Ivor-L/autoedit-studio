@@ -764,3 +764,14 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Preserve manual completion/drag, source actions, P2.11 saved automatic writing and
   existing workspace interactions. Full global/scoped CSS, en/zh light/dark1280/390,
   coordinate/keyboard controls, bounds/hit targets and Console0/network0.
+
+
+### E2E-NEXCUT-discussion-rail (P2.13)
+- Compile c75da15 ProjectAgent/CSS overlay: a collapsed focusable rail is absent.
+- Close actual ProjectAgent, deliver real assistant events: unread dot, open via rail,
+  clear dot, no sends/new session. Replay/status-only/user/tool/delegated outputs stay quiet.
+- Account/session/Work/workspace invalidation cannot retain another scope unread. Exercise
+  account402/timeout/malformed read and explicit Retry, retaining chosen model/draft.
+- Full global/scoped CSS: en/zh light/dark1280/390,44px reserved rail, bounded dot and
+  hit targets, actual CDP coordinate and Enter/Space activation, opened pane/Composer
+  boundaries, Console0/network0. Preserve paid-action and button-owned write regressions.

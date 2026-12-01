@@ -47,7 +47,7 @@ app.whenReady().then(async () => {
         const title = document.querySelector('.work-title'), titleRect = title.getBoundingClientRect();
         const titleVisible = title.contains(document.elementFromPoint(titleRect.x + titleRect.width/2, titleRect.y + titleRect.height/2));
         const done=document.querySelector('.work-stepper li[data-status="done"] .btn'),idle=document.querySelector('.work-stepper li[data-status="idle"]:not([data-active="true"]) .btn');
-        return { completedHighlight:done&&idle?{done:getComputedStyle(done).backgroundColor,idle:getComputedStyle(idle).backgroundColor,weight:getComputedStyle(done.querySelector('.work-step-label')).fontWeight}:null, titleVisible, duplicateToggle:!!document.querySelector('[data-action="open-work-discussion"]'), deleteInContent:!!document.querySelector('.work-main > .work-header .danger'), viewport:{width:innerWidth,height:innerHeight}, rootWidth:document.documentElement.scrollWidth,
+        return { completedHighlight:done&&idle?{done:getComputedStyle(done).backgroundColor,idle:getComputedStyle(idle).backgroundColor,weight:getComputedStyle(done.querySelector('.work-step-label')).fontWeight}:null, titleVisible, duplicateToggle:!!document.querySelector('.work-header [data-action="open-work-discussion"], .cf-project-agent.is-open [data-action="open-work-discussion"]'), collapsedRail:rect('.cf-project-agent.is-collapsed'), railButtons:document.querySelectorAll('.cf-project-agent.is-collapsed [data-action="open-work-discussion"]').length, deleteInContent:!!document.querySelector('.work-main > .work-header .danger'), viewport:{width:innerWidth,height:innerHeight}, rootWidth:document.documentElement.scrollWidth,
           chrome:rect('.main-titlebar'), discussion:rect('[data-work-discussion-toggle]'),
           header:rect('.work-header'), title:rect('.work-title'), back:rect('[data-action="project-back"]'),
           stage:rect('.work-stage-scroll'), footer:rect('.work-stage-footer'), main:rect('.work-main'),
@@ -64,6 +64,7 @@ app.whenReady().then(async () => {
       if (m.completedHighlight && (m.completedHighlight.done === m.completedHighlight.idle || Number(m.completedHighlight.weight) < 600)) fail('Completed stage not distinguished');
       if (m.completedHighlight) { const channels=m.completedHighlight.done.match(/[0-9.]+/g).slice(0,3).map(Number); if (Math.max(...channels)-Math.min(...channels)>2) fail('Completed stage regained a colored background'); }
       if (!m.titleVisible || m.duplicateToggle || !m.deleteInContent) fail('Header visibility or ownership');
+      if ((!open && (!m.collapsedRail || m.collapsedRail.width !== 44 || m.railButtons !== 1 || m.main.right > m.collapsedRail.left + 1)) || (open && m.railButtons)) fail('P2.13 collapsed rail ownership');
       if (m.title.width < 90 || m.rootWidth > m.viewport.width + 1) fail('Horizontal overflow or title squeezed');
       if (!m.actionsInForm || m.actionsPosition !== 'static' || m.footer.top < m.input.top || m.footer.bottom > m.input.bottom + 1) fail('Actions must be in normal form flow');
       if (m.input.right > m.viewport.width + 1 || m.output.right > m.viewport.width + 1 || m.formBackground === 'rgba(0, 0, 0, 0)') fail('Input/output plates missing');

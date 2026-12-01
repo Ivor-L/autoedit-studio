@@ -25,7 +25,7 @@ export const useWorkDiscussion = () => useSyncExternalStore(subscribe, workDiscu
 export function setWorkDiscussionOpen(open: boolean) { set({ open: open && state.available }); }
 export function toggleWorkDiscussion() { setWorkDiscussionOpen(!state.open); }
 
-/** Every Work entry starts open; leaving clears visibility. Only the shell toggles it. */
+/** Every Work entry starts open; leaving clears visibility. Shell and collapsed rail share this state. */
 export function setWorkDiscussionAvailable(available: boolean) {
   set(available ? { available, open: true } : { available, open: false });
 }

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Composer } from "../../components/Composer";
 import { SessionPane } from "../../components/SessionPane";
 import { Button } from "../../components/ui";
-import { IconRefresh, IconMic, IconListChecks, IconTextSelect } from "../../components/icons";
+import { IconRefresh, IconMic, IconListChecks, IconTextSelect, IconChat } from "../../components/icons";
 import { api } from "../../lib/api";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore, type AppState } from "../../stores/app-store";
@@ -30,6 +30,7 @@ import { prepareWorkWorkspace } from "./workWorkspace";
 import { WorkPaidActionCards } from "./WorkPaidActionCards";
 import type { WorkPaidReview } from "./workPaidActions";
 import { applyWriteProgress } from "./writeProgress";
+import { useDiscussionUnread } from "./discussionUnread";
 import { ownsWriteReply, consumeWriteTurn, revokeWriteTurn } from "./writeTurn";
 import { applyWorkTopicProposal } from "./workTopicEditing";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
@@ -166,6 +167,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     && projectAgentBinding(currentFactory().projects.find((item) => item.id === project.id) ?? project, scope)?.sessionId === bound.id;
   const liveRef = useRef(false);
   liveRef.current = live;
+  const unread = useDiscussionUnread(live && bound ? JSON.stringify([key, bound.id]) : "", open, messages);
 
   const showError = (value: unknown) => setError(value instanceof ProjectAgentError ? tx[value.code] : tx.failure);
   const act = async (send: boolean, preset?: string, action?: ProjectQuickAction) => {
@@ -502,7 +504,15 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
           else void act(false);
         }} disabled={busy || preparing || !accountId}>{wtx.retry}</Button></div>}
       </aside>
-    </> : null}
+    </> : <div className="cf-discussion-rail">
+      <Button variant="ghost" data-action="open-work-discussion" aria-expanded={false}
+        aria-controls={`${titleId}-panel`} aria-label={unread ? `${tx.reopen} · ${tx.unread}` : tx.reopen}
+        title={unread ? `${tx.reopen} · ${tx.unread}` : tx.reopen}
+        onClick={() => { if (mounted.current) setOpen(true); }}>
+        <IconChat size={18} aria-hidden />
+        {unread ? <span className="cf-discussion-unread" data-discussion-unread role="status" aria-label={tx.unread} /> : null}
+      </Button>
+    </div>}
   </div>;
 }
 /** Saved per-platform publishing text: collapsed by default, each line copyable. */

@@ -4573,3 +4573,12 @@ installed default-profile CDP observations supplement offline fixtures.
   real Work discussion. Work-stepper workspace keeps real stores and legal profile/
   reference/publication receipts. Offline candidate evidence is not installed lifecycle,
   paid-provider, deployment or release acceptance.
+
+
+### P2.13 Work discussion rail
+A collapsed Work discussion reserves a44px in-flow side rail and shared native Button.
+A localized new-message dot observes only validated current top-level assistant output;
+open/history replay/scope invalidation clears or masks it without a model/paid dispatch.
+CDP en/zh light/dark desktop/narrow views cover coordinate/keyboard reopen, dot bounds,
+prose separation and existing transcript/Composer geometry. Account read exceptions and
+explicit Retry retain suspension, existing mapped session, draft, model and approvals.

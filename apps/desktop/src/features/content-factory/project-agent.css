@@ -1,7 +1,9 @@
 .cf-project-agent { display: flex; position: relative; flex: 0 0 auto; min-width: 0; min-height: 0; border-inline-start: 1px solid var(--ds-border-default); }
 .cf-project-agent.is-open { width: var(--work-chat-width, 420px); max-width: 55%; }
-.cf-project-agent.is-collapsed { width: auto; align-items: flex-start; border: 0; }
-.work-workspace .cf-project-agent.is-collapsed { width: 0; }
+.cf-project-agent.is-collapsed { width: 44px; align-items: stretch; }
+.cf-discussion-rail { display: flex; justify-content: center; width: 100%; padding-block-start: var(--ds-toolbar-height); }
+.cf-discussion-rail > .btn { position: relative; width: 40px; height: 44px; flex: none; padding: 0; }
+.cf-discussion-unread { position: absolute; inset-block-start: 7px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-error); }
 .cf-project-agent-panel { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; overflow: hidden; background: var(--ds-bg-primary); color: var(--ds-text-primary); outline: none; }
 .work-chat-resize { position: absolute; inset-block: 0; inset-inline-start: -4px; width: 8px; cursor: col-resize; z-index: 2; touch-action: none; }
 .work-chat-resize:hover, .work-chat-resize:focus-visible { background: var(--ds-border-default); }
@@ -27,8 +29,9 @@
 .cf-project-agent-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 760px) {
   .cf-project-agent.is-open { width: 100%; max-width: none; height: 440px; border-inline-start: 0; border-block-start: 1px solid var(--ds-border-default); }
-  .cf-project-agent.is-collapsed { width: 100%; }
-  .work-workspace .cf-project-agent.is-collapsed { width: 0; height: 0; }
+  .work-workspace-body:has(> .cf-project-agent.is-collapsed) { flex-direction: row; }
+  .work-workspace-body:has(> .cf-project-agent.is-collapsed) > .work-main { flex: 1 1 0; }
+  .cf-project-agent.is-collapsed { width: 44px; height: auto; }
   .work-chat-resize { display: none; }
 }
 /* Saved publishing text: collapsed by default, copy appears on hover. */
