@@ -20,6 +20,11 @@
 
 - [December iteration implementation](20261201-iteration-implementation-plan.md): isolated M0–M3 scope, additive migrations, configured credits, acceptance gates and rollback.
 - [Contextual sound packaging](20261130-contextual-audio.md): verified CC0 recording catalog, immutable IDs/hashes and paired engine/worker rollout boundary.
+- [Generic chat Vlog verification](20261130-chat-vlog-verification.md): multi-source/preset acceptance, explicit billing and recovery tests, and source-versus-installed delivery boundaries.
+
+
+- [Generic chat-led multi-source Vlog](20261130-chat-vlog-plan.md): local inspection, editable multi-track plans, optional configured ASR, explicit render confirmation and recovery.
+
 
 - [Combined internal 6 delivery](20261130-combined-delivery.md): frozen commits, integration checks, neutral installer names and API rollout boundary.
 

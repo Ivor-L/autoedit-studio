@@ -1,7 +1,7 @@
 import { clipboard } from "electron";
 import { registerSidebarPreferencesIpc } from "./sidebar-preferences-ipc";
 import { readComposerClipboardDirectories } from "../composer-clipboard-directories";
-import { referenceComposerFiles } from "../composer-file-references";
+import { importComposerSelection, referenceComposerFiles } from "../composer-file-references";
 import { BrowserWindow, dialog, shell, type OpenDialogOptions } from "electron";
 import { dirname } from "node:path";
 import { homedir } from "node:os";
@@ -26,7 +26,6 @@ import { remoteWorkspaceForFiles, sessionForFiles } from "../remote/workspace-fi
 import { getActiveRemoteHostsBoot } from "../bootstrap/remote-hosts";
 import { cloneGitRepository } from "../git-clone";
 import {
-  importComposerFiles,
   saveComposerPasteFiles,
 } from "../composer-paste";
 import {
@@ -622,9 +621,10 @@ export function registerWorkspaceIpc({
         return { files: await referenceComposerFiles(dataDir, sessionId, session.session.projectPath, paths) };
       }
       return {
-        files: await importComposerFiles(
+        files: await importComposerSelection(
           dataDir,
           sessionId,
+          session.session.remoteWorkspace ? undefined : session.session.projectPath,
           paths,
         ),
       };

@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "id": "autoedit.studio",
   "name": "剪辑工作台",
-  "version": "0.1.1",
-  "description": "口播内容创作：在对话里从想法、灵感写口播稿，用数字人生成口播，剪辑口播、出剪映草稿，管理剪辑预设、申请官方拆解。工具由本地剪辑引擎（127.0.0.1:47321）提供；模型统一走 NexCut 模型网关（按积分计费）。",
+  "version": "0.1.2",
+  "description": "对话剪辑：批量本地视频做 Vlog，查看素材画面、使用完整预设、保留原声或搭配音频，确认报价后输出成片和剪映草稿；也支持口播创作。工具由本地剪辑引擎（127.0.0.1:47321）提供；对话模型费用另计。",
   "i18n": {
     "en": {
       "name": "Editing Studio",
-      "description": "Talking-head content from chat: write scripts from ideas, generate AI presenter videos, edit them into finished videos and JianYing drafts, manage editing presets and request official breakdowns. Tools come from the local editing engine (127.0.0.1:47321)."
+      "description": "Chat-led editing: turn local video batches into Vlogs with visual inspection, complete presets and original or optional mixed audio; confirm service quotes for video and editable drafts. Also supports talking-head creation. Tools come from the local editing engine (127.0.0.1:47321); conversation model costs are separate."
     },
     "zh-CN": {
       "name": "剪辑工作台",
-      "description": "口播内容创作：在对话里从想法、灵感写口播稿，用数字人生成口播，剪辑口播、出剪映草稿，管理剪辑预设、申请官方拆解。工具由本地剪辑引擎（127.0.0.1:47321）提供。"
+      "description": "对话剪辑：批量本地视频做 Vlog，查看素材画面、使用完整预设、保留原声或搭配音频，确认报价后输出成片和剪映草稿；也支持口播创作。工具由本地剪辑引擎（127.0.0.1:47321）提供。"
     }
   },
   "main": "main.cjs",
@@ -19,7 +19,7 @@
     "mcpServers": [
       {
         "id": "autoedit-engine",
-        "label": "口播剪辑引擎",
+        "label": "NexCut 剪辑引擎",
         "transport": "http",
         "url": "http://127.0.0.1:47321/mcp"
       }

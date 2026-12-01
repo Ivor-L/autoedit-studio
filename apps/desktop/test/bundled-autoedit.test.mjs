@@ -21,7 +21,7 @@ function fixture(t, { offline = false } = {}) {
   const requests = [];
   const completed = [];
   const audits = [];
-  const engine = { offline, empty: false, redirect: false, onRequest: null };
+  const engine = { offline, empty: false, redirect: false, onRequest: null, tools: null, results: {} };
   const processState = { spawned: 0 };
   const runtime = new PluginRuntime({
     hostEntry: join(desktop, "electron/main/plugin-host-process.mjs"),
@@ -49,7 +49,8 @@ function fixture(t, { offline = false } = {}) {
         if (request.id === undefined) return new Response(null, { status: 202 });
         let result;
         if (request.method === "initialize") result = { protocolVersion: request.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "fixture-engine", version: "1" } };
-        else if (request.method === "tools/list") result = { tools: engine.empty ? [] : [{ name: "list_presets", description: "口播剪辑引擎预设", inputSchema: { type: "object", properties: {} } }] };
+        else if (request.method === "tools/list") result = { tools: engine.empty ? [] : engine.tools ?? [{ name: "list_presets", description: "口播剪辑引擎预设", inputSchema: { type: "object", properties: {} } }] };
+        else if (request.method === "tools/call" && engine.results[request.params.name]) result = engine.results[request.params.name];
         else if (request.method === "tools/call" && request.params.name === "list_presets") result = { content: [{ type: "text", text: JSON.stringify([{ id: "fixture-preset" }]) }] };
         else throw new Error(`Unexpected MCP method: ${request.method}`);
         completed.push(request);
@@ -303,4 +304,44 @@ test("NexCut gateway auth stays account-owned and bypasses plugin credentials", 
   });
   assert.deepEqual(await oauth.resolveAuth("plugin:autoedit.studio:nexcut"), { apiKey: "fixture-account-token" });
   assert.equal(tokens, 1);
+});
+
+
+test("generic Vlog tools are discovered without widening permissions and preserve inspection image blocks", { timeout: 10000 }, async t => {
+  const { runtime, engine, requests } = fixture(t);
+  const schema = { type: "object", properties: { project_id: { type: "string" }, asset_ids: { type: "array", minItems: 1, maxItems: 2, items: { type: "string" } } }, required: ["project_id", "asset_ids"] };
+  const names = ["create_vlog_project", "get_vlog_project", "list_vlog_projects", "inspect_vlog_assets", "get_vlog_transcript", "get_vlog_effect_help", "reconcile_vlog", "save_vlog_edit", "quote_vlog", "confirm_vlog"];
+  engine.tools = names.map(name => ({ name, inputSchema: name === "inspect_vlog_assets" ? schema : { type: "object" } }));
+  const blocks = [
+    { type: "text", text: JSON.stringify({ project_id: "local-vlog", assets: [{ id: "clip-1", duration: 12, sheet_timestamps: [0, 6] }] }) },
+    { type: "image", mimeType: "image/png", data: "c2hlZXQx" },
+    { type: "image", mimeType: "image/jpeg", data: "c2hlZXQy" },
+  ];
+  engine.results.inspect_vlog_assets = { content: blocks, isError: false };
+  await runtime.loadFromPath(pluginPath, manifest.permissions);
+  const tools = runtime.getTools();
+  assert.deepEqual(tools.map(tool => tool.fullName), names.map(name => `plugin_autoedit_studio_autoedit_engine_${name}`));
+  assert.ok(tools.every(tool => tool.risk === "medium"));
+  assert.equal(requests.some(request => request.method === "tools/call"), false, "discovery does not start preparation or paid work");
+  const inspect = tools.find(tool => tool.fullName.endsWith("_inspect_vlog_assets"));
+  assert.deepEqual(inspect.schema, schema);
+  const result = await inspect.execute({ project_id: "local-vlog", asset_ids: ["clip-1"] }, { sessionId: "vlog-chat" });
+  assert.deepEqual(result.content, blocks, "MCP contact sheets must remain real image blocks, not JSON text");
+  assert.deepEqual(requests.at(-1).params.arguments, { project_id: "local-vlog", asset_ids: ["clip-1"] });
+  assert.deepEqual(manifest.net.domains, ["127.0.0.1"]);
+  assert.equal(manifest.permissions.some(permission => /filesystem|shell/.test(permission)), false);
+});
+
+test("Vlog skill declares complete preset planning, selected-model limits and scoped consent/recovery", () => {
+  const skill = readFileSync(join(pluginPath, "skills/autoedit.md"), "utf8");
+  const workflow = skill.split("## Workflow V:")[1]?.split("## 流程 A：")[0];
+  assert.ok(workflow);
+  for (const name of ["create_vlog_project", "get_vlog_project", "list_vlog_projects", "inspect_vlog_assets", "get_vlog_transcript", "get_vlog_effect_help", "reconcile_vlog", "save_vlog_edit", "quote_vlog", "confirm_vlog", "list_presets", "get_preset"]) assert.ok(workflow.includes(name), name);
+  for (const field of ["presetId", "shots", "audio", "pips", "captions", "titles", "effects", "expected_revision"]) assert.ok(workflow.includes(field), field);
+  for (const policy of [/1–2 assets/, /image blocks\/contact sheets/, /text-only/, /Never silently switch models/, /provide shot notes|supply shot notes/, /COMPLETE real preset/, /not merely its font/, /actual supported/, /do not generate arbitrary/, /Keep original source audio by default/, /explicit upload AND fee consent/, /nexcut_asr/, /exclude conversation-model costs/, /Do not invent an all-in total budget cap/, /not automatically a saved Work/, /not guessed paths/, /Never auto-replay confirm/, /No shell, source-code, credentials/]) assert.match(workflow, policy);
+  assert.match(workflow, /stage:"transcribe"/);
+  assert.match(workflow, /stage:"render"/);
+  assert.match(workflow, /quote_id,confirmed:true/);
+  assert.match(workflow, /presenter-only and must remain strict/);
+  assert.equal(manifest.contributes.providers[0].models[0].supportsImages, false, "do not disguise text-only defaults as vision or switch them");
 });

@@ -17,6 +17,7 @@ import {
 } from "../../../../lib/composer-draft-cache";
 import {
   composerDropItems,
+  composerByteTransferIssue,
   hasComposerFileDrag,
   type ComposerDropItem,
 } from "../../../../lib/composer-drop";
@@ -99,11 +100,6 @@ export function useComposerAttachments({
     pickerInFlight.current = true;
     setPasting(true);
     try {
-      // The picker accepts regular files; the importer classifies images from
-      // MIME/extension metadata after selection.
-      const result = await api.pickFiles();
-      if (result.canceled || !result.token) return;
-
       const editor = draft.ref.current;
       const sourceValue = editor ? readEditorValue(editor) : draft.valueRef.current;
       const { start: selectionStart, end: selectionEnd } = editor
@@ -112,8 +108,15 @@ export function useComposerAttachments({
       const sourceSessionId = activeSessionId;
       const sourceDraftKey = draftKey;
       const previousReferences = snapshotReferences(sourceSessionId ?? "");
-      // A picker action is real input, so a home draft gets a durable owner
-      // before native paths are copied into scratch.
+      const sourceWorkspacePath = useAppStore.getState().workspace?.path ?? "";
+      const result = await api.pickFiles();
+      if (result.canceled || !result.token) return;
+      if (!sourceSessionId) {
+        const current = useAppStore.getState();
+        if (current.activeSessionId || (current.workspace?.path ?? "") !== sourceWorkspacePath) return;
+      }
+      // Keep the original draft owner across the native dialog await. Main
+      // admits media as references, while images/text still copy into scratch.
       const sessionId = sourceSessionId ?? (await materializeDraftSession());
       if (!sessionId) throw new Error("session unavailable");
       const imported = await api.importFiles(sessionId, result.token);
@@ -124,6 +127,8 @@ export function useComposerAttachments({
           reference: createFileReference(file.path, file.name, sessionId, {
             kind: file.kind,
             mimeType: file.mimeType,
+            size: file.size,
+            localReference: file.localReference,
             token,
           }),
         };
@@ -257,6 +262,7 @@ export function useComposerAttachments({
           if (hasNativeFileTypes) throw new Error(t("chat.directoryPasteUnavailable"));
           return;
         }
+        if (!native && composerByteTransferIssue(files)) throw new Error(t("chat.fileTransferLimit"));
         const payload = native ? [] : files.length
           ? await Promise.all(
               files.map(async (file) => ({
@@ -405,6 +411,7 @@ export function useComposerAttachments({
     const fileItems = items.filter((item) => !item.isDirectory);
     setPasting(true);
     try {
+      if (composerByteTransferIssue(fileItems.map(item => item.file))) throw new Error(t("chat.fileTransferLimit"));
       let sessionId = sourceSessionId;
       if (fileItems.length && !sessionId) sessionId = (await materializeDraftSession()) ?? "";
       if (fileItems.length && !sessionId) throw new Error("session unavailable");
@@ -430,6 +437,8 @@ export function useComposerAttachments({
           reference: createFileReference(file.path, file.name, sessionId ?? "", {
             kind: file.kind,
             mimeType: file.mimeType,
+            size: file.size,
+            localReference: file.localReference,
             token,
           }),
         };

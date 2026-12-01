@@ -4908,3 +4908,46 @@ Build two actual runtimes with identical configuration and different scratch dir
   wrapped descriptions; preserve detail navigation, Stop and responsive layout.
 - Qualification: isolated Chromium geometry checks cover this layout regression;
   installed-client and live-provider checks remain separate.
+
+
+## E2E-NEXCUT-chat-vlog-native-media: Batch picker and chat-led Vlog
+
+- **Preconditions**: Dedicated test profile, local project, three synthetic media
+  files (MP4/MOV/MP3), each 2 GiB + 1 sparse byte, with no provider/account access.
+- **Steps**: Click Add files; consume a native selection token; inspect the three
+  removable size chips; send the draft; try an oversized drop. Separately select
+  50/51 sources, mix image/text files, forge a path/token, use a different sender,
+  delete the session, switch to a remote/unbound project, and redirect a source.
+- **Expected**: Native media uses canonical regular-file references with exact
+  byte sizes and original session/project records. No renderer media buffers,
+  scratch copies, implicit cloud upload or tool permission grants. The model
+  receives `@path` metadata, not decoded media. The 51st source is refused;
+  images/text still use bounded scratch imports. Oversized drops show the
+  20-file/64 MiB/128 MiB limit and native picker alternative before byte reads.
+  Forged/redirected/cross-project/remote references fail closed. Same-project
+  input history remains compatible with the existing live-reference contract.
+- **Chat continuation**: Discover real engine schemas; create/GET project;
+  inspect contact sheets in 1–2 asset groups; list/get a complete existing
+  preset; save an evidence-based multi-track edit with expected revision;
+  quote and explicitly consent to the render scope; GET actual video/draft paths.
+  Optional configured ASR needs its own exact-asset upload/fee consent. Text-only
+  models request a user model switch or shot notes rather than infer images.
+  Unknown confirmation responses are recovered by GET, never duplicate submit.
+  Neither paid confirmation, model switching, nor Save to Work is implicit.
+- **Automated coverage**: `composer-media-picker-user-path.test.mjs` runs a real
+  isolated Electron renderer, React draft/attachment hooks, production preload,
+  the actual import IPC callback, filesystem reference records and prompt
+  preparation. Native dialog results and host session lookup are synthetic
+  external boundaries; HTTP(S) is blocked. `composer-media-picker.test.mjs`
+  covers 50/51 counts, mixed imports, forged paths/tokens, redirected targets,
+  missing sessions, sender checks and local-project admission.
+  `bundled-autoedit.test.mjs` discovers all seven tool names via the real plugin
+  MCP bridge, retains image blocks and guards the skill/preset/consent policy.
+  Existing runtime image-result tests cover model-facing image normalization.
+- **Specs linked**: [Chat Vlog](../../03-runtime/chat-vlog.md),
+  [composer IPC](../../03-runtime/01-ipc-protocol.md#composerimportfiles).
+- **Acceptance criterion**: C / E / F / Security / Quality
+- **Milestone**: Post-MVP NexCut chat workflow
+- **Status**: Desktop attachment user path and plugin contract automated. Full
+  multi-clip engine/render/draft and paid-stage enforcement require engine-side
+  integration acceptance; skill text is not proof of successful media export.

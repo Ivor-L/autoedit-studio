@@ -374,6 +374,7 @@ export const ptBR = {
     suggestionHint: "Tab aceitar · Esc descartar",
     addFiles: "Adicionar arquivos",
     filesAttached: "{{count}} item(ns) adicionado(s) ao rascunho",
+    fileTransferLimit: "Arrastar/colar aceita até 20 arquivos, 64 MiB cada e 128 MiB no total. Para vídeo/áudio grande, abra um projeto local e use Adicionar arquivos para anexar referências nativas (até 50, sem carregar a mídia na memória).",
     filesPasted: "{{count}} arquivo(s) colado(s) salvo(s) na pasta temporária da sessão",
     largeTextPasted: "Texto longo colado salvo como @{{name}}",
     slashMenu: "Comandos",
