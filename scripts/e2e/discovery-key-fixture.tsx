@@ -5,7 +5,7 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { DiscoveryWorkspace, type DiscoveryView } from "../../apps/desktop/src/features/content-factory/DiscoveryWorkspace";
 import { api } from "../../apps/desktop/src/lib/api";
-import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/accountEvents";
 import "../../apps/desktop/src/features/autoedit/autoedit.css";
 import "../../apps/desktop/src/features/content-factory/content-factory.css";
 

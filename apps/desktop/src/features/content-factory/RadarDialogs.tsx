@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, CheckboxGroup, Field, Input, SegmentedControl, Select, Textarea } from "../../components/ui";
 import { IconCheck } from "../../components/icons";
 import { api } from "../../lib/api";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { cloud, CloudError, type RadarConfig, type RadarSuggestion } from "./cloud";
 import { creatorProfileUrl, lookupRadarCreator } from "./creatorLookup";
 import { ErrorNote, Modal } from "./FactoryParts";

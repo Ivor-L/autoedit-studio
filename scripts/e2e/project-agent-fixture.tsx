@@ -8,7 +8,7 @@ import { ProjectAgent } from "../../apps/desktop/src/features/content-factory/Pr
 import { ensureFactoryLoaded, currentFactory, upsertProject, upsertScript } from "../../apps/desktop/src/features/content-factory/store";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 import { api } from "../../apps/desktop/src/lib/api";
-import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../../apps/desktop/src/features/autoedit/accountEvents";
 
 window.addEventListener("error", event => console.error(event.error?.stack ?? event.message));
 window.piDesktop = { platform: "darwin", on: () => () => {}, invoke: async (channel: string) => { throw new Error(`Unexpected IPC ${channel}`); } } as unknown as typeof window.piDesktop;

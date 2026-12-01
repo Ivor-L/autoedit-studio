@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { hasEngineBridge } from "../autoedit/engine-client";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { localTranscription, LOCAL_TRANSCRIPT_EVENT } from "./localTranscription";
 
 /** Invisible completion observer. GET only: engine owns authorized cloud/legacy local work; this never grants consent. */

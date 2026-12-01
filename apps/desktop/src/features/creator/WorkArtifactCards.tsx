@@ -7,7 +7,7 @@ import { useObserveCreatorJob, useCreatorJobStatus } from "./jobStatus";
 import { engineUrl } from "../autoedit/engine";
 import { jobState } from "../content-factory/contentModel";
 import { useAppStore } from "../../stores/app-store";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { openProject } from "../content-factory/flows";
 import { factoryAcknowledged, useFactory } from "../content-factory/store";
 import { CREATOR_SHELL } from "./shell";
