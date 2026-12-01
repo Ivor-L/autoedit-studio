@@ -740,3 +740,14 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   Work Script reference summary is above the editor and expands read-only.
 - Hold account preflight, then close/unmount/change source: no late POST or pending receipt.
   Preserve request402/timeout/invalid fields, duplicate/scope/remount and readonly cases.
+
+
+### E2E-NEXCUT-saved-topic-start (P2.11)
+- Inspect a saved candidate: no Work/model request. Explicit Create Work must retain the
+  brief and reference, open the Work Script stage and submit one actual button-owned
+  writing request through the existing discussion. Remount must not submit again.
+- Exercise feedback402, timeout and malformed/foreign acknowledgement. No navigation or
+  writing authority before exact selected receipt; explicit retry reuses one Work and
+  one handoff even under double-click. Ordinary board opening/completion remain inert.
+- The board fixture's original drag/manual completion/scope/keyboard/18screenshot assertions
+  remain. FullCSS en/zh light/dark1280/390, Console0/network0 and real coordinate CTA.

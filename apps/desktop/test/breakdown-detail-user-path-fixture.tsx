@@ -36,6 +36,7 @@ localStorage.clear();
 const scenario = new URLSearchParams(location.search).get("scenario") || "header";
 const sessions = [], prompts = [], unexpected = [], http = [], saves = [], opened = [];
 let owner = "owner", hostListener, visible = true, generation = 0, view = "library", sources;
+let savedCandidate = false;
 let mode = "ok", held, accountGate, accountReturned = false, requestRows = [], receiptSerial = 0;
 const brief = { version: 1, recommendationId: "", batchId: "", directionId: "profile", directionRevision: 1, title: "Check the actual bill", angle: "Compare verified costs", audience: "Renters", goal: "Help an informed choice", platform: "Douyin", format: "Spoken", reason: "A recurring bill affects everyday decisions", outline: ["Show the bill", "Compare the alternatives"], missingEvidence: ["A dated receipt", "A measured comparison"], anchor: "I checked twelve monthly bills", sources: [{ id: "bill", title: "Original bill", platform: "Web", summary: "A dated primary source", evidence: "text", sourceUrl: "https://example.com/bill" }], createdAt: "2026-12-01" };
 const breakdown = { oneLiner: "Explain the hidden recurring cost", hook: { quote: "Check your bill", type: "question", why: "Makes a concrete gap visible" }, segments: [{ start: 0, end: 5, role: "Hook", summary: "Ask about the actual bill" }, { start: 5, end: 23, role: "Evidence", summary: "Show a dated receipt" }], whyViral: { reusable: ["Concrete comparison"], notReusable: ["Someone else's experience"] }, template: "Question → evidence → decision", topics: [{ title: "My own cost comparison", angle: "Read the receipt first", why: "A practical next step" }], sourceQuality: "transcript", profileId: "profile", profileRevision: 1, model: "offline", createdAt: "2026-12-01" };
@@ -83,13 +84,14 @@ window.fetch = async (value, init = {}) => {
     if (mode.startsWith("malformed")) { const field = mode.slice(10) || "id"; return new Response(JSON.stringify({ ...row, [field]: field === "id" ? "" : field === "status" ? "published" : "not-the-submitted-value" })); }
     return new Response(JSON.stringify(row));
   }
+  if (savedCandidate && path === "/api/cloud/content/topics/saved/feedback" && method === "PUT") { savedCandidate = false; return response({ item: { id: "saved", brief: { ...brief, recommendationId: "saved", batchId: "saved-batch" }, feedback: "selected" } }); }
   if (method !== "GET") { unexpected.push(method + ":" + path); throw Error("No paid/mutation HTTP permitted"); }
   if (path === "/api/presets" || path === "/api/effects") return new Response("[]");
   if (path === "/api/cloud/content/avatars") return response({ items: [] });
   if (path === "/api/cloud/content/profiles") return response({ profiles: [profile], defaultProfileId: "profile", activeProfileId: "profile" });
   if (path === "/api/cloud/content/profiles/profile/context") return response({ profileId: "profile", profileRevision: 1, boundaries: [], memory: [] });
   if (path === "/api/cloud/content/inspirations") return response({ items: sources, nextCursor: null });
-  if (path === "/api/cloud/content/topics/library") return response({ items: [], nextCursor: null });
+  if (path === "/api/cloud/content/topics/library") return response({ items: savedCandidate ? [{ id: "saved", brief: { ...brief, recommendationId: "saved", batchId: "saved-batch" }, feedback: "saved" }] : [], nextCursor: null });
   if (path === "/api/cloud/content/calendar") return response({ items: [], workerAvailable: false });
   if (path.startsWith("/api/cloud/content/inspirations/")) return response({ inspiration: sources.find(item => item.id === decodeURIComponent(path.split("/").at(-1))) ?? null });
   unexpected.push(method + ":" + path); throw Error("Unexpected HTTP boundary " + path);
@@ -124,7 +126,21 @@ const openPreset = async () => {
 const stable = () => JSON.stringify({ topic: project().topicBrief, reference: project().reference, body: script().body });
 const guard = () => { check(!unexpected.length, "Unexpected boundaries: " + unexpected.join(",")); check(prompts.length === 0, "No model dispatch on open/inspection"); };
 window.breakdownProbe = async scenario => {
-  if (scenario === "manual") {
+  if (scenario === "saved-start") {
+    savedCandidate = true; sources = []; view = "library"; clearPolledCache(); resetFactoryForTests({ version: 1, projects: [], scripts: [] }); render();
+    await wait(() => document.querySelector('[data-topic-card="recommendation:saved"]'), "Saved recommendation on real board");
+    await click('[data-topic-card="recommendation:saved"] [data-action="open-topic-card"]');
+    check(!prompts.length && !currentFactory().projects.length, "Saved card inspection is inert");
+    await click('[role="dialog"] .autoedit-dialog-foot button:last-child');
+    await wait(() => useAppStore.getState().page === "projects" || document.querySelector('[role="alert"]'), "Deliberate saved topic creation");
+    check(!document.querySelector('[role="alert"]'), "Saved creation error: " + document.body.innerText + JSON.stringify({ http, unexpected, projects: currentFactory().projects }));
+    view = "work"; render();
+    await wait(() => prompts.length === 1 && project().writeRequest?.status === "running", "Saved topic automatically starts real writing request");
+    check(project().recommendationId === "saved" && project().writeRequest.buttonOwned && project().writeRequest.replyTo?.sessionId === "work-session", "Automatic writing retains button-owned actual session binding");
+    render(); await sleep(); check(prompts.length === 1 && currentFactory().projects.length === 1, "Work remount does not duplicate automatic writing");
+    check(!unexpected.length && !posts().length, "Automatic local writing does not start paid cloud/production tasks");
+    return { scenario, realActions: true, prompts: prompts.length };
+  } else if (scenario === "manual") {
     await start([{ ...ready, id: "manual", sourceType: "manual", title: "My own topic", body: "My own topic", breakdownStatus: undefined, breakdown: undefined }]);
     await click('[data-action="use-idea"]'); await wait(() => currentFactory().projects.length === 1, "Manual explicit use preserved");
     check(project().inspirationId === "manual" && project().topicBrief.title === "My own topic", "Manual topic is owned text");

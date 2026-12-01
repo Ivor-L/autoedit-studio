@@ -13,11 +13,15 @@ import { useAppStore } from "../src/stores/app-store";
 import { api } from "../src/lib/api";
 import { Button } from "../src/components/ui";
 import { useWorkDiscussion, toggleWorkDiscussion } from "../src/features/content-factory/workDiscussion";
+import { setProfileScope } from "../src/features/content-factory/profileScope";
+import { baselineProfile } from "../src/features/content-factory/profiles";
+import { loadProfiles } from "../src/features/content-factory/profileStore";
 
 window.piDesktop = { platform: "darwin", on: () => () => {}, invoke: async (channel: string) => { if (channel === IPC.invoke.modesRunGet) return { ok: true, data: { run: null } }; throw new Error("Unexpected IPC: " + channel); } } as unknown as typeof window.piDesktop;
 // All records and responses in this isolated fixture are demo data.
 const sessions: Array<Record<string, unknown>> = [], prompts: string[] = [];
 let creates = 0;
+const publications: Array<Record<string, unknown>> = [];
 Object.assign(api, {
   loadNexcutFactory: async () => null, saveNexcutFactory: async () => {},
   getProject: async () => ({ workspace: null }), prepareNexcutWorkspace: async () => ({ path: "/work" }), setProject: async (path: string) => ({ workspace: { path, name: "Authoring" } }),
@@ -25,29 +29,38 @@ Object.assign(api, {
   readNexcutStyle: async () => ({ profile: {} }), nexcutStyleLearning: async () => ({ corpus: [], adjustments: [] }),
   configureSession: async (id: string, config: Record<string, unknown>) => { const session = sessions.find(item => item.id === id)!; Object.assign(session, config); return { session: { ...session } }; }, nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: "account" } }),
   createSession: async (input: Record<string, unknown>) => { creates++; const session = { ...input, id: "work-session", source: "desktop", createdAt: "now", updatedAt: "now", messageCount: 0 }; sessions.push(session); return { session }; },
-  getSession: async () => ({ session: sessions[0] }),
+  getSession: async () => ({ session: { ...sessions[0], messages: [] } }),
+  listSessions: async () => ({ sessions }), listQueuedPrompts: async () => ({ entries: [] }),
+  prompt: async input => { prompts.push(input.content); return { accepted: true }; },
   pendingPlans: async () => ({ plans: [], state: "inactive" }), pendingInteractive: async () => ({ asks: [], permissions: [] }),
   getTodos: async (sessionId: string) => ({ sessionId, todos: [], revision: 0 }), onHostStatus: () => () => {},
   backgroundTasksList: async () => ({ tasks: [] }), onBackgroundTasksChanged: () => () => {},
 });
 window.fetch = async (input, init) => {
   const url = String(input);
+  const path = new URL(url).pathname;
+  if (path.endsWith("/publish-records")) {
+    if (init?.method === "POST") { const record = { ...JSON.parse(String(init.body)), id: "publication", profileId: "default" }; publications.push(record); return new Response(JSON.stringify({ ok: true, data: { record } })); }
+    return new Response(JSON.stringify({ ok: true, data: { items: publications } }));
+  }
+  if (path.endsWith("/metrics/reminders") || path.endsWith("/metrics/snapshots")) return new Response(JSON.stringify({ ok: true, data: { items: [] } }));
+  if (path.endsWith("/reviews/weekly")) return new Response(JSON.stringify({ ok: true, data: { weekStart: "2026-12-01", publishedCount: 0, completedCount: 0, productionSeconds: null, strongestContent: null, cohorts: [], experiment: null } }));
+  if (url.includes("/profiles/default/context")) return new Response(JSON.stringify({ ok: true, data: { profileId: "default", profileRevision: 1, boundaries: [], memory: [] } }));
+  if (url.endsWith("/profiles")) return new Response(JSON.stringify({ ok: true, data: { profiles: [{ ...baselineProfile("Offline author", "Check real bills"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default" } }));
   if (init?.method === "POST" && !url.endsWith("/quote")) throw new Error("Unexpected paid call " + url);
   if (url.endsWith("/api/presets")) return new Response(JSON.stringify([{ id: "serif", title: "Serif", hooks: [], tags: [], effects: [] }]), { status: 200 });
   if (url.includes("/quote")) return new Response(JSON.stringify({ totalCredits: 5, estimateOnly: true, sufficient: true }), { status: 200 });
   if (url.includes("/avatars")) return new Response(JSON.stringify({ ok: true, data: { avatars: [] } }), { status: 200 });
-  if (url.includes("/inspirations")) return new Response(JSON.stringify({ ok: true, data: { items: [{ id: "reference", title: "Reference", body: "Real reference facts", sourceType: "link", breakdownStatus: "ready", breakdown: { segments: [{ role: "Evidence", summary: "Account for the bill" }] } }] } }), { status: 200 });
+  if (url.includes("/inspirations")) return new Response(JSON.stringify({ ok: true, data: { items: [{ id: "reference", title: "Reference", body: "Real reference facts", sourceType: "link", breakdownStatus: "ready", profileId: "default", breakdown: { oneLiner: "Check the bill", hook: { quote: "Real reference facts", type: "Evidence", why: "Real evidence" }, segments: [{ role: "Evidence", summary: "Account for the bill" }], whyViral: { reusable: [], notReusable: [] }, template: "Evidence then decision", topics: [], sourceQuality: "text", profileId: "default", profileRevision: 1, model: "fixture", createdAt: "2026-12-01" } }] } }), { status: 200 });
   return new Response(JSON.stringify({ ok: true, data: {} }), { status: 200 });
 };
 await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { translation: catalogs.en }, "zh-CN": { translation: catalogs["zh-CN"] } }, interpolation: { escapeValue: false } });
-await ensureFactoryLoaded();
+setProfileScope("account", "default", "default");
+await ensureFactoryLoaded(); await loadProfiles(true);
 resetFactoryForTests({ version: 1, projects: [{ id: "p", title: "A real topic", topic: "A real topic", scriptId: "s", createdAt: "now" }], scripts: [{ id: "s", title: "Draft", body: "", projectId: "p", updatedAt: "now" }] });
 useAppStore.setState({ page: "projects", workspace: null, activeProjectPath: undefined, activeSessionId: "old",
   providers: [{ id: "demo", name: "Demo (offline)", enabled: true, authKind: "none", defaultModelId: "demo-model", supportedThinkingLevels: ["off"], models: [{ id: "demo-model", name: "Demo model", thinkingLevels: ["off"] }, { id: "user-choice", name: "User-selected demo model", thinkingLevels: ["off"] }] }] as never,
   providerModels: {}, settings: { defaultProviderId: "demo", defaultModelId: "demo-model", enterToSend: true } as never, recentModels: [], messages: [], plugins: [],
-  refreshSessions: async () => useAppStore.setState({ sessions: sessions as never }),
-  selectSession: async id => useAppStore.setState({ activeSessionId: id }),
-  sendPrompt: async content => { prompts.push(content); return true; },
 });
 function App() {
   const { state } = useFactory(), discussion = useWorkDiscussion();
@@ -81,8 +94,8 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   await input('[data-topic-sentence]', "What should we check on the bill?");
   check(!document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!.disabled, "One sentence is enough to continue");
   await click('[data-action="project-quick-angle"]');
-  check(prompts.length === 1, "Generate topic sends one explicit Agent request");
-  useAppStore.setState({ messages: [{ id: "topic-result", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-topic", { title: "What should we check on the bill?", angle: "Show the actual cost", audience: "Renters", anchor: "", summary: "Compare verified costs" }) }] as never });
+  check(prompts.length === 1, "Generate topic sends one explicit Agent request: " + document.body.innerText);
+  useAppStore.setState({ runningSessions: {}, messages: [...useAppStore.getState().messages, { id: "topic-result", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-topic", { title: "What should we check on the bill?", angle: "Show the actual cost", audience: "Renters", anchor: "", summary: "Compare verified costs" }) }] as never });
   await wait();
   check(currentFactory().projects[0].topicBrief?.angle === "Show the actual cost" && document.querySelector('[data-topic-output]')?.textContent?.includes("Show the actual cost"), "Agent topic becomes a visible output card");
   check(!document.querySelector('[data-topic-output] input,[data-topic-output] textarea'), "Output is not another form");
@@ -108,7 +121,7 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(useAppStore.getState().sessions.find(item => item.id === "work-session")?.modelId === "user-choice", "Model choice is user-owned");
   const request = currentFactory().projects[0].writeRequest!;
   check(prompts[1].includes(request.id) && prompts[1].includes("Keep it concrete") && prompts[1].includes("Show the actual cost"), "Shared agent receives separate topic and requirements");
-  useAppStore.setState({ runningSessions: { "work-session": true }, messages: [{ id: "progress", role: "assistant", status: "streaming", createdAt: "now", content: block("nexcut-progress", { requestId: request.id, step: 1, status: "waiting", summary: "Recommended angle, continuing", question: "Which personal example?" }) }] as never });
+  useAppStore.setState({ runningSessions: { "work-session": true }, messages: [...useAppStore.getState().messages, { id: "progress", role: "assistant", status: "streaming", createdAt: "now", content: block("nexcut-progress", { requestId: request.id, step: 1, status: "waiting", summary: "Recommended angle, continuing", question: "Which personal example?" }) }] as never });
   await wait();
   check(currentFactory().projects[0].writeRequest?.question === "Which personal example?", "Nonblocking question visible");
   check(document.querySelector('[data-work-stage="topic"]')?.textContent?.includes("Your input"), "Stepper shows waiting");
@@ -122,7 +135,7 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   const phrase = "你先核对账单再决定。", body = phrase.repeat(Math.round(292 / Array.from(phrase).length));
   patchProject("p", { reference: { inspirationId: "reference", mode: "structure" } }); await wait();
   const answer = { id: "answer", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-script", { requestId: request.id, title: "Real draft", script: body, angle: "Show the actual cost", summary: "Concrete comparison", segmentMappings: [{ paragraphIndex: 0, referenceSegmentIndex: 0, reason: "Actual bill comparison" }] }) + "\n" + block("nexcut-publish", { platforms: [{ platform: "抖音", titles: ["核对账单"], covers: ["先算账"], openings: [phrase] }] }) };
-  useAppStore.setState({ messages: [answer] as never, runningSessions: {} }); await wait(300);
+  useAppStore.setState({ messages: [...useAppStore.getState().messages.filter(item => item.id !== "progress"), answer] as never, runningSessions: {} }); await wait(300);
   check(currentFactory().scripts[0].body === body && currentFactory().scripts[0].versions?.length === 1, "Button result automatically adopted while collapsed");
   check(currentFactory().projects[0].writeDetails?.correspondence?.segmentMappings[0]?.reason === "Actual bill comparison", "Real returned mapping is persisted at adoption");
   check(document.querySelector("[data-reference-correspondence]")?.textContent?.includes("Actual bill comparison"), "Persisted exact mapping renders in Work");
@@ -145,9 +158,8 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(currentFactory().projects[0].editSkipped === true && currentFactory().projects[0].autoEdit === false, "Skip editing disarms auto edit");
   const skipCover = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Skip cover")!; skipCover.click(); await wait();
   check(document.querySelector('[data-active-work-stage="publish"]'), "Skip cover leads to real publish workspace");
-  await input('.work-publish-step input', "Douyin");
-  await input('.work-publish-step input[type="url"]', "https://example.com/my-post");
-  await click('[data-action="work-mark-published"]');
+  await input('.cf-publish-record-form input[type="url"]', "https://example.com/my-post");
+  await click('.cf-publish-record-form button[type="submit"]');
   check(currentFactory().projects[0].publishRecords?.[0]?.url === "https://example.com/my-post", "Local publication ledger records explicit input");
   check(prompts.length === 2, "Navigation, questions, suggestions and skips send no extra model calls");
   resetFactoryForTests({ version: 1, projects: [{ id: "auto", title: "Deliberate entry", topic: "Explain the bill", scriptId: "auto-script", createdAt: "now", startWriting: true }], scripts: [{ id: "auto-script", title: "Draft", body: "", updatedAt: "now", projectId: "auto" }] });

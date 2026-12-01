@@ -81,6 +81,14 @@ app.whenReady().then(async () => {
     evidence.candidateModal=true;
     await run('document.querySelector("[role=dialog] .autoedit-dialog-foot button:last-child").focus()');await key("Enter","Enter",13);
     evidence.deliberateCreate=await run('window.factoryBoardProbe.candidateCreated()');
+    evidence.selectionRetries=[];
+    for(const mode of ["402","timeout","malformed"]) {
+      await setup();await pointer("recommendation:candidate");await run('window.factoryBoardProbe.expectCandidate()');
+      await run('window.factoryBoardProbe.setFeedbackMode('+JSON.stringify(mode)+')');
+      await run('document.querySelector("[role=dialog] .autoedit-dialog-foot button:last-child").click()');
+      const id=await run('window.factoryBoardProbe.rejectedSelection()');
+      await run('window.factoryBoardProbe.retrySelection('+JSON.stringify(id)+')');evidence.selectionRetries.push(mode);
+    }
     await setup();await pointer("calendar:scheduled");await run('window.factoryBoardProbe.expectCalendar()');
     await setup();evidence.guards=await run('window.factoryBoardProbe.guards()');
     evidence.progression=await run('window.factoryBoardProbe.progression()');
@@ -153,5 +161,6 @@ app.whenReady().then(async () => {
   assert.deepEqual(evidence.titleEdit,{id:"cover",topic:"done",editStatus:"done",column:"done"});
   assert.equal(evidence.boundaries.prompts,0); assert.deepEqual(evidence.boundaries.unexpected,[]);
   assert.ok(!evidence.boundaries.requests.some(row => row.path.startsWith("/api/jobs")), "Factory never fetches standalone engine jobs");
-  assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),[{path:"/topics/candidate/feedback",method:"PUT"}], "Only deliberate detail CTA writes feedback; no paid admission");
+  assert.deepEqual(evidence.selectionRetries,["402","timeout","malformed"]);
+  assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),Array.from({length:7},()=>({path:"/topics/candidate/feedback",method:"PUT"})), "Only deliberate detail CTA/retry writes feedback; no paid admission");
 });

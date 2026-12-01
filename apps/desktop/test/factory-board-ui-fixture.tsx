@@ -29,6 +29,7 @@ await i18n.init({ lng: "en", resources: { en: { translation: catalogs.en }, "zh-
 const requests: Array<{ path: string; method: string }> = [], unexpected: string[] = [];
 let sources: Inspiration[] = [], candidates: TopicCandidate[] = [], items: CalendarItem[] = [], saves = 0, prompts = 0, empty = false;
 let persisted: NexcutFactoryDocument | null = null, editorId: string | null = null;
+let feedbackMode = "ok";
 let accountMode: "owner" | "foreign" | "signed-out" | "failure" = "owner", accountChecks = 0;
 
 const pendingSources: NonNullable<Inspiration["breakdownStatus"]>[] = ["fetching", "transcribing", "analyzing", "failed", "credits", "no_content"];
@@ -53,7 +54,13 @@ window.fetch = (async (input, init = {}) => {
   if (path === "/inspirations/reference") return response({ inspiration: null });
   if (path === "/topics/batches/latest") return response({ batch: null });
   if (path === "/topics/library") return response({ items: candidates, nextCursor: null });
-  if (path === "/topics/candidate/feedback") { check(method === "PUT", "Explicit feedback only"); candidates = []; return response({ item: { id: "candidate", brief, feedback: "selected" } }); }
+  if (path === "/topics/candidate/feedback") {
+    check(method === "PUT", "Explicit feedback only");
+    if (feedbackMode === "402") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Insufficient credits" } }), { status: 402 });
+    if (feedbackMode === "timeout") throw new DOMException("Offline selection timeout", "TimeoutError");
+    if (feedbackMode === "malformed") return response({ item: { id: "foreign", feedback: "selected" } });
+    candidates = []; return response({ item: { id: "candidate", brief, feedback: "selected" } });
+  }
   if (path === "/calendar") { const from = Date.parse(url.searchParams.get("from") || ""), to = Date.parse(url.searchParams.get("to") || ""); check(Number.isFinite(from) && to >= from && (to - from) / 86400000 <= 93, "Actual calendar window"); return response({ items, workerAvailable: false }); }
   if (path === "/calendar/scheduled") return response({ item: items[0] });
   if (path === "/avatars") return response({ avatars: [], items: [] });
@@ -76,7 +83,7 @@ const dragStart = (key: string) => { const transfer = new DataTransfer(); const 
 const drop = (transfer: DataTransfer, target = doneColumn()) => { target.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: transfer })); target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer })); };
 const count = () => document.querySelectorAll("[data-topic-card]").length;
 const stable = () => JSON.stringify({ projects: currentFactory().projects, scripts: currentFactory().scripts });
-let original = "";
+let original = "", requestBaseline = 0;
 const project = (id: string, extra: Partial<ContentProject> = {}): ContentProject => ({ id, title: "Demo: the practical decision behind a better creative workflow with real evidence · " + id, topic: "Compare real trade-offs with unusually-long-unbroken-reference-" + "evidence".repeat(10), accountId: "owner", profileId: "default", scriptId: "script-" + id, createdAt: "2026-12-01", ...extra });
 const recording = { upload: "video", name: "Own recording", accountId: "owner" };
 const setup = async (language: string, theme: string, noCards = false) => {
@@ -92,7 +99,7 @@ const setup = async (language: string, theme: string, noCards = false) => {
   items = noCards ? [] : [{ id: "scheduled", title: "Demo: calendar work", date, time: "12:00", timezone: "UTC", platform: "douyin", notes: "Scheduled evidence", locked: false, autoGenerate: false, leadHours: 24, revision: 1, directionId: "default", directionRevision: 1, createdAt: date, updatedAt: date, productionAt: null, status: "planned" }, { id: "linked-calendar", title: "Linked", projectId: "pending" } as CalendarItem];
   useAppStore.setState({ page: "inspiration", navStack: [{ page: "inspiration" }], navIndex: 0 }); render();
   await wait(() => count() === (noCards ? 0 : 18) && document.querySelectorAll(".iteration-column-empty").length === (noCards ? 3 : 0), "real Factory board");
-  await frame(); original = stable(); return layout();
+  await frame(); original = stable(); requestBaseline = requests.length; return layout();
 };
 function layout() {
   const surface = document.querySelector<HTMLElement>(".cf-library-surface")!, scroll = document.querySelector<HTMLElement>(".cf-library-scroll")!, dock = document.querySelector<HTMLElement>(".cf-library-dock")!;
@@ -172,9 +179,25 @@ Object.assign(window, { factoryBoardProbe: {
   },
   async expectProject(id: string) { await wait(() => useAppStore.getState().page === "projects", "project safe route"); check(takeFactoryFocus().projectId === id, "Exact Work detail entry"); check(stable() === original, "Opening mutates no data"); check(!takeTopicStart(id), "Opening must never request auto-write"); return useAppStore.getState().page; },
   async expectSource() { await wait(() => document.querySelector('[data-idea-detail="source"]'), "actual source inspector"); check(stable() === original, "Source inspection creates no Work"); },
-  async expectCandidate() { await wait(() => document.querySelector('[role="dialog"]')?.textContent?.includes("Actual evidence"), "candidate inspector"); check(stable() === original && requests.every(r => r.method === "GET"), "Candidate inspection is inert"); },
+  async expectCandidate() { await wait(() => document.querySelector('[role="dialog"]')?.textContent?.includes("Actual evidence"), "candidate inspector"); check(stable() === original && requests.slice(requestBaseline).every(r => r.method === "GET"), "Candidate inspection is inert"); },
   async expectCalendar() { await wait(() => requests.some(r => r.path === "/calendar/scheduled"), "calendar exact focus"); check(stable() === original, "Calendar inspection creates no Work"); },
-  async candidateCreated() { await wait(() => currentFactory().projects.some(p => p.recommendationId === "candidate") || document.querySelector("[role=alert]"), "deliberate create"); check(!document.querySelector("[role=alert]"), "Create error: " + document.querySelector("[role=alert]")?.textContent + JSON.stringify(unexpected)); await wait(() => useAppStore.getState().page === "projects", "created Work safe route"); const created = currentFactory().projects.find(p => p.recommendationId === "candidate")!; check(!takeTopicStart(created.id) && !created.writeRequest && !created.startWriting, "Deliberate create is not model admission"); return { count: currentFactory().projects.length, requests: requests.filter(r => r.method !== "GET") }; },
+  setFeedbackMode(mode: string) { feedbackMode = mode; },
+  async rejectedSelection() {
+    await wait(() => !!document.querySelector('[role="dialog"] [role="alert"]'), "Failed selection remains retryable");
+    const created = currentFactory().projects.filter(p => p.recommendationId === "candidate");
+    check(created.length === 1 && !takeTopicStart(created[0].id) && !created[0].writeRequest && !created[0].startWriting, "Rejected selection never authorizes writing");
+    check(useAppStore.getState().page === "inspiration" && !prompts, "Failed selection does not navigate or dispatch");
+    return created[0].id;
+  },
+  async retrySelection(id: string) {
+    feedbackMode = "ok";
+    const node = document.querySelector<HTMLButtonElement>('[role="dialog"] .autoedit-dialog-foot button:last-child');
+    check(node && !node.disabled, "Explicit selection retry available"); node!.click(); node!.click();
+    await wait(() => useAppStore.getState().page === "projects", "Successful retry opens Work");
+    const created = currentFactory().projects.filter(p => p.recommendationId === "candidate");
+    check(created.length === 1 && created[0].id === id && takeTopicStart(id) && !takeTopicStart(id), "Retry reuses one Work and one automatic writing handoff");
+  },
+  async candidateCreated() { await wait(() => currentFactory().projects.some(p => p.recommendationId === "candidate") || document.querySelector("[role=alert]"), "deliberate create"); check(!document.querySelector("[role=alert]"), "Create error: " + document.querySelector("[role=alert]")?.textContent + JSON.stringify(unexpected)); await wait(() => useAppStore.getState().page === "projects", "created Work safe route"); const created = currentFactory().projects.find(p => p.recommendationId === "candidate")!; check(takeTopicStart(created.id) && !takeTopicStart(created.id) && !created.writeRequest && !created.startWriting, "P2.11 deliberate create requests automatic writing exactly once"); return { count: currentFactory().projects.length, requests: requests.filter(r => r.method !== "GET") }; },
   async progression() {
     const steps: Array<{ extra: Partial<ContentProject>; stage: string; status: string; column: string }> = [
       { extra: { writeRequest: { id: "write", status: "running", requestedAt: "now", durationSeconds: 60, platforms: [] } }, stage: "script", status: "running", column: "doing" },

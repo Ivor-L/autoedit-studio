@@ -4,7 +4,7 @@ import type { Inspiration } from "./cloud";
 import { discovery, type TopicCandidate } from "./discovery";
 import { calendar, type CalendarItem } from "./calendar";
 import { buildTopicBoard, type BoardColumn, type TopicBoardCard } from "./topicBoardModel";
-import { openProject, projectForRecommendation, setTopicProjectState } from "./flows";
+import { openProject, openTopicProject, projectForRecommendation, setTopicProjectState } from "./flows";
 import { setFactoryFocus, useFactory } from "./store";
 import { usePolled } from "./shared";
 import { useProfileScope } from "./profileStore";
@@ -56,16 +56,17 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
     else if (card.candidate) setInspected(card);
     else if (card.calendar) { setFactoryFocus({ calendarEntryId: card.calendar.id }); onChanged(); }
   };
-  // Only this deliberate detail action creates a Work; opening a card never starts writing.
+  // Explicit creation arms the existing one-shot writing handoff; inspection stays inert.
   const create = async (card: TopicBoardCard) => {
     if (locked.current || !scopeIsCurrent(scope) || !card.candidate) return;
     locked.current = true; setBusy(true); setError(null);
     try {
       const id = await projectForRecommendation(card.candidate.brief);
       if (!alive.current || !scopeIsCurrent(scope)) return;
-      await discovery.feedback(card.candidate.id, "selected");
+      const feedback = await discovery.feedback(card.candidate.id, "selected");
       if (!alive.current || !scopeIsCurrent(scope)) return;
-      setInspected(null); onChanged(); openProject(id, "inspiration");
+      if (feedback?.item?.id !== card.candidate.id || feedback.item.feedback !== "selected") throw new Error(tx.invalidSelection);
+      setInspected(null); onChanged(); openTopicProject(id);
     } catch (err) { if (alive.current && scopeIsCurrent(scope)) setError(err); }
     finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
   };

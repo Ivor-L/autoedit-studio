@@ -542,3 +542,28 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   pass. Early omitted IPC/editor selector/localStorage fixture failures were corrected,
   never counted as business red. lint/types/build:js/docs585pass; parent final gates
   precede the independent commit. No real paid request, installed lifecycle or deployment.
+
+
+## P2.11 deliberate saved-topic automatic writing
+- Root cause: saved-topic Create Work ended at ordinary openProject instead of the existing
+  one-shot openTopicProject handoff. Reuse that entry; validate exact selected feedback
+  before navigation/authority. Card inspection and ordinary Work open remain read-only.
+- Old1b6b984 fails the public board exactly-once handoff assertion before the fix
+  (fix-p2.11-red.log). A compile-valid TopicBoard-only1b6b984 overlay additionally
+  exercises the full saved candidate → Work → real discussion flow; no internal mocks.
+- Exercise feedback402/timeout/malformed, visible error, explicit retry/double click with
+  one retained Work, no early writing. Successful ProjectPage creates a real button-owned
+  user/session binding, dispatches once and does not replay on remount. Existing model
+  restrictions remain; no cloud writing/production call or Main I/O added.
+- The older Work workspace fixture mocked internal sendPrompt and no longer emitted the
+  real user message required by P2.3. Replace those internal overrides with actual HTTP/IPC
+  boundaries, load the real profile, preserve message history and provide valid reference
+  and publication DTOs. Keep six-step/question/body adoption/suggestion/resize/publish/
+  auto-start assertions; current cloud publication entry replaces the historical form.
+- FullCSS board18screenshots en/zh light/dark1280/390, coordinate and keyboard actions,
+  existing manual completion/drag/owner guards retained. Parent viewed gallery screenshot
+ 1796160748390; no console/network errors. Final static and combined regression results
+  are recorded before the independent commit: final69pass/0skip, lint/types/build:js and
+  docs585pass. Old TopicBoard overlay fails actual automatic-writing behavior, current
+  full path dispatches once. Fixture missing batchId and per-open
+  request-baseline errors were corrected, not claimed as product regressions.

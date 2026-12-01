@@ -1421,3 +1421,13 @@ and template above the editor, for all three reference modes. Expand mounts the 
 read-only BreakdownInspector and performs observation only. Neither expansion nor collapse
 changes the topic, reference, script or production consent. Other-profile, malformed and
 unready references are hidden; topic-stage reference/mode controls retain their behavior.
+
+
+### Saved topic creation starts writing (P2.11)
+Inspecting a saved candidate remains read-only. Explicit Create Work validates the selected
+feedback receipt, then uses the same one-shot openTopicProject handoff as recommendations
+and breakdown topics. ProjectPage consumes it and starts the existing button-owned local
+writing discussion once. Reopen/remount cannot create another Work or writing request.
+Feedback402/timeout/invalid identity or state leaves a retryable error, does not navigate
+or authorize writing, and explicit retry reuses the already-created deduplicated Work.
+Existing ordinary Work opening, source inspection, completion and calendar focus remain inert.
