@@ -1,3 +1,4 @@
+import { workDiscussionDisplayText } from "../../../lib/work-discussion-prompt";
 import {
   memo,
   useMemo,
@@ -123,7 +124,8 @@ export const MessageRow = memo(function MessageRow({
   const deleteLabel = t("chat.deleteMessage");
   // Runtime chunks are already progressive. Rendering that source directly
   // avoids a second per-frame state loop while Markdown memoizes stable blocks.
-  const displayed = message.content || "";
+  // A Work-discussion prompt shows only the user's request; the model still gets the whole prompt.
+  const displayed = isUser ? workDiscussionDisplayText(message.content || "") : message.content || "";
   const directories = useMemo(
     () => isUser ? splitComposerDirectoryPrompt(displayed) : { text: displayed, paths: [] },
     [isUser, displayed],

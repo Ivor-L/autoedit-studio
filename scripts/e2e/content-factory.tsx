@@ -560,9 +560,14 @@ async function checkSelection(scope: ParentNode = document) {
   const spokenChars = script.replace(/\s+/g, "").length;
   await until(() => text().includes(`${spokenChars} 字 · 约 ${Math.round(spokenChars / 4.5)} 秒`), "length estimate");
 
-  // 4. The middle column: avatar (its own voice) and the smart-edit options, then one 生成成片.
+  // 4. Stage cards: the avatar (its own voice) in 口播, the smart-edit options in 成片, then one 生成成片.
+  assert(!step("presenter").querySelector('[role="radiogroup"][aria-label="粗剪"]'), "edit options are not in the presenter card");
+  assert(step("edit").querySelector('[role="switch"]')?.getAttribute("aria-checked") === "true", "auto-edit is on by default in the 成片 card");
+  assert(step("edit").querySelector("[data-edit-summary]") && !step("edit").querySelector('[role="radiogroup"][aria-label="粗剪"]'), "edit options start folded into one summary line");
+  assert(!step("edit").querySelector(".cf-video-slot"), "no empty cut frame before there is a result");
+  click(step("edit").querySelector<HTMLButtonElement>('[data-action="change-edit-settings"]')!);
   for (const [label, defaultIndex, nextIndex] of [["粗剪", 0, 1], ["素材来源", 1, 2]] as const) {
-    const group = () => step("presenter").querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`)!;
+    const group = () => step("edit").querySelector<HTMLElement>(`[role="radiogroup"][aria-label="${label}"]`)!;
     const choices = () => [...group().querySelectorAll<HTMLButtonElement>('[role="radio"]')];
     assert(!group().querySelector("svg"), `${label} is text-only`);
     assert(choices()[defaultIndex].getAttribute("aria-checked") === "true", `${label} keeps its default`);
@@ -573,13 +578,15 @@ async function checkSelection(scope: ParentNode = document) {
   }
   assert(!step("presenter").textContent!.includes("免费图库的实拍图"), "material explanation is removed");
   assert(!step("presenter").textContent!.includes("普通话") && !step("presenter").textContent!.includes("上传一段声音"), "no language or voice choice");
-  await until(() => step("presenter").querySelector('[data-hook="frame"] video'), "openings offered with previews");
-  assert(step("presenter").querySelector('[data-hook="frame"] video')!.getAttribute("poster")!.endsWith("/files/library/effects/hook-frame.jpg"), "an opening shows its preview picture");
-  click(step("presenter").querySelector<HTMLButtonElement>('[data-hook="circle"]')!);
-  assert(step("presenter").querySelector('[data-hook="circle"]')!.getAttribute("aria-checked") === "true", "an opening is picked by its preview");
+  await until(() => step("edit").querySelector('[data-hook="frame"] video'), "openings offered with previews");
+  assert(step("edit").querySelector('[data-hook="frame"] video')!.getAttribute("poster")!.endsWith("/files/library/effects/hook-frame.jpg"), "an opening shows its preview picture");
+  click(step("edit").querySelector<HTMLButtonElement>('[data-hook="circle"]')!);
+  assert(step("edit").querySelector('[data-hook="circle"]')!.getAttribute("aria-checked") === "true", "an opening is picked by its preview");
   click(buttonWith("无声", step("presenter")));
   assert(step("presenter").textContent!.includes("这个形象没有声音，换一个形象"), "voice hint for a silent avatar");
   assert(submitButton().disabled, "submit blocked without a voice");
+  assert(step("presenter").querySelector("[data-avatar-summary]") && !step("presenter").querySelector('[role="radiogroup"][aria-label="数字人形象"]'), "a picked avatar collapses to one row");
+  click(buttonWith("更换", step("presenter")));
   click(buttonWith("小林", step("presenter")));
   assert(!submitButton().disabled, "submit enabled with the avatar's voice");
   assert(submitButton().textContent!.includes("生成成片"), "one button makes the video");
@@ -592,8 +599,8 @@ async function checkSelection(scope: ParentNode = document) {
     const choices = item.editChoices as Json | undefined;
     return choices?.hook === "circle" && choices.preset === "kepu" && choices.output === "draft";
   }), "the edit options are kept with the job using the shared draft default");
-  await until(() => step("edit").querySelector('[data-output="presenter"] video'), "generated presenter video stays visible in its own output panel");
-  assert(step("edit").querySelector('[data-output="presenter"] video')!.getAttribute("src") === "https://cdn.invalid/pj1.mp4", "presenter output uses the real generated source");
+  await until(() => step("presenter").querySelector('[data-output="presenter"] video'), "generated presenter video shows in the 口播 card");
+  assert(step("presenter").querySelector('[data-output="presenter"] video')!.getAttribute("src") === "https://cdn.invalid/pj1.mp4", "presenter output uses the real generated source");
   assert(!step("edit").querySelector('[data-output="edit"] video'), "edited output never substitutes the presenter source");
 
   // 5. The ready presenter video goes to smart edit by itself; an engine without the import endpoint

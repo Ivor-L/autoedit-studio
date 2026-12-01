@@ -1439,3 +1439,52 @@
 .cf-output-panel .cf-step-actions { gap: 6px; }
 .cf-output-panel .cf-step-actions > .btn { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 1100px) { .cf-output-frame.cf-video-slot { max-height: 360px; } }
+
+/* Work page stage cards (2026-11-30): each card holds its own result and settings. */
+.cf-project-route [data-step="presenter"] .cf-step-body,
+.cf-project-route [data-step="edit"] .cf-step-body { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.cf-project-route [data-step="presenter"] .cf-presenter-form { height: auto; flex: 1 0 auto; }
+.cf-project-route [data-step="presenter"] .cf-presenter-scroll { flex: none; overflow: visible; }
+.cf-project-route [data-step="presenter"] .cf-presenter-foot { position: sticky; bottom: 0; z-index: 1; margin-top: auto; background: var(--ds-bg-secondary); }
+.cf-project-route .cf-edit-column { overflow: hidden; }
+.cf-project-route .cf-edit-column section[data-output] { display: flex; flex-direction: column; gap: 8px; }
+
+/* The card the user should act on next. */
+.cf-step.is-next:not(.cf-script-column) { border-color: var(--ds-border-strong); }
+.cf-script-column.is-next .cf-script-settings { border-color: var(--ds-border-strong); }
+
+/* A picked avatar collapses to one row; 更换 reopens the grid. */
+.cf-avatar-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cf-avatar-summary .cf-avatar-thumb { flex: none; width: 44px; height: 44px; border-radius: var(--radius-md); overflow: hidden; }
+.cf-avatar-summary .cf-avatar-thumb img, .cf-avatar-summary .cf-avatar-thumb video { width: 100%; height: 100%; object-fit: cover; }
+.cf-avatar-summary-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 成片 card settings: one summary line once edited, then the auto-edit switch. */
+.cf-edit-settings { display: flex; flex-direction: column; gap: 10px; }
+.cf-settings-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ds-text-secondary); font-size: var(--text-sm); }
+.cf-settings-summary > span { min-width: 0; overflow-wrap: anywhere; }
+.cf-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--text-sm); }
+
+/* Work page (2026-11-30, round 2): cards take their natural height and the page scrolls,
+   instead of equal-height columns that leave empty space in one card and scroll inside another. */
+.route-scroll.cf-project-route { overflow-y: auto; }
+.cf-project-route > .page-frame { flex: 0 0 auto; min-height: 100%; }
+.cf-project-route .cf-steps { flex: none; grid-template-rows: none; grid-auto-rows: auto; align-items: start; }
+.cf-project-route .cf-step,
+.cf-project-route .cf-script-column,
+.cf-project-route .cf-edit-column { min-height: auto; overflow: visible; }
+.cf-project-route .cf-step-body,
+.cf-project-route [data-step="presenter"] .cf-step-body,
+.cf-project-route [data-step="edit"] .cf-step-body { flex: 0 0 auto; min-height: auto; overflow: visible; }
+.cf-project-route [data-step="presenter"] .cf-presenter-form { height: auto; flex: none; }
+.cf-project-route [data-step="presenter"] .cf-presenter-foot { position: static; margin-top: 4px; background: transparent; }
+
+/* 资料 lives inside the 文案 card's AI settings (only AI mode reads it); empty, it is one row. */
+.cf-script-settings .project-materials { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.cf-script-settings .project-materials-header strong { font-size: var(--text-sm); font-weight: var(--font-weight-normal); color: var(--ds-text-secondary); }
+.cf-script-settings .project-materials-dropzone:not(.has-materials) { min-height: 0; padding: 6px 8px; margin-top: 8px; }
+.cf-settings-summary > .btn { flex: none; white-space: nowrap; }
+
+/* Script inputs grow with their text now that the page scrolls (2026-11-30). */
+.cf-project-route .cf-script-column [data-script-requirement] { min-height: 120px; max-height: 45vh; field-sizing: content; resize: vertical; }
+.cf-project-route .cf-script-column .cf-body-input { flex: none; height: auto; min-height: 360px; max-height: 70vh; field-sizing: content; resize: vertical; }

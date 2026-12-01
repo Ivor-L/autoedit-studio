@@ -13,7 +13,8 @@ import { initialCreationBrief, inspirationSnippet, inspirationSource, SCRIPT_MOD
 import { ConfirmDelete, ErrorNote, openExternal } from "./FactoryParts";
 import { createScriptDraft, deleteContentProject } from "./flows";
 import { PresenterForm } from "./PresenterForm";
-import { ProjectVideoOutputs } from "./ProjectVideoOutputs";
+import { EditOutput, outputState, PresenterOutput } from "./ProjectVideoOutputs";
+import { EditStageSettings } from "./EditStage";
 import { useProjectProgress } from "./projectProgress";
 import { ScriptEditor } from "./ScriptEditor";
 import { ProjectMaterials } from "./ProjectMaterials.tsx";
@@ -88,8 +89,11 @@ export function ProjectPage({ project, script, tx, onBack }: {
     // Only when the draft is missing; the other fields are just its starting values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingScript, projectId]);
-  const running = stages.presenter === "running" || stages.edit === "running"
-    || Boolean(stages.presenter === "done" && project.editChoices && !project.editJobId && !project.editHandoffError);
+  const outputs = outputState(project, progress, tx);
+  const running = stages.presenter === "running" || stages.edit === "running" || outputs.handingOff;
+  // The card that needs the user next gets the emphasis: script → presenter → edit.
+  const next: StageId | null = stages.script !== "done" ? "script"
+    : stages.presenter !== "done" ? "presenter" : outputs.editState !== "done" ? "edit" : null;
   return (
     <div className="route-scroll cf-project-route">
       <div className="page-frame autoedit-frame-wide">
@@ -109,47 +113,54 @@ export function ProjectPage({ project, script, tx, onBack }: {
         {project.inspirationId ? <LocalTranscriptionObserver /> : null}
         <ErrorNote error={deleteError} tx={tx} />
         <ol className="cf-steps">
-          <li className={`cf-step ${stages.script} cf-script-column`} data-step="script">
-            <ProjectMaterials project={project} />
-            {script ? <ScriptEditor key={script.id} draft={script} initialBrief={initialBrief} reference={reference} materials={materialInputs} revision={revision} discussion={discussion} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx}
+          <li className={["cf-step", stages.script, "cf-script-column", next === "script" && "is-next"].filter(Boolean).join(" ")} data-step="script">
+            {script ? <ScriptEditor key={script.id} draft={script} initialBrief={initialBrief} reference={<>{reference}<ProjectMaterials project={project} /></>} materials={materialInputs} revision={revision} discussion={discussion} topic={project.topic?.trim() || project.title} topicBrief={project.topicBrief} styleNames={styleNames} tx={tx}
               heading={<StepHeading state={stages.script} label={tx.stages.script} tx={tx} extra={<ScriptModeSwitch draft={script} tx={tx} />} />} /> : null}
           </li>
-          <Step stage="presenter" state={stages.presenter} label={tx.stages.presenter} tx={tx}>
+          <Step stage="presenter" state={stages.presenter} label={tx.stages.presenter} tx={tx} next={next === "presenter"}>
             {project.calendarEntryId ? <div className="cf-calendar-editor">
               <p>{calendarTx.autoHint}</p>
               <Button data-action="project-calendar-production" onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{calendarTx.configure}</Button>
-            </div> : <PresenterForm
+            </div> : <>
+              {project.presenterJobId ? <PresenterOutput project={project} progress={progress} tx={tx} /> : null}
+              <PresenterForm
               tx={tx}
               script={script?.body ?? ""}
               initialAvatarId={project.avatarId ?? lastAvatarId}
               projectId={project.id}
               edit={edit}
+              autoEdit={project.autoEdit !== false}
               running={running}
               hasJob={Boolean(project.presenterJobId)}
               onAvatarChange={(avatarId) => patchProject(project.id, { avatarId })}
-            />}
+            /></>}
           </Step>
-          <li className="cf-step cf-output-column" data-step="edit">
-            <ProjectVideoOutputs project={project} progress={progress} choices={edit.choices} tx={tx} />
-          </li>
+          <Step stage="edit" state={outputs.editState} label={tx.stages.edit} tx={tx} next={next === "edit"} className="cf-edit-column">
+            {/* No empty frame before there is anything to show: the cut, or a ready presenter video to send. */}
+            {project.editJobId || stages.presenter === "done" ? <EditOutput project={project} progress={progress} choices={edit.choices} tx={tx} /> : null}
+            <EditStageSettings project={project} progress={progress} edit={edit} tx={tx} />
+          </Step>
         </ol>
       </div>
     </div>
   );
 }
 
-function Step({ stage, state, label, tx, locked, extra, children }: {
+function Step({ stage, state, label, tx, locked, next, className, extra, children }: {
   stage: StageId;
   state: StageState;
   label: string;
   tx: FactoryText;
   locked?: boolean;
+  /** The step the user should do next: emphasized. */
+  next?: boolean;
+  className?: string;
   /** Shown at the right end of the step's title row. */
   extra?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li className={`cf-step ${state} ${locked ? "locked" : ""}`} data-step={stage}>
+    <li className={["cf-step", state, locked && "locked", next && "is-next", className].filter(Boolean).join(" ")} data-step={stage}>
       <StepHeading state={state} label={label} tx={tx} extra={extra} />
       <div className="cf-step-body" aria-disabled={locked || undefined}>{children}</div>
     </li>

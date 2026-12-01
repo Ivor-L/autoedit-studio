@@ -29,6 +29,11 @@ export interface ScriptDraft {
   updatedAt: string;
 }
 
+/** Per-platform publishing text the user saved from the Work discussion (titles, cover text, openings). */
+export interface PublishCopy {
+  platforms: Array<{ platform: string; titles: string[]; covers: string[]; openings: string[] }>;
+}
+
 /**
  * One piece of content, run start to finish on its project page: idea → script → presenter → edit.
  * An idea has at most one project; a project may also start from a sentence or a pasted script.
@@ -72,6 +77,8 @@ export interface ContentProject {
   editChoices?: EditChoices;
   /** The 成片 card's switch: hand the presenter video to smart edit by itself (default on). */
   autoEdit?: boolean;
+  /** Latest publishing text explicitly saved from the discussion; replaced by the next save. */
+  publishCopy?: PublishCopy;
   /** Why that automatic hand-off failed (cleared by a new 生成成片); the 送去剪辑 button stays as the fallback. */
   editHandoffError?: string;
   /** Last seen job states and media, so the project list renders without asking every job again. */

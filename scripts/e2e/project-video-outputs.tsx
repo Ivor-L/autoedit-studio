@@ -133,7 +133,8 @@ Object.assign(window, {
     const value = { ...project, presenterStatus: mode === "generating" ? "processing" : "completed", presenterVideo: mode === "generating" ? undefined : presenterUrl, editStatus: mode === "done" ? "done" : mode === "editing" ? "running" : undefined, editVideo: mode === "done" ? finalUrl : undefined, editJobId: mode === "generating" ? undefined : "edit" };
     resetFactoryForTests({ version: 1, scripts: [script], projects: [value] });
     flushSync(() => root.render(<PageFixture key={`${mode}-${theme}`} value={value} />));
-    await until(() => document.querySelectorAll("[data-output]").length === 2, "real project page panels");
+    // While the presenter is still generating there is no cut yet, so the 成片 card shows no frame.
+    await until(() => document.querySelectorAll("[data-output]").length === (mode === "generating" ? 1 : 2), "real project page panels");
     if (mode !== "generating") await until(() => overlay("presenter").dataset.generationState === "ready", "page presenter decode");
     if (mode === "done") await until(() => overlay("edit").dataset.generationState === "ready", "page edit decode");
     assert(!requests.some(value => value.startsWith("POST") && !/^POST \/api\/cloud\/content\/(presenter|scripts)\/quote$/.test(value) && value !== "POST /api/jobs/quote"), "opening project performs no paid work");

@@ -62,7 +62,12 @@ test("smart edit and factory share text-only rough-cut and material options with
     let tx;
     function TextProbe() { tx = useAutoeditText(); return null; }
     ssr.render(createElement(TextProbe), lng);
-    for (const element of [createElement(EditPage), createElement(ContentFactoryPage, { page: "projects" })]) {
+    // The Work page folds the same options into one summary line (修改 expands the shared component).
+    const work = ssr.render(createElement(ContentFactoryPage, { page: "projects" }), lng).replaceAll("&amp;", "&");
+    const summary = work.match(/data-edit-summary="true"><span>([^<]*)<\/span>/)?.[1] ?? "";
+    assert.ok(summary.includes(tx.trims.full) && summary.includes(tx.sources.stock), `Work summary names the defaults: ${summary}`);
+    assert.ok(!work.includes(`role="radiogroup" aria-label="${tx.colTrim}"`), "Work page keeps the full options folded");
+    for (const element of [createElement(EditPage)]) {
       const html = ssr.render(element, lng).replaceAll("&amp;", "&");
       for (const [label, options, chosen] of [
         [tx.colTrim, Object.values(tx.trims), tx.trims.full],
@@ -101,14 +106,21 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   assert.match(html, /data-action="select-script-version"/);
   assert.ok(!html.includes('aria-label="正文" placeholder='), "AI mode has no body input");
   assert.ok(html.includes("5 字 · 约 1 秒"));
-  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
+  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "数字人形象", "生成成片"]) {
     assert.ok(html.includes(label), label);
   }
   assert.ok(!html.includes('<input aria-label="标题"'), "the project name replaces the editable script title");
   assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for the avatar list");
   assert.ok(!html.includes("普通话") && !html.includes("上传一段声音"), "the avatar speaks Mandarin with its own voice");
-  assert.ok(html.includes("cf-video-slot"), "an empty frame marks where the final cut appears");
-  for (const label of ["<strong>口播</strong>", "<strong>数字人视频</strong>", "<strong>剪辑成片</strong>", 'data-action="new-avatar"']) assert.ok(html.includes(label), label);
+  assert.ok(!html.includes("cf-video-slot"), "no empty video frames before there is a result to show");
+  // Each stage card holds its own result: the presenter video in 口播, the cut and its options in 成片.
+  for (const label of ["<strong>口播</strong>", "<strong>成片</strong>", 'data-action="new-avatar"', "数字人好了自动剪辑"]) assert.ok(html.includes(label), label);
+  const presenterCard = html.slice(html.indexOf('data-step="presenter"'), html.indexOf('data-step="edit"'));
+  const editCard = html.slice(html.indexOf('data-step="edit"'));
+  assert.ok(!presenterCard.includes("data-edit-summary") && editCard.includes("data-edit-summary") && editCard.includes('data-action="change-edit-settings"'),
+    "edit options live in the 成片 card as one summary line with 修改");
+  assert.ok(editCard.includes("去气口和口误") && !editCard.includes('aria-label="粗剪"'), "defaults are summarized, the full options stay folded");
+  assert.ok(editCard.includes('role="switch"'), "auto-edit switch in the 成片 card");
 });
 
 test("a project started from one sentence expands it; the avatar can be picked before the script", async (t) => {
@@ -126,7 +138,8 @@ test("a project started from one sentence expands it; the avatar can be picked b
   assert.match(html, /aria-label="灵感\/创作要求"[^>]*>AI 口播三步走<\/textarea>/, "topic prefills the single combined input");
   assert.equal((html.match(/data-script-requirement/g) ?? []).length, 1, "one creative brief field");
   assert.ok(!/<button[^>]*disabled=""[^>]*><svg(?:(?!<button)[\s\S])*<\/svg> AI 生成/.test(html), "the sentence is enough to generate");
-  assert.match(html, /cf-step missing " data-step="presenter"/, "no script yet: the avatar column stays open");
+  assert.match(html, /class="cf-step missing" data-step="presenter"/, "no script yet: the avatar column stays open");
+  assert.match(html, /class="cf-step draft cf-script-column is-next" data-step="script"/, "the script card is the next step");
   assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for a script");
 });
 

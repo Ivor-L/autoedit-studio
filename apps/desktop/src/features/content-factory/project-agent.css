@@ -6,18 +6,19 @@
   border-top: 1px solid var(--ds-border-default);
   min-width: 0;
 }
-.cf-project-agent > label { font-size: 13px; font-weight: 500; }
 .cf-project-agent > small, .cf-project-agent-notice { color: var(--ds-text-secondary); font-size: 12px; }
 .cf-project-agent > p { margin: 0; font-size: 12px; }
-.cf-project-agent-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.cf-project-agent-overlay { position: fixed; inset: 0; z-index: 120; display: flex; justify-content: flex-end; isolation: isolate; }
-.cf-project-agent-backdrop { position: absolute; inset: 0; background: var(--ds-bg-primary); opacity: 0.55; }
+/* The Work's AI discussion replaces the shell's files/browser panel on content-factory pages:
+   a non-modal panel below the title bar that slides over the right (成片) column. */
 .cf-project-agent-panel {
-  position: relative;
+  position: fixed;
+  top: var(--ds-toolbar-height);
+  right: 0;
+  bottom: 0;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  width: min(760px, 90vw);
-  height: 100%;
+  width: min(460px, 42vw);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -26,7 +27,11 @@
   border-inline-start: 1px solid var(--ds-border-default);
   box-shadow: var(--ds-shadow-composer);
   outline: none;
+  animation: cf-work-discussion-in 180ms ease-out;
 }
+@keyframes cf-work-discussion-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cf-project-agent-panel { animation: none; } }
+.cf-work-discussion-quick { flex: none; padding: 0 16px 10px; }
 .cf-project-agent-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .cf-project-agent-panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .cf-project-agent-notice { margin: 0; padding: 0 16px 10px; }
@@ -48,3 +53,19 @@
   .cf-project-agent-chat .composer-dock-docked { padding: 6px 8px 8px; }
   .cf-project-agent-notice { padding-inline: 12px; }
 }
+
+/* One-click polish requests on the script card and at the top of the discussion. */
+.cf-project-agent-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-project-agent-quick .btn { font-weight: var(--font-weight-normal); }
+
+/* Saved publishing text: collapsed by default, copy appears on hover. */
+.cf-publish-copy { color: var(--ds-text-primary); font-size: var(--text-sm); }
+.cf-publish-copy > summary { cursor: pointer; color: var(--ds-text-secondary); }
+.cf-publish-copy[open] > summary { margin-bottom: 8px; }
+.cf-publish-copy > section { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--ds-border-subtle); }
+.cf-publish-copy-group > span { color: var(--ds-text-faint); font-size: var(--text-xs); }
+.cf-publish-copy-group ul { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.cf-publish-copy-group li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cf-publish-copy-group li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--leading-normal); }
+.cf-publish-copy-group li .btn { flex: none; opacity: 0; }
+.cf-publish-copy-group li:hover .btn, .cf-publish-copy-group li .btn:focus-visible { opacity: 1; }

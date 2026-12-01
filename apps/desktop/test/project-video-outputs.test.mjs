@@ -64,11 +64,14 @@ app.whenReady().then(async () => {
       await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
       for (const mode of ["generating", "editing", "done"]) {
         await win.webContents.executeJavaScript('window.videoOutputPage(' + JSON.stringify(mode) + ',' + JSON.stringify(theme) + ')');
-        const layout = await win.webContents.executeJavaScript('(() => { const a = document.querySelector("[data-output=presenter]").getBoundingClientRect(), b = document.querySelector("[data-output=edit]").getBoundingClientRect(), column = document.querySelector(".cf-output-column").getBoundingClientRect(); return { a: a.toJSON(), b: b.toJSON(), column: column.toJSON(), scroll: document.documentElement.scrollWidth, width: innerWidth, flow: document.querySelectorAll(".cf-generation-flow").length }; })()');
-        if (layout.scroll > layout.width || layout.a.bottom > layout.b.top || layout.a.width <= 0 || layout.b.right > layout.width) throw Error("Video output layout: " + JSON.stringify(layout));
-        if (width === 1280 && layout.b.bottom > layout.column.bottom + 1) throw Error("Both output panels should fit the desktop column");
+        const layout = await win.webContents.executeJavaScript('(() => { const a = document.querySelector("[data-output=presenter]").getBoundingClientRect(), b = (document.querySelector("[data-output=edit]") ?? document.querySelector("[data-step=edit] .cf-step-body")).getBoundingClientRect(), pa = document.querySelector("[data-step=presenter]").getBoundingClientRect(), pb = document.querySelector("[data-step=edit]").getBoundingClientRect(); return { a: a.toJSON(), b: b.toJSON(), pa: pa.toJSON(), pb: pb.toJSON(), scroll: document.documentElement.scrollWidth, width: innerWidth, flow: document.querySelectorAll(".cf-generation-flow").length }; })()');
+        // Stage cards: each output lives inside its own card; the cards never overlap.
+        const inside = (r, c) => r.left >= c.left - 1 && r.right <= c.right + 1;
+        const apart = layout.pa.right <= layout.pb.left + 1 || layout.pa.bottom <= layout.pb.top + 1;
+        if (layout.scroll > layout.width || layout.a.width <= 0 || layout.b.right > layout.width || !inside(layout.a, layout.pa) || !inside(layout.b, layout.pb) || !apart) throw Error("Video output layout: " + JSON.stringify(layout));
+        if (width === 1280 && !(layout.pa.right <= layout.pb.left + 1)) throw Error("Desktop shows the presenter and edit cards side by side");
         await win.webContents.executeJavaScript('Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})))');
-        await win.webContents.executeJavaScript('document.querySelector(".cf-output-column").scrollIntoView({ block: "start" })');
+        await win.webContents.executeJavaScript('document.querySelector("[data-step=presenter]").scrollIntoView({ block: "start" })');
         const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png" });
         fs.writeFileSync(path.join(__dirname, mode + "-" + theme + "-" + width + ".png"), Buffer.from(screenshot.data, "base64"));
       }

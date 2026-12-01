@@ -264,7 +264,7 @@ const autoHandedOff = new Set<string>();
  */
 export async function autoSendToEdit(project: ContentProject, videoUrl: string): Promise<void> {
   const key = project.presenterJobId;
-  if (!key || !project.editChoices || project.editJobId || project.editHandoffError || autoHandedOff.has(key)) return;
+  if (!key || !project.editChoices || project.autoEdit === false || project.editJobId || project.editHandoffError || autoHandedOff.has(key)) return;
   autoHandedOff.add(key);
   try {
     await sendProjectToEdit(project.id, videoUrl, project.title || project.id, project.editChoices);
