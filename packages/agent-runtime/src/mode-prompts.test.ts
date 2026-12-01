@@ -12,6 +12,7 @@ describe("mode-specific system prompts", () => {
     const prompt = DEFAULT_RUNTIME_SYSTEM_PROMPT;
     expect(prompt).toContain("autoedit.studio/autoedit");
     expect(prompt).toContain("nexcut.writing-dna/nexcut-writing-style");
+    expect(prompt).toContain("nexcut.creator/nexcut-write-script");
     expect(prompt).toContain("ToolSearch");
     expect(prompt).toContain("returned executable name");
     expect(prompt).toContain("UI-only");

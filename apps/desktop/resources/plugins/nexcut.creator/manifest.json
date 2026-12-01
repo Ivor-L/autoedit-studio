@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "nexcut.creator",
+  "name": "NexCut 写稿",
+  "version": "0.1.0",
+  "description": "NexCut 作品写稿：按选题、参考爆款和你的写作风格分步写口播稿，并在本机检查字数、AI 腔和与参考的重复。",
+  "license": "LicenseRef-NexCut",
+  "i18n": {
+    "en": {
+      "name": "NexCut Writing",
+      "description": "Writes a NexCut work's spoken script step by step from its topic, reference video and your writing style, then checks length, AI tone and overlap with the reference locally."
+    },
+    "zh-CN": {
+      "name": "NexCut 写稿",
+      "description": "NexCut 作品写稿：按选题、参考爆款和你的写作风格分步写口播稿，并在本机检查字数、AI 腔和与参考的重复。"
+    }
+  },
+  "main": "main.cjs",
+  "contributes": {
+    "skills": [
+      { "path": "skills/nexcut-write-script.md", "id": "nexcut-write-script" }
+    ]
+  },
+  "permissions": [
+    "agent.prompt.inject",
+    "agent.tool.register"
+  ]
+}

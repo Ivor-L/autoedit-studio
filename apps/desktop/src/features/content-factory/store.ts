@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { normalizeCreatorNotices, type CreatorNotice } from "../creator/jobNoticeModel";
 import type { NexcutFactoryDocument } from "@pi-desktop/shared";
 import type { TopicBrief } from "./discovery";
+import type { ScriptIssue } from "./scriptCheck";
 import { isTopicBrief } from "./topicBrief";
 import { normalizeProjectMaterials, type ProjectMaterial } from "./projectMaterials.ts";
 import type { EditChoices } from "../autoedit/EditOptions";
@@ -81,6 +82,14 @@ export interface ContentProject {
   editHandoffError?: string;
   /** Latest publishing text explicitly saved from the discussion; replaced by the next save. */
   publishCopy?: PublishCopy;
+  /** Target spoken length for writing, chosen on the script step. */
+  durationSeconds?: number;
+  /** The pending local-agent write run; its nexcut-script answer is taken in automatically. */
+  writeRequest?: WriteRequest;
+  /** One-line notes per production step (the relay summary the stepper and later chats read). */
+  stepNotes?: Partial<Record<WorkStage, StepNote>>;
+  /** The last write run's deterministic check, kept to show what did not pass. */
+  scriptCheck?: { ok: boolean; issues: ScriptIssue[]; at: string };
   /** Last seen job states and media, so the project list renders without asking every job again. */
   presenterStatus?: string;
   presenterVideo?: string;
@@ -88,6 +97,24 @@ export interface ContentProject {
   editStatus?: string;
   editVideo?: string;
   editThumb?: string;
+}
+
+/** The production steps of a Work, in order. */
+export const WORK_STAGES = ["topic", "script", "presenter", "edit", "cover", "publish"] as const;
+export type WorkStage = (typeof WORK_STAGES)[number];
+
+export interface StepNote { summary: string; at: string }
+
+export interface WriteRequest {
+  id: string;
+  requestedAt: string;
+  durationSeconds: number;
+  charsPerSecond?: number;
+  platforms: string[];
+  styleName?: string;
+  requirement?: string;
+  /** The one automatic "fix these" follow-up has been sent. */
+  retried?: boolean;
 }
 
 export interface FactoryState {

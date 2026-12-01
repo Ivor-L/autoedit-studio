@@ -10,12 +10,13 @@ import { useAppStore, type AppState } from "../../stores/app-store";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { currentFactory, patchProject, type ContentProject, type PublishCopy, type ScriptDraft } from "./store";
 import type { ScriptVersion } from "./cloud";
+import type { ScriptCheckResult } from "./scriptCheck";
 import {
   importProjectAgentRevision, isProjectAgentRevisionImported, isProjectAgentSession,
   openProjectDiscussion, parseProjectAgentPublish, parseProjectAgentRevision, projectAgentBinding, ProjectAgentError,
   projectAgentPublishKey, projectAgentRevisionKey, projectAgentScopeKey, projectAgentPrompt, PROJECT_QUICK_ACTIONS,
-  quickActionRequest, sendProjectFeedback, validateProjectAgentAccount,
-  type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision,
+  quickActionRequest, sendProjectFeedback, validateProjectAgentAccount, beginWriteRequest, decideWriteResult, needsScriptBody,
+  type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
 } from "./projectAgent.ts";
 import { setWorkDiscussionAvailable, setWorkDiscussionOpen, useWorkDiscussion } from "./workDiscussion";
 import "./project-agent.css";
@@ -29,7 +30,7 @@ const copy = {
     login: "Sign in to NexCut before opening this work's discussion.", workspace: "The creation space is unavailable. Go back and retry.",
     stale: "Discussion paused. Reopen to continue.", unavailable: "This discussion is unavailable. Try again.",
     admission: "Feedback was not accepted. Your text is kept; check the Agent model, pending approvals or error and retry.", failure: "Unable to open/send. Your feedback is kept. Try again.", busy: "Working…",
-    quick: { speak: "Speak naturally", review: "Review", publish: "Titles & opening" }, quickLabel: "Quick polish",
+    quick: { write: "Write script", speak: "Speak naturally", review: "Review", publish: "Titles & opening" }, quickLabel: "Quick polish",
     savePublish: "Save to Work", savedPublish: "Saved", publishCandidates: "Publishing text — not saved",
     publishTitle: "Publishing text", titles: "Titles", covers: "Cover text", openings: "Openings", copy: "Copy", copied: "Copied",
   },
@@ -41,7 +42,7 @@ const copy = {
     login: "请先登录 NexCut，再打开此作品的讨论。", workspace: "创作空间暂不可用，请返回后重试。",
     stale: "讨论已暂停，请重新打开。", unavailable: "此讨论暂不可用，请重试。",
     admission: "反馈未被接受，已保留输入。请检查 Agent 模型、待审批事项或错误后重试。", failure: "打开或发送失败，反馈已保留，请重试。", busy: "处理中…",
-    quick: { speak: "说人话", review: "体检", publish: "标题和开头" }, quickLabel: "一键精修",
+    quick: { write: "写文案", speak: "说人话", review: "体检", publish: "标题和开头" }, quickLabel: "一键精修",
     savePublish: "保存到作品", savedPublish: "已保存", publishCandidates: "发布文字 — 尚未保存",
     publishTitle: "发布文字", titles: "标题", covers: "封面文字", openings: "开头", copy: "复制", copied: "已复制",
   },
@@ -55,9 +56,15 @@ export interface ProjectAgentProps {
   context: string;
   /** Append a candidate only. Never replace the selected script from this callback. */
   onRevision?: (version: ScriptVersion) => void;
+  /** Settings for a write run started by the 写文案 button. */
+  writeInput?: () => { durationSeconds: number; charsPerSecond?: number; platforms?: string[]; styleName?: string; requirement?: string };
+  /** Take in the answer to this Work's pending write run (select it and keep its notes). */
+  onAdopt?: (revision: ProjectAgentRevision, publish: ProjectAgentPublish | null, check: ScriptCheckResult) => void;
+  /** Transcript of the Work's reference video, for the copy check. */
+  reference?: string;
 }
 
-export function ProjectAgent({ project, script, context, onRevision }: ProjectAgentProps) {
+export function ProjectAgent({ project, script, context, onRevision, writeInput, onAdopt, reference }: ProjectAgentProps) {
   const { i18n } = useTranslation();
   const zh = i18n.language.startsWith("zh");
   const tx = copy[zh ? "zh" : "en"];
@@ -135,12 +142,13 @@ export function ProjectAgent({ project, script, context, onRevision }: ProjectAg
   liveRef.current = live;
 
   const showError = (value: unknown) => setError(value instanceof ProjectAgentError ? tx[value.code] : tx.failure);
-  const act = async (send: boolean, preset?: string) => {
+  const act = async (send: boolean, preset?: string, action?: ProjectQuickAction) => {
     if (locked.current) return;
     if (!scope) { setError(accountId ? tx.workspace : tx.login); return; }
     locked.current = true; setBusy(true); setError(null);
     const current = guardFor(scope, epoch.current), submitted = preset ?? "";
     try {
+      if (action === "write" && writeInput) beginWriteRequest(project.id, writeInput());
       const id = send ? await sendProjectFeedback(scope, current, () => latest.current.context, submitted)
         : await openProjectDiscussion(scope, current);
       if (!current()) return;
@@ -260,10 +268,36 @@ export function ProjectAgent({ project, script, context, onRevision }: ProjectAg
   };
   const hasScript = Boolean(script?.body.trim());
 
+  // The answer to this Work's pending write run is taken in without a click: a failed check
+  // asks the same chat to fix only those problems once, the next answer is taken in as it is.
+  const pendingWrite = project.writeRequest?.id;
+  const writeAnswer = pendingWrite ? candidates.find((revision) => revision.requestId === pendingWrite) : undefined;
+  useEffect(() => {
+    if (!writeAnswer || !scope || !live || !onAdopt) return;
+    const handledKey = JSON.stringify(["write", projectAgentRevisionKey(scope, writeAnswer)]);
+    if (isProjectAgentRevisionImported(handledKey)) return;
+    const latestProject = currentFactory().projects.find((item) => item.id === project.id);
+    if (!latestProject?.writeRequest || latestProject.writeRequest.id !== writeAnswer.requestId) return;
+    const message = useAppStore.getState().messages.find((item) => item.id === writeAnswer.sourceMessageId);
+    const publish = message ? parseProjectAgentPublish(message, writeAnswer.sourceSessionId, false) : null;
+    const decision = decideWriteResult(latestProject, writeAnswer, publish, zh, reference);
+    if (decision.kind === "ignore") return;
+    importProjectAgentRevision(handledKey, () => {
+      if (decision.kind === "adopt") { onAdopt(writeAnswer, publish, decision.check); return; }
+      patchProject(project.id, { writeRequest: { ...latestProject.writeRequest!, retried: true } });
+    });
+    if (decision.kind === "retry") {
+      const current = guardFor(scope, epoch.current);
+      void sendProjectFeedback(scope, current, () => latest.current.context, decision.feedback).catch((value) => { if (current()) showError(value); });
+    }
+    // Runs once per finished answer; everything else is read fresh above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writeAnswer?.sourceMessageId, live]);
+
   return <div className="cf-project-agent" data-project-agent={project.id}>
     <div className="cf-project-agent-quick" role="group" aria-label={tx.quickLabel}>
-      {PROJECT_QUICK_ACTIONS.map((action) => <Button key={action} size="sm" data-action={`project-quick-${action}`}
-        disabled={busy || !hasScript} onClick={() => void act(true, quickActionRequest(action, zh))}>{tx.quick[action]}</Button>)}
+      {PROJECT_QUICK_ACTIONS.filter((action) => action !== "write" || writeInput).map((action) => <Button key={action} size="sm" data-action={`project-quick-${action}`}
+        disabled={busy || (needsScriptBody(action) && !hasScript)} onClick={() => void act(true, quickActionRequest(action, zh), action)}>{tx.quick[action]}</Button>)}
       <Button size="sm" variant="ghost" ref={opener} data-action="open-work-discussion" aria-pressed={open} disabled={busy}
         onClick={() => { if (open) close(); else void act(false); }}>{tx.open}</Button>
     </div>
@@ -273,8 +307,8 @@ export function ProjectAgent({ project, script, context, onRevision }: ProjectAg
       onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); close(); } }}>
       <header><h2 id={titleId}>{tx.title}</h2><Button size="sm" variant="ghost" onClick={close}>{tx.close}</Button></header>
       <div className="cf-project-agent-quick cf-work-discussion-quick" role="group" aria-label={tx.quickLabel}>
-        {PROJECT_QUICK_ACTIONS.map((action) => <Button key={action} size="sm" data-action={`panel-quick-${action}`}
-          disabled={busy || !hasScript} onClick={() => void act(true, quickActionRequest(action, zh))}>{tx.quick[action]}</Button>)}
+        {PROJECT_QUICK_ACTIONS.filter((action) => action !== "write" || writeInput).map((action) => <Button key={action} size="sm" data-action={`panel-quick-${action}`}
+          disabled={busy || (needsScriptBody(action) && !hasScript)} onClick={() => void act(true, quickActionRequest(action, zh), action)}>{tx.quick[action]}</Button>)}
       </div>
       {error && <p className="cf-project-agent-notice" role="alert">{error}</p>}
       {live && runtimeError && <p className="cf-project-agent-notice" role="alert">{runtimeError}</p>}

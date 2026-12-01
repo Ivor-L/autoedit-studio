@@ -19,6 +19,7 @@ import { ScriptEditor } from "./ScriptEditor";
 import { ProjectMaterials } from "./ProjectMaterials.tsx";
 import { normalizeProjectMaterials, buildMaterialContext } from "./projectMaterials.ts";
 import { ProjectAgent } from "./ProjectAgent.tsx";
+import { adoptWriteAnswer } from "./writeRun";
 import type { ScriptVersion } from "./cloud";
 import { usePolled } from "./shared";
 import { patchProject, upsertScript, useFactory, type ContentProject, type ScriptDraft } from "./store";
@@ -57,7 +58,9 @@ export function ProjectPage({ project, script, tx, onBack }: {
   const [revision, setRevision] = useState<{ id: string; version: ScriptVersion }>();
   const discussion = <ProjectAgent project={project} script={script} context={JSON.stringify({
     titles: script?.titles, creationBrief: script?.creationBrief ?? initialBrief, styleName: script?.styleName, topicBrief: project.topicBrief, materials: buildMaterialContext(project),
-  })} onRevision={version => setRevision({ id: `${project.id}-${Date.now()}`, version })} />;
+  })} onRevision={version => setRevision({ id: `${project.id}-${Date.now()}`, version })}
+    writeInput={() => ({ durationSeconds: project.durationSeconds ?? 60, styleName: script?.styleName, requirement: script?.creationBrief })}
+    onAdopt={(revision, publish, check) => adoptWriteAnswer(project.id, revision, publish, check)} />;
   const [deleteError, setDeleteError] = useState<unknown>(null);
   const [deleting, setDeleting] = useState(false);
   const remove = async () => {

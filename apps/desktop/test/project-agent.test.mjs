@@ -133,7 +133,8 @@ test("new Work discussion inherits the active user's selection before unrelated 
 test("quick polish requests and nexcut-publish blocks: explicit, strict and saved only on click", async t => {
   const f = await contentFactorySsr(t);
   const agent = await f.load("/src/features/content-factory/projectAgent.ts");
-  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["speak", "review", "publish"]);
+  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["write", "speak", "review", "publish"]);
+  assert.match(agent.quickActionRequest("write", true), /nexcut-write-script[\s\S]*nexcut-script[\s\S]*nexcut-publish/);
   assert.match(agent.quickActionRequest("speak", true), /dbs-speak-human/);
   assert.match(agent.quickActionRequest("review", true), /dbs-script-flow[\s\S]*dbs-ai-check[\s\S]*只出报告/);
   assert.match(agent.quickActionRequest("publish", true), /dbs-title-cover-intro[\s\S]*不要出选题菜单[\s\S]*nexcut-publish/);
