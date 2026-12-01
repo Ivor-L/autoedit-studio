@@ -2372,13 +2372,26 @@ composer/importFiles({ sessionId, token, reference?: boolean }) -> {
 ```
 
 Electron main consumes the sender-bound picker token, resolves each recorded
-path through `realpath`, requires an existing regular file, applies the same
-20-file / 64 MiB per file / 128 MiB total limits as clipboard byte transfer, and
-copies the bytes into `<data_dir>/scratch/<sessionId>/pasted/` under a
-UUID-backed sanitized name. The token is deleted before import starts, so it
-cannot be replayed. The returned `ComposerPastedFile` records are the only
-paths the renderer stores or dispatches, so a picker selection cannot leave an
-external source path in the prompt or bypass the attachment-root boundary.
+path through `realpath` and requires an existing regular file with a safe integer
+byte size. The token is deleted before import starts, so it cannot be replayed.
+Only the main window may import, and the durable host session must exist.
+Selections without `reference` admit at most **50 files in total**:
+
+- Native video/audio files, classified from their canonical extension/MIME, use
+  the durable metadata reference flow below automatically, with no per-file or
+  total media byte-transfer ceiling. A local, non-remote project is required.
+  Original bytes are not read, buffered, hashed or copied by this attachment
+  route. Probe/format validity still belongs to the permissioned media tool.
+- Other files keep the bounded copy behavior: at most 20 copied files,
+  64 MiB per copied file and 128 MiB total copied bytes, written under
+  `<data_dir>/scratch/<sessionId>/pasted/` with a UUID-backed sanitized name.
+  Images/text retain their legacy attachment/vision handling.
+- Mixed selections retain user order. A renderer-supplied path array is never
+  accepted: returned copied paths or registered native references are the only
+  dispatched attachments. `.ts` source code is not classified as MPEG-TS media;
+  `.mts`/`.m2ts` media extensions are recognized instead.
+
+See [chat Vlog](chat-vlog.md) for the engine workflow and staged fee consent.
 
 For native clipboard files, `reference: true` consumes the same one-shot token
 but registers metadata instead of copying bytes. Main requires a local project,
@@ -2387,7 +2400,7 @@ name, MIME, exact byte size and additive `localReference` id. Only the main wind
 may invoke this flow. Ordinary file-only and mixed file/folder clipboard lists
 both use it; no `File.arrayBuffer()` is needed and transfer byte limits do not
 apply. The 20-item clipboard limit remains. Screenshots/generated payloads use
-`pasteFiles`; picker imports without `reference` retain the copy behavior above.
+`pasteFiles`; picker imports without `reference` use the media/copy split above.
 
 Drafts, queue entries and message attachments retain `localReference` and `size`.
 On dispatch, main matches the id/path to the selection record and current local
@@ -2395,6 +2408,12 @@ project, rejects missing files or canonical-target changes, and refreshes size.
 The Agent receives path and byte size as reference context. No referenced file
 or image contents are read, hashed, snapshotted or uploaded by dispatch; normal
 tool access policy governs subsequent reads, including outside-project approval.
+Picker cards preserve reference identity and size in the session-owned draft,
+queue and dispatch. The picker keeps its original draft owner across an open
+native dialog; an unbound home draft is not moved to a newly selected project.
+Renderer drop/byte-paste preflight rejects oversized payloads before allocating
+`File.arrayBuffer()` values and explains the native Add files alternative. Main
+independently enforces transfer limits; native drops do not authorize raw paths.
 Input history can restore the live reference into another session in the same
 project. Original contents can change and the reference can become unavailable.
 See [the decision record](../../adr/composer-local-file-references.md).
@@ -2416,8 +2435,8 @@ type ComposerPasteFile = {
 
 type ComposerPastedFile = {
   localReference?: string; // main-owned metadata record for a live disk reference
-  path: string;     // UUID-backed absolute storage path
-  name: string;     // sanitized original leaf display name
+  path: string;     // UUID-backed scratch path, or canonical native path with localReference
+  name: string;     // copied sanitized leaf, or referenced native basename
   kind: "image" | "file";
   mimeType: string;
   size: number;

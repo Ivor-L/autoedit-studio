@@ -384,6 +384,7 @@ export const ko = {
     suggestionHint: "Tab 수락 · Esc 무시",
     addFiles: "파일 추가",
     filesAttached: "초안에 항목 {{count}}개 추가됨",
+    fileTransferLimit: "드래그/붙여넣기는 최대 20개 파일, 파일당 64 MiB, 총 128 MiB까지 지원합니다. 큰 영상/오디오는 로컬 프로젝트를 열고 파일 추가로 원본 참조를 첨부하세요(최대 50개, 미디어 버퍼링 없음).",
     filesPasted: "붙여넣은 파일 {{count}}개를 세션 임시 폴더에 저장함",
     largeTextPasted: "큰 붙여넣기 텍스트를 @{{name}}으로 저장함",
     slashMenu: "명령",

@@ -1,5 +1,11 @@
 # PI-Desktop Docs
 
+- [Generic chat Vlog verification](20261130-chat-vlog-verification.md): multi-source/preset acceptance, explicit billing and recovery tests, and source-versus-installed delivery boundaries.
+
+
+- [Generic chat-led multi-source Vlog](20261130-chat-vlog-plan.md): local inspection, editable multi-track plans, optional configured ASR, explicit render confirmation and recovery.
+
+
 - [Combined internal 6 delivery](20261130-combined-delivery.md): frozen commits, integration checks, neutral installer names and API rollout boundary.
 
 - [Hook previews and work grid](20261130-hook-preview-work-grid.md): authoritative opening media and removal of the duplicate add-work card.
