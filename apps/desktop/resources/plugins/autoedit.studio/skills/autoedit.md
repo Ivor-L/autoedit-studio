@@ -16,6 +16,19 @@ description: 用户要做口播视频时使用：从想法或灵感写口播稿�
 3. 搜不到就明确说该能力当前不可用；不要读应用源码、凭据、账户文件或聊天数据库来找替代入口，也不要用 Bash 绕过工具、登录或确认。
 4. 剪辑服务由 NexCut 主进程管理：复用现有兼容引擎，或启动已配置的本机引擎；不是让 Agent 运行命令。工具缺失时引导到智能剪辑页查看状态、重试连接。服务就绪后会重新发现缺失工具，下一次对话可用；不要自行启动、终止或重复启动引擎，也不要重放原任务。
 
+## Work discussion execution boundary
+
+When this conversation belongs to a NexCut Work, the persistent host restriction
+supersedes the general home-chat workflows below. Never call `generate_scripts`,
+`submit_presenter`, `submit_edit`, publishing regeneration, material tagging or
+other paid/workflow tools, even after chat agreement or permission approval.
+Do not use Bash, HTTP, browser or delegated tools to bypass the restriction.
+Keep writing/review in the selected normal Agent model and use the free local check.
+For presenter/edit requests emit one `nexcut-action` JSON block with only
+`{"action":"presenter"}` or `{"action":"edit"}`. The App supplies the current
+Work inputs and configured credits; the user reviews and submits in its consent
+form. Rendering the card or clicking Review is not paid admission or completion.
+
 ## 功能边界与最快路径
 
 | 用户意图 | 先做什么 | 边界 |

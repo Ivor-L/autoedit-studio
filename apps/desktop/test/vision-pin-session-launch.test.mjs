@@ -69,7 +69,8 @@ test("session launch honors a binding's image pin even when the catalog misses t
     };
     const host = {
       isAvailable: () => true,
-      async call(method) {
+      async call(method, input) {
+        if (method === "session.get") return { session: { id: input.id } };
         if (method === "commandShells.list") {
           const shell = { id: "bash", label: "Bash", dialect: "posix", available: true, isDefault: true };
           return { configuredId: "bash", effective: shell, fallback: false, choices: [shell] };
@@ -148,7 +149,8 @@ test("session launch keeps the catalog answer when no binding is stored", async 
     };
     const host = {
       isAvailable: () => true,
-      async call(method) {
+      async call(method, input) {
+        if (method === "session.get") return { session: { id: input.id } };
         if (method === "commandShells.list") {
           const shell = { id: "bash", label: "Bash", dialect: "posix", available: true, isDefault: true };
           return { configuredId: "bash", effective: shell, fallback: false, choices: [shell] };

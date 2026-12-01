@@ -2813,3 +2813,31 @@ workspace; only when none exists does it prepare the fixed directory and use the
 replaced. Navigation/unmount/new-workspace results are discarded before applying renderer
 state. Default-open Work discussion still validates account/session/model/permissions and
 never implicitly submits a prompt. Account/session changes suspend until explicit recovery.
+
+
+### Work discussion capability ceiling (P1.8)
+
+Trusted session creation accepts optional `purpose: "nexcut-work-discussion"`. Host
+persists the immutable restriction in its reserved namespaced KV in the same transaction
+as creation, returns it in session summaries/details and preserves it across fork/restart.
+Ordinary legacy sessions have no purpose. Mode/permission/configuration updates cannot
+remove the restriction, and Agent reverse RPC cannot mutate it. A corrupt restriction
+fails closed. No SQL migration or process/data ownership change is introduced.
+
+Host `tools.execute` enforces its durable restriction before approval, automatic mode,
+session grants and delegated overrides. Denials retain the original tool-call identity
+and return a normal error with `WORK_ACTION_REQUIRED`, without dispatch. Runtime
+preflight and catalog execution guards enforce the same ceiling on cached, fixed,
+retained and inherited tools. Runtime reuse compares authoritative purpose, not prompt
+text or selected UI route. Marked Work discussions cannot use shell, arbitrary HTTP,
+browser/control, paid production or unreviewed MCP/plugin tools to bypass App consent.
+Selected-model text, reviewed inspection/Skill tools and the bundled free script checker
+remain available; trusted extension lifecycle execution is excluded in restricted sessions.
+
+Legacy local factory bindings must be validated and upgraded before turn/tool admission,
+including when opened from ordinary Chat. Missing/corrupt local reconciliation data must
+not silently widen execution. Main reads remain asynchronous. Cross-session dispatch
+cannot launder the restriction. The App-owned priced confirmation path does not clear it.
+An old application binary cannot enforce this new policy, so binary rollback is not a
+security-equivalent rollback; retain policy and user data. See
+[Work action boundary ADR](../../adr/nexcut-work-paid-action-boundary.md).

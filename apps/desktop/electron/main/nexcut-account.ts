@@ -211,6 +211,14 @@ export class NexcutAccount {
     return Boolean(data.refreshToken) && (data.base ?? (await this.apiBase())) === (await this.apiBase());
   }
 
+  /** Local identity only, for trusted factory binding reconciliation; never refreshes or exposes credentials. */
+  async localAccountId(): Promise<string | null> {
+    const data = await this.read();
+    const base = await this.apiBase();
+    return (data.base ?? base) === base && typeof data.userId === "string" && data.userId.trim()
+      ? data.userId : null;
+  }
+
   /** A valid access token; refreshes under the shared lock when it is about to expire. */
   async accessToken(): Promise<string> {
     const data = await this.read();

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "../../components/ui";
 import { IconChevronLeft } from "../../components/icons";
+import { flushSync } from "react-dom";
+import { useAppStore } from "../../stores/app-store";
+import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import type { WorkPaidReview } from "./workPaidActions";
+import { useWorkDiscussion } from "./workDiscussion";
 import { api } from "../../lib/api";
 import { useEditChoices } from "../autoedit/EditOptions";
 import { cloud, type ScriptVersion } from "./cloud";
@@ -47,6 +52,19 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
   useEffect(() => { if (takeTopicStart(project.id)) requestWorkWriting(project.id); }, [project.id]);
   const [stage, setStage] = useState<WorkStage>(() => nextWorkStage(project, script));
   const [command, setCommand] = useState<{ id: number; action: ProjectQuickAction; projectId: string }>();
+  const discussion = useWorkDiscussion();
+  const [paidReview, setPaidReview] = useState<WorkPaidReview | null>(null);
+  // Subscribe only for revocation, not submission. All paid work stays in the existing forms.
+  const activeSession = useAppStore(state => state.activeSessionId), messages = useAppStore(state => state.messages);
+  const runningSessions = useAppStore(state => state.runningSessions), workspace = useAppStore(state => state.workspace);
+  const sessions = useAppStore(state => state.sessions), selectingSession = useAppStore(state => state.selectingSessionId);
+  useEffect(() => {
+    const close = () => flushSync(() => setPaidReview(null));
+    window.addEventListener(ACCOUNT_EVENT, close);
+    return () => window.removeEventListener(ACCOUNT_EVENT, close);
+  }, []);
+  const reviewLive = discussion.open && discussion.available && paidReview?.projectId === project.id && paidReview.isCurrent();
+  useEffect(() => { if (paidReview && !reviewLive) setPaidReview(null); }, [paidReview, reviewLive, activeSession, messages, runningSessions, workspace, sessions, selectingSession]);
   const commandId = useRef(0);
   const action = (value: ProjectQuickAction) => setCommand({ id: ++commandId.current, action: value, projectId: project.id });
   const [revision, setRevision] = useState<{ id: string; projectId: string; version: ScriptVersion }>();
@@ -108,6 +126,10 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
         {stage !== "publish" ? <Button data-action="work-next" disabled={stage === "topic" && !topic.title.trim() || stage === "script" && !script?.body.trim() && !project.scriptSkipped} onClick={next}>{wtx.next}</Button> : null}
   </div>;
   return <div className="work-workspace" data-workspace={project.id}>
+    {paidReview && reviewLive ? <Modal title={wtx.stages[paidReview.proposal.action]} tx={tx} onClose={() => setPaidReview(null)} wide footer={<Button onClick={() => setPaidReview(null)}>{tx.close}</Button>}>
+      {paidReview.proposal.action === "presenter" ? <WorkPresenterStep key={`${paidReview.scopeKey}:presenter`} project={project} script={script} choices={edit.choices} tx={tx} />
+        : <WorkEditStep key={`${paidReview.scopeKey}:edit`} project={project} edit={edit} progress={progress} tx={tx} />}
+    </Modal> : null}
     <WorkRecordingObserver project={project} />
     {inspect && inspirations.data?.find(item => item.id === inspect) ? <Modal title={wtx.reference} tx={tx} onClose={() => setInspect(null)} wide footer={<Button onClick={() => setInspect(null)}>{tx.close}</Button>}><BreakdownInspector item={inspirations.data.find(item => item.id === inspect)!} readOnly /></Modal> : null}
     <div className="work-workspace-body">
@@ -133,15 +155,15 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
             <ul>{project.scriptCheck.issues.map((issue, index) => <li key={index}>{describeScriptIssue(issue, wtx.stages.topic === "选题")}</li>)}</ul>
           </details> : null}
         </> : null}
-        {stage === "presenter" ? project.calendarEntryId ? <Button onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{wtx.stages.presenter} · {wtx.save}</Button>
+        {stage === "presenter" && !(reviewLive && paidReview?.proposal.action === "presenter") ? project.calendarEntryId ? <Button onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{wtx.stages.presenter} · {wtx.save}</Button>
           : <WorkPresenterStep project={project} script={script} choices={edit.choices} tx={tx} actions={actions} /> : null}
-        {stage === "edit" ? <WorkEditStep project={project} edit={edit} progress={progress} tx={tx} actions={actions} /> : null}
+        {stage === "edit" && !(reviewLive && paidReview?.proposal.action === "edit") ? <WorkEditStep project={project} edit={edit} progress={progress} tx={tx} actions={actions} /> : null}
         {stage === "cover" ? <WorkCoverStep project={project} job={progress.edit} actions={actions} /> : null}
         {stage === "publish" ? <WorkPublishStep project={project} onPackaging={() => action("publish")} /> : null}
       </div>
 
     </main>
-    <ProjectAgent stage={stage} project={project} script={script} command={command?.projectId === project.id ? command : undefined} onCommandDone={id => setCommand(value => value?.id === id ? undefined : value)}
+    <ProjectAgent onPaidAction={value => { if (value.projectId === project.id && value.isCurrent()) setPaidReview(value); }} stage={stage} project={project} script={script} command={command?.projectId === project.id ? command : undefined} onCommandDone={id => setCommand(value => value?.id === id ? undefined : value)}
       context={JSON.stringify({ topicBrief: topic, requirements: script?.creationBrief ?? "", styleName: script?.styleName, materials: buildMaterialContext(project),
         reference: reference ? { mode: project.reference?.mode, title: reference.title, transcript: reference.transcript, analysis: reference.analysis, breakdown: (reference as { breakdown?: unknown }).breakdown } : undefined,
         steps: project.steps })}

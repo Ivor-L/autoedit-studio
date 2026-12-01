@@ -27,6 +27,8 @@ import { WorkStyleSuggestions } from "./WorkStyleSuggestions";
 import "./project-agent.css";
 import { selectPackaging } from "./packagingPicks";
 import { prepareWorkWorkspace } from "./workWorkspace";
+import { WorkPaidActionCards } from "./WorkPaidActionCards";
+import type { WorkPaidReview } from "./workPaidActions";
 import { applyWriteProgress } from "./writeProgress";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
 
@@ -66,6 +68,7 @@ export interface ProjectAgentProps {
   context: string;
   /** Append a candidate only. Never replace the selected script from this callback. */
   onRevision?: (version: ScriptVersion) => void;
+  onPaidAction?: (review: WorkPaidReview) => void;
   /** Settings for a write run started by the 写文案 button. */
   writeInput?: () => { durationSeconds: number; charsPerSecond?: number; platforms?: string[]; styleName?: string; requirement?: string };
   /** Take in the answer to this Work's pending write run (select it and keep its notes). */
@@ -76,7 +79,7 @@ export interface ProjectAgentProps {
   onCommandDone?: (id: number) => void;
 }
 
-export function ProjectAgent({ stage = "script", project, script, context, onRevision, writeInput, onAdopt, reference, command, onCommandDone }: ProjectAgentProps) {
+export function ProjectAgent({ stage = "script", project, script, context, onRevision, writeInput, onAdopt, reference, command, onCommandDone, onPaidAction }: ProjectAgentProps) {
   const { i18n } = useTranslation();
   const zh = i18n.language.startsWith("zh");
   const tx = copy[zh ? "zh" : "en"];
@@ -201,7 +204,6 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
   };
-
 
   // Work entry is visible by default. Binding a validated local session never prompts.
   // Retry only on an explicit reopen or new owner; an error never loops admissions.
@@ -369,14 +371,12 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     // Only explicit command/account admission changes; ordinary renders must not send.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [command?.id, key, project.startWriting, script?.id, busy]);
-
   const tail = live ? messages.filter(item => item.role === "assistant" && !item.parentToolCallId).at(-1) : undefined;
   useEffect(() => {
     if (!tail) return;
     applyWriteProgress(project.id, tail.content);
     // Informational stream updates do not dispatch any action.
   }, [tail?.content, open, project.id]);
-
   // Explicit packaging/angle buttons adopt their own next result; ordinary chat stays a suggestion.
   useEffect(() => {
     const pending = pendingAction.current;
@@ -407,7 +407,6 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
       }
     }
   }, [messages, running, live, activeId, project.id]);
-
   const outputClock = useRef({ requestId: "", signature: "", at: 0 });
   useEffect(() => {
     if (!live || !scope || !project.writeRequest || busy) return;
@@ -442,7 +441,6 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     // Clock/protocol state is read from the current owned store; no implicit paid tools.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, running, messages, project.writeRequest?.id, project.writeRequest?.status, busy]);
-
   const resize = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = event.clientX, initial = width, target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
@@ -476,6 +474,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
             })}
           </div>}
           {script?.styleName && scope && !running ? <WorkStyleSuggestions key={`${scope.accountId}:${project.id}:${script.styleName}`} name={script.styleName} projectId={project.id} accountId={scope.accountId} messages={messages} /> : null}
+          {scope && onPaidAction ? <WorkPaidActionCards key={`${key}:${bound.id}`} scope={scope} sessionId={bound.id} project={project} script={script} onReview={onPaidAction} /> : null}
           <div className="cf-project-agent-chat" onClickCapture={admitComposer} onKeyDownCapture={admitComposer}>
             <SessionPane sessionId={bound.id} visible />
             {projectStageQuickActions(stage).length > 0 && <div className="cf-project-agent-quick cf-work-discussion-quick" role="group" aria-label={tx.quickLabel}>
@@ -494,9 +493,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
       </aside>
     </> : null}
   </div>;
-
 }
-
 /** Saved per-platform publishing text: collapsed by default, each line copyable. */
 export function PublishCopyView({ value, tx, projectId }: { value: PublishCopy; tx?: (typeof copy)["zh"]; projectId?: string }) {
   const { i18n } = useTranslation();

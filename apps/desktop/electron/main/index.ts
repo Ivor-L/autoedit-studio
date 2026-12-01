@@ -408,6 +408,7 @@ const {
 } = providerCatalogRuntime;
 
 const createdSessionLaunchRuntime = createSessionLaunchRuntime({
+  workAccountId: () => nexcutAccount.localAccountId(),
   runtimeState,
   logger,
   userMcp,
@@ -851,6 +852,7 @@ emitAgentEvent = sidecarRuntime.emitAgentEvent;
 const { startSidecar } = sidecarRuntime;
 
 const { startHost } = createHostRuntime({
+  workAccountId: () => nexcutAccount.localAccountId(),
   runtimeState,
   dataDir,
   logger,

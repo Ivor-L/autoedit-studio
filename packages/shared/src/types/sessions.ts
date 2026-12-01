@@ -1,4 +1,5 @@
 /** Shared public types grouped by the owning application domain. */
+import type { SessionPurpose } from "../session-policy.js";
 import type { RemoteWorkspace } from "./workspace.js";
 import type { Mode } from "./common.js";
 import type { SessionThinkingLevel, ThinkingLevel } from "./models.js";
@@ -34,6 +35,8 @@ export type SessionCapabilities = {
 };
 
 export type SessionSummary = {
+  /** Durable, immutable Host-owned restriction. Absence preserves ordinary chat. */
+  purpose?: SessionPurpose;
   remoteWorkspace?: RemoteWorkspace;
   id: string;
   /** Transcript authority. Omitted by older hosts and normalized to `desktop`. */

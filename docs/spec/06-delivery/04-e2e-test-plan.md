@@ -569,3 +569,24 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Eight CDP locale/theme/viewport variants confirm visible status and Top up/Retry; no
   console or external network. Suites `test_nexcut_link_credits.py`, iteration-user-path,
   factory-board-model, library-board-layout and existing iteration failure/credit guards.
+
+
+### E2E-NEXCUT-work-paid-action-boundary (P1.8)
+- Public Work session creation persists a typed discussion restriction. Host temp-database
+  tests cover restart/fork/delete, ordinary sessions, malformed policy, permission-auto/
+  session grants and direct paid/Bash/alias execution with zero dispatch before approval.
+- Runtime fake-provider path keeps text/Skill/free checks working but denies paid tools,
+  cached/fixed/retained catalog objects, inherited Task calls, shell/unknown aliases and
+  mixed batches without ordering deadlock. Reuse and trusted extensions respect purpose.
+- Main launch/dispatch tests validate legacy factory bindings before ordinary Chat entry,
+  asynchronous read failure, stale/foreign binding, and plugin plus user-MCP boundaries.
+  Main must not introduce synchronous file I/O.
+- Public card -> Review -> original Work form -> separate explicit submit. Mount/quote/
+  Review/remount never submits; repeated/streaming/delegated/malformed proposals fail
+  closed. Cover 402, timeout, malformed/insufficient quote, failed/unknown submit and
+  account/session/unmount/collapse/proposal changes, including late responses.
+- Built global/current scoped CSS across en/zh, light/dark,1280/390; inspect actual card
+  and confirmation screenshots, no clipping, unexpected console errors or real suppliers.
+- Suites include project-agent, work-paid-actions and work-paid-actions-user-path plus
+  focused Host/runtime/Main policy tests. Old-source failures and final combined checks
+  are recorded in the corrective execution ledger. No production/paid supplier required.

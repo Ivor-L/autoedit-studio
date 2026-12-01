@@ -74,7 +74,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Desktop60f2998 |
 | P1.4 | Complete | backend0933ec8replay20fail; desktop60f2998refunded retry red | backend1034pass/5PGskips; desktop14; lint/types/build/docs/CDP | Desktop85eacd8; Backendb0e2ce1 |
 | P1.5 | Complete | 85eacd8model7fail; public old board regression |51combined pass; lint/types/build/docs;18CDP screenshots | Desktop2cae109 |
-| P1.6 | Complete | backend61f5d02two credits capture failures; desktop2cae109missing recharge action | backend1037pass/5PGskips; desktop19pass; lint/types/build/docs/CDP | Separate desktop/backend P1.6 commits |
+| P1.6 | Complete | backend61f5d02two credits capture failures; desktop2cae109missing recharge action | backend1037pass/5PGskips; desktop19pass; lint/types/build/docs/CDP | Desktop1581c3a; Backend407f7a1 |
+| P1.7 | Complete | old407f7a1five worker/503/log regressions fail |53focused;1042all NexCut/5PGskips; sole head | Backendd16095b |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -201,3 +202,65 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   no clipping/console errors or real network; broader board navigation/drag tests pass.
 - Backend focused48pass, full NexCut1037pass/5existing PostgreSQL-only skips; no DDL.
   Evidence `fix-p1.6-backend-{red,green2,all}.log`. No Main I/O or production deployment.
+
+
+## P1.7 dispatch availability verification
+- Backend407f7a1fails all5new worker regressions. Default dispatch now enabled;
+  explicit disabled values log a startup/admission error and reject new link/source/
+  continuation tasks503without charge or orphan job. Existing active/ready receipts
+  remain observable and idempotent. Reconciliation always runs, including dispatch-off.
+- Real default worker/pipeline/ledger completes a task with only HTTP supplier edges
+  mocked. Disabled worker refunds an expired held receipt, and re-enable allows retry.
+  Rejected supplementation rolls back source changes. No arbitrary sleep/live provider.
+- Focused53passed; full NexCut1042passed/5existing PostgreSQL-only skips; sole Alembic
+  head20261201iterprod. Logs `fix-p1.7-{red,green,all}.log`. Committed/pushedd16095b.
+- No Main/UI/engine change or production deployment. The test fixture enables admission
+  explicitly without starting application lifespan/background workers.
+
+
+## P1.8 minimal research and implementation boundary
+- Rejected prompt-only/three-name filtering: tool activation, inherited handlers, shell,
+  publishing regeneration, material tagging and arbitrary aliases bypass it. A dedicated
+  SQL policy table is compatible but adds unnecessary migration surface. Chosen existing
+  Host KV restriction + trusted session purpose + Host/runtime execution guards; no frozen
+  ownership or billing change. See the Work action boundary ADR and scratch source report.
+- Existing Main/runtime contracts have no durable Session systemPrompt/purpose shortcut.
+  Existing KV repository and handler guards are proven integration seams. Parent creation
+  regression fails on1581c3a(purpose absent and old permissive prompt), current7cases pass.
+- UI public baseline1581c3a fails missing paid proposal card. The action-only parser rejects
+  malformed/extra/duplicate parameters, streaming/delegated/error messages. The App resolves
+  current Work inputs/estimates; Review opens the original Work form, never submits. Only
+  the separate form submit starts presenter/edit. Quote402/timeout/malformed/insufficient,
+  missing/foreign inputs, stale/replaced proposal, owner/session/unmount/collapse and late
+  submission responses are covered. No provider/model parameters come from Agent JSON.
+- Parent combined public replay `fix-p1.8-parent-ui-final.log`:40passed/0skipped, including
+  parser/session cases and old-source red. Separate adjacent57pass overlaps, not cumulative.
+  Latest16CDP images `work-paid-actions-ui-mRovUz/current-visual/` use full built global CSS,
+  en/zh light/dark1280/390, no clipping/console errors/real suppliers. Parent viewed the
+  latest actual gallery. Action-block display red/green is separate presentation evidence.
+- Final parent lint -> desktop/shared/runtime/host-runtime typechecks -> full build:js
+  passes; docs585pages and cargo fmt --check pass. Final runtime74cases include7policy,
+  cached/fixed/retained/Task and supported batch-ticket cleanup cases; Main21cases pass.
+- Host final current-source cargo test --locked --offline:1339pass/1ignored, including
+ 6policy/queued-delivery cases. Initial inherited-environment run had2unrelated failures;
+  clean PI-Desktop variables and scratch TMPDIR resolve both without changing assertions
+  or unrelated source. Host-runtime final192cases pass, including local-tool authority
+  denial and existing Host-authorized GenerateImages/Computer behavior. No real providers.
+- Old runtime1581c3a behavioral replay fails5cases; early overlay load errors are not red
+  evidence. Old Host public RPC replay fails2cases; current6pass. New-session/prompt and
+  old public Work card regressions also fail before this fix. Main legacy/corrupt/foreign/
+  stale binding and plugin/user-MCP authority paths are tested through their real services.
+- Protocol smoke still has the two known preexisting failures (path sandbox FILE_NOT_FOUND
+  and revision not found),20/22pass with2live-model skips. Final qualification must not
+  claim that suite green. Clippy cannot run: only installed stable toolchain has no
+  cargo-clippy component; no dependencies/toolchain were installed to hide that limit.
+- Fixed-source final gates (`fix-p1.8-fixed-*`): lint, desktop/shared/runtime/host-runtime
+  and Electron Main typechecks, full build:js, docs585pages and cargo fmt pass. Runtime
+  full2058pass, host-runtime192pass, public UI/Main55pass, Host1339pass/1ignored. Groups
+  overlap earlier checks, not cumulative. Latest screenshots are in the public-test log.
+  Provider-hosted web search is disabled for Work, including inherited model pins; normal
+  chat remains unchanged. Exact bundled free-check provenance is rechecked at dispatch.
+- P1.8 targeted candidate acceptance is complete, pending its independent local commit.
+  General protocol smoke is unchanged on a rebuilt1581c3abaseline; final delivery must
+  resolve or disclose it. Old binaries cannot enforce the policy; retain policy/user data.
+  No new Main synchronous filesystem calls in diff. Production/installed app unchanged.

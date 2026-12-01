@@ -1,5 +1,6 @@
 import { NEXCUT_DEFAULT_MODEL_ID, NEXCUT_PROVIDER_ID, nexcutGatewayEnforced, onlyNexcutProviders, rememberNexcutEngineModel } from "../nexcut-gateway";
 import { join } from "node:path";
+import { authoritativePurpose, reconcileWorkSessions } from "./work-session-policy";
 import {
   capabilitiesFromModelConfig,
   clampThinkingLevel,
@@ -61,6 +62,7 @@ export type SessionLaunchRuntimeDependencies = {
   plugins: PluginRuntime;
   sessionProjects: Map<string, string | null>;
   dataDir: string;
+  workAccountId?: () => Promise<string | null>;
   vendorOAuth: VendorOAuth;
   modelsDevCatalog: ModelsDevCatalog;
   getWorkspacePath: () => string | null;
@@ -90,6 +92,7 @@ export function createSessionLaunchRuntime({
   plugins,
   sessionProjects,
   dataDir,
+  workAccountId,
   vendorOAuth,
   modelsDevCatalog,
   getWorkspacePath,
@@ -336,6 +339,11 @@ export function createSessionLaunchRuntime({
     } = {},
   ) {
     if (!runtimeState.host) throw new Error("host unavailable");
+    const launchHost = runtimeState.host;
+    await reconcileWorkSessions({ host: launchHost, dataDir, accountId: workAccountId ?? (async () => null), sessionId });
+    const purpose = sessionId.startsWith("live-work-classifier:") || sessionId.startsWith("plugin-complete:")
+      ? undefined : await authoritativePurpose(launchHost, sessionId);
+    if (runtimeState.host !== launchHost) throw new Error("host changed during Work policy reconciliation");
     await modelsDevCatalog.ensureLoaded();
     const remoteWorkspace = session.remoteWorkspace as { hostKey: string; path: string } | undefined;
     const remoteBoot = remoteWorkspace ? getActiveRemoteHostsBoot() : null;
@@ -355,6 +363,7 @@ export function createSessionLaunchRuntime({
     const extensionAgentKey = requestedProviderId && !enforced
       ? trustedExtensionAgentKeyFromProviderId(requestedProviderId)
       : undefined;
+    if (purpose && extensionAgentKey) throw new Error("WORK_ACTION_REQUIRED: custom extension agents are unavailable in Work discussion");
     const provider: RuntimeProvider = extensionAgentKey
       ? {
           id: requestedProviderId!,
@@ -766,6 +775,7 @@ export function createSessionLaunchRuntime({
       workspaceRoot,
       sidecarParams: {
         sessionId,
+        ...(purpose ? { purpose } : {}),
         mode,
         ...(overrides.turnId ? { turnId: overrides.turnId } : {}),
         thinkingLevel,
@@ -840,7 +850,7 @@ export function createSessionLaunchRuntime({
         pluginSkills,
         // Trusted extensions enabled for this project (spec 16 §3.2). The set
         // is part of the runtime match, so a toggle retires the runtime.
-        trustedExtensions: plugins
+        trustedExtensions: purpose ? [] : plugins
           .getAgentExtensions()
           .filter((extension) => pluginActiveInProject(extension.pluginId, projectPath))
           .map((extension) => ({

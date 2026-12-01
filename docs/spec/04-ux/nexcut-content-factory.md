@@ -1215,3 +1215,27 @@ atomic-persistence contracts while using fs/promises. Operations on the same sty
 including reads after writes; different styles do not block one another. A rejected operation
 does not poison the queue. Installed startup/exit stress is a separate final qualification;
 source regression success alone does not prove the internal.9 lifecycle stall is eliminated.
+
+
+## P1.8 Work discussion and priced action cards
+Work discussions have a Host-owned immutable capability ceiling independent of prompts,
+mode and permission approvals. The selected model can discuss, inspect approved context,
+load writing/review Skills and run the bundled free script check; it cannot submit
+presenter/edit/cloud-writing production, shell/HTTP alternatives or unreviewed tools.
+Ordinary non-Work chat keeps its existing capabilities. A tool denial is an ordinary
+failed result (`WORK_ACTION_REQUIRED`), not paid consent or permission escalation.
+
+A completed, top-level owned assistant message may propose exactly one action-only
+`nexcut-action` object (`{"action":"presenter"}` or `{"action":"edit"}`). Incomplete,
+delegated, erroneous, duplicated or parameter-bearing blocks do not become actions.
+The App resolves current owned Work inputs and current configured estimates; it never
+uses model-supplied prices, account IDs, paths, provider or submission parameters.
+A credit-bearing Review and confirm button opens the existing Work form. Opening,
+reading, quoting, remounting or agreeing in chat never submits a paid task. Only a
+separate explicit submit inside that form admits production; the session remains locked.
+
+Cards require live account/workspace/session/Work/message ownership. Account/session
+changes, a superseding proposal, source-card unmount or discussion collapse revoke review.
+Missing inputs, failed/malformed/timed-out quotes and insufficient credits cannot admit
+a paid task. Unknown submission outcomes are not automatically replayed. Calendar-owned
+production continues through its own consent flow rather than this local-Work card.

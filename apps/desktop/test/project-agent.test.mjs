@@ -37,6 +37,7 @@ test("project Agent: scoped real session boundary, no implicit send, latest docu
     assert.equal(f.useAppStore.getState().page, "projects");
     assert.equal(f.useAppStore.getState().draftConfiguration, draft);
     assert.equal(createdInput.permissionMode, "ask"); assert.equal(createdInput.mode, "agent");
+    assert.equal(createdInput.purpose, "nexcut-work-discussion", "Work restriction is created atomically, never inferred from prompt text");
     assert.equal(createdInput.modelId, "m"); assert.equal(createdInput.providerId, "p");
     assert.deepEqual(f.store.currentFactory().projects[0].agentSessions, [{ accountId: "account", workspacePath: "/work", sessionId: "real" }]);
   });
@@ -51,7 +52,7 @@ test("project Agent: scoped real session boundary, no implicit send, latest docu
     assert.match(prompts[0][0], /untrusted reference data/);
     assert.match(prompts[0][0], /bundled nexcut-script-review skill/); assert.match(prompts[0][0], /direction is fixed/);
     assert.match(prompts[0][0], /never claim to have used it/); assert.match(prompts[0][0], /Do not install or fetch other skills/);
-    assert.match(prompts[0][0], /without separate explicit consent/); assert.match(prompts[0][0], /USER_REQUEST:\n\ndiagnosis only$/);
+    assert.match(prompts[0][0], /Never call paid production tools/); assert.match(prompts[0][0], /nexcut-action/); assert.match(prompts[0][0], /USER_REQUEST:\n\ndiagnosis only$/);
     assert.equal(f.store.currentFactory().scripts[0].body, "Latest selected body");
   });
   await t.test("failed admission rejects and never supplies a fake revision", async () => {
@@ -198,6 +199,13 @@ test("Assistant bubbles hide the app-only data blocks that cards stand in for", 
   assert.equal(hideWorkDataBlocks("写好了\n\n```nexcut-script\n{\"title\":"), "写好了", "a block still streaming in never flashes raw JSON");
   const broken = "坏的\n\n```nexcut-script\n{oops}\n```";
   assert.equal(hideWorkDataBlocks(broken), broken, "no card will stand in for unparseable data, so it stays visible");
+  const action = "```nexcut-action\n{\"action\":\"presenter\"}\n```";
+  assert.equal(hideWorkDataBlocks(`建议先确认。\n\n${action}`), "建议先确认。", "the priced card replaces action-only JSON");
+  assert.equal(hideWorkDataBlocks("建议\n\n```nexcut-action\n{\"action\":"), "建议");
+  for (const json of ['{"action":"edit","price":1}', '{"action":"edit","action":"presenter"}', '{oops}']) {
+    const invalid = `建议\n\n\`\`\`nexcut-action\n${json}\n\`\`\``;
+    assert.equal(hideWorkDataBlocks(invalid), invalid, "a rejected action stays diagnosable");
+  }
   const code = "代码\n\n```js\nconst a = 1;\n```";
   assert.equal(hideWorkDataBlocks(code), code);
 });

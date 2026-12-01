@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { parseSessionPurpose, sessionToolDenial } from "@pi-desktop/shared";
 import { COMPUTER_CALL_TIMEOUT_MS, DEFAULT_RPC_TIMEOUT_MS, IMAGE_BATCH_TIMEOUT_MS, imageGenerationPrompts, readNdjsonLines, rpcTimeoutMs, rpcErrorFromWire, rpcErrorToWire } from "@pi-desktop/shared";
 import type { ProcessExitHandler, StderrHandler } from "./host-process.js";
 
@@ -561,6 +562,17 @@ export class AgentSidecar {
             ? this.localTools.get(requestedToolName)
             : undefined;
         if (localTool) {
+          if (requestedToolName !== "GenerateImages" && requestedToolName !== "Computer") {
+            if (!this.host) throw new Error("host unavailable");
+            const authority = await this.host.call<{ session?: { purpose?: unknown } | null }>("session.get", { id: String(params.sessionId ?? ""), messageLimit: 1, contentLimit: 1 });
+            if (!authority.session) throw new Error("session authority unavailable");
+            const reason = sessionToolDenial(parseSessionPurpose(authority.session.purpose), requestedToolName);
+            if (reason) {
+              const result = { toolCallId: params.toolCallId, ok: false, isError: true, denied: true, errorCode: "WORK_ACTION_REQUIRED", content: { code: "WORK_ACTION_REQUIRED", error: reason } };
+              this.writeToChild(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result }) + "\n");
+              return;
+            }
+          }
           const toolName = requestedToolName;
           // Local tools can bypass host-core's permission boundary. Plan mode
           // therefore permits only the read-only BrowserPreview bridge; every
