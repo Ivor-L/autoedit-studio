@@ -1528,3 +1528,18 @@ Single applicable historical groups remain compatible. No change to3-sample prel
 interpretation, paid admission/refunds, explicit consent or other review action routing.
 The actual form handles402/timeout/malformed profile responses and explicit Retry; duplicate
 clicks dispatch once, stale account/Work/proposal or disposal cannot close another proposal.
+
+
+### Independent repeat publication evidence (P3.3)
+One Work may have multiple actual publications on the same platform. Each has its own ID,
+URL/UTC publication instant and metric snapshots; later publication never moves earlier
+evidence. Exact canonical payload replay reuses its existing ID, including historical random
+IDs. Same URL/time identity with different data is a conflict requiring explicit PATCH.
+PATCH retains identity/FKs but cannot steal another publication identity or move Work,
+platform, account or profile. Distinct URL or instant creates a distinct publication.
+
+B station accepts safe exact Bilibili watch or b23.tv short publication links offered by
+the current form. Validation is offline and bounded; credentials/ports/spoof/nonwatch
+URLs are rejected. This does not enable Bilibili metric collection or resolve redirects.
+The follow-on migration preserves historical rows/FKs and refuses incompatible downgrade
+without deleting repeats. New20261202pubrepeat descends from recovered20261201iterprod.

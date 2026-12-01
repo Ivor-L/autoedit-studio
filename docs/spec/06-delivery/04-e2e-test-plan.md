@@ -811,3 +811,18 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   disabled/enabled confirmation, card/button bounds/hit targets and Console0/network0.
 - Backend covers own-vs-unrelated4sample cohorts, strict provider selectors and frozen
   legacy memory admission without rebilling; exact old/new/full results recorded in ledger.
+
+
+### E2E-NEXCUT-repeat-publication (P3.3)
+- Real HTTP: same Work/platform distinct URL/time creates separate publication IDs; exact
+  double/concurrent retry reuses ID, material identity conflict rejects without overwrite.
+- Legacy random ID/JSON/FKs survive replay, PATCH, collision, DB failure and explicit retry;
+  snapshot/cohort/delete-one isolation remains per publication and owner/profile.
+- B station menu→safe Bilibili publication succeeds; malformed/credential/spoof/platform
+  mismatch rejects. Collection capability unchanged, no publication network or charges.
+- Exact frozen SQLite legacy schema upgrade/write/read/metadata/FK checks; unsafe downgrade
+  refuses before DDL, safe downgrade/reupgrade preserves data. Newhead descends production.
+- Oldbf09fa9 overlay16behavioral failures/31passes/1newmetadata case deselected; current48
+  cases, full1404pass/5PGgates skipped. PostgreSQL offline SQL is not live qualification.
+- Desktop actual shared menu and form retains3independent publication links and original
+  snapshots; consumer tests pass without a second client data model/runtime change.

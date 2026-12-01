@@ -687,3 +687,30 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   refunded like other malformed selectors. Returnednull is unresolved omission. Frozen
   legacy receipt memory actions independently verify exact own evidence; no rewrite/rebill.
   Parent backend100 and Desktop final34 reruns precede independent commits.
+
+
+## P3.3 independent repeat publications and safe B station links
+- Root cause: one owner/profile/Work/platform unique record rejected second publication;
+  publication validation reused collector capabilities and rejected the UI B station option.
+  Follow-on20261202pubrepeat child of20261201iterprod removes only that unique key and
+  adds lookup index. Original deployed migration stays byte-identical; IDs/FKs/data intact.
+- Account-locked owner/profile/Work/platform/URL/UTC instant identity preserves exact
+  replay including legacy random IDs; distinct URL or time creates another row. Conflicting
+  same identity is409, PATCH retains ID/FKs and rejects collisions or Work/platform moves.
+  Deterministic vacant-generation IDs cover a PATCH-retained old hash without overwrite.
+- Safe offline exact Bilibili watch/short publication links accepted for B station only;
+  spoof/credentials/ports/nonwatch/unsafe forms rejected. Collector unchanged, no B station
+  public-metric capability or short-link resolution claimed. Publication remains free.
+- Oldbf09fa9 compile-valid schema/model/service overlay16behavioral failures/31passes/
+ 1new-childmetadata comparison deselected; old valid second DB insert hits UNIQUE. New48,
+  focused287/1PGskip, full1404pass/5PGskips231.13s (p33-full-final.log). Parent48pass
+  fix-p3.3-parent-backend.log. SQLite frozenlegacyupgrade→repeatwrite/read→metadata match,
+  preserved snapshots/FKs, unsafe downgrade refuses beforeDDL, safe downgrade/reupgrade.
+  FK-onSQLite batch explicitly refuses; isolated FK-off transaction then re-enable/check.
+- Newhead20261202pubrepeat and production ancestry, scratch metadata Alembiccheck no new
+  operations, actual PostgreSQL offline revision-rangeSQL and ASTcompile pass. No livePG
+  qualification/production migration. Future downgrade must not delete repeated evidence.
+- Desktop real form now tests second same-platform and B station through shared menu, three
+  separately inspectable records and original snapshot identities. Consumer4pass with no
+  runtime/UI changes; broader final gates precede commit. Native-select setter fixture
+  mistake was corrected to actual shared-menu clicks, not counted as product red.

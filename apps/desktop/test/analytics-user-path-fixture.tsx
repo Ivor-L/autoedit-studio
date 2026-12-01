@@ -32,7 +32,9 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
   let data: unknown;
   if (path.endsWith("/quote")) data = { totalCredits: 2, sufficient: true, estimateOnly: true };
-  else if (path === "/publish-records" && init.method === "POST") { check(body.publishedAt.endsWith("Z"), "Timestamp is UTC wire format"); const row = { ...body, id: "record", profileId: "profile" }; records = [row]; writes.push({ path, body }); data = { record: row }; }
+  else if (path === "/publish-records" && init.method === "POST") { check(body.publishedAt.endsWith("Z"), "Timestamp is UTC wire format"); const known = records.find(row => row.platform === body.platform && row.url === body.url && row.publishedAt === body.publishedAt);
+    const row = known ?? { ...body, id: records.length ? "record-" + (records.length + 1) : "record", profileId: "profile" };
+    if (!known) records = [...records, row]; writes.push({ path, body }); data = { record: row }; }
   else if (path === "/publish-records") data = { items: records };
   else if (path === "/metrics/snapshots" && init.method === "POST") { check(body.confirmed && body.operationId.length >= 16, "Confirmed/idempotent snapshot"); if (body.source === "screenshot") check(body.ocrJobId === "ocr-job", "Screenshot receipt attached"); writes.push({ path, body }); const snapshot = { ...body, id: "snapshot-" + snapshots.length, profileId: "profile", projectId: "work", platform: "抖音", capturedAt: "2026-12-01T00:00:00Z", derived: {} }; snapshots.push(snapshot); data = { snapshot }; }
   else if (path === "/metrics/snapshots") data = { items: snapshots };
@@ -73,6 +75,20 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   await click("Confirm profile memory"); await wait(() => writes.some(item => item.path.endsWith("/memory/actions")));
   await click("Save as a lasting style preference"); await wait(() => styleWrites.length === 2);
   check(styleWrites[0].action === "propose-adjustment" && styleWrites[1].confirmed && style.adjustments[0].stage === "kept", "Explicit preference confirmation activates rule");
-  return { records: records.length, snapshots: snapshots.length, scenarios: 8, realNetwork: false };
+  const snapshotIds = snapshots.map(item => item.id);
+  input(document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!, "https://www.douyin.com/video/2234567890");
+  await click("Mark published"); await wait(() => records.length === 2);
+  check(records[0].platform === records[1].platform && records[0].id !== records[1].id && records[0].url !== records[1].url, "Two actual same-platform publications retain distinct identities");
+  const platform = document.querySelector<HTMLButtonElement>('button[aria-label="Platform"]')!;
+  check(platform, "Shared platform menu exists"); platform.click();
+  await wait(() => [...document.querySelectorAll<HTMLElement>('[role="option"],[role="menuitemradio"],.settings-menu-select-option')].some(node => node.textContent?.trim() === "B站"));
+  [...document.querySelectorAll<HTMLElement>('[role="option"],[role="menuitemradio"],.settings-menu-select-option')].find(node => node.textContent?.trim() === "B站")!.click();
+  input(document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!, "https://www.bilibili.com/video/BV1xx411c7mD");
+  await click("Mark published"); await wait(() => records.length === 3);
+  check(records[2].platform === "B站" && records[2].url.includes("bilibili.com/video/"), "Bilibili option reaches publication API unchanged");
+  check(snapshots.map(item => item.id).join() === snapshotIds.join() && snapshots.every(item => item.recordId === "record"), "Repeat publication never moves original metric evidence");
+  await wait(() => document.querySelectorAll(".cf-publish-record").length === 3);
+  check(new Set([...document.querySelectorAll<HTMLAnchorElement>(".cf-publish-record a")].map(node => node.href)).size === 3, "All publication links remain independently inspectable");
+  return { records: records.length, snapshots: snapshots.length, scenarios: 10, realNetwork: false };
 };
 (window as unknown as { language: (value: string) => Promise<void> }).language = async (language: string) => { await i18n.changeLanguage(language); };

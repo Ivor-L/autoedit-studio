@@ -1,8 +1,10 @@
 # PI-Desktop Docs
 
+- [Repeat publication correction plan](20261202-publication-repeats-plan.md): P3.3 preserved publication evidence, retry identity, safe Bilibili links and follow-on migration gates.
+
 - [Work discussion action boundary](adr/nexcut-work-paid-action-boundary.md): Host-owned immutable text-discussion restriction and separate App priced consent; P1.8 candidate qualification pending.
 
-- [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, Work paid-action enforcement, structured topic/reference editing, recoverable script replacement, button-owned adoption, direct version preferences, resilient raw-calibrated style learning and three-runtime script-check parity and authoritative source-card observation/actions and tolerant source-evidence checks, transactional cross-profile topic recovery and source-detail handoffs/reference summaries and deliberate saved-topic auto-writing and owned board type filters and scoped unread discussion rails and readable completion titles and fieldwise metric evidence merging and conclusion-owned sample thresholds, per-item commits, no production deployment and installed lifecycle acceptance.
+- [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, Work paid-action enforcement, structured topic/reference editing, recoverable script replacement, button-owned adoption, direct version preferences, resilient raw-calibrated style learning and three-runtime script-check parity and authoritative source-card observation/actions and tolerant source-evidence checks, transactional cross-profile topic recovery and source-detail handoffs/reference summaries and deliberate saved-topic auto-writing and owned board type filters and scoped unread discussion rails and readable completion titles and fieldwise metric evidence merging and conclusion-owned sample thresholds and independent repeat publications, per-item commits, no production deployment and installed lifecycle acceptance.
 
 - [Creator UI correction plan](20261201-ui-correction-plan.md): standalone Profiles, uncluttered Works board and editor-first Work layout with installed-App acceptance.
 
