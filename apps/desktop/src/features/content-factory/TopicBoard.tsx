@@ -13,6 +13,7 @@ import { useIterationText } from "./iterationText";
 import { useFactoryText } from "./text";
 import { useFactoryBoardText } from "./factoryBoardText";
 import { ErrorNote, Modal } from "./FactoryParts";
+import { LinkCreditActions } from "./LinkCreditActions";
 import "./iteration.css";
 
 export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sources: Inspiration[]; onOpenSource: (source: Inspiration) => void; onChanged: () => void; children?: ReactNode }) {
@@ -81,6 +82,7 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
       {column === "todo" ? children : null}
       {cards.filter(c => c.column === column).map(card => {
         const title = card.title || common.untitled;
+        const stageLabel = card.source?.breakdownStatus === "credits" ? tx.credits : board.stage(card.stage, card.stageStatus);
         const brief = card.project?.topicBrief || card.candidate?.brief || card.calendar?.topicBrief || card.source?.topicBrief;
         return <article key={card.key} className="iteration-topic" data-topic-card={card.key} draggable={!!card.project}
           onDragStart={event => {
@@ -89,7 +91,7 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
             event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("application/x-nexcut-topic", card.key);
           }} onDragEnd={() => { dragging.current = null; }}>
           <Button variant="ghost" className="iteration-topic-open" data-action="open-topic-card"
-          type="button" aria-label={`${board.open(title)} · ${board.stage(card.stage, card.stageStatus)}`} title={title} onClick={() => open(card)}>
+          type="button" aria-label={`${board.open(title)} · ${stageLabel}`} title={title} onClick={() => open(card)}>
           <span className="iteration-topic-title">{title}</span>
           {card.angle ? <span className="iteration-topic-angle">{card.angle}</span> : null}
           <span className="iteration-topic-meta">
@@ -97,8 +99,9 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sou
             {brief?.expiresAt ? <span className="iteration-status">{tx.expires}: {brief.expiresAt.slice(0, 10)}</span> : null}
           </span>
           {card.similar ? <span className="iteration-status">{tx.similar}: {card.similar}</span> : null}
-          <span className="iteration-topic-meta" data-board-stage={card.stage} data-stage-status={card.stageStatus}><Badge tone={card.failed ? "error" : "neutral"}>{board.stage(card.stage, card.stageStatus)}</Badge></span>
+          <span className="iteration-topic-meta" data-board-stage={card.stage} data-stage-status={card.stageStatus}><Badge tone={card.failed ? "error" : "neutral"}>{stageLabel}</Badge></span>
           </Button>
+          {card.source?.breakdownStatus === "credits" ? <LinkCreditActions sourceId={card.source.id} onChanged={onChanged} /> : null}
           {card.project && (card.column !== "done" || card.project.manualStatus === "done") ? <div className="iteration-topic-actions">
             <Button size="sm" disabled={busy} data-action={card.project.manualStatus === "done" ? "move-back-topic" : "complete-topic"}
               onClick={() => void complete(card, card.project?.manualStatus !== "done")}>{card.project.manualStatus === "done" ? board.moveBack : board.complete}</Button>

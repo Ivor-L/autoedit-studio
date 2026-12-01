@@ -994,7 +994,10 @@ Known synchronous upstream failures refund; a worker reconciles accepted-unknown
 without results after30minutes and makes their source card failed/retryable. Late results
 cannot resurrect refunded charges. Missing text requires supplementation, not title inference.
 Optional visual analysis uses a separate current quote and confirmation, actual scene
-measurements and sampled-frame evidence. A source's actual credits are shown.
+measurements and sampled-frame evidence. A source's actual credits are shown. A valid pasted link with insufficient balance
+is retained as a credits source with jobId=null, no paid reservation or worker authorization.
+Its card offers Top up and explicit Retry. Recharge does not admit work; retry402, timeout
+or malformed response preserves the source, and only a validated admission refreshes it.
 
 ### Work and local writing
 

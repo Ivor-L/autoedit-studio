@@ -59,6 +59,15 @@ export interface BreakdownAdmission {
   jobId: string | null; status: "queued" | "processing" | "completed" | "failed" | "cancelled";
   inspirationIds: string[]; inspiration: Inspiration; error?: string | null;
 }
+export function checkedBreakdownAdmission(value: unknown, sourceId: string): BreakdownAdmission {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid breakdown admission");
+  const row = value as Record<string, unknown>, source = row.inspiration as Record<string, unknown> | null;
+  if (typeof row.status !== "string" || !["queued", "processing", "completed", "failed", "cancelled"].includes(row.status)
+    || !(row.jobId === null || typeof row.jobId === "string" && !!row.jobId.trim())
+    || !Array.isArray(row.inspirationIds) || !row.inspirationIds.includes(sourceId)
+    || !source || source.id !== sourceId || typeof source.breakdownStatus !== "string") throw new Error("Invalid breakdown admission");
+  return value as BreakdownAdmission;
+}
 export interface BreakdownReceipt {
   jobId: string; status: "processing" | "completed" | "failed" | "uncertain";
   credits: number; result: Record<string, unknown>; error?: string | null; inspiration?: Inspiration;

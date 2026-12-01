@@ -73,7 +73,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Desktop875e3fd; persistence follow-upc3b7e8a |
 | P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Desktop60f2998 |
 | P1.4 | Complete | backend0933ec8replay20fail; desktop60f2998refunded retry red | backend1034pass/5PGskips; desktop14; lint/types/build/docs/CDP | Desktop85eacd8; Backendb0e2ce1 |
-| P1.5 | Complete | 85eacd8model7fail; public old board regression |51combined pass; lint/types/build/docs;18CDP screenshots | Separate desktop P1.5 commit |
+| P1.5 | Complete | 85eacd8model7fail; public old board regression |51combined pass; lint/types/build/docs;18CDP screenshots | Desktop2cae109 |
+| P1.6 | Complete | backend61f5d02two credits capture failures; desktop2cae109missing recharge action | backend1037pass/5PGskips; desktop19pass; lint/types/build/docs/CDP | Separate desktop/backend P1.6 commits |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -184,3 +185,19 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   or real network. No Main source or backend/engine changes in this item.
 - Broader `content-discovery-projects.test.mjs` retains the known missing reason/evidence
   failure explicitly assigned to P2.1; no assertion weakened and no full-suite pass claimed.
+
+
+## P1.6 retained link card verification
+- Backend baseline61f5d02: default/new-profile zero-balance link capture fails2cases;
+  invalid/unpermitted link guard passes. A valid source is now committed with credits
+  status and no job/charge/authorization; the response has jobId=null. Direct breakdown
+  still returns402; after recharge explicit retry admits one root and retains the card.
+- Desktop baseline2cae109public board fails missing recharge action. Paste-link without
+  a job inserts the returned card; Top up opens only verified current-account billing,
+  Retry is explicit and validates the admission receipt.402/timeout/malformed reply leaves
+  the card intact without claiming successful retry. Visible label is Insufficient credits.
+- Final desktop19passed in `fix-p1.6-desktop-final.log`, lint/types/full build:js passed.
+  Eight credits-card CDP variants in `iteration-ui-aE9PFG/` en/zh light/dark1280/390,
+  no clipping/console errors or real network; broader board navigation/drag tests pass.
+- Backend focused48pass, full NexCut1037pass/5existing PostgreSQL-only skips; no DDL.
+  Evidence `fix-p1.6-backend-{red,green2,all}.log`. No Main I/O or production deployment.

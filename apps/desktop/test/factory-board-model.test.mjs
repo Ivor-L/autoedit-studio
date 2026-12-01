@@ -171,3 +171,17 @@ test("P1.5 completion account failures and stale owners leave the Work untouched
   await assert.rejects(pending, error => error.name === "AbortError");
   assert.equal(JSON.stringify(f.store.currentFactory()), before);
 });
+
+
+test("P1.6 retained credits source renders explicit top-up and retry without making a Work", async t => {
+  const f = await contentFactorySsr(t); await f.setupProfile();
+  const { TopicBoard } = await f.load("/src/features/content-factory/TopicBoard.tsx");
+  f.store.resetFactoryForTests({ version: 1, projects: [], scripts: [] });
+  for (const [language, status, topup, retry] of [["en", "Insufficient credits", "Top up", "Retry"], ["zh-CN", "积分不足", "充值", "重试"]]) {
+    const html = f.render(createElement(TopicBoard, { sources: [{ id: "credits", title: "Retained link", body: "", sourceType: "link", breakdownStatus: "credits" }], onOpenSource() {}, onChanged() {} }), language);
+    assert.ok(html.includes(status) && html.includes(topup) && html.includes(retry));
+    assert.match(html, /data-action="recharge-link"/);
+    assert.match(html, /data-action="retry-credit-link"/);
+    assert.equal(f.store.currentFactory().projects.length, 0);
+  }
+});

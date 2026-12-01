@@ -556,3 +556,16 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   stay Todo. Existing dedup, archive storage and composer/header geometry remain covered.
 - Model/page/service regressions plus library-board-layout CDP en/zh light/dark1280/390;
   built global/current CSS, zero unexpected console/network, keyboard and reduced motion.
+
+
+### E2E-NEXCUT-link-credits-card (P1.6)
+- Zero balance valid link → retained scoped credits source, jobId=null, no charge/job/provider;
+  repeat paste reuses card. Unsupported/malformed/unpermitted input cannot create or charge.
+- Direct retry stays402until recharge; after recharge explicit retry creates one durable
+  root. GET observes only and another owner cannot read the retained source.
+- Real composer inserts the returned card without fake PendingLinkCard. Top up validates
+  current account and only opens billing; explicit Retry validates the source receipt.
+  402, timeout and malformed response retain the card and never report success.
+- Eight CDP locale/theme/viewport variants confirm visible status and Top up/Retry; no
+  console or external network. Suites `test_nexcut_link_credits.py`, iteration-user-path,
+  factory-board-model, library-board-layout and existing iteration failure/credit guards.
