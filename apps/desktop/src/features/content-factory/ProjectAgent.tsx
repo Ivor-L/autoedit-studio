@@ -20,7 +20,7 @@ import {
   parseProjectAgentTopic, type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
 } from "./projectAgent.ts";
 import { setWorkDiscussionAvailable, setWorkDiscussionOpen, useWorkDiscussion } from "./workDiscussion";
-import { dockWidth, recordWorkStep, shouldStartWorkWriting, updateWorkTopic } from "./WorkModel";
+import { dockWidth, recordWorkStep, shouldStartWorkWriting, workTopic } from "./WorkModel";
 import { useWorkText } from "./workText";
 import { loadProjectContext, writingCheckPolicy } from "./projectContext";
 import { WorkStyleSuggestions } from "./WorkStyleSuggestions";
@@ -30,6 +30,7 @@ import { prepareWorkWorkspace } from "./workWorkspace";
 import { WorkPaidActionCards } from "./WorkPaidActionCards";
 import type { WorkPaidReview } from "./workPaidActions";
 import { applyWriteProgress } from "./writeProgress";
+import { applyWorkTopicProposal } from "./workTopicEditing";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
 
 const copy = {
@@ -88,7 +89,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
   const commandSeen = useRef(0);
   const openingFor = useRef("");
   const suspended = useRef(false);
-  const pendingAction = useRef<{ action: ProjectQuickAction; before: Set<string>; topicTitle?: string; retried?: boolean } | null>(null);
+  const pendingAction = useRef<{ action: ProjectQuickAction; before: Set<string>; topicSignature?: string; retried?: boolean } | null>(null);
   const workspace = useAppStore((state) => state.workspace?.remote ? null : normalizeProjectPath(state.workspace?.path));
   const runtimeError = useAppStore((state) => state.error);
   const activeId = useAppStore((state) => state.activeSessionId);
@@ -187,7 +188,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
         patchProject(project.id, { startWriting: false, writingStartedAt: new Date().toISOString() });
         recordWorkStep(project.id, "script", "running", wtx.progress[0]);
       }
-      if (action) pendingAction.current = { action, before: new Set(useAppStore.getState().messages.map(item => item.id)), topicTitle: currentFactory().projects.find(item => item.id === project.id)?.topicBrief?.title ?? project.topic ?? project.title };
+      if (action) pendingAction.current = { action, before: new Set(useAppStore.getState().messages.map(item => item.id)), topicSignature: JSON.stringify(workTopic(currentFactory().projects.find(item => item.id === project.id) ?? project)) };
       const id = send ? await sendProjectFeedback(scope, current, () => latest.current.context, submitted)
         : openedId;
       if (!current()) return;
@@ -400,9 +401,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     if (pending.action === "angle") {
       const value = fresh.map(item => parseProjectAgentTopic(item, false)).find(Boolean);
       if (value) {
-        const current = currentFactory().projects.find(item => item.id === project.id);
-        const title = current?.topicBrief?.title ?? current?.topic ?? current?.title;
-        if (title === pending.topicTitle) { updateWorkTopic(project.id, value); recordWorkStep(project.id, "topic", "done", value.summary); }
+        if (applyWorkTopicProposal(project.id, value, pending.topicSignature)) recordWorkStep(project.id, "topic", "done", value.summary);
         pendingAction.current = null;
       }
     }

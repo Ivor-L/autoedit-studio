@@ -1151,10 +1151,13 @@ button, profile-wide giant editing form and full-width input footer.
 
 
 ### Final topic/output and copy clarification
-Topic has exactly one sentence field. No hidden audience/goal/outline/evidence/reference
-form. Explicit Agent generation supplements it; a chosen breakdown topic directly supplies
-the output card. Preserve typed provenance storage, never fabricate facts. Editing the sentence
-updates the topic history without regressing a nonempty topic to idle or moving an actual completed edit out of Done; a late Agent result cannot overwrite that edit.
+A topic can start from one sentence; optional structured fields remain editable: angle,
+audience, reason, outline, sources, missing evidence and credibility. P2.1 supersedes the
+previous sentence-only simplification. Explicit Agent generation supplements it; a chosen
+breakdown topic directly supplies the output card. Preserve typed provenance, never fabricate
+facts. Edits retain original topic/angle snapshots without filling history per keystroke;
+no-op edits do not write. Nonempty topics and completed edits never regress because of edits.
+Late button results require the whole original topic signature, not only a matching title.
 Topic, script, presenter, edit and cover use shared surfaced input/output plates; actions are
 in the input plate's normal flow, never a persistent viewport footer. Output cards show real
 results/previews or a minimal empty state. Responsive stacking preserves access beside chat.
@@ -1239,3 +1242,22 @@ changes, a superseding proposal, source-card unmount or discussion collapse revo
 Missing inputs, failed/malformed/timed-out quotes and insufficient credits cannot admit
 a paid task. Unknown submission outcomes are not automatically replayed. Calendar-owned
 production continues through its own consent flow rather than this local-Work card.
+
+
+## P2.1 editable topic and reference evidence
+The topic input exposes title, angle, audience, reason, outline, missing evidence, credibility
+and up to eight editable sources (title/content/optional HTTP(S) link). Optional blank fields
+do not block continuation. Invalid/credential-bearing source links stay out of persistence.
+Reason and missing evidence are visible in the output as well as the editor. Focus-scoped
+edits retain frozen prior topics in bounded history; editing or choosing another angle
+never overwrites the current script or automatically starts writing. The script step shows
+the existing rewrite hint until the user explicitly asks to rewrite.
+
+The topic step includes the current reference's original title/link, available cover and
+real engagement counts, one-line summary and compact structure timeline. Borrow modes are
+Topic only / Structure / Closer rhythm. Add selects one ready, validated current-profile
+breakdown; remove only clears the Work reference. Selection never changes the topic to the
+original video's title, starts breakdown or grants production consent. Failed/malformed/
+timed-out/402 reference reads expose explicit retry and retain local Work data. Owner/
+profile changes discard late results through existing scoped reads. No backend or Main I/O
+changes are part of this restoration.

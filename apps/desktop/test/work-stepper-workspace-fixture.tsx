@@ -76,8 +76,8 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(document.querySelectorAll("[data-work-stage]").length === 6, "Six navigable steps");
   await click('[data-work-stage="topic"]');
   check(document.querySelectorAll('.cf-work-discussion-quick button').length === 1 && document.querySelector('.cf-work-discussion-quick [data-action=project-quick-angle]'), "Topic offers only angle assistance");
-  check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] input,[data-work-topic] textarea').length === 1, "No hidden topic form fields remain");
-  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] input,[data-work-topic] textarea')].filter(n => n.checkVisibility()).length === 1, "One visible topic input");
+  check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] [data-topic-field]').length === 7, "Structured topic fields are directly editable, not hidden");
+  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] [data-topic-field]')].filter(n => n.checkVisibility()).length === 7, "All seven topic fields are visible; only the title is required");
   await input('[data-topic-sentence]', "What should we check on the bill?");
   check(!document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!.disabled, "One sentence is enough to continue");
   await click('[data-action="project-quick-angle"]');
@@ -187,7 +187,7 @@ Object.assign(window, { topicScene: async (language: string) => {
   const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-work-topic] input,[data-work-topic] textarea')].filter(n => n.checkVisibility());
   const next = document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!;
   const header = document.querySelector('.work-header')!.getBoundingClientRect();
-  check(fields.length === 1 && fields[0].matches('[data-topic-sentence]'), "One sentence, not a full brief, is visible");
+  check(fields.length === 7 && fields.some(field => field.matches('[data-topic-sentence][data-topic-field="title"]')), "Structured brief is visible while a sentence alone remains sufficient");
   check(!next.disabled && !document.querySelector('[data-topic-more]') && document.querySelector('.cf-project-agent-panel'), "Sentence alone continues with discussion open");
   check(header.top >= 0 && header.height <= 47 && document.documentElement.scrollWidth <= innerWidth, "Compact topic layout fits");
   return { visibleFields: fields.length, continuationEnabled: !next.disabled, defaultDiscussionOpen: true, headerHeight: header.height };

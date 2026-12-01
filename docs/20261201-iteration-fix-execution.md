@@ -264,3 +264,31 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   General protocol smoke is unchanged on a rebuilt1581c3abaseline; final delivery must
   resolve or disclose it. Old binaries cannot enforce the policy; retain policy/user data.
   No new Main synchronous filesystem calls in diff. Production/installed app unchanged.
+
+
+## P2.1 structured topic and reference restoration
+- The corrective list supersedes the earlier one-sentence-only UI decision. Restore
+  optional editable angle/audience/reason/outline/sources/missing-evidence/anchor while
+  preserving one-title continuation and the existing Work workflow/Agent/paid boundary.
+- Use existing local WorkTopicBrief/reference/history with shared inputs; no backend or
+  schema/price change. Keep ready reference selection read-only, current-profile scoped,
+  safe HTTP(S) links, one structural reference and current user topic. No auto breakdown.
+- Coalesce an input edit around its frozen focus baseline so original angle history
+  survives long edits; no-op updates do not write. Alternative angles update topic/history
+  and show the existing rewrite hint; never send a rewrite automatically. Delayed button
+  results require the whole original topic signature, not only title equality.
+- Baseline00ab012 reason/evidence page regression fails; new field/history regressions
+  fail2cases before implementation (`fix-p2.1-{existing,model}-red.log`). Public old-source
+  fields/reference paths also fail behaviorally; both old bundles compile cleanly.
+- Final `fix-p2.1-commit-tests.log`:41pass/0skip; broad adjacent46pass including storage,
+  old Work upgrades, write recovery and real Composer/drawer. Groups overlap, not cumulative.
+  lint -> desktop typecheck -> full build:js and docs585pages pass. No Main source/I/O,
+  backend/schema/pricing change or real supplier/production operation.
+- Public tests cover every field/source edit through host save/normalize/remount; reason/
+  evidence output, title-only continuation, safe URLs, original reference/inspector, modes,
+  ready-current-profile selection, history/body preservation and explicit-only rewrite.
+ 402/timeout/malformed list, explicit retry and late owner/unmount replies remain read-only.
+- Latest16CDP variants `work-topic-editor-ui-jWuuc4/current-visual/` use full built/current
+  CSS, en/zh light/dark1280/390; no overflow/console errors/real traffic. Parent inspected
+  equivalent fixed-source44CXbLimages before this unchanged-source final replay. Final
+  screenshots, old-code evidence and geometry remain in scratch. Installed app unchanged.

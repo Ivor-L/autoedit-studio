@@ -9,12 +9,15 @@ export function workTopic(project: ContentProject): WorkTopicBrief {
     origin: { kind: project.calendarEntryId ? "calendar" : "idea", id: project.calendarEntryId ?? project.id } };
 }
 
-export function updateWorkTopic(projectId: string, patch: Partial<WorkTopicBrief>): void {
+export function updateWorkTopic(projectId: string, patch: Partial<WorkTopicBrief>, editBaseline?: WorkTopicBrief): void {
   const project = currentFactory().projects.find(item => item.id === projectId);
   if (!project) return;
   const previous = workTopic(project), next = { ...previous, ...patch };
+  if (JSON.stringify(previous) === JSON.stringify(next)) return;
+  const snapshot = editBaseline ?? previous, history = project.topicHistory ?? [];
+  const alreadySaved = editBaseline && JSON.stringify(history.at(-1)) === JSON.stringify(editBaseline);
   patchProject(projectId, { topicBrief: next, topic: next.title, topicChanged: Boolean(project.scriptId && currentFactory().scripts.find(s => s.id === project.scriptId)?.body.trim()),
-    topicHistory: [...(project.topicHistory ?? []), previous].slice(-12) });
+    topicHistory: alreadySaved ? history : [...history, structuredClone(snapshot)].slice(-12) });
 }
 
 export function workStageStatus(project: ContentProject, script?: ScriptDraft): Record<WorkStage, WorkStepStatus> {

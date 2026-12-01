@@ -167,3 +167,12 @@
 .work-reference-correspondence blockquote { margin-inline: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--ds-border-default); color: var(--ds-text-secondary); }
 
 @container (max-width: 700px) { .work-stage-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.work-topic-step, .work-topic-sources, .work-topic-source, .work-topic-reference, .work-reference-picker { display: grid; gap: 12px; min-width: 0; }
+.work-topic-step h4, .work-topic-reference p { margin: 0; }
+.work-topic-source { padding: 12px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-md); }
+.work-topic-source .btn { justify-self: start; }
+.work-reference > .work-reference-timeline, .work-reference > .field { grid-column: 1 / -1; min-width: 0; }
+.work-reference > div { min-width: 0; }
+.work-reference strong, .work-reference p, .work-reference-timeline span, .work-topic-step li, .work-topic-output { overflow-wrap: anywhere; }
+.work-topic-output dd, .work-topic-output p, .work-topic-step details p { white-space: pre-wrap; }

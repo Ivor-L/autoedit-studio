@@ -590,3 +590,20 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Suites include project-agent, work-paid-actions and work-paid-actions-user-path plus
   focused Host/runtime/Main policy tests. Old-source failures and final combined checks
   are recorded in the corrective execution ledger. No production/paid supplier required.
+
+
+### E2E-NEXCUT-work-topic-editor (P2.1)
+- Start from a title alone, edit every structured field and source, and reopen normalized
+  persistence. Reason/missing evidence are visible. Invalid links cannot persist.
+- A long angle edit retains its original snapshot once, no-op edits are inert, and choosing
+  an alternative preserves the selected script/history while showing the rewrite hint.
+  A stale Agent angle response cannot overwrite newly edited evidence or angle.
+- Existing reference shows original title/link, actual summary/timeline and mode switch.
+  Remove/add affects one validated ready current-profile reference only. Foreign, pending
+  or malformed breakdowns are unavailable; no implicit paid request or model send.
+- Reference reads cover402/timeout/malformed replies and explicit retry; owner/unmount
+  changes fence late replies. Use real ProjectPage/store/model with external API edges.
+- Old00ab012 page/field/history regressions fail before the fix. Test suites include
+  work-topic-editor, content-discovery-projects and the public topic-editor/browser path,
+  with existing Work user path retained. Built global/current CSS en/zh light/dark1280/390
+  screenshots must be inspected; no overflow, unexpected console errors or real traffic.

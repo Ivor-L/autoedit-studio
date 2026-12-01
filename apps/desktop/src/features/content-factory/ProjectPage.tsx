@@ -37,6 +37,7 @@ import type { FactoryText } from "./text";
 import { useWorkEditorText } from "./workEditorText";
 import { WorkStageLayout } from "./WorkStageLayout";
 import { WorkTopicOutput } from "./WorkTopicOutput";
+import { chooseWorkAngle, checkedWorkInspirations } from "./workTopicEditing";
 import "./work-workspace.css";
 
 const draftingFor = new Set<string>();
@@ -44,7 +45,7 @@ const draftingFor = new Set<string>();
 /** Six real workspaces and one always-mounted, non-overlay project conversation. */
 export function ProjectPage({ project, script, tx, onBack }: { project: ContentProject; script?: ScriptDraft; tx: FactoryText; onBack: () => void }) {
   const wtx = useWorkText(), etx = useWorkEditorText();
-  const inspirations = usePolled(() => cloud.listInspirations(), 0, "inspirations");
+  const inspirations = usePolled(async () => checkedWorkInspirations(await cloud.listInspirations()), 0, "inspirations");
   const reference = inspirations.data?.find(item => item.id === project.reference?.inspirationId);
   const styles = usePolled(() => api.listNexcutStyles(), 0, "local-styles");
   const styleNames = (styles.data ?? []).filter(item => item.distilled).map(item => item.name);
@@ -143,12 +144,12 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
         <ErrorNote error={deleteError} tx={tx} />
         <h2 className="work-stage-title">{wtx.stages[stage]}</h2>
         {project.stepNotes?.[stage]?.summary ? <p className="work-relay-summary">{project.stepNotes[stage]?.summary}</p> : null}
-        {stage === "topic" ? <WorkStageLayout form={<WorkTopicStep project={project} />} output={<WorkTopicOutput project={project} onInspect={setInspect} />} actions={actions} /> : null}
+        {stage === "topic" ? <WorkStageLayout form={<WorkTopicStep key={project.id} project={project} inspirations={inspirations.data ?? []} referenceError={inspirations.error} referenceLoading={inspirations.loading} onReloadReferences={() => void inspirations.reload()} onInspect={setInspect} />} output={<WorkTopicOutput project={project} onInspect={setInspect} />} actions={actions} /> : null}
         {stage === "script" ? <>
           {project.topicChanged ? <p role="status">{wtx.changed}</p> : null}
           {script ? <ScriptEditor draft={script} tx={tx} styleNames={styleNames} revision={revision?.projectId === project.id ? revision : undefined} duration={project.durationSeconds ?? 60}
             onDurationChange={durationSeconds => patchProject(project.id, { durationSeconds })} onAction={action} busy={writing} actions={actions} /> : null}
-          {project.writeDetails?.altAngles?.length ? <details><summary>{wtx.changeAngle}</summary>{project.writeDetails.altAngles.map(angle => <p key={angle}><Button variant="ghost" onClick={() => { patchProject(project.id, { topicBrief: { ...topic, angle }, topicChanged: true }); action("write"); }}>{angle}</Button></p>)}</details> : null}
+          {project.writeDetails?.altAngles?.length ? <details><summary>{wtx.changeAngle}</summary>{project.writeDetails.altAngles.map(angle => <p key={angle}><Button variant="ghost" data-action="choose-work-angle" onClick={() => chooseWorkAngle(project.id, angle)}>{angle}</Button></p>)}</details> : null}
           {project.publishCopy ? <PublishCopyView value={project.publishCopy} projectId={project.id} /> : null}
           {script && reference?.breakdown && project.reference?.mode !== "topic" ? <WorkReferenceCorrespondence script={script.body} referenceId={reference.id} segments={reference.breakdown.segments.map(({ start, end, ...segment }) => ({ ...segment, ...(typeof start === "number" ? { start } : {}), ...(typeof end === "number" ? { end } : {}) }))} output={project.writeDetails?.correspondence} /> : null}
           {project.scriptCheck ? <details className="work-script-check"><summary>{wtx.check} · {project.scriptCheck.ok ? wtx.checkOk : project.scriptCheck.issues.length}</summary>
