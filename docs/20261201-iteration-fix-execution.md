@@ -104,3 +104,9 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
   overflow, console errors or real network. `write-recovery-ui-ryq95R/current-visual/`.
 - Final lint/types/full build:js/docs:check pass. No Main I/O, backend/engine source change,
   real paid call, installation or deployment. P1.3 is next, not included in this item.
+
+### P1.2 persisted-title follow-up
+A boundary check during P1.3 preparation reproduced normalization dropping the delivered
+short title group on reopen. `fix-p1.2-persistence-red.log` fails on875e3fd; the compatible
+0–5title-array load fix passes20store/write/recovery tests plus lint/types. This is committed
+separately before continuing P1.3; no Main async changes are included in that follow-up.

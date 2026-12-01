@@ -104,3 +104,12 @@ test("explicit retry stops only the failed owned write and refuses abort failure
   while (!release) await new Promise(resolve => setImmediate(resolve));
   valid = false; release(); await assert.rejects(pending, error => error.code === "stale");
 });
+
+
+test("actual short title groups survive stored Work normalization and restart", async t => {
+  const f = await contentFactorySsr(t);
+  const input = { version: 1, scripts: [{ id: "s", title: "One", body: "Delivered body", titles: ["One", "Two"], versions: [{ title: "One", script: "Delivered body", titles: ["One", "Two"] }], updatedAt: started }], projects: [{ id: "p", title: "Work", createdAt: started, scriptId: "s" }] };
+  const restored = f.store.normalizeFactory(input);
+  assert.deepEqual(restored.scripts[0].titles, ["One", "Two"]);
+  assert.deepEqual(restored.scripts[0].versions[0].titles, ["One", "Two"]);
+});

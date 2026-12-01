@@ -225,9 +225,9 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
         if (item.creationBrief !== undefined && (typeof item.creationBrief !== "string" || item.creationBrief.length > 20000)) {
           const { creationBrief: _invalid, ...rest } = item; item = rest;
         }
-        const validTitles = (value: unknown): value is string[] => Array.isArray(value) && value.length === 5
+        const validTitles = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 5
           && value.every(title => typeof title === "string" && !!title.trim() && Array.from(title).length <= 30)
-          && new Set(value.map(title => title.trim())).size === 5;
+          && new Set(value.map(title => title.trim())).size === value.length;
         if (item.titles === undefined && item.versions === undefined) return item;
         const { titles, versions, ...rest } = item;
         return { ...rest, ...(validTitles(titles) ? { titles } : {}),
