@@ -69,7 +69,7 @@ test("calendar first frame is localized, manual-safe and does not synchronously 
     assert.ok(html.includes(tx.title)); assert.ok(html.includes(tx.login)); assert.ok(html.includes(tx.add));
     assert.ok(!html.includes('data-action="refresh-calendar"'));
     assert.match(html, /cf-calendar-actions[\s\S]*data-action="open-calendar-planner"[\s\S]*data-action="add-calendar-entry"/);
-    assert.equal((html.match(/data-calendar-date=/g) || []).length, 42);
+    assert.equal((html.match(/data-calendar-date=/g) || []).length, 7);
     assert.ok(!html.includes("data-calendar-editor")); assert.ok(!html.includes("data-calendar-planner"));
   }
   assert.equal(calls, 0);

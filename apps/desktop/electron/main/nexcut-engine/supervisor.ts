@@ -115,6 +115,19 @@ export class NexcutEngineSupervisor {
 
   status(): EngineStatus { return { ...this.current }; }
 
+  /** Private capability never leaves Main or appears in status, renderer input or media. */
+  async recordingRequest(path: string, init: RequestInit): Promise<Response> {
+    const method = init.method ?? "GET";
+    if (!(method === "POST" && ["/api/recordings/quote", "/api/recordings/transcriptions"].includes(path)
+      || method === "GET" && /^\/api\/recordings\/transcriptions\/[A-Za-z0-9_-]{1,200}$/.test(path))) throw new Error("Recording endpoint is not permitted");
+    const owned = this.#owned;
+    if (!owned || this.current.state !== "ready" || this.current.source !== "managed" || this.lifetime.signal.aborted) throw new Error("Recording transcription requires the managed engine");
+    const headers = new Headers();
+    headers.set("X-NexCut-Engine-Owner", owned.token);
+    if (init.body !== undefined) headers.set("Content-Type", "application/json");
+    return this.fetchImpl(`${BASE}${path}`, { ...init, headers, redirect: "error" });
+  }
+
   private change(status: EngineStatus): EngineStatus {
     if (this.lifetime.signal.aborted && status.state !== "stopped") return this.status();
     const becameReady = status.state === "ready" && this.current.state !== "ready";

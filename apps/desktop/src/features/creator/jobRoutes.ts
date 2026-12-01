@@ -4,6 +4,9 @@ import { useAppStore } from "../../stores/app-store";
 import { openProject } from "../content-factory/flows";
 import { setFactoryFocus } from "../content-factory/store";
 import { goToPage } from "../content-factory/shared";
+import { creatorNotices } from "./jobNotices";
+import { profileScope } from "../content-factory/profileScope";
+import { switchProfile } from "../content-factory/profileStore";
 export type CreatorRouteRequest = { accountId: string; noticeId: string; target: CreatorNoticeTarget; sequence: number };
 let request: CreatorRouteRequest | null = null;
 let sequence = 0;
@@ -11,6 +14,14 @@ const listeners = new Set<() => void>();
 const emit = () => { for (const listener of listeners) listener(); };
 export const clearCreatorRoute = () => { request = null; emit(); };
 export function openCreatorNoticeTarget(accountId: string, noticeId: string, target: CreatorNoticeTarget): void {
+  if (profileScope().accountId && profileScope().accountId !== accountId) return;
+  const notice = creatorNotices(accountId).find(item => item.id === noticeId);
+  if (notice?.profileId) {
+    switchProfile(notice.profileId);
+    // Deleted/inaccessible profiles cannot fall through to the currently selected profile.
+    if (profileScope().profileId !== notice.profileId) return;
+  }
+  if ((target.kind === "review" || target.kind === "profile") && target.profileId !== profileScope().profileId) return;
   request = { accountId, noticeId, target, sequence: ++sequence }; emit();
   if (target.kind === "work") openProject(target.projectId, "inspiration");
   else if (target.kind === "conversation") {
@@ -20,6 +31,7 @@ export function openCreatorNoticeTarget(accountId: string, noticeId: string, tar
     }
   }
   else if (target.kind === "edit") goToPage("edit");
+  else if (target.kind === "inspiration") { setFactoryFocus({ inspirationId: target.inspirationId }); goToPage("inspiration"); }
   else if (target.kind === "calendar") { setFactoryFocus({ calendarEntryId: target.entryId }); goToPage("inspiration"); }
   else goToPage("inspiration"); // The app-owned history surface consumes the exact run below.
 }

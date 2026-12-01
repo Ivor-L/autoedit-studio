@@ -4,7 +4,10 @@ export type CreatorNoticeTarget =
   | { kind: "conversation"; sessionId: string }
   | { kind: "edit"; jobId: string }
   | { kind: "calendar"; entryId: string }
-  | { kind: "automation"; runId: string };
+  | { kind: "automation"; runId: string }
+  | { kind: "inspiration"; inspirationId: string }
+  | { kind: "review"; profileId: string }
+  | { kind: "profile"; profileId: string };
 export type CreatorNotificationScope = { accountId: string | null; scopeId: string };
 export type CreatorNativeNotification = {
   id: string; accountId: string; scopeId: string; title: string; body: string;
@@ -18,7 +21,7 @@ export const APP_ID = "top.atomx.nexcut";
 export const APP_NAME = "NexCut";
 /** Name the local data folders were created under; kept so a rename never relocates user data. */
 export const DATA_FOLDER_NAME = "NexCut";
-export const APP_VERSION = "0.23.1-qwen.6";
+export const APP_VERSION = "0.23.1-internal.9";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -241,6 +244,8 @@ export const IPC = {
     nexcutStylesReveal: "pi-desktop/nexcut/styles/reveal",
     nexcutStylesCreate: "pi-desktop/nexcut/styles/create",
     nexcutStylesAddText: "pi-desktop/nexcut/styles/addText",
+    nexcutStyleLearning: "pi-desktop/nexcut/styles/learning",
+    nexcutWorkspacePrepare: "pi-desktop/nexcut/workspace/prepare",
     nexcutFactoryLoad: "pi-desktop/nexcut/factory/load",
     nexcutFactorySave: "pi-desktop/nexcut/factory/save",
     nexcutIdeaMediaSave: "pi-desktop/nexcut/ideaMedia/save",

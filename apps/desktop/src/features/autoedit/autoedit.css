@@ -2989,10 +2989,19 @@
 }
 
 /* Sidebar account row: avatar + name; credits, top-up and profile editing live in the card. */
-.autoedit-account-chip.is-sidebar {
+.autoedit-account-sidebar .autoedit-account-chip.is-sidebar {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 1px;
+  height: 44px;
   min-width: 0;
   max-width: 100%;
+  text-align: start;
 }
+.autoedit-account-chip.is-sidebar > .autoedit-account-avatar { grid-column: 1; grid-row: 1 / 3; }
+.autoedit-account-chip.is-sidebar > .autoedit-account-chip-name { grid-column: 2; grid-row: 1; align-self: end; line-height: 18px; }
+.autoedit-account-chip.is-sidebar > .autoedit-account-balance { grid-column: 2; grid-row: 2; align-self: start; justify-self: start; line-height: 16px; }
 
 .autoedit-account-chip-name {
   overflow: hidden;
@@ -3218,3 +3227,6 @@
   .autoedit-storyboard-bar { flex-wrap: wrap; }
   .autoedit-sb-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+.autoedit-account-sidebar .autoedit-account-chip-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.autoedit-account-sidebar .autoedit-account-balance { flex-shrink: 0; font-size: var(--text-xs); }

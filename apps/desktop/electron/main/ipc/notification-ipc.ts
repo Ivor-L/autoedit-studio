@@ -259,7 +259,7 @@ export function registerCreatorNotificationIpc({ registrar, getMainWindow, sendT
     if (!value || typeof value !== "object") return false;
     const item = value as Record<string, unknown>;
     const field = item.kind === "work" ? "projectId" : item.kind === "conversation" ? "sessionId" : item.kind === "edit" ? "jobId"
-      : item.kind === "calendar" ? "entryId" : item.kind === "automation" ? "runId" : null;
+      : item.kind === "calendar" ? "entryId" : item.kind === "automation" ? "runId" : item.kind === "inspiration" ? "inspirationId" : ["review", "profile"].includes(String(item.kind)) ? "profileId" : null;
     return field !== null && text(item[field], 200) && /^[a-zA-Z0-9_-]+$/.test(item[field] as string)
       && Object.keys(item).length === 2;
   };

@@ -1,12 +1,13 @@
 // The two NexCut hubs shown as single sidebar entries, each with capsule tabs inside.
 import { createContext, useContext, type ReactNode } from "react";
 
-export type HubId = "factory" | "assets";
+export type HubId = "factory" | "assets" | "profiles";
 
 export const HUB_PAGES = {
   // Projects live on the idea page (above the ideas); "projects" is only the route of one project.
   factory: ["inspiration"],
   assets: ["avatars", "styles", "presets", "materials"],
+  profiles: ["profiles"],
 } as const;
 
 export type HubPage = (typeof HUB_PAGES)[HubId][number];

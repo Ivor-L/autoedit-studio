@@ -4,6 +4,7 @@ import type { CalendarStatus } from "./calendar";
 
 const en = {
   dropCancel: "Release outside the calendar to cancel this schedule", cancelled: "Schedule cancelled", productionDetails: "Production details", projectDetails: "Work",
+  previousWeek: "Previous week", nextWeek: "Next week", previousMonth: "Previous month", nextMonth: "Next month",
   title: "Content calendar", month: "Month", week: "Week", today: "Today", previous: "Previous", next: "Next",
   add: "Add a topic", plan: "Plan with Agent", refresh: "Refresh", loading: "Loading calendar…", retry: "Retry", login: "Sign in to view your calendar. Manual works remain available.",
   unavailable: "Calendar is unavailable on this server. Your works and ideas are unchanged.",
@@ -35,6 +36,7 @@ const en = {
 export type CalendarText = typeof en;
 const zh: CalendarText = {
   dropCancel: "松开取消这条排期", cancelled: "已取消排期", productionDetails: "生产信息", projectDetails: "作品",
+  previousWeek: "上周", nextWeek: "下周", previousMonth: "上月", nextMonth: "下月",
   title: "日历排期", month: "月", week: "周", today: "今天", previous: "上一期", next: "下一期",
   add: "添加选题", plan: "让 Agent 规划", refresh: "刷新", loading: "正在读取排期…", retry: "重试", login: "请登录后查看日历，手动作品仍可使用。", unavailable: "当前服务暂不支持日历排期，已有作品与灵感不会受影响。",
   workerOff: "服务端自动补产已关闭；支持的预设仍可在明确确认后手动生成。", timezone: "时区（IANA）",

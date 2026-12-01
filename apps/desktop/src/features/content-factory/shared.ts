@@ -4,17 +4,19 @@ import { useAppStore } from "../../stores/app-store";
 import { openDraftHome } from "../autoedit/draftHome";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { CloudError, cloudErrorText } from "./cloud";
+import { PROFILE_EVENT, profileScopeKey } from "./profileScope";
 import { useFactoryText } from "./text";
 
 // Last loaded value per cache key, so a page opened again (e.g. switching hub tabs) shows it
 // at once while it refreshes. Cleared when the signed-in account changes.
 const lastLoaded = new Map<string, unknown>();
 let cacheEpoch = 0;
-if (typeof window !== "undefined") window.addEventListener(ACCOUNT_EVENT, () => { cacheEpoch += 1; lastLoaded.clear(); });
+if (typeof window !== "undefined") for (const event of [ACCOUNT_EVENT, PROFILE_EVENT]) window.addEventListener(event, () => { cacheEpoch += 1; lastLoaded.clear(); });
+const scopedKey = (key: string) => `${profileScopeKey()}:${key}`;
 
 /** Test hooks: seed or forget cached values. */
 export function primePolledCache(key: string, value: unknown) {
-  lastLoaded.set(key, value);
+  lastLoaded.set(scopedKey(key), value);
 }
 
 export function clearPolledCache() {
@@ -27,6 +29,7 @@ export function clearPolledCache() {
  */
 export function usePolled<T>(fetcher: ((signal: AbortSignal, publish: (value: T) => void) => Promise<T>) | null, pollMs = 0, cacheKey?: string) {
   const tx = useFactoryText();
+  cacheKey = cacheKey === undefined ? undefined : scopedKey(cacheKey);
   const timeoutText = useRef(tx.readTimeout); timeoutText.current = tx.readTimeout;
   const cached = cacheKey !== undefined && lastLoaded.has(cacheKey) ? (lastLoaded.get(cacheKey) as T) : null;
   const [data, setDataState] = useState<T | null>(cached);
@@ -36,7 +39,9 @@ export function usePolled<T>(fetcher: ((signal: AbortSignal, publish: (value: T)
   const active = useRef<{ controller: AbortController; promise: Promise<void>; again: boolean } | null>(null);
   const fetchRef = useRef(fetcher); fetchRef.current = fetcher;
   const keyRef = useRef(cacheKey); keyRef.current = cacheKey;
+  const ownerKey = profileScopeKey();
   const setData = useCallback((next: T | null | ((prev: T | null) => T | null)) => {
+    if (!alive.current || ownerKey !== profileScopeKey()) return;
     edits.current += 1;
     setDataState((prev) => {
       const value = typeof next === "function" ? (next as (prev: T | null) => T | null)(prev) : next;
@@ -46,7 +51,7 @@ export function usePolled<T>(fetcher: ((signal: AbortSignal, publish: (value: T)
       }
       return value;
     });
-  }, []);
+  }, [ownerKey]);
   const load = useCallback((refresh = false): Promise<void> => {
     if (active.current) { if (refresh) active.current.again = true; return active.current.promise; }
     const run = fetchRef.current;
@@ -90,9 +95,10 @@ export function usePolled<T>(fetcher: ((signal: AbortSignal, publish: (value: T)
     const cancel = () => { sequence.current += 1; active.current?.controller.abort(); active.current = null; };
     const accountChanged = () => { cancel(); edits.current += 1; setDataState(null); setError(null); setLoading(enabled); if (enabled) void load(); };
     window.addEventListener(ACCOUNT_EVENT, accountChanged);
+    window.addEventListener(PROFILE_EVENT, accountChanged);
     if (enabled) void load();
     const timer = enabled && pollMs ? window.setInterval(() => void load(), pollMs) : null;
-    return () => { alive.current = false; cancel(); window.removeEventListener(ACCOUNT_EVENT, accountChanged); if (timer) window.clearInterval(timer); };
+    return () => { alive.current = false; cancel(); window.removeEventListener(ACCOUNT_EVENT, accountChanged); window.removeEventListener(PROFILE_EVENT, accountChanged); if (timer) window.clearInterval(timer); };
   }, [enabled, load, pollMs]);
   return { data, error, loading, reload: useCallback(() => load(true), [load]), setData };
 }

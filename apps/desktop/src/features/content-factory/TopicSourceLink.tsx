@@ -9,11 +9,12 @@ import { InspirationDetail } from "./InspirationDetail";
 import { usePolled } from "./shared";
 import { useFactoryText } from "./text";
 import { useDiscoveryText } from "./discoveryText";
-import { LocalTranscriptionObserver } from "./LocalTranscriptionObserver";
 import { LOCAL_TRANSCRIPT_EVENT } from "./localTranscription";
+import { useProfileScope } from "./profileStore";
 
 export function TopicSourceLink({ source, index }: { source: TopicSource; index?: number }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), scope = useProfileScope();
+  useEffect(() => setOpen(false), [scope.epoch]);
   return <>
     <Button size="sm" variant="ghost" className="cf-topic-source-link" data-topic-source-link={source.id}
       aria-haspopup="dialog" onClick={() => setOpen(true)}>{index !== undefined ? `${index + 1}. ` : ""}{source.title}</Button>
@@ -38,7 +39,6 @@ function TopicSourceNote({ source, onClose }: { source: TopicSource; onClose: ()
   }, [onClose]);
   return <Modal title={common.sources} tx={tx} onClose={onClose} wide footer={<Button onClick={onClose}>{tx.close}</Button>}>
     <div data-topic-source={source.id} className="cf-topic-source-note">
-      <LocalTranscriptionObserver />
       {!list.data && list.loading ? <FactorySkeleton variant="compact" /> : null}
       <ErrorNote error={list.error} tx={tx} />
       {list.error ? <Button data-action="retry-topic-source" onClick={() => void list.reload()}>{tx.retry}</Button> : null}

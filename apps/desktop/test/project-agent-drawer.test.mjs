@@ -9,10 +9,14 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-test("project Agent drawer uses actual Composer/transcript, scoped feedback and explicit canonical revisions", { timeout: 90000 }, async () => {
+test("project Agent dock uses actual Composer/transcript, scoped feedback and explicit canonical revisions", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "project-agent-ui-"));
   await mkdir(join(temp, "home"));
-  const source = await readFile(join(root, "scripts/e2e/project-agent-fixture.tsx"), "utf8");
+  const source = (await readFile(join(root, "scripts/e2e/project-agent-fixture.tsx"), "utf8"))
+    .replace('from "../../apps/desktop/src/features/content-factory/ProjectAgent"', 'from "../../apps/desktop/src/features/content-factory/ProjectAgent.tsx"')
+    .replace('root.render(<ProjectAgent', 'root.render(<div style={{display:"flex",height:"100vh",width:"100%"}}><main style={{flex:1,minWidth:0}}>Work</main><ProjectAgent')
+    .replace('onRevision={value => revisions.push(value)} />));', 'onRevision={value => revisions.push(value)} /></div>));')
+    .replace(".cf-project-agent > [role=\"alert\"]", ".cf-project-agent [role=\"alert\"]");
   await build({
     stdin: { contents: source, resolveDir: join(root, "scripts/e2e"), sourcefile: "project-agent-fixture.tsx", loader: "tsx" },
     outfile: join(temp, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic",

@@ -200,7 +200,7 @@ export type AppState = {
   page:
     | "chat" | "scheduled" | "plugins"
     | "inspiration" | "projects" | "edit"
-    | "avatars" | "styles" | "presets" | "materials";
+    | "avatars" | "styles" | "presets" | "materials" | "profiles";
   /**
    * Settings is a modal dialog over the current page, not a route. The dialog
    * may still wait behind higher-priority startup overlays (guide, notice).

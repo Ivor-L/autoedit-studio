@@ -1,6 +1,6 @@
 import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
-import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile } from "@pi-desktop/shared";
+import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile, StyleLearningCommand, StyleLearningState } from "@pi-desktop/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
@@ -1104,9 +1104,11 @@ export const api = {
   setSidebarPreferences: (value: unknown) => invoke<void>(IPC.invoke.sidebarPreferencesSet, value),
   listNexcutStyles: () => invoke<NexcutLocalStyle[]>(IPC.invoke.nexcutStylesList),
   readNexcutStyle: (name: string) => invoke<NexcutLocalStyleProfile>(IPC.invoke.nexcutStylesRead, name),
+  nexcutStyleLearning: (name: string, command: StyleLearningCommand = { action: "read" }) => invoke<StyleLearningState>(IPC.invoke.nexcutStyleLearning, name, command),
   revealNexcutStyles: (name?: string) => invoke<void>(IPC.invoke.nexcutStylesReveal, name ?? ""),
   createNexcutStyle: (name: string) => invoke<string>(IPC.invoke.nexcutStylesCreate, name),
   addNexcutStyleText: (name: string, title: string, text: string) => invoke<string>(IPC.invoke.nexcutStylesAddText, name, title, text),
+  prepareNexcutWorkspace: () => invoke<{ path: string }>(IPC.invoke.nexcutWorkspacePrepare),
   loadNexcutFactory: () => invoke<NexcutFactoryDocument | null>(IPC.invoke.nexcutFactoryLoad),
   saveNexcutFactory: (value: NexcutFactoryDocument) => invoke<void>(IPC.invoke.nexcutFactorySave, value),
   saveNexcutIdeaMedia: (id: string, sources: { cover?: string; video?: string }) =>

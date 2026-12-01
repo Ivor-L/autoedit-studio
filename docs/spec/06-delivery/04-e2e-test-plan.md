@@ -427,3 +427,59 @@ This test plan spec is accepted when:
 - [ ] AI update rules are documented and cross-linked to workflow spec.
 - [ ] Environment requirements match baseline (native macOS arm64/Intel x64,
   clean profile).
+
+## NexCut December iteration candidate
+
+These focused suites are isolated candidate probes; they never attach to the user's App
+or call paid providers. All HTTP/IPC suppliers are fixture edges; internal store/services/
+components remain real. They supplement, not replace, live §6.6 writing-quality acceptance.
+
+| Scenario | Public entry / observable acceptance | Repeatable suite |
+|---|---|---|
+| E2E-NEXCUT-iteration-profiles | three-step baseline, owned switch, enhancement restart/retry, real corpus-to-local asset, no cross-profile state | `iteration-user-path.test.mjs`, `enhancement-style.test.mjs` |
+| E2E-NEXCUT-topic-board | saved/source/calendar/origin dedupe, non-ready disabled, structured topic and reference, no original-title topic | `iteration-user-path.test.mjs`, `content-factory-flows.test.mjs` |
+| E2E-NEXCUT-work-six-steps | inert open, one explicit write, nonblocking question, dock/collapse/resize, adoption vs candidate, skips and publication | `work-stepper-user-path.test.mjs` |
+| E2E-NEXCUT-recording-intake | actual upload boundary, one owned Work with empty prose, reference prefill and immutable mappings | `work-m0-intake-user-path.test.mjs`, `work-m0-integration.test.mjs` |
+| E2E-NEXCUT-recording-asr | quote-only mount, durable explicit submission, GET completion, real ASR provenance, edited draft candidate, uncertain no-auto-retry | `recording-card-user-path.test.mjs`, `recording-transcription.test.mjs`, `nexcut-engine-supervisor.test.mjs` |
+| E2E-NEXCUT-learning | exact edit thresholds, scoped observed/kept rules, admission/restart, preview/adopt/history/rollback | `style-learning.test.mjs`, `style-discussion.test.mjs`, `style-edit-analysis.test.mjs`, `style-redistillation.test.mjs` |
+| E2E-NEXCUT-feedback | local snapshot preview/explicit cloud upload, packaging observation, scale template through durable breakdown, bounded week | `iteration-feedback.test.mjs`, `iteration-feedback-ui.test.mjs` |
+| E2E-NEXCUT-analytics | explicit publication, missing/zero, OCR preview/confirm, public provenance, insufficient samples, explicit actions/memory | `analytics-user-path.test.mjs`, `publish-analytics.test.mjs`, `iteration-integration.test.mjs` |
+| E2E-NEXCUT-reporting | persisted completion and revision, interval union, restart same operation, stale-owner/failed sync independent of notices | `project-reporting.test.mjs` |
+| E2E-NEXCUT-smart-edit-board | verified account/default-only historical mapping, linked dedupe, shared controls, exact existing detail with no paid mutation/native notice | `smart-edit-board.test.mjs`, `smart-edit-board-user-path.test.mjs` |
+| E2E-NEXCUT-retained-assets | style CRUD/raw samples, radar config/homepage, input method, EditOptions and narrow layouts remain functional | `content-factory-user-path.test.mjs`, `content-factory-radar.test.mjs`, `creator-m2-user-path.test.mjs` |
+
+Tests are under `apps/desktop/test/`; run `node --test` against the listed files after
+building shared packages. Screenshots/logs and exact final counts are recorded in the
+[verification matrix](../../20261201-iteration-verification.md). Record a working-tree
+fingerprint when the user has not authorized commits; do not claim a committed or remote
+integration candidate. Use root AGENTS.md for workflow precedence; do not merge local main.
+
+### E2E-NEXCUT-installed-ui-correction
+
+- Independent Profiles navigation, card list, baseline creation, inactive-card inspect/edit
+  without switching, explicit switch and max-five/stale-account behavior:
+  `iteration-user-path.test.mjs`, `nexcut-hubs-account.test.mjs`.
+- Compact Works without requested-removed toolbar/video intake; composer cannot cover cards:
+  real isolated library CDP regression. Individual workflows remain covered by factory and
+  smart-edit board tests; the old filter UI is intentionally removed, not a bypassed feature.
+- Editor-first Script with visible header/steps and collapsed settings, explicit local write,
+  one response adoption, preserved options/dock/model/resize: Work stepper/dock user paths.
+- Capture both locales/themes at1280/390, assert no clipped header/horizontal overflow/footer
+  overlap and no unexpected console errors or paid dispatch on mount/navigation.
+
+
+### Follow-up creator simplification
+- Factory card pointer/Enter/Space opens exact details without auto-writing; standalone engine
+  jobs never read/mounted, no manual status controls/type badge. Verify actual six-stage labels,
+  failure/retry status, no manual done override, scoped dedup and archived preservation.
+- Work entry default-open discussion has no duplicate toggle; only shell toggle closes/reopens
+  preserving draft/model and no send. Check account/session switches suspend, approval denial,
+  canonical candidate adoption, local workspace prepare failure/stale navigation/symlink denial.
+- Topic sentence alone enables continuation; optional brief/reference/materials disclosures
+  retain old provenance and edited values, never require missing personal evidence.
+- Profiles: whole-card detail has no form; edit/create uses four guided steps, native/shared
+  platform/stage/goal/format/tone choices, optional skip/back, prefilled custom values, original
+  hidden data preserved, no implicit profile switch/paid enhancement, max-five/stale/save errors.
+- Floating input: no full-width opaque footer/divider; actual pointer click without dark outline,
+  keyboard focus cue; multiline expansion + scroll end keeps last card reachable. IME and
+  submit/retry/error guards unchanged. Cover en/zh light/dark1280/390 with full global CSS.

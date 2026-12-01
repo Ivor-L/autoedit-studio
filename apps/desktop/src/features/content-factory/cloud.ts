@@ -3,6 +3,10 @@
 // so the renderer never sees the token and only talks to 127.0.0.1 like the editing pages.
 import type { WritingDnaProfile } from "@pi-desktop/shared";
 import type { TopicBrief } from "./discovery";
+import { hydrateStructuredIdea } from "./topicBoardIdeas";
+import type { InspirationBreakdown, BreakdownStatus, TopicOrigin, TopicReference, StructuredTopic } from "./breakdown";
+import { assertProfileScope, profileScope, profileScopeManaged, scopedCloudPath } from "./profileScope";
+import { api } from "../../lib/api";
 import { ENGINE } from "../autoedit/engine";
 import { engineFetch } from "../autoedit/engine-client";
 
@@ -80,6 +84,16 @@ export async function cloudRequest<T>(
   init: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {},
   fetchImpl: typeof fetch = engineFetch as typeof fetch,
 ): Promise<T> {
+  const scope = profileScope();
+  if (profileScopeManaged() && !scope.profileId && !/^\/profiles(?:[/?]|$)/.test(path)) throw new DOMException("Profile context loading", "AbortError");
+  const scopedPath = scopedCloudPath(path, scope);
+  // IPC does not forward arbitrary headers; profileId MUST travel in the query.
+  if (scope.accountId && init.method && init.method !== "GET") {
+    const owner = await api.nexcutAccountStatus();
+    assertProfileScope(scope);
+    if (!owner.loggedIn || owner.user?.id !== scope.accountId) throw new CloudError("login", "Account changed", 401);
+  }
+  init.signal?.throwIfAborted();
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
   if (init.form) body = init.form;
@@ -89,12 +103,14 @@ export async function cloudRequest<T>(
   }
   let response: Response;
   try {
-    response = await fetchImpl(`${CLOUD_BASE}${path}`, { method: init.method ?? "GET", headers, body, signal: init.signal });
+    response = await fetchImpl(`${CLOUD_BASE}${scopedPath}`, { method: init.method ?? "GET", headers, body, signal: init.signal });
   } catch (error) {
     if ((error as { name?: string }).name === "AbortError") throw error;
     throw new CloudError("engine", "剪辑引擎没在运行");
   }
-  return readCloudResponse<T>(response);
+  const result = await readCloudResponse<T>(response);
+  assertProfileScope(scope);
+  return result;
 }
 
 /** Bounded read only: cancellation never replays a mutation or a paid job. */
@@ -123,7 +139,16 @@ export async function cloudRead<T>(path: string, options: { signal?: AbortSignal
 // feat/nexcut-content-factory-api). Responses are unwrapped to the item itself. ----
 
 export interface Inspiration {
+  asTemplate?: boolean;
   id: string;
+  profileId?: string;
+  origin?: TopicOrigin;
+  reference?: TopicReference;
+  topicBrief?: StructuredTopic;
+  breakdownStatus?: BreakdownStatus;
+  breakdownError?: string | null;
+  breakdown?: InspirationBreakdown | null;
+  actualCredits?: number;
   title: string;
   body: string;
   platform?: string;
@@ -245,6 +270,7 @@ export interface RadarRunPlan {
 }
 
 export interface ScriptVersion {
+  provenance?: { kind: "asr"; upload: string; jobId: string };
   title: string;
   titles?: string[];
   script: string;
@@ -295,6 +321,7 @@ const items = <T>(value: { items?: T[] }) => value.items ?? [];
 export const MAX_INSPIRATIONS = 500;
 
 async function allInspirations(source?: string, options: { signal?: AbortSignal; onPage?: (items: Inspiration[]) => void } = {}): Promise<Inspiration[]> {
+  const scope = profileScope();
   const all: Inspiration[] = [];
   let cursor: string | null = "0";
   const seen = new Set<string>();
@@ -305,7 +332,8 @@ async function allInspirations(source?: string, options: { signal?: AbortSignal;
     const query: string = `limit=100&cursor=${enc(cursor)}${source ? `&source=${enc(source)}` : ""}`;
     const page = await cloudRead<{ items?: Inspiration[]; nextCursor?: string | null }>(`/inspirations?${query}`, { signal: options.signal });
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    all.push(...(page.items ?? []));
+    assertProfileScope(scope);
+    all.push(...(page.items ?? []).map(hydrateStructuredIdea));
     options.onPage?.(all.slice(0, MAX_INSPIRATIONS));
     cursor = page.nextCursor ?? null;
   }
@@ -332,7 +360,7 @@ async function requireLocalTranscription(): Promise<void> {
 export const cloud = {
   listInspirations: (source?: string, options?: { signal?: AbortSignal; onPage?: (items: Inspiration[]) => void }) => allInspirations(source, options),
   getInspiration: async (id: string, signal?: AbortSignal): Promise<Inspiration | null> => {
-    try { return (await cloudRead<{ inspiration: Inspiration }>(`/inspirations/${enc(id)}`, { signal })).inspiration; }
+    try { const item = (await cloudRead<{ inspiration: Inspiration | null }>(`/inspirations/${enc(id)}`, { signal })).inspiration; return item ? hydrateStructuredIdea(item) : null; }
     catch (error) {
       // Older servers lack the exact-ID endpoint. Match only the owned persisted ID.
       if (!(error instanceof CloudError) || error.status !== 404) throw error;
@@ -342,10 +370,8 @@ export const cloud = {
   createTextInspiration: (text: string, title?: string) =>
     cloudRequest<{ inspiration: Inspiration; created: boolean }>("/inspirations/text", { method: "POST", body: { text, ...(title ? { title } : {}) } })
       .then((value) => value.inspiration),
-  createLinkInspiration: async (url: string) => {
-    await requireLocalTranscription();
-    return cloudRequest<{ jobId: string; status: string }>("/inspirations/link", { method: "POST", body: { url } });
-  },
+  // Explicit submission authorizes this durable breakdown, not historical radar jobs.
+  createLinkInspiration: (url: string) => cloudRequest<import("./breakdown").BreakdownAdmission>("/inspirations/link", { method: "POST", body: { url } }),
   linkJob: (jobId: string) => cloudRequest<CollectionJob>(`/inspirations/link-jobs/${enc(jobId)}`),
   deleteInspiration: (id: string) => cloudRequest<void>(`/inspirations/${enc(id)}`, { method: "DELETE" }),
 

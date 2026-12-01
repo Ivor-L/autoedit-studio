@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 const zh = {
   navGroupFactory: "内容工厂",
   navGroupAssets: "我的资产",
+  navProfiles: "画像",
   navInspiration: "灵感",
   navProjects: "作品",
   navAvatars: "数字人形象",
@@ -246,6 +247,7 @@ const zh = {
 const en: typeof zh = {
   navGroupFactory: "Content factory",
   navGroupAssets: "My assets",
+  navProfiles: "Profiles",
   navInspiration: "Ideas",
   navProjects: "Works",
   navAvatars: "Avatars",

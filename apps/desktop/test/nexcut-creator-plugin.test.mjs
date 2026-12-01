@@ -24,6 +24,7 @@ const FIXTURES = [
   { name: "allowed catchphrase", input: { script: "说白了就这样。", allow: ["说白了"] } },
   { name: "copied sentence", input: { script: "我自己的开头。国产AI竟然也能自动剪辑了实测真能用。", reference: "标题：国产AI竟然也能自动剪辑了，实测真能用！后面还有很多别的内容" } },
   { name: "titles and covers", input: { script: "正文。", titles: ["一个超过三十个字的标题一个超过三十个字的标题一个超过三十个字的标题", "短标题"], covers: ["第一行\n第二行\n第三行", "这一行太长了超过七个字\n二"] } },
+  { name: "explicit avoid overrides style", input: { script: "说白了，要保本稳赚。", allow: ["说白了", "保本稳赚"], avoid: ["保本稳赚", "说白了"] } },
   { name: "own speaking rate", input: { script: "字".repeat(100), durationSeconds: 20, charsPerSecond: 5 } },
 ];
 
@@ -77,7 +78,8 @@ test("checks catch length, AI tone, copying, title length and cover width", asyn
   const copied = checkScript(FIXTURES[4].input).issues.find((issue) => issue.code === "copied");
   assert.deepEqual(copied.sentences, ["国产AI竟然也能自动剪辑了实测真能用"]);
   assert.deepEqual(codes(FIXTURES[5].input), ["title", "cover"]);
-  assert.deepEqual(codes(FIXTURES[6].input), []);
+  assert.deepEqual(codes(FIXTURES[6].input), ["phrase:保本稳赚", "phrase:说白了"]);
+  assert.deepEqual(codes(FIXTURES[7].input), []);
 });
 
 test("the bundled plugin registers the local check tool and it answers in plain problems", { timeout: 60_000 }, async (t) => {

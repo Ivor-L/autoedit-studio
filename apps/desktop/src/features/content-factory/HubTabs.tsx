@@ -4,18 +4,19 @@ import { useAppStore } from "../../stores/app-store";
 import { HUB_PAGES, rememberHubPage, type HubId, type HubPage } from "../autoedit/hubs";
 import { useAutoeditText } from "../autoedit/text";
 
-const LABELS: Record<HubPage, "navInspiration" | "navAvatars" | "navStyles" | "navPresets" | "navMaterials"> = {
+const LABELS: Record<HubPage, "navInspiration" | "navAvatars" | "navStyles" | "navPresets" | "navMaterials" | "navProfiles"> = {
   inspiration: "navInspiration",
   avatars: "navAvatars",
   styles: "navStyles",
   presets: "navPresets",
   materials: "navMaterials",
+  profiles: "navProfiles",
 };
 
 export function HubTabs({ hub, page }: { hub: HubId; page: HubPage }) {
   const tx = useAutoeditText();
   const setPage = useAppStore((s) => s.setPage);
-  const title = hub === "factory" ? tx.navGroupFactory : tx.navGroupAssets;
+  const title = hub === "factory" ? tx.navGroupFactory : hub === "profiles" ? tx.navProfiles : tx.navGroupAssets;
   return (
     <SegmentedControl<HubPage>
       className="nexcut-hub-tabs settings-segment-contrast"

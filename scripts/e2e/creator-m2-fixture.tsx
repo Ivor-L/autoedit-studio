@@ -36,7 +36,7 @@ let holdQuote = false, releaseQuote: (() => void) | null = null;
 const notices: Parameters<typeof openCreatorNoticeTarget>[] = [];
 const base = { title: "Local final cut", style: "preset", status: "done", progress: 1, stage: "", updatedAt: 1, sceneCount: 0, duration: 20, thumb: null, video, drafts: [], scenes: [] };
 let editStatus = "running";
-let holdScript = false, releaseScript: (() => void) | null = null, scriptRequests = 0;
+const quickActions: string[] = [];
 Object.assign(api, {
   loadNexcutFactory: async () => null,
   saveNexcutFactory: async () => { if (failSave) throw new Error("Controlled disk failure"); writes++; },
@@ -52,11 +52,7 @@ window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
     return Response.json({ totalCredits: body?.output === "video" ? 7 : Number(body?.versions ?? 1) * 3, requiredCredits: 20, estimateOnly: true, sufficient: true, excludes: ["model_usage", "ai_images"] });
   }
   if (path.endsWith("/scripts/capabilities")) return Response.json({ ok: true, data: { outputFormats: [], materials: true } });
-  if (path.endsWith("/scripts/generate")) {
-    scriptRequests++; const held = holdScript;
-    if (held) await new Promise<void>(resolve => { releaseScript = resolve; });
-    return Response.json({ ok: true, data: { versions: [{ title: held ? "Stale generation" : "Fresh generation", script: held ? "Old result" : "New result" }] } });
-  }
+  if (path.endsWith("/scripts/generate")) throw new Error("Interactive writing must use the local Work Agent");
   if (path.endsWith("/presenter/jobs/presenter")) return Response.json({ ok: true, data: { jobId: "presenter", status: "completed", videoUrl: video } });
   if (path === "/api/effects") return Response.json([]);
   if (path === "/api/uploads/from-url") return Response.json({ upload: "upload" });
@@ -86,7 +82,7 @@ function QuoteProbe() {
 function Surface() {
   return <div className="m2-fixture"><aside><AutoeditNav page={mode === "edit" ? "edit" : "chat"} onNavigate={() => {}} /></aside><main>
     {mode === "cards" ? <><h1>{i18n.language.startsWith("zh") ? "对话产物与作品" : "Conversation to Work"}</h1><WorkArtifactCards message={script} sessionId="chat" /><WorkArtifactCards message={presenter} sessionId="chat" /><SlotSessionProvider sessionId="chat"><ChatEditProposal message={proposal} /></SlotSessionProvider></>
-      : mode === "quote" ? <QuoteProbe /> : mode === "script" ? <ScriptEditor draft={{ id: "refresh-script", title: "Refresh", body: "", updatedAt: "now" }} topic="A creator topic" styleNames={[]} tx={factoryText(i18n.language)} /> : <EditPage key={version} />}
+      : mode === "quote" ? <QuoteProbe /> : mode === "script" ? <ScriptEditor draft={{ id: "refresh-script", title: "Refresh", body: "Existing original script", updatedAt: "now" }} topic="A creator topic" styleNames={[]} tx={factoryText(i18n.language)} onAction={action => quickActions.push(action)} /> : <EditPage key={version} />}
   </main></div>;
 }
 function render() { flushSync(() => root.render(<Surface />)); }
@@ -143,14 +139,13 @@ Object.assign(window, {
       check(document.querySelector("h1")?.textContent === "Local final cut", "correct task opened");
       mode = "script"; upsertScript({ id: "refresh-script", title: "Refresh", body: "", updatedAt: "now" }); render();
       window.dispatchEvent(new Event(ACCOUNT_EVENT));
-      holdScript = true; click('[data-action="generate-script"]');
-      await until(() => releaseScript, "script request pending");
+      check(quickActions.length === 0, "Account refresh never starts local writing");
+      click('[data-action="project-quick-speak"]');
+      check(quickActions.join() === "speak", "Explicit quick action reaches the shared Work Agent seam");
       window.dispatchEvent(new Event(ACCOUNT_EVENT));
-      await until(() => !document.querySelector<HTMLButtonElement>('[data-action="generate-script"]')?.disabled, "same-account refresh unlocks editor");
-      holdScript = false; releaseScript!(); releaseScript = null;
-      click('[data-action="generate-script"]');
-      await until(() => document.querySelector('[data-script-options]')?.textContent?.includes("Fresh generation"), "subsequent explicit generation works");
-      check(!document.querySelector('[data-script-options]')?.textContent?.includes("Stale generation") && scriptRequests === 2, "stale result rejected without automatic replay");
+      check(quickActions.length === 1, "Account refresh never replays the action");
+      click('[data-action="project-quick-speak"]');
+      check(quickActions.length === 2 && !calls.some(call => call.path.endsWith("/scripts/generate")), "Subsequent action is explicit and never uses the superseded cloud generator");
       mode = "cards"; render();
       check(errors.length === 0, errors.join("\n"));
       return { projects: currentFactory().projects.length, writes, submissions: calls.filter(call => call.path === "/api/jobs" && call.method === "POST").length, notices: notices.length, errors };

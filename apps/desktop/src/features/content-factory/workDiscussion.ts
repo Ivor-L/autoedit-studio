@@ -25,9 +25,9 @@ export const useWorkDiscussion = () => useSyncExternalStore(subscribe, workDiscu
 export function setWorkDiscussionOpen(open: boolean) { set({ open: open && state.available }); }
 export function toggleWorkDiscussion() { setWorkDiscussionOpen(!state.open); }
 
-/** A Work page announces itself while mounted; leaving it hides the panel (default collapsed). */
+/** Every Work entry starts open; leaving clears visibility. Only the shell toggles it. */
 export function setWorkDiscussionAvailable(available: boolean) {
-  set(available ? { available } : { available, open: false });
+  set(available ? { available, open: true } : { available, open: false });
 }
 
 export function resetWorkDiscussionForTests() { state = { open: false, available: false }; }

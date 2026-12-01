@@ -1,63 +1,36 @@
-.cf-project-agent {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ds-border-default);
-  min-width: 0;
-}
-.cf-project-agent > small, .cf-project-agent-notice { color: var(--ds-text-secondary); font-size: 12px; }
-.cf-project-agent > p { margin: 0; font-size: 12px; }
-/* The Work's AI discussion replaces the shell's files/browser panel on content-factory pages:
-   a non-modal panel below the title bar that slides over the right (成片) column. */
-.cf-project-agent-panel {
-  position: fixed;
-  top: var(--ds-toolbar-height);
-  right: 0;
-  bottom: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  width: min(460px, 42vw);
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--ds-bg-primary);
-  color: var(--ds-text-primary);
-  border-inline-start: 1px solid var(--ds-border-default);
-  box-shadow: var(--ds-shadow-composer);
-  outline: none;
-  animation: cf-work-discussion-in 180ms ease-out;
-}
-@keyframes cf-work-discussion-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .cf-project-agent-panel { animation: none; } }
-.cf-work-discussion-quick { flex: none; padding: 0 16px 10px; }
-.cf-project-agent-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
-.cf-project-agent-panel h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.cf-project-agent-notice { margin: 0; padding: 0 16px 10px; }
+.cf-project-agent { display: flex; position: relative; flex: 0 0 auto; min-width: 0; min-height: 0; border-inline-start: 1px solid var(--ds-border-default); }
+.cf-project-agent.is-open { width: var(--work-chat-width, 420px); max-width: 55%; }
+.cf-project-agent.is-collapsed { width: auto; align-items: flex-start; border: 0; }
+.work-workspace .cf-project-agent.is-collapsed { width: 0; }
+.cf-project-agent-panel { display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; overflow: hidden; background: var(--ds-bg-primary); color: var(--ds-text-primary); outline: none; }
+.work-chat-resize { position: absolute; inset-block: 0; inset-inline-start: -4px; width: 8px; cursor: col-resize; z-index: 2; touch-action: none; }
+.work-chat-resize:hover, .work-chat-resize:focus-visible { background: var(--ds-border-default); }
+.work-run-card { margin: 0 12px 8px; padding: 8px; border: 1px solid var(--ds-border-default); border-radius: 8px; font-size: 12px; flex: none; max-height: 180px; overflow: auto; }
+.work-run-card ol { margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; list-style: none; gap: 4px; color: var(--ds-text-secondary); }
+.work-run-card li[data-active="true"] { color: var(--ds-text-primary); font-weight: 600; }
+.work-run-card small { display: block; }
+.cf-project-agent > p, .cf-project-agent-notice { color: var(--ds-text-secondary); font-size: 12px; }
+.cf-work-discussion-quick { flex: none; padding: 8px 12px 0; }
+.cf-work-discussion { padding-block-start: var(--ds-toolbar-height); }
+.cf-work-discussion-quick > .btn { gap: 5px; font-size: var(--text-xs); }
+.cf-project-agent-notice { margin: 0; padding: 0 12px 10px; }
 .cf-project-agent-chat { display: flex; flex: 1; min-width: 0; min-height: 0; position: relative; flex-direction: column; }
-/* Keep the real Composer and all ask/plan cards in flow. Reserve is local, not
-   documentElement's measured dock height, so the transcript never overlaps it. */
 .cf-project-agent-chat .composer-dock-docked { position: relative; flex: none; padding: 8px 12px 12px; max-height: 55%; overflow-y: auto; }
 .cf-project-agent-chat .session-pane { --composer-dock-height: 0px; overflow: hidden; }
 .cf-project-agent-chat .thread-scroll { --composer-dock-height: 0px; }
 .cf-project-agent-chat .composer-stack { width: 100%; }
-.cf-project-agent-candidates { flex: none; max-height: 150px; overflow: auto; padding: 8px 16px; border-block: 1px solid var(--ds-border-default); }
+.cf-project-agent-candidates { flex: none; max-height: 120px; overflow: auto; padding: 8px 12px; border-block: 1px solid var(--ds-border-default); }
 .cf-project-agent-candidates > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .cf-project-agent-candidates span { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
 .cf-project-agent-candidates button { flex-shrink: 0; }
 .cf-project-agent-suspended { padding: 16px; }
-@media (max-width: 600px) {
-  .cf-project-agent-panel { width: 100vw; border-inline-start: 0; }
-  .cf-project-agent-panel > header { padding: 12px; }
-  .cf-project-agent-chat .composer-dock-docked { padding: 6px 8px 8px; }
-  .cf-project-agent-notice { padding-inline: 12px; }
-}
-
-/* One-click polish requests on the script card and at the top of the discussion. */
 .cf-project-agent-quick { display: flex; flex-wrap: wrap; gap: 6px; }
-.cf-project-agent-quick .btn { font-weight: var(--font-weight-normal); }
-
+@media (max-width: 760px) {
+  .cf-project-agent.is-open { width: 100%; max-width: none; height: 440px; border-inline-start: 0; border-block-start: 1px solid var(--ds-border-default); }
+  .cf-project-agent.is-collapsed { width: 100%; }
+  .work-workspace .cf-project-agent.is-collapsed { width: 0; height: 0; }
+  .work-chat-resize { display: none; }
+}
 /* Saved publishing text: collapsed by default, copy appears on hover. */
 .cf-publish-copy { color: var(--ds-text-primary); font-size: var(--text-sm); }
 .cf-publish-copy > summary { cursor: pointer; color: var(--ds-text-secondary); }

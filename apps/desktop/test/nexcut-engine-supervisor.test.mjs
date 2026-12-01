@@ -517,3 +517,124 @@ test("explicit retry reuses a retained child after startup timeout or transient 
   assert.equal((await settle(t,s.engine.ensure(true))).state,"ready");
   assert.equal(s.spawns.length,1);assert.equal(c.kills,0);
 });
+
+// A separate exact recording allowlist keeps the lifecycle-only setup() strict.
+function recordingSetup(t, f) {
+  const c = child(), requests = [];
+  let healthReads = 0;
+  const engine = new NexcutEngineSupervisor({
+    config: f.config, probeTimeoutMs: 20, startTimeoutMs: 100, pollMs: 5,
+    spawnImpl: () => c,
+    fetchImpl: async (url, init) => {
+      assert.equal(init.redirect, "error");
+      if (url === `${BASE}/api/health`) {
+        assert.equal(init.headers, undefined, "Health never carries ownership");
+        return ++healthReads === 1 ? refused() : reply(modern(f.root, c.pid));
+      }
+      if (url === `${BASE}/api/runtime/shutdown`) {
+        assert.equal(init.headers["X-NexCut-Engine-Owner"], c.input.trim());
+        return new Response(null, { status: 200 });
+      }
+      const path = url.slice(BASE.length);
+      assert.ok(url.startsWith(BASE) && (
+        init.method === "POST" && ["/api/recordings/quote", "/api/recordings/transcriptions"].includes(path)
+        || (init.method === "GET" || init.method === undefined) && /^\/api\/recordings\/transcriptions\/[A-Za-z0-9_-]{1,200}$/.test(path)
+      ), "Only exact recording routes reach fixture HTTP");
+      requests.push({ url, init });
+      return reply({ fixture: path });
+    },
+  });
+  t.after(() => engine.dispose());
+  return { engine, c, requests };
+}
+
+test("recordingRequest permits exactly three routes; managed owner replaces all caller headers", async t => {
+  clock(t);
+  const f = fixture(t), s = recordingSetup(t, f);
+  assert.deepEqual(await settle(t, s.engine.ensure()), { state: "ready", source: "managed" });
+  const token = s.c.input.trim();
+  assert.match(token, /^[a-f0-9]{64}$/);
+  const routes = [
+    ["/api/recordings/quote", "POST", JSON.stringify({ upload: "assets/uploads/own.mp4" })],
+    ["/api/recordings/transcriptions", "POST", JSON.stringify({ confirmed: true, operationId: "stable-operation" })],
+    ["/api/recordings/transcriptions/ASR_safe-42", "GET", undefined],
+    [`/api/recordings/transcriptions/${"a".repeat(200)}`, undefined, undefined],
+  ];
+  const callerHeaders = { "X-NexCut-Engine-Owner": "caller-forged-owner", Authorization: "caller-secret", Cookie: "caller-cookie", "Content-Type": "text/plain", "X-Extra": "not-forwarded" };
+  for (const [index, [path, method, body]] of routes.entries()) {
+    const headers = index === 0 ? callerHeaders : index === 1 ? new Headers(callerHeaders) : Object.entries(callerHeaders);
+    const controller = new AbortController();
+    const response = await s.engine.recordingRequest(path, { ...(method ? { method } : {}), headers, ...(body !== undefined ? { body } : {}), signal: controller.signal, redirect: "follow" });
+    assert.deepEqual(await response.json(), { fixture: path });
+    const call = s.requests.at(-1);
+    assert.equal(call.url, `${BASE}${path}`);
+    assert.equal(call.init.method, method);
+    assert.equal(call.init.body, body);
+    assert.equal(call.init.signal, controller.signal);
+    assert.deepEqual([...new Headers(call.init.headers)], [
+      ...(body === undefined ? [] : [["content-type", "application/json"]]),
+      ["x-nexcut-engine-owner", token],
+    ]);
+    assert.equal(call.init.redirect, "error");
+  }
+  assert.equal(callerHeaders["X-NexCut-Engine-Owner"], "caller-forged-owner", "Caller input is not mutated");
+  assert.equal(s.requests.length, routes.length);
+  assert.ok(!JSON.stringify(s.engine.status()).includes(token));
+});
+
+test("recordingRequest rejects every other method/path before HTTP, including unsafe job IDs", async t => {
+  clock(t);
+  const f = fixture(t), s = recordingSetup(t, f);
+  await settle(t, s.engine.ensure());
+  const invalid = [
+    ["/api/recordings/quote", undefined], ["/api/recordings/quote", "GET"],
+    ["/api/recordings/transcriptions", "GET"], ["/api/recordings/transcriptions/safe", "POST"],
+    ["/api/recordings/transcriptions/safe", "DELETE"], ["/api/recordings/quote", "post"],
+    ["/api/health", "POST"], ["/api/runtime/shutdown", "POST"],
+    ["http://127.0.0.1:47321/api/recordings/quote", "POST"],
+    ["https://foreign.invalid/api/recordings/quote", "POST"],
+    ...["/", "?x=1", "#fragment", "/../quote", "/%2e%2e", "/a/b", "/a%2fb", "/a.b", "/a b", "/中文", "/" + "a".repeat(201), "//safe"].map(suffix => ["/api/recordings/transcriptions" + suffix, "GET"]),
+    ["/api/recordings/quote/", "POST"], ["/api/recordings/quote?x=1", "POST"],
+  ];
+  for (const [path, method] of invalid) {
+    await assert.rejects(s.engine.recordingRequest(path, { ...(method ? { method } : {}) }), /endpoint is not permitted/, `${method ?? "default GET"} ${path}`);
+  }
+  assert.equal(s.requests.length, 0);
+});
+
+test("recordingRequest denies absent ownership, attached external, not-ready owned and disposed engines without HTTP", async t => {
+  clock(t);
+  const f = fixture(t);
+  const deny = async engine => {
+    for (const [path, method] of [["/api/recordings/quote", "POST"], ["/api/recordings/transcriptions", "POST"], ["/api/recordings/transcriptions/safe", "GET"]]) {
+      await assert.rejects(engine.recordingRequest(path, { method, headers: { "X-NexCut-Engine-Owner": "forged" } }), /requires the managed engine/);
+    }
+  };
+  const unowned = setup(t, f.config);
+  await deny(unowned.engine);
+  assert.equal(unowned.calls.length, 0);
+  assert.equal(unowned.spawns.length, 0);
+  const external = setup(t, f.config, { fetchImpl: () => reply(modern(f.root, 9876)) });
+  assert.deepEqual(await external.engine.ensure(), { state: "ready", source: "external" });
+  const externalCalls = external.calls.length;
+  await deny(external.engine);
+  assert.equal(external.calls.length, externalCalls);
+  let raceReads = 0;
+  const raced = setup(t, f.config, { spawnImpl: () => child(), fetchImpl: () => ++raceReads === 1 ? refused() : reply(modern(f.root, 9876)) });
+  assert.deepEqual(await settle(t, raced.engine.ensure()), { state: "ready", source: "external" });
+  const racedCalls = raced.calls.length;
+  await deny(raced.engine);
+  assert.equal(raced.calls.length, racedCalls, "A retained losing child does not authorize the attached external engine");
+  const retained = setup(t, f.config, { spawnImpl: () => child() });
+  assert.equal((await settle(t, retained.engine.ensure())).code, "NEXCUT_ENGINE_START_TIMEOUT");
+  const retainedCalls = retained.calls.length;
+  await deny(retained.engine);
+  assert.equal(retained.calls.length, retainedCalls);
+  const managed = recordingSetup(t, f);
+  await settle(t, managed.engine.ensure());
+  const disposal = managed.engine.dispose();
+  await deny(managed.engine);
+  await disposal;
+  await deny(managed.engine);
+  assert.equal(managed.requests.length, 0);
+});

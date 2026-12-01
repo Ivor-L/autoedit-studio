@@ -31,6 +31,7 @@ function runCheck(args) {
     titles: strings(input.titles, 20, 300),
     covers: strings(input.covers, 20, 300),
     allow: strings(input.allow, 50, 40),
+    avoid: strings(input.avoid, 50, 80),
   }, rules);
   return { ...result, problems: result.issues.map(describeIssue) };
 }
@@ -54,6 +55,7 @@ async function onLoad() {
         reference: { type: "string", description: "Reference video transcript when the work borrows a viral reference." },
         titles: { type: "array", items: { type: "string" } },
         covers: { type: "array", items: { type: "string" }, description: "Cover text, one entry per cover, lines separated by \\n." },
+        avoid: { type: "array", items: { type: "string" }, description: "Literal confirmed profile avoidance phrases. These override style exceptions." },
         allow: { type: "array", items: { type: "string" }, description: "Phrases that belong to the creator's own style and must not be flagged." },
       },
       required: ["script"],

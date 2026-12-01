@@ -23,6 +23,7 @@ export interface ScriptCheckInput {
   titles?: string[];
   covers?: string[];
   allow?: string[];
+  avoid?: string[];
 }
 
 export interface ScriptCheckResult {
@@ -83,7 +84,10 @@ export function checkScript(input: ScriptCheckInput, config: ScriptCheckRules = 
   if (targetChars !== undefined && Math.abs(chars - targetChars) > targetChars * config.lengthTolerance) {
     issues.push({ code: "length", chars, targetChars, delta: targetChars - chars });
   }
+  const explicitAvoid = new Set(input.avoid ?? []);
+  for (const phrase of explicitAvoid) { const count = occurrences(script, phrase); if (phrase && count) issues.push({ code: "phrase", text: phrase, count, max: 0 }); }
   for (const rule of config.phrases) {
+    if (explicitAvoid.has(rule.text)) continue;
     if (allow.has(rule.text)) continue;
     const count = occurrences(script, rule.text);
     if (count > rule.max) issues.push({ code: "phrase", text: rule.text, count, max: rule.max });

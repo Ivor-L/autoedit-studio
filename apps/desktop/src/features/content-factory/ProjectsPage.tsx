@@ -11,10 +11,12 @@ import { ProjectPage } from "./ProjectPage";
 import { useProjectProgress } from "./projectProgress";
 import { goToPage } from "./shared";
 import { takeFactoryFocus, useFactory, type ContentProject, type ScriptDraft } from "./store";
+import { useProfileScope } from "./profileStore";
+import { belongsToProfile } from "./profileScope";
 import { useFactoryText, type FactoryText } from "./text";
 
 export function ProjectsPage() {
-  const tx = useFactoryText();
+  const tx = useFactoryText(), scope = useProfileScope();
   const { state, focus, status } = useFactory();
   const [open, setOpen] = useState<{ id: string; from?: "inspiration" } | null>(null);
   useEffect(() => {
@@ -23,7 +25,7 @@ export function ProjectsPage() {
     if (taken.projectId) setOpen({ id: taken.projectId, from: taken.from });
   }, [focus.projectId]);
   const wanted = focus.projectId ? { id: focus.projectId, from: focus.from } : open;
-  const project = wanted ? state.projects.find((item) => item.id === wanted.id) : undefined;
+  const project = wanted ? state.projects.find((item) => item.id === wanted.id && belongsToProfile(item, scope)) : undefined;
   const showList = !project && !focus.projectId && (status.ready || Boolean(status.error));
   useEffect(() => { if (showList) goToPage("inspiration"); }, [showList]);
   if (!project) return showInitialSkeleton(!status.ready, false, status.error)

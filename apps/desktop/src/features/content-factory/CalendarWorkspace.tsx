@@ -24,7 +24,7 @@ function AccountCalendar({ accountId, direction, entryId }: Props) {
   const factoryTx = useFactoryText();
   const { state: factory } = useFactory();
   const today = localDate();
-  const [anchor, setAnchor] = useState(today), [selected, setSelected] = useState(today), [view, setView] = useState<CalendarView>("month");
+  const [anchor, setAnchor] = useState(today), [selected, setSelected] = useState(today), [view, setView] = useState<CalendarView>("week");
   const days = useMemo(() => calendarDays(anchor, view), [anchor, view]);
   const from = days[0], to = days[days.length - 1];
   const [items, setItems] = useState<CalendarItem[]>([]), [topics, setTopics] = useState<TopicCandidate[]>([]);
@@ -126,9 +126,9 @@ function AccountCalendar({ accountId, direction, entryId }: Props) {
     {error ? <div role="alert"><p>{error}</p><Button data-action="retry-calendar" disabled={busy || loading || !accountId} onClick={() => setAttempt((value) => value + 1)}>{tx.retry}</Button></div> : null}{note ? <p role="status">{note}</p> : null}
     <div className="cf-calendar-layout"><div className="cf-calendar-main">
       <div className="cf-calendar-toolbar"><h3>{dateLabel(anchor, locale, view === "month")}</h3><div className="cf-calendar-row">
-        <Button size="sm" disabled={busy} onClick={() => { const next = shiftCalendar(anchor, view, -1); setAnchor(next); setSelected(next); }}>{tx.previous}</Button>
+        <Button size="sm" disabled={busy} onClick={() => { const next = shiftCalendar(anchor, view, -1); setAnchor(next); setSelected(next); }}>{view === "week" ? tx.previousWeek : tx.previousMonth}</Button>
         <Button size="sm" disabled={busy} onClick={() => { setAnchor(today); setSelected(today); }}>{tx.today}</Button>
-        <Button size="sm" disabled={busy} onClick={() => { const next = shiftCalendar(anchor, view, 1); setAnchor(next); setSelected(next); }}>{tx.next}</Button>
+        <Button size="sm" disabled={busy} onClick={() => { const next = shiftCalendar(anchor, view, 1); setAnchor(next); setSelected(next); }}>{view === "week" ? tx.nextWeek : tx.nextMonth}</Button>
         <SegmentedControl className="settings-segment-contrast" label={tx.title} value={view} onChange={(value) => { setView(value); setAnchor(selected); }} options={[{ value: "month", label: tx.month }, { value: "week", label: tx.week }]} />
       </div></div>
       {initialLoading ? <FactorySkeleton variant="calendar" /> : <CalendarGrid days={days} selected={selected} today={today} anchor={anchor} items={items} tx={tx} locale={locale} busy={disabled}

@@ -38,6 +38,9 @@ import { toggleWorkDiscussion, useWorkDiscussion } from "../content-factory/work
 import { useFactoryText } from "../content-factory/text";
 import { useCreatorJobObserver } from "../creator/useCreatorJobObserver";
 import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
+import { StyleFeedbackObserver } from "../content-factory/StyleFeedbackObserver";
+import { StyleRedistillationObserver } from "../content-factory/StyleRedistillationObserver";
+import { registerWorkVideoHandoff } from "../content-factory/WorkVideoHandoff";
 
 const ScheduledPage = lazy(() =>
   import("../../pages/ScheduledPage").then((module) => ({
@@ -67,6 +70,7 @@ const WorkPanel = lazy(() =>
 );
 
 export function AppShell() {
+  useEffect(() => registerWorkVideoHandoff(), []);
   const {
     t,
     ready,
@@ -385,6 +389,8 @@ export function AppShell() {
         <PluginRendererHost />
         <ExtensionPromptHost />
         <CreatorNoticeHost accountId={creatorAccountId} page={page} />
+        <StyleFeedbackObserver accountId={creatorAccountId} />
+        <StyleRedistillationObserver accountId={creatorAccountId} />
       </>
     );
   }

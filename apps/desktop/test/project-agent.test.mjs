@@ -133,7 +133,7 @@ test("new Work discussion inherits the active user's selection before unrelated 
 test("quick polish requests and nexcut-publish blocks: explicit, strict and saved only on click", async t => {
   const f = await contentFactorySsr(t);
   const agent = await f.load("/src/features/content-factory/projectAgent.ts");
-  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["write", "speak", "review", "publish"]);
+  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["write", "angle", "speak", "review", "publish"]);
   assert.match(agent.quickActionRequest("write", true), /nexcut-write-script[\s\S]*nexcut-script[\s\S]*nexcut-publish/);
   assert.match(agent.quickActionRequest("speak", true), /dbs-speak-human/);
   assert.match(agent.quickActionRequest("review", true), /dbs-script-flow[\s\S]*dbs-ai-check[\s\S]*只出报告/);
@@ -162,21 +162,19 @@ test("quick polish requests and nexcut-publish blocks: explicit, strict and save
   assert.notEqual(agent.projectAgentPublishKey(scope, parsed), agent.projectAgentRevisionKey(scope, { ...parsed, title: "x", script: "y" }));
 });
 
-test("the script card renders the quick polish buttons and saved publishing text", async t => {
+test("the script workspace renders shared local-agent actions and saved publishing text", async t => {
   const f = await contentFactorySsr(t);
-  const { ContentFactoryPage } = await f.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  const { ProjectPage } = await f.load("/src/features/content-factory/ProjectPage.tsx");
+  const { factoryText } = await f.load("/src/features/content-factory/text.ts");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
-  f.store.resetFactoryForTests({
-    version: 1,
-    scripts: [{ id: "s", title: "稿", body: "正文一段。", projectId: "p", mode: "own", updatedAt: "now" }],
-    projects: [{ id: "p", title: "作品", createdAt: "now", scriptId: "s",
-      publishCopy: { platforms: [{ platform: "抖音", titles: ["保存的标题"], covers: [], openings: ["保存的开头"] }] } }],
-  });
-  f.store.setFactoryFocus({ projectId: "p" });
-  const html = f.render((await import("react")).createElement(ContentFactoryPage, { page: "projects" }));
+  const script = { id: "s", title: "稿", body: "正文一段。", projectId: "p", mode: "own", updatedAt: "now" };
+  const project = { id: "p", title: "作品", createdAt: "now", scriptId: "s", activeStage: "script",
+    publishCopy: { platforms: [{ platform: "抖音", titles: ["保存的标题"], covers: [], openings: ["保存的开头"] }] } };
+  f.store.resetFactoryForTests({ version: 1, scripts: [script], projects: [project] });
+  const html = f.render((await import("react")).createElement(ProjectPage, { project, script, tx: factoryText("zh-CN"), onBack() {} }));
   for (const action of ["speak", "review", "publish"]) assert.match(html, new RegExp(`data-action="project-quick-${action}"`));
-  for (const label of ["说人话", "体检", "标题和开头"]) assert.ok(html.includes(label), label);
   assert.ok(html.includes("data-publish-copy") && html.includes("保存的标题") && html.includes("保存的开头"));
+  assert.equal((html.match(/data-work-stage=/g) ?? []).length, 6);
 });
 
 test("Work discussion bubbles show only the user's request; the model still gets the whole prompt", async t => {
@@ -202,4 +200,15 @@ test("Assistant bubbles hide the app-only data blocks that cards stand in for", 
   assert.equal(hideWorkDataBlocks(broken), broken, "no card will stand in for unparseable data, so it stays visible");
   const code = "代码\n\n```js\nconst a = 1;\n```";
   assert.equal(hideWorkDataBlocks(code), code);
+});
+
+
+test("Work chat quick actions follow the current stage, without duplicate writing admission", async t => {
+  const f = await contentFactorySsr(t), { projectStageQuickActions } = await f.load("/src/features/content-factory/projectAgent.ts");
+  assert.deepEqual(projectStageQuickActions("topic"), ["angle"]);
+  assert.deepEqual(projectStageQuickActions("script"), ["speak", "review"]);
+  assert.deepEqual(projectStageQuickActions("presenter"), []);
+  assert.deepEqual(projectStageQuickActions("edit"), []);
+  assert.deepEqual(projectStageQuickActions("cover"), ["publish"]);
+  assert.deepEqual(projectStageQuickActions("publish"), ["publish"]);
 });

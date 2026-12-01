@@ -14,12 +14,15 @@ import { StyleDetail } from "../../apps/desktop/src/features/content-factory/Sty
 import { FactorySkeleton, showInitialSkeleton } from "../../apps/desktop/src/features/content-factory/FactorySkeleton";
 import { clearPolledCache, primePolledCache } from "../../apps/desktop/src/features/content-factory/shared";
 import { resetFactoryForTests } from "../../apps/desktop/src/features/content-factory/store";
+import { loadProfiles } from "../../apps/desktop/src/features/content-factory/profileStore";
+import { baselineProfile } from "../../apps/desktop/src/features/content-factory/profiles";
 import { factoryText } from "../../apps/desktop/src/features/content-factory/text";
 import "../../apps/desktop/src/features/autoedit/autoedit.css";
 import "../../apps/desktop/src/features/content-factory/content-factory.css";
 
 const style = { name: "Fixture style", sampleCount: 1, summary: "Fixture", distilled: true, updatedAt: "2026-11-26" };
 const rows: Record<string, unknown> = {
+  profiles: { profiles: [{ ...baselineProfile("Fixture", "Useful content"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 },
   sources: { items: [{ id: "source", title: "First source", body: "Body", sourceType: "text" }] },
   avatars: { items: [{ id: "avatar", name: "Fixture avatar", sourceType: "IMAGE", voiceUrl: "https://fixtures.invalid/voice.wav" }] },
   radar: { config: { keywords: [], creators: [], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: true },
@@ -42,12 +45,13 @@ window.piDesktop = { platform: "darwin", on() { return () => {}; }, async invoke
   throw new Error(`Unexpected IPC: ${channel}`);
 } } as unknown as typeof window.piDesktop;
 window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
-  const path = String(url).split("/api/cloud/content")[1];
+  const scoped = String(url).split("/api/cloud/content")[1];
+  const path = scoped?.split("?")[0];
   if (!path) throw new Error("Forbidden real HTTP");
   requests += 1; if (init.method && init.method !== "GET") { writes += 1; throw new Error("Unexpected mutation"); }
-  const key = path.startsWith("/inspirations?") ? "sources" : path === "/avatars" ? "avatars" : path === "/radar" ? "radar"
-    : path === "/topics/batches/latest" ? "topics" : path.startsWith("/topics/library?") ? "library" : path.startsWith("/calendar?") ? "calendar"
-      : path === "/automation" ? "automation" : path.startsWith("/automation/runs?") ? "history" : path.startsWith("/automation/notices?") ? "notices" : null;
+  const key = path === "/profiles" ? "profiles" : path === "/inspirations" ? "sources" : path === "/avatars" ? "avatars" : path === "/radar" ? "radar"
+    : path === "/topics/batches/latest" ? "topics" : path === "/topics/library" ? "library" : path === "/calendar" ? "calendar"
+      : path === "/automation" ? "automation" : path === "/automation/runs" ? "history" : path === "/automation/notices" ? "notices" : null;
   if (!key) throw new Error(`Unexpected route: ${path}`);
   const data = await hold(key);
   return new Response(JSON.stringify({ ok: true, data }), { status: 200, headers: { "content-type": "application/json" } });
@@ -73,7 +77,7 @@ function Page({ name }: { name: string }) {
 }
 function mount(name: string, cache = false) {
   flushSync(() => root.render(null));
-  blocked = name; gates = []; clearPolledCache(); resetFactoryForTests();
+  blocked = name === "radar" ? "sources" : name; gates = []; clearPolledCache(); resetFactoryForTests();
   if (cache && name === "avatars") primePolledCache("avatars", [{ id: "cached", name: "Cached avatar", sourceType: "IMAGE" }]);
   flushSync(() => root.render(<div key={++renderId} className="route-scroll" style={{ height: "100vh" }}><div className="page-frame" style={{ maxWidth: "none" }}><Page name={name} /></div></div>));
   if (name === "automation") click('[data-action="toggle-automation-details"]');
@@ -89,6 +93,7 @@ async function releaseAll(ok: boolean) {
 }
 (window as unknown as { loadingProbe: () => Promise<unknown> }).loadingProbe = async () => {
   assert(showInitialSkeleton(true, false, null) && !showInitialSkeleton(true, true, null) && !showInitialSkeleton(true, false, new Error("failed")), "first load predicate");
+  await loadProfiles();
   const cases = ["sources", "radar", "avatars", "styles", "topics", "calendar", "automation", "history", "notices", "detail"];
   for (const name of cases) {
     mount(name); await until(() => gates.length && skeletons().length, `${name} initial skeleton`);

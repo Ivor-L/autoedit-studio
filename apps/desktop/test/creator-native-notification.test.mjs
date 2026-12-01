@@ -49,7 +49,7 @@ test("account scope, dismissal, navigation/reload and process disposal close obj
 
 test("all creator targets use the typed event without chat identities; native objects are bounded", async () => {
   const h = creatorNativeHarness(); await h.scope(scope);
-  const targets = [{ kind: "work", projectId: "work" }, { kind: "conversation", sessionId: "chat" }, { kind: "edit", jobId: "edit" }, { kind: "calendar", entryId: "entry" }, { kind: "automation", runId: "run" }];
+  const targets = [{ kind: "work", projectId: "work" }, { kind: "conversation", sessionId: "chat" }, { kind: "edit", jobId: "edit" }, { kind: "calendar", entryId: "entry" }, { kind: "automation", runId: "run" }, { kind: "inspiration", inspirationId: "source" }, { kind: "review", profileId: "profile" }, { kind: "profile", profileId: "profile" }];
   for (const [index, target] of targets.entries()) {
     assert.deepEqual(await h.show({ ...notice, id: `typed-${index}`, target }), { shown: true });
     h.objects[index].emit("click");

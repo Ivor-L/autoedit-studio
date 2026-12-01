@@ -1,0 +1,78 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { createInstance } from "i18next";
+import { I18nextProvider } from "react-i18next";
+import { api } from "../src/lib/api";
+import { AnalyticsWorkspace } from "../src/features/content-factory/AnalyticsWorkspace";
+import { WorkStyleSuggestions } from "../src/features/content-factory/WorkStyleSuggestions";
+import type { StyleLearningState, StyleLearningCommand, ChatMessage } from "@pi-desktop/shared";
+import type { PublishRecord, MetricSnapshot, Metrics, ReviewConclusion, ContentReview } from "../src/features/content-factory/publishAnalytics";
+import { setProfileScope } from "../src/features/content-factory/profileScope";
+import "../src/styles/tokens.css";
+import "../src/styles/ui-kit.css";
+import "../src/features/content-factory/publish-analytics.css";
+const check = (value: unknown, message: string) => { if (!value) throw new Error(message); };
+const root = createRoot(document.getElementById("root")!);
+const i18n = createInstance();
+await i18n.init({ lng: "en", resources: { en: { translation: {} }, "zh-CN": { translation: {} } } });
+let account = "owner", records: PublishRecord[] = [], snapshots: MetricSnapshot[] = [], mode: ReviewConclusion = "insufficient_samples";
+const writes: Array<{ path: string; body: Record<string, unknown> }> = [], actions: Array<{ action: string; review: ContentReview }> = [], styleWrites: StyleLearningCommand[] = [];
+const project = { id: "work", title: "Original work", createdAt: "2026-12-01", profileId: "profile", steps: [] };
+const style: StyleLearningState = { version: 1, adjustments: [], corpus: [], editSignals: [], acknowledgedProjects: [], lastDistilledAt: null, distilledCorpusIds: [], candidate: null, versions: [] };
+const proposal: ChatMessage = { createdAt: "2026-12-01", id: "proposal", role: "assistant", status: "complete", content: '```nexcut-style\n{"rule":"State the result first","kind":"structure","example":{"before":"Long preface","after":"The result"}}\n```' };
+Object.assign(api, {
+  nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: account } }),
+  nexcutStyleLearning: async (_name: string, command?: StyleLearningCommand) => { if (command) { styleWrites.push(command); if (command.action === "propose-adjustment") style.adjustments = [{ ...command.input, id: "rule", stage: "observed", evidence: [], createdAt: "2026-12-01", updatedAt: "2026-12-01" }]; if (command.action === "set-adjustment") style.adjustments[0].stage = command.stage; } return style; },
+});
+setProfileScope("owner", "profile", "profile");
+let holdPublic: (() => void) | undefined, paused = false;
+window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
+  const url = new URL(String(input)), path = url.pathname.replace("/api/cloud/content", "");
+  check(url.searchParams.get("profileId") === "profile", "Every analytics call carries profile query");
+  const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+  let data: unknown;
+  if (path.endsWith("/quote")) data = { totalCredits: 2, sufficient: true, estimateOnly: true };
+  else if (path === "/publish-records" && init.method === "POST") { check(body.publishedAt.endsWith("Z"), "Timestamp is UTC wire format"); const row = { ...body, id: "record", profileId: "profile" }; records = [row]; writes.push({ path, body }); data = { record: row }; }
+  else if (path === "/publish-records") data = { items: records };
+  else if (path === "/metrics/snapshots" && init.method === "POST") { check(body.confirmed && body.operationId.length >= 16, "Confirmed/idempotent snapshot"); if (body.source === "screenshot") check(body.ocrJobId === "ocr-job", "Screenshot receipt attached"); writes.push({ path, body }); const snapshot = { ...body, id: "snapshot-" + snapshots.length, profileId: "profile", projectId: "work", platform: "抖音", capturedAt: "2026-12-01T00:00:00Z", derived: {} }; snapshots.push(snapshot); data = { snapshot }; }
+  else if (path === "/metrics/snapshots") data = { items: snapshots };
+  else if (path === "/metrics/reminders") data = { items: [{ recordId: "record", projectId: "work", profileId: "profile", platform: "抖音", window: "24h", dueAt: "2026-12-01" }] };
+  else if (path === "/reviews/weekly") data = { profileId: "profile", weekStart: "2026-11-30", publishedCount: records.length, completedCount: null, productionSeconds: null, strongestContent: null, cohorts: [], experiment: null };
+  else if (path === "/metrics/ocr") { check(init.body instanceof FormData && init.body.get("file") instanceof File, "Actual screenshot form"); data = { status: "completed", jobId: "ocr-job", result: { metrics: { views: 800, completion: .6 } }, credits: 2 }; }
+  else if (path === "/metrics/public") { if (paused) await new Promise<void>(resolve => { holdPublic = resolve; }); snapshots.push({ id: "public-snapshot", recordId: "record", projectId: "work", profileId: "profile", platform: "抖音", window: body.window, source: "public", metrics: { likes: 5 }, capturedAt: "2026-12-01T00:00:00Z", derived: {} }); data = { status: "completed", jobId: "fetch-job", result: { metrics: { likes: 5 } }, credits: 2 }; }
+  else if (path === "/reviews/preview" || path === "/reviews") data = { id: path === "/reviews" ? "review" : undefined, profileId: "profile", projectId: "work", cohorts: [{ platform: "抖音", contentType: "presenter", isSponsored: false, window: "72h", sampleCount: mode === "scale" ? 4 : 1, stats: { likes: { n: 1, median: 5, p75: 5 } }, members: [], memoryEligible: mode === "scale" }], conclusion: mode, summary: mode === "scale" ? "Continue this evidence-backed series" : "Data only", memoryEligible: mode === "scale", uncertain: false, experiment: mode === "scale" ? { variable: "opening", hypothesis: "Lead with the result", successCriterion: "Exceed the median", window: "72h" } : null };
+  else if (path.endsWith("/memory/actions")) { check(body.confirmed === true && body.refId === "review", "Memory is explicit and evidence-linked"); writes.push({ path, body }); data = { memory: [] }; }
+  else throw new Error("Unexpected fixture request: " + path);
+  return new Response(JSON.stringify({ ok: true, data }), { status: 200 });
+};
+const render = () => root.render(<I18nextProvider i18n={i18n}><AnalyticsWorkspace key={account} project={project} profileId="profile" onRecords={items => { check(items.every(item => item.projectId === "work"), "Synced records belong to this Work"); }} onAction={(action, review) => actions.push({ action, review })} /><WorkStyleSuggestions key={account + "style"} name="voice" projectId="work" accountId={account} messages={[proposal]} /></I18nextProvider>);
+const wait = async (fn: () => unknown) => { const end = performance.now() + 8000; while (!fn()) { if (performance.now() > end) throw new Error("Timed out: " + fn); await new Promise(resolve => setTimeout(resolve, 20)); } };
+const input = (node: HTMLInputElement, value: string) => { check(node, "Input exists"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true })); };
+const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent?.startsWith(text));
+const click = async (text: string) => { await wait(() => button(text) && !button(text)!.disabled); button(text)!.click(); };
+(window as unknown as { probe: () => Promise<unknown> }).probe = async () => {
+  render(); await wait(() => document.querySelector("[data-analytics-workspace]"));
+  check(styleWrites.length === 0, "Rendering a preference never adopts it");
+  input(document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!, "https://www.douyin.com/video/1234567890");
+  await click("Mark published"); await wait(() => records.length === 1 && document.body.textContent?.includes("Data snapshots") || document.querySelector(".cf-metrics-inputs"));
+  await wait(() => document.querySelector(".cf-metrics-inputs input"));
+  const count = document.querySelectorAll<HTMLInputElement>(".cf-metrics-inputs input"); input(count[2], "0");
+  await click("Save metrics"); await wait(() => snapshots.length === 1);
+  check(Object.keys(snapshots[0].metrics).join() === "likes" && snapshots[0].metrics.likes === 0, "Missing remains absent, zero remains zero");
+  const file = new File([new Uint8Array([137, 80, 78, 71])], "dashboard.png", { type: "image/png" });
+  const transfer = new DataTransfer(); transfer.items.add(file); const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')!; fileInput.files = transfer.files; fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+  await click("Read dashboard screenshot"); await wait(() => button("Confirm & save"));
+  check(snapshots.length === 1, "OCR never saves before confirmation");
+  await click("Confirm & save"); await wait(() => snapshots.length === 2);
+  check(snapshots[1].source === "screenshot" && snapshots[1].metrics.completion === .6, "Confirmed OCR units/provenance");
+  await click("Fetch public metrics"); await wait(() => document.querySelector(".cf-metric-history")?.textContent?.includes("Public"));
+  check(snapshots.length === 3 && snapshots[2].source === "public", "Public result stays public, no manual duplicate");
+  await click("Comparable baseline"); await wait(() => document.body.textContent?.includes("Insufficient samples; data only"));
+  check(!button("Apply suggestion"), "No action with insufficient data");
+  mode = "scale"; await click("AI review"); await wait(() => button("Apply suggestion")); await click("Apply suggestion"); check(actions[0].action === "new-series", "Executable outcome passed to Work");
+  await click("Confirm profile memory"); await wait(() => writes.some(item => item.path.endsWith("/memory/actions")));
+  await click("Save as a lasting style preference"); await wait(() => styleWrites.length === 2);
+  check(styleWrites[0].action === "propose-adjustment" && styleWrites[1].confirmed && style.adjustments[0].stage === "kept", "Explicit preference confirmation activates rule");
+  return { records: records.length, snapshots: snapshots.length, scenarios: 8, realNetwork: false };
+};
+(window as unknown as { language: (value: string) => Promise<void> }).language = async (language: string) => { await i18n.changeLanguage(language); };

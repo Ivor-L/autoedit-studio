@@ -109,7 +109,7 @@ test("NexCut local IPC rejects untrusted senders and serves the library to the t
   const call = (channel, event, ...args) => handlers.get(channel)(event, ...args);
   const frame = { url: "file:///synthetic/index.html" };
   const trusted = { trusted: true, senderFrame: frame, sender: { mainFrame: frame, getURL: () => frame.url } };
-  const channels = ["nexcutStylesList", "nexcutStylesRead", "nexcutStylesReveal", "nexcutStylesCreate", "nexcutStylesAddText", "nexcutFactoryLoad", "nexcutFactorySave"];
+  const channels = ["nexcutStylesList", "nexcutStylesRead", "nexcutStylesReveal", "nexcutStylesCreate", "nexcutStylesAddText", "nexcutFactoryLoad", "nexcutFactorySave", "nexcutWorkspacePrepare"];
   for (const name of channels) {
     assert.ok(handlers.has(IPC.invoke[name]), `${name} is registered`);
     await assert.rejects(call(IPC.invoke[name], {}), /Denied/);
@@ -179,5 +179,23 @@ test("the shipped built-in styles are complete and name no real creator", async 
     for (const name of ["秋芝", "林亦", "瑞哥", "红发魔女", "小Lin", "巫师", "崔璀", "王潇", "林超", "半佛", "博主A", "博主B"]) {
       assert.ok(!text.includes(name), `${item.name} mentions ${name}`);
     }
+  }
+});
+
+
+test("creator workspace is fixed, idempotent and rejects redirected parent/leaf folders", async t => {
+  const docs = await scratch(t, "nexcut-authoring-");
+  const expected = join(docs, "NexCut", "创作空间");
+  assert.equal(local.prepareCreatorWorkspace(docs), expected);
+  await writeFile(join(expected, "keep.txt"), "Keep existing files");
+  assert.equal(local.prepareCreatorWorkspace(docs), expected);
+  assert.equal(await readFile(join(expected, "keep.txt"), "utf8"), "Keep existing files");
+  for (const parent of [true, false]) {
+    const redirected = await scratch(t, "nexcut-redirect-");
+    const outside = await scratch(t, "nexcut-outside-authoring-");
+    if (!parent) await mkdir(join(redirected, "NexCut"));
+    await symlink(outside, parent ? join(redirected, "NexCut") : join(redirected, "NexCut", "创作空间"));
+    assert.throws(() => local.prepareCreatorWorkspace(redirected), error => error.errorCode === "PERMISSION_DENIED");
+    assert.deepEqual(await readdir(outside), []);
   }
 });

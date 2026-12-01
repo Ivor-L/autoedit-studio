@@ -12,8 +12,8 @@ export const ENGINE_MEDIA_SCHEME_PRIVILEGES = {
 const MAX_RESPONSE = 16 * 1024 * 1024;
 export const MAX_JSON_BODY = 8 * 1024 * 1024;
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
-const API_ROOTS = new Set(["health", "account", "presets", "effects", "jobs", "extractions", "materials", "uploads", "jianying", "breakdown-requests", "transcriptions"]);
-const CLOUD_ROOTS = new Set(["profile", "uploads", "inspirations", "collection-jobs", "styles", "avatars", "presenter", "scripts", "radar", "direction", "topics", "discovery", "automation", "calendar", "transcriptions"]);
+const API_ROOTS = new Set(["health", "account", "presets", "effects", "jobs", "extractions", "materials", "uploads", "jianying", "breakdown-requests", "transcriptions", "recordings"]);
+const CLOUD_ROOTS = new Set(["profiles", "publish-records", "metrics", "reviews", "profile", "uploads", "inspirations", "collection-jobs", "styles", "avatars", "presenter", "scripts", "radar", "direction", "topics", "discovery", "automation", "calendar", "transcriptions", "notices", "projects"]);
 
 export function engineError(code: string, message: string): Error & { errorCode: string } {
   return Object.assign(new Error(message), { errorCode: code });
@@ -48,8 +48,8 @@ type Ensure = () => Promise<{ state: string; code?: string }>;
 export class EngineTransport {
   private active = new Map<string, AbortController>();
   private disposed = false;
-  private options: { ensure: Ensure; fetchImpl?: typeof fetch; timeoutMs?: number; maxResponse?: number };
-  constructor(options: { ensure: Ensure; fetchImpl?: typeof fetch; timeoutMs?: number; maxResponse?: number }) { this.options = options; }
+  private options: { ensure: Ensure; fetchImpl?: typeof fetch; privateFetch?: (path: string, init: RequestInit) => Promise<Response>; timeoutMs?: number; maxResponse?: number };
+  constructor(options: { ensure: Ensure; fetchImpl?: typeof fetch; privateFetch?: (path: string, init: RequestInit) => Promise<Response>; timeoutMs?: number; maxResponse?: number }) { this.options = options; }
 
   private key(owner: number, id: string): string {
     if (!Number.isInteger(owner) || !/^[a-zA-Z0-9_-]{8,80}$/.test(id)) throw engineError("INVALID_ARGUMENT", "Invalid engine request identity");
@@ -86,7 +86,9 @@ export class EngineTransport {
         body: streamBody?.body ?? input.body,
         ...(streamBody ? { duplex: "half" } : {}),
       };
-      const response = await (this.options.fetchImpl ?? fetch)(`${ENGINE_BASE}${path}`, init);
+      const privateRecording = /^\/api\/recordings(?:\/|$)/.test(path);
+      if (privateRecording && !this.options.privateFetch) throw engineError("UNAVAILABLE", "Recording transcription requires the managed engine");
+      const response = privateRecording ? await this.options.privateFetch!(path, init) : await (this.options.fetchImpl ?? fetch)(`${ENGINE_BASE}${path}`, init);
       const contentType = response.headers.get("content-type") ?? "application/json";
       const reader = response.body?.getReader();
       const chunks: Uint8Array[] = [];

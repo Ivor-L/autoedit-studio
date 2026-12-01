@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 
-// Load the renderer module as CommonJS; its only runtime import is the engine base URL.
+// Load actual scoped client and its context module; replace only IPC and HTTP edges.
 function load(relative, imports) {
   const source = readFileSync(new URL(relative, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, {
@@ -18,7 +18,9 @@ function load(relative, imports) {
 }
 
 const ENGINE = "http://engine.test";
-const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE }, "../autoedit/engine-client": { engineFetch: (...args) => fetch(...args) } });
+const scopeModule = load("../src/features/content-factory/profileScope.ts", {});
+const ideasModule = load("../src/features/content-factory/topicBoardIdeas.ts", { "./cloud": { cloudRequest: (...args) => cloudModule.cloudRequest(...args) }, "./breakdown": { topicFromBreakdown: () => { throw Error("Not used by cloud hydration tests"); } } });
+const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE }, "../autoedit/engine-client": { engineFetch: (...args) => fetch(...args) }, "./profileScope": scopeModule, "./topicBoardIdeas": ideasModule, "../../lib/api": { api: { nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: "owner" } }) } } });
 const { CloudError, classifyStatus, cloud, cloudErrorText, cloudRequest, readCloudResponse, CLOUD_BASE } = cloudModule;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

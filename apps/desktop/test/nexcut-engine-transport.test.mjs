@@ -13,7 +13,7 @@ const { IPC } = await import("@pi-desktop/shared");
 const ready = async () => ({ state: "ready" });
 
 test("only bounded engine endpoint families and raw safe segments are accepted", () => {
-  for (const path of ["/api/jobs", "/api/jobs/job-1?x=1", "/api/cloud/content/calendar/plan/run", "/api/presets/a%20b", "/api/uploads?name=%E5%8E%9F%E7%89%87.mp4"]) assert.equal(checkedEnginePath(path), path);
+  for (const path of ["/api/jobs", "/api/jobs/job-1?x=1", "/api/cloud/content/calendar/plan/run", "/api/cloud/content/profiles", "/api/cloud/content/metrics?profileId=profile-a", "/api/cloud/content/publish-records", "/api/cloud/content/reviews/weekly", "/api/presets/a%20b", "/api/uploads?name=%E5%8E%9F%E7%89%87.mp4"]) assert.equal(checkedEnginePath(path), path);
   for (const path of ["https://evil.test/api/jobs", "//evil.test/api/jobs", "/api/../jobs", "/api/jobs/%2e%2e/x", "/api/jobs/%252e%252e", "/api/jobs/x%2fy", "/api/jobs/.config", "/api/jobs//x", "/api/jobs/x\\y", "/mcp", "/api/runtime/shutdown", "/api/cloud/admin/users", "/api/cloud/content/account", "/api/jobs#x"]) assert.throws(() => checkedEnginePath(path), undefined, path);
 });
 
@@ -103,4 +103,15 @@ test("engine IPC rejects foreign windows/frames and cleans owner operations on n
   web.emit("did-start-navigation", {}, "file:///other", false, true);
   assert.ok(calls.some(x => x[0] === "cancel" && x[1] === 11));
   assert.ok(calls.some(x => x[0] === "uploads-cancel" && x[1] === 11));
+});
+
+test("recording requests use only Main private transport; ordinary API/media never receive the capability", async () => {
+  const publicCalls = [], privateCalls = [];
+  const transport = new EngineTransport({ ensure: ready, fetchImpl: async (url, init) => { publicCalls.push({ url, init }); return new Response("{}"); }, privateFetch: async (path, init) => { privateCalls.push({ path, init }); return new Response('{"status":"queued"}'); } });
+  await transport.request(1, { id: "recording-0001", path: "/api/recordings/transcriptions", method: "POST", body: "{}", headers: { "X-NexCut-Engine-Owner": "attacker" } });
+  assert.equal(privateCalls.length, 1); assert.deepEqual(privateCalls[0].init.headers, { "Content-Type": "application/json" });
+  await transport.request(1, { id: "ordinary-0001", path: "/api/jobs" }); assert.equal(publicCalls.length, 1); assert.deepEqual(publicCalls[0].init.headers, {});
+  const external = new EngineTransport({ ensure: ready, fetchImpl: async () => { throw Error("must not send"); } });
+  await assert.rejects(external.request(1, { id: "recording-0002", path: "/api/recordings/quote", method: "POST", body: "{}" }), /managed engine/);
+  transport.dispose(); external.dispose();
 });

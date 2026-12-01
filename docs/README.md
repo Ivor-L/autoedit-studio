@@ -1,5 +1,13 @@
 # PI-Desktop Docs
 
+- [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, per-item commits, no production deployment and installed lifecycle acceptance.
+
+- [Creator UI correction plan](20261201-ui-correction-plan.md): standalone Profiles, uncluttered Works board and editor-first Work layout with installed-App acceptance.
+
+- [December iteration verification](20261201-iteration-verification.md): M0–M3 traceability, repeatable offline gates and explicit live release limits.
+
+- [December iteration implementation](20261201-iteration-implementation-plan.md): isolated M0–M3 scope, additive migrations, configured credits, acceptance gates and rollback.
+
 - [Combined internal 6 delivery](20261130-combined-delivery.md): frozen commits, integration checks, neutral installer names and API rollout boundary.
 
 - [Hook previews and work grid](20261130-hook-preview-work-grid.md): authoritative opening media and removal of the duplicate add-work card.

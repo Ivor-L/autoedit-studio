@@ -13,6 +13,8 @@ import { createServer } from "vite";
  * its first frame; effect-driven behavior is covered by the services and the Electron path.
  */
 export async function contentFactorySsr(t) {
+  // Every test opts into exact HTTP fixtures; never touch the running user's loopback engine.
+  t.mock.method(globalThis, "fetch", async url => { throw new Error(`Unmocked fixture HTTP: ${url}`); });
   const server = await createServer({
     root: fileURLToPath(new URL("../..", import.meta.url)),
     configFile: false,
@@ -49,5 +51,17 @@ export async function contentFactorySsr(t) {
     renderToStaticMarkup(createElement(Probe));
     return value;
   };
-  return { load, api, store, useAppStore, render, snapshot };
+  /** Establish profile state via real loading and mocked network/IPC, not a renderer-state shortcut. */
+  const setupProfile = async (accountId = "owner", profileId = "default") => {
+    const { baselineProfile } = await load("/src/features/content-factory/profiles.ts");
+    const { loadProfiles } = await load("/src/features/content-factory/profileStore.ts");
+    const previousFetch = globalThis.fetch;
+    api.nexcutAccountStatus = async () => ({ loggedIn: true, user: { id: accountId }, billing: true });
+    globalThis.fetch = async url => {
+      if (new URL(String(url)).pathname !== "/api/cloud/content/profiles") throw new Error("Unexpected profile setup request");
+      return new Response(JSON.stringify({ ok: true, data: { profiles: [{ ...baselineProfile("Fixture", "Useful content"), id: profileId, revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: profileId, activeProfileId: profileId, maxProfiles: 5 } }), { status: 200 });
+    };
+    try { await loadProfiles(true); } finally { globalThis.fetch = previousFetch; }
+  };
+  return { load, api, store, useAppStore, render, snapshot, setupProfile };
 }

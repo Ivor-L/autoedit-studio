@@ -1,0 +1,38 @@
+/* Profile and topic-board surfaces deliberately isolated from legacy/global styles. */
+.iteration-profile-form { display:grid; gap:var(--space-4, 16px); }
+.iteration-profile-form section { display:grid; gap:var(--space-3, 12px); min-width:0; }
+.iteration-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3, 12px); }
+.iteration-memory { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2, 8px); }
+.iteration-memory textarea { flex:1 1 100%; }
+/* Board: one native navigation target per card; automatic stage chips stay compact. */
+.iteration-board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4, 16px); align-items:start; }
+.iteration-column { min-width:0; display:grid; gap:var(--space-2, 8px); align-content:start; }
+.iteration-column .iteration-column-heading { margin:0 0 var(--space-1, 4px); padding:var(--space-2, 8px) 0; font-size:var(--text-sm); font-weight:var(--font-weight-medium); color:var(--ds-text-secondary); display:flex; gap:var(--space-2, 8px); align-items:center; }
+.iteration-column-heading .badge { padding:0 6px; background:transparent; color:var(--ds-text-faint); }
+.iteration-column > article { min-width:0; }
+.iteration-topic { padding:var(--space-3, 12px); display:grid; gap:var(--space-2, 8px); overflow-wrap:anywhere; min-width:0; border:1px solid var(--ds-border-subtle); border-radius:var(--radius-md); background:transparent; }
+.iteration-topic:hover,.iteration-topic:focus-within { border-color:var(--ds-border-default); background:var(--ds-bg-hover); }
+.iteration-topic-meta { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1, 4px); min-width:0; }
+.iteration-topic-meta:empty { display:none; }
+.iteration-topic-meta .badge { flex:0 1 auto; min-width:0; max-width:100%; padding:1px 6px; white-space:normal; }
+.iteration-topic .iteration-topic-open { display:block; width:100%; min-width:0; min-height:0; height:auto; padding:0; border-radius:var(--radius-sm); text-align:start; white-space:normal; color:var(--ds-text-primary); font-size:var(--text-base); font-weight:var(--font-weight-semibold); line-height:var(--leading-body); }
+.iteration-topic .iteration-topic-open:hover { background:transparent; }
+.iteration-topic-title,.iteration-topic-angle { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.iteration-topic-angle { margin:0; font-size:var(--text-sm); line-height:var(--leading-body); color:var(--ds-text-secondary); }
+.iteration-topic.iteration-topic-open { display:grid; width:100%; height:auto; min-height:44px; justify-content:stretch; align-items:start; text-align:start; white-space:normal; font-weight:var(--font-weight-normal); }
+.iteration-topic.iteration-topic-open .iteration-topic-title { font-size:var(--text-base); font-weight:var(--font-weight-semibold); line-height:var(--leading-body); color:var(--ds-text-primary); }
+.iteration-topic.iteration-topic-open:focus-visible { outline:2px solid color-mix(in oklab, var(--ds-accent) 80%, transparent); outline-offset:3px; }
+.iteration-column-empty { margin:0; padding:var(--space-3, 12px) 0; }
+.iteration-breakdown { display:grid; gap:var(--space-4, 16px); min-width:0; overflow-wrap:anywhere; }
+.iteration-breakdown section { display:grid; gap:var(--space-2, 8px); }
+.iteration-breakdown h3,.iteration-breakdown h4 { margin:0; }
+.iteration-breakdown pre { white-space:pre-wrap; font-family:inherit; }
+.iteration-factors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3, 12px); }
+.iteration-breakdown-topics { display:grid; gap:var(--space-3, 12px); }
+.iteration-breakdown-topic { padding:var(--space-3, 12px); display:grid; gap:var(--space-2, 8px); }
+.iteration-status { color:var(--ds-text-secondary); font-size:var(--text-sm); }
+@media (max-width:760px) {
+  .iteration-board,.iteration-factors,.iteration-form-grid { grid-template-columns:minmax(0,1fr); }
+  .iteration-topic .iteration-topic-open { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) { .iteration-topic.iteration-topic-open { transition:none; } }

@@ -31,6 +31,18 @@ export function stylesRoot(documentsDir: string): string {
   return join(documentsDir, ...STYLES_SUBPATH);
 }
 
+/** Only Main chooses the managed authoring folder. Refuse redirected parent components. */
+export function prepareCreatorWorkspace(documentsDir: string): string {
+  let folder = documentsDir;
+  if (!isPlainDirectory(folder)) throw codedError("Documents folder is unavailable", "FAILED_PRECONDITION");
+  for (const name of ["NexCut", "创作空间"]) {
+    folder = join(folder, name);
+    if (!existsSync(folder)) mkdirSync(folder);
+    if (!isPlainDirectory(folder)) throw codedError("Creator workspace must be a plain directory", "PERMISSION_DENIED");
+  }
+  return folder;
+}
+
 /** A style name is one plain folder name: no separators, no dot names, no control characters. */
 export function assertStyleName(name: unknown): string {
   if (typeof name !== "string") throw codedError("Style name must be a string", "INVALID_ARGUMENT");

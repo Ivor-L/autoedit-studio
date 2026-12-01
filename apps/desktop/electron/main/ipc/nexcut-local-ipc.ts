@@ -4,6 +4,7 @@ import {
   addLocalStyleText,
   createLocalStyle,
   listLocalStyles,
+  prepareCreatorWorkspace,
   loadFactoryDocument,
   readBuiltinStyles,
   readLocalStyle,
@@ -12,6 +13,7 @@ import {
   styleFolderToReveal,
   stylesRoot,
 } from "../nexcut-local";
+import { runStyleLearning } from "../nexcut-style-learning";
 import { ideaMediaRoot, removeIdeaMedia, saveIdeaMedia, type FetchLike } from "../nexcut-media";
 import type { IpcRegistrar } from "./types";
 
@@ -34,6 +36,10 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
       throw Object.assign(new Error("NexCut local data requires the trusted Main top frame"), { errorCode: "PERMISSION_DENIED" });
     }
   };
+  registrar.handleWithEvent(IPC.invoke.nexcutWorkspacePrepare, async event => {
+    assertSender(event);
+    return { path: prepareCreatorWorkspace(documentsDir()) };
+  });
   const root = () => stylesRoot(documentsDir());
   // Seed the shipped styles once per run, before the library is first listed.
   let seeded = false;
@@ -67,6 +73,10 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   registrar.handleWithEvent(IPC.invoke.nexcutStylesAddText, async (event, name: unknown, title: unknown, text: unknown) => {
     assertSender(event);
     return addLocalStyleText(root(), name, title, text);
+  });
+  registrar.handleWithEvent(IPC.invoke.nexcutStyleLearning, async (event, name: unknown, command: unknown) => {
+    assertSender(event);
+    return runStyleLearning(root(), name, command);
   });
   const mediaRoot = () => ideaMediaRoot(documentsDir());
   registrar.handleWithEvent(IPC.invoke.nexcutIdeaMediaSave, async (event, id: unknown, sources: unknown) => {

@@ -427,3 +427,5 @@ git history.
 | nexcut-local-source-transcription | [User-computer source transcription](nexcut-local-source-transcription.md) | Accepted for implementation |
 
 | nexcut-product-installation-isolation | [NexCut product installation isolation](nexcut-product-installation-isolation.md) | Accepted; independent NexCut/upstream lock and data ownership |
+
+| nexcut-iteration-learning-boundaries | [NexCut iteration learning and private media boundaries](nexcut-iteration-learning-boundaries.md) | Accepted for source candidate; live qualification pending |

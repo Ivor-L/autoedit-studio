@@ -1,0 +1,12 @@
+.cf-analytics { display: grid; gap: 16px; min-width: 0; }
+.cf-analytics h3, .cf-analytics h4 { margin: 0; }
+.cf-publish-record-form, .cf-analytics-actions, .cf-analytics-head, .cf-publish-record { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.cf-publish-record-form input[type=url] { flex: 1 1 240px; min-width: 0; }
+.cf-publish-record a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-text-secondary); }
+.cf-metrics-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.cf-metrics-inputs label { display: grid; gap: 6px; color: var(--ds-text-secondary); }
+.cf-metric-history, .cf-review-result, .cf-cohort-stats { display: grid; gap: 12px; min-width: 0; }
+.cf-metric-history article, .cf-review-result article { padding: 12px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); overflow-wrap: anywhere; }
+.cf-metric-history article > span { color: var(--ds-text-secondary); margin-inline-start: 10px; }
+.cf-analytics-actions input[type=file] { flex: 1 1 200px; max-width: 100%; }
+@media (max-width: 600px) { .cf-publish-record-form > input, .cf-publish-record-form > select { width: 100%; } .cf-publish-record { align-items: start; } }

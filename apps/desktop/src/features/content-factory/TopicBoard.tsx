@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Badge, Button } from "../../components/ui";
+import type { Inspiration } from "./cloud";
+import { discovery, type TopicCandidate } from "./discovery";
+import { calendar, type CalendarItem } from "./calendar";
+import { buildTopicBoard, type BoardColumn, type TopicBoardCard } from "./topicBoardModel";
+import { openProject, projectForRecommendation } from "./flows";
+import { setFactoryFocus, useFactory } from "./store";
+import { usePolled } from "./shared";
+import { useProfileScope } from "./profileStore";
+import { scopeIsCurrent } from "./profileScope";
+import { useIterationText } from "./iterationText";
+import { useFactoryText } from "./text";
+import { useFactoryBoardText } from "./factoryBoardText";
+import { ErrorNote, Modal } from "./FactoryParts";
+import "./iteration.css";
+
+export function TopicBoard({ sources, onOpenSource, onChanged, children }: { sources: Inspiration[]; onOpenSource: (source: Inspiration) => void; onChanged: () => void; children?: ReactNode }) {
+  const tx = useIterationText(), common = useFactoryText(), board = useFactoryBoardText(), { state } = useFactory(), scope = useProfileScope();
+  const [inspected, setInspected] = useState<TopicBoardCard | null>(null);
+  const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), locked = useRef(false), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { setInspected(null); setError(null); setBusy(false); }, [scope.epoch]);
+  const library = usePolled<TopicCandidate[]>(async signal => {
+    const result: TopicCandidate[] = []; let cursor: string | undefined;
+    for (let page = 0; page < 25; page++) {
+      signal.throwIfAborted(); const next = await discovery.topicLibrary("saved", cursor); result.push(...next.items);
+      if (!next.nextCursor || next.nextCursor === cursor) break; cursor = next.nextCursor;
+    }
+    return result;
+  }, 0, "topic-board:saved");
+  const schedule = usePolled<CalendarItem[]>(async signal => {
+    const from = new Date(); from.setDate(from.getDate() - 30);
+    const to = new Date(); to.setDate(to.getDate() + 60);
+    return (await calendar.list(from.toISOString().slice(0, 10), to.toISOString().slice(0, 10), signal)).items;
+  }, 0, "topic-board:calendar");
+  const cards = buildTopicBoard({ projects: state.projects, scripts: state.scripts, sources, candidates: library.data ?? [], calendar: schedule.data ?? [] }, scope)
+    .filter(card => !card.archived);
+  const open = (card: TopicBoardCard) => {
+    if (!scopeIsCurrent(scope)) return;
+    if (card.project) openProject(card.project.id, "inspiration");
+    else if (card.source) onOpenSource(card.source);
+    else if (card.candidate) setInspected(card);
+    else if (card.calendar) { setFactoryFocus({ calendarEntryId: card.calendar.id }); onChanged(); }
+  };
+  // Only this deliberate detail action creates a Work; opening a card never starts writing.
+  const create = async (card: TopicBoardCard) => {
+    if (locked.current || !scopeIsCurrent(scope) || !card.candidate) return;
+    locked.current = true; setBusy(true); setError(null);
+    try {
+      const id = await projectForRecommendation(card.candidate.brief);
+      if (!alive.current || !scopeIsCurrent(scope)) return;
+      await discovery.feedback(card.candidate.id, "selected");
+      if (!alive.current || !scopeIsCurrent(scope)) return;
+      setInspected(null); onChanged(); openProject(id, "inspiration");
+    } catch (err) { if (alive.current && scopeIsCurrent(scope)) setError(err); }
+    finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
+  };
+  return <section data-topic-board aria-label={common.projectsTitle}>
+    <ErrorNote error={error || library.error || schedule.error} tx={common} />
+    {library.error || schedule.error ? <Button size="sm" onClick={() => { void library.reload(); void schedule.reload(); }}>{tx.retry}</Button> : null}
+    <div className="iteration-board">{(["todo", "doing", "done"] as BoardColumn[]).map(column => <section key={column} className="iteration-column" data-board-column={column}>
+      <h2 className="iteration-column-heading">{tx[column]} <Badge>{cards.filter(c => c.column === column).length}</Badge></h2>
+      {column === "todo" ? children : null}
+      {cards.filter(c => c.column === column).map(card => {
+        const title = card.title || common.untitled;
+        const brief = card.project?.topicBrief || card.candidate?.brief || card.calendar?.topicBrief || card.source?.topicBrief;
+        return <Button key={card.key} variant="ghost" className="iteration-topic iteration-topic-open" data-topic-card={card.key}
+          type="button" aria-label={`${board.open(title)} · ${board.stage(card.stage, card.stageStatus)}`} title={title} onClick={() => open(card)}>
+          <span className="iteration-topic-title">{title}</span>
+          {card.angle ? <span className="iteration-topic-angle">{card.angle}</span> : null}
+          <span className="iteration-topic-meta">
+            {brief?.series ? <Badge>{brief.series}</Badge> : null}{brief?.sensitive ? <Badge>{tx.sensitive}</Badge> : null}
+            {brief?.expiresAt ? <span className="iteration-status">{tx.expires}: {brief.expiresAt.slice(0, 10)}</span> : null}
+          </span>
+          {card.similar ? <span className="iteration-status">{tx.similar}: {card.similar}</span> : null}
+          <span className="iteration-topic-meta" data-board-stage={card.stage} data-stage-status={card.stageStatus}><Badge tone={card.failed ? "error" : "neutral"}>{board.stage(card.stage, card.stageStatus)}</Badge></span>
+        </Button>;
+      })}
+      {!cards.some(c => c.column === column) ? <p className="iteration-status iteration-column-empty">{tx.empty}</p> : null}
+    </section>)}</div>
+    {inspected?.candidate ? <Modal title={inspected.title} tx={common} onClose={() => setInspected(null)} footer={<><Button onClick={() => setInspected(null)}>{common.close}</Button><Button variant="primary" disabled={busy} onClick={() => void create(inspected)}>{board.create}</Button></>}>
+      <ErrorNote error={error} tx={common} />
+      <p>{inspected.angle}</p><p>{inspected.candidate.brief.reason}</p><ul>{inspected.candidate.brief.outline.map((line, i) => <li key={i}>{line}</li>)}</ul>
+      {inspected.candidate.brief.missingEvidence.length ? <ul>{inspected.candidate.brief.missingEvidence.map((line, i) => <li key={i}>{line}</li>)}</ul> : null}
+    </Modal> : null}
+  </section>;
+}

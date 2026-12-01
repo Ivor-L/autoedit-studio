@@ -19,6 +19,8 @@ export interface ScriptDraft {
   /** Unselected generated/revised options survive project reopening. */
   versions?: import("./cloud").ScriptVersion[];
   body: string;
+  adoptedAiDraft?: string;
+  recordingProvenance?: { kind: "asr"; upload: string; jobId: string };
   /** One editable idea/creative brief; absent historical drafts use their original source. */
   creationBrief?: string;
   inspirationId?: string;
@@ -40,6 +42,16 @@ export interface PublishCopy {
  * An idea has at most one project; a project may also start from a sentence or a pasted script.
  */
 export interface ContentProject {
+  accountId?: string;
+  profileId?: string;
+  origin?: { kind: "recommendation" | "breakdown" | "idea" | "calendar" | "review"; id: string };
+  manualStatus?: "done";
+  /** Stable completion event, independent of later metadata/reporting writes. */
+  completedAt?: string;
+  archived?: boolean;
+  series?: string;
+  reviewSourceId?: string;
+  reporting?: { signature: string; revision: number; synced: boolean };
   id: string;
   title: string;
   createdAt: string;
@@ -48,7 +60,23 @@ export interface ContentProject {
   inspirationTitle?: string;
   /** Immutable recommendation identity/brief; multiple angles can cite one source. */
   recommendationId?: string;
-  topicBrief?: TopicBrief;
+  topicBrief?: WorkTopicBrief;
+  topicHistory?: WorkTopicBrief[];
+  topicChanged?: boolean;
+  reference?: WorkReference;
+  /** Explicit hand-off marker. Merely opening historical work never starts a model call. */
+  startWriting?: boolean;
+  writingStartedAt?: string;
+  activeStage?: WorkStage;
+  steps?: WorkStep[];
+  writeDetails?: { opening?: string; altAngles?: string[]; correspondence?: import("./WorkSegmentMappings").WorkCorrespondenceOutput };
+  scriptSkipped?: boolean;
+  editSkipped?: boolean;
+  coverSkipped?: boolean;
+  coverSetup?: { frame: number; size: "3x4" | "9x16"; words: string };
+  presenterMode?: "avatar" | "recorded";
+  recordedVideo?: { upload: string; name: string; accountId: string; measuredCharsPerSecond?: number; transcriptionOperationId?: string; transcriptionStatus?: "queued" | "running" | "completed" | "failed" | "needs_confirmation"; transcriptJobId?: string; transcriptImported?: boolean; scriptAtSubmit?: string };
+  publishRecords?: WorkPublishRecord[];
   /** User-added local text and reference-only links, scoped to this project. */
   materials?: ProjectMaterial[];
   /** Real discussion sessions partitioned by authenticated account and workspace. */
@@ -76,6 +104,8 @@ export interface ContentProject {
    * with them, without another click.
    */
   editChoices?: EditChoices;
+  /** Unarmed editing preferences. Unlike editChoices this never consents to automatic hand-off. */
+  editSetup?: EditChoices;
   /** The 成片 card's switch: hand the presenter video to smart edit by itself (default on). */
   autoEdit?: boolean;
   /** Why that automatic hand-off failed (cleared by a new 生成成片); the 送去剪辑 button stays as the fallback. */
@@ -103,9 +133,21 @@ export interface ContentProject {
 export const WORK_STAGES = ["topic", "script", "presenter", "edit", "cover", "publish"] as const;
 export type WorkStage = (typeof WORK_STAGES)[number];
 
+export type WorkStepStatus = "idle" | "running" | "waiting" | "done" | "failed";
+export interface WorkStep { stage: WorkStage; status: WorkStepStatus; summary: string; outputRef?: string; at: string; startedAt?: string; completedAt?: string }
+export interface WorkTopicBrief extends TopicBrief {
+  origin?: { kind: "recommendation" | "breakdown" | "idea" | "calendar" | "review"; id: string };
+  anchor?: string;
+}
+export interface WorkReference { inspirationId: string; mode: "topic" | "structure" | "close"; pickedTopicIndex?: number }
+/** Local publication ledger only; it does not log in to or publish on a platform. */
+export interface WorkPublishRecord { id: string; platform: string; url?: string; publishedAt: string; title?: string }
+
 export interface StepNote { summary: string; at: string }
 
 export interface WriteRequest {
+  allow?: string[];
+  avoid?: string[];
   id: string;
   requestedAt: string;
   durationSeconds: number;
@@ -115,6 +157,10 @@ export interface WriteRequest {
   requirement?: string;
   /** The one automatic "fix these" follow-up has been sent. */
   retried?: boolean;
+  status?: "running" | "waiting" | "failed";
+  question?: string;
+  progress?: number;
+  handledMessageIds?: string[];
 }
 
 export interface FactoryState {
@@ -132,6 +178,7 @@ export interface FactoryFocus {
   projectId?: string;
   /** Resume the server-owned calendar editor from a linked project. */
   calendarEntryId?: string;
+  inspirationId?: string;
   /** Where Back returns to from that project (default: the project list). */
   from?: "inspiration";
 }
@@ -163,6 +210,14 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
     scripts: scripts.filter((item): item is ScriptDraft =>
       !!item && typeof item === "object" && typeof (item as ScriptDraft).id === "string"
       && typeof (item as ScriptDraft).body === "string").map((item) => {
+        const provenance = (value: unknown): value is NonNullable<ScriptDraft["recordingProvenance"]> => {
+          if (!value || typeof value !== "object") return false;
+          const p = value as Record<string, unknown>;
+          return p.kind === "asr" && typeof p.upload === "string" && p.upload.startsWith("assets/uploads/") && !p.upload.includes("..")
+            && typeof p.jobId === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(p.jobId);
+        };
+        if (item.adoptedAiDraft !== undefined && (typeof item.adoptedAiDraft !== "string" || item.adoptedAiDraft.length > 200000)) { const { adoptedAiDraft: _bad, ...rest } = item; item = rest; }
+        if (item.recordingProvenance !== undefined && !provenance(item.recordingProvenance)) { const { recordingProvenance: _bad, ...rest } = item; item = rest; }
         if (item.creationBrief !== undefined && (typeof item.creationBrief !== "string" || item.creationBrief.length > 20000)) {
           const { creationBrief: _invalid, ...rest } = item; item = rest;
         }
@@ -174,7 +229,7 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
         return { ...rest, ...(validTitles(titles) ? { titles } : {}),
           ...(Array.isArray(versions) ? { versions: versions.slice(-12).filter(value => value && typeof value.title === "string"
             && value.title.length <= 300 && typeof value.script === "string" && value.script.length <= 20000)
-            .map(value => ({ title: value.title, script: value.script, ...(validTitles(value.titles) ? { titles: value.titles } : {}) })) } : {}) };
+            .map(value => ({ title: value.title, script: value.script, ...(validTitles(value.titles) ? { titles: value.titles } : {}), ...(provenance(value.provenance) ? { provenance: value.provenance } : {}) })) } : {}) };
       }),
     projects: projects.filter((item): item is ContentProject =>
       !!item && typeof item === "object" && typeof (item as ContentProject).id === "string")
@@ -188,7 +243,8 @@ export function normalizeFactory(value: NexcutFactoryDocument | null | undefined
             && typeof binding.workspacePath === "string" && !!binding.workspacePath && typeof binding.sessionId === "string" && !!binding.sessionId
             && binding.accountId.length <= 200 && binding.workspacePath.length <= 4096 && binding.sessionId.length <= 200)
             .slice(-16).map(({ accountId, workspacePath, sessionId }) => ({ accountId, workspacePath, sessionId })) : [] };
-        if (normalized.topicBrief === undefined || isTopicBrief(normalized.topicBrief)) return normalized;
+        normalized = normalizeWorkMetadata(normalized);
+        if (normalized.topicBrief === undefined || isTopicBrief(normalized.topicBrief) || isWorkTopicBrief(normalized.topicBrief)) return normalized;
         const { topicBrief: _brief, recommendationId: _recommendation, ...rest } = normalized;
         return rest;
       }),
@@ -388,4 +444,68 @@ export function resetFactoryForTests(next: FactoryState = EMPTY) {
   status = { ready: true, error: null };
   loading = Promise.resolve();
   emit();
+}
+
+
+/** Keep a usable revision high-water mark, but never trust corrupt acknowledgment flags. */
+export function normalizeProjectReporting(raw: unknown): ContentProject["reporting"] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.revision !== "number" || !Number.isSafeInteger(value.revision) || value.revision < 1) return undefined;
+  let signature = "";
+  if (typeof value.signature === "string" && value.signature.length > 0 && value.signature.length <= 65536) {
+    try {
+      const input: unknown = JSON.parse(value.signature);
+      if (input && typeof input === "object" && !Array.isArray(input) && "projectId" in input && typeof input.projectId === "string" && "tasks" in input && Array.isArray(input.tasks)) signature = value.signature;
+    } catch { /* Malformed signatures cannot acknowledge a report. Preserve only the revision. */ }
+  }
+  return { revision: value.revision, signature, synced: !!signature && value.synced === true };
+}
+
+/** Additive workspace metadata is bounded independently of legacy project fields. */
+function normalizeWorkMetadata(project: ContentProject): ContentProject {
+  const value = { ...project };
+  for (const field of ["accountId", "profileId", "series", "reviewSourceId"] as const) if (value[field] !== undefined && (typeof value[field] !== "string" || value[field]!.length > 200)) delete value[field];
+  if (value.origin && (!["recommendation", "breakdown", "idea", "calendar", "review"].includes(value.origin.kind) || typeof value.origin.id !== "string" || value.origin.id.length > 300)) delete value.origin;
+  if (value.manualStatus !== undefined && value.manualStatus !== "done") delete value.manualStatus;
+  if (value.completedAt !== undefined && (typeof value.completedAt !== "string" || value.completedAt.length > 64 || !Number.isFinite(Date.parse(value.completedAt)))) delete value.completedAt;
+  if (value.reporting !== undefined) {
+    const reporting = normalizeProjectReporting(value.reporting);
+    if (reporting) value.reporting = reporting;
+    else delete value.reporting;
+  }
+  if (value.archived !== undefined && typeof value.archived !== "boolean") delete value.archived;
+  if (value.topicHistory !== undefined) value.topicHistory = Array.isArray(value.topicHistory) ? value.topicHistory.filter(isWorkTopicBrief).slice(-12) : [];
+  if (value.coverSetup && (!Number.isInteger(value.coverSetup.frame) || value.coverSetup.frame < 0 || !["3x4", "9x16"].includes(value.coverSetup.size)
+    || typeof value.coverSetup.words !== "string" || value.coverSetup.words.length > 2000)) delete value.coverSetup;
+  if (value.writeDetails && (value.writeDetails.opening !== undefined && typeof value.writeDetails.opening !== "string"
+    || value.writeDetails.altAngles !== undefined && (!Array.isArray(value.writeDetails.altAngles) || !value.writeDetails.altAngles.every(item => typeof item === "string" && item.length <= 500)))) delete value.writeDetails;
+  if (value.writeRequest?.handledMessageIds !== undefined && !Array.isArray(value.writeRequest.handledMessageIds)) value.writeRequest = { ...value.writeRequest, handledMessageIds: [] };
+  if (value.activeStage !== undefined && !WORK_STAGES.includes(value.activeStage)) delete value.activeStage;
+  if (value.steps !== undefined) value.steps = Array.isArray(value.steps) ? value.steps.filter(step => step && WORK_STAGES.includes(step.stage)
+    && ["idle", "running", "waiting", "done", "failed"].includes(step.status) && typeof step.summary === "string" && typeof step.at === "string")
+    .slice(-6).map(step => ({ ...step, summary: step.summary.slice(0, 300) })) : [];
+  if (value.reference && (typeof value.reference.inspirationId !== "string" || !["topic", "structure", "close"].includes(value.reference.mode))) delete value.reference;
+  if (value.publishRecords !== undefined) value.publishRecords = Array.isArray(value.publishRecords) ? value.publishRecords.filter(row => row && typeof row.id === "string"
+    && typeof row.platform === "string" && typeof row.publishedAt === "string" && (row.url === undefined || typeof row.url === "string" && /^https?:\/\//.test(row.url))).slice(-100) : [];
+  if (value.recordedVideo?.measuredCharsPerSecond !== undefined && (typeof value.recordedVideo.measuredCharsPerSecond !== "number" || !Number.isFinite(value.recordedVideo.measuredCharsPerSecond) || value.recordedVideo.measuredCharsPerSecond < 1 || value.recordedVideo.measuredCharsPerSecond > 15)) value.recordedVideo = { ...value.recordedVideo, measuredCharsPerSecond: undefined };
+  if (value.recordedVideo && (typeof value.recordedVideo.upload !== "string" || typeof value.recordedVideo.name !== "string" || typeof value.recordedVideo.accountId !== "string")) delete value.recordedVideo;
+  if (value.writeRequest) {
+    const request: WriteRequest = value.writeRequest;
+    const terms = (raw: unknown): string[] => Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.length <= 80).slice(0, 50) : [];
+    value.writeRequest = { ...request, ...(request.allow !== undefined ? { allow: terms(request.allow) } : {}), ...(request.avoid !== undefined ? { avoid: terms(request.avoid) } : {}) };
+  }
+  if (value.writeRequest && (typeof value.writeRequest.id !== "string" || !Number.isFinite(value.writeRequest.durationSeconds)
+    || !Array.isArray(value.writeRequest.platforms) || !value.writeRequest.platforms.every(item => typeof item === "string"))) delete value.writeRequest;
+  return value;
+}
+
+/** Editable local topics may be incomplete; server recommendation snapshots remain strict. */
+function isWorkTopicBrief(value: unknown): value is WorkTopicBrief {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as WorkTopicBrief;
+  return item.version === 1 && typeof item.createdAt === "string"
+    && ["title", "angle", "audience", "goal", "platform", "format", "reason"].every(key => typeof (value as Record<string, unknown>)[key] === "string" && String((value as Record<string, unknown>)[key]).length <= 3000)
+    && [item.outline, item.missingEvidence].every(lines => Array.isArray(lines) && lines.length <= 20 && lines.every(line => typeof line === "string" && line.length <= 1000))
+    && Array.isArray(item.sources) && item.sources.length <= 8 && item.sources.every(source => source && typeof source.id === "string" && typeof source.title === "string" && typeof source.summary === "string");
 }

@@ -31,7 +31,7 @@ export function createEditingEngineRuntime(options: {
     }
     return supervisor.ensure(retry);
   };
-  const transport = new EngineTransport({ ensure });
+  const transport = new EngineTransport({ ensure, privateFetch: (path, init) => supervisor.recordingRequest(path, init) });
   const uploads = new EngineUploads(transport);
   return {
     ensure, transport, uploads,

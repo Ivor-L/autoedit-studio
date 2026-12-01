@@ -1,0 +1,194 @@
+import React from "react";
+import { IPC } from "@pi-desktop/shared";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import { catalogs } from "@pi-desktop/i18n";
+import "../src/features/content-factory/content-factory.css";
+import { ProjectPage } from "../src/features/content-factory/ProjectPage";
+import { currentFactory, ensureFactoryLoaded, resetFactoryForTests, useFactory, patchProject } from "../src/features/content-factory/store";
+import { factoryText } from "../src/features/content-factory/text";
+import { useAppStore } from "../src/stores/app-store";
+import { api } from "../src/lib/api";
+import { Button } from "../src/components/ui";
+import { useWorkDiscussion, toggleWorkDiscussion } from "../src/features/content-factory/workDiscussion";
+
+window.piDesktop = { platform: "darwin", on: () => () => {}, invoke: async (channel: string) => { if (channel === IPC.invoke.modesRunGet) return { ok: true, data: { run: null } }; throw new Error("Unexpected IPC: " + channel); } } as unknown as typeof window.piDesktop;
+// All records and responses in this isolated fixture are demo data.
+const sessions: Array<Record<string, unknown>> = [], prompts: string[] = [];
+let creates = 0;
+Object.assign(api, {
+  loadNexcutFactory: async () => null, saveNexcutFactory: async () => {},
+  getProject: async () => ({ workspace: null }), prepareNexcutWorkspace: async () => ({ path: "/work" }), setProject: async (path: string) => ({ workspace: { path, name: "Authoring" } }),
+  listNexcutStyles: async () => [{ name: "Demo concise", distilled: true }],
+  readNexcutStyle: async () => ({ profile: {} }), nexcutStyleLearning: async () => ({ corpus: [], adjustments: [] }),
+  configureSession: async (id: string, config: Record<string, unknown>) => { const session = sessions.find(item => item.id === id)!; Object.assign(session, config); return { session: { ...session } }; }, nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: "account" } }),
+  createSession: async (input: Record<string, unknown>) => { creates++; const session = { ...input, id: "work-session", source: "desktop", createdAt: "now", updatedAt: "now", messageCount: 0 }; sessions.push(session); return { session }; },
+  getSession: async () => ({ session: sessions[0] }),
+  pendingPlans: async () => ({ plans: [], state: "inactive" }), pendingInteractive: async () => ({ asks: [], permissions: [] }),
+  getTodos: async (sessionId: string) => ({ sessionId, todos: [], revision: 0 }), onHostStatus: () => () => {},
+  backgroundTasksList: async () => ({ tasks: [] }), onBackgroundTasksChanged: () => () => {},
+});
+window.fetch = async (input, init) => {
+  const url = String(input);
+  if (init?.method === "POST" && !url.endsWith("/quote")) throw new Error("Unexpected paid call " + url);
+  if (url.endsWith("/api/presets")) return new Response(JSON.stringify([{ id: "serif", title: "Serif", hooks: [], tags: [], effects: [] }]), { status: 200 });
+  if (url.includes("/quote")) return new Response(JSON.stringify({ totalCredits: 5, estimateOnly: true, sufficient: true }), { status: 200 });
+  if (url.includes("/avatars")) return new Response(JSON.stringify({ ok: true, data: { avatars: [] } }), { status: 200 });
+  if (url.includes("/inspirations")) return new Response(JSON.stringify({ ok: true, data: { items: [{ id: "reference", title: "Reference", body: "Real reference facts", sourceType: "link", breakdownStatus: "ready", breakdown: { segments: [{ role: "Evidence", summary: "Account for the bill" }] } }] } }), { status: 200 });
+  return new Response(JSON.stringify({ ok: true, data: {} }), { status: 200 });
+};
+await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { translation: catalogs.en }, "zh-CN": { translation: catalogs["zh-CN"] } }, interpolation: { escapeValue: false } });
+await ensureFactoryLoaded();
+resetFactoryForTests({ version: 1, projects: [{ id: "p", title: "A real topic", topic: "A real topic", scriptId: "s", createdAt: "now" }], scripts: [{ id: "s", title: "Draft", body: "", projectId: "p", updatedAt: "now" }] });
+useAppStore.setState({ page: "projects", workspace: null, activeProjectPath: undefined, activeSessionId: "old",
+  providers: [{ id: "demo", name: "Demo (offline)", enabled: true, authKind: "none", defaultModelId: "demo-model", supportedThinkingLevels: ["off"], models: [{ id: "demo-model", name: "Demo model", thinkingLevels: ["off"] }, { id: "user-choice", name: "User-selected demo model", thinkingLevels: ["off"] }] }] as never,
+  providerModels: {}, settings: { defaultProviderId: "demo", defaultModelId: "demo-model", enterToSend: true } as never, recentModels: [], messages: [], plugins: [],
+  refreshSessions: async () => useAppStore.setState({ sessions: sessions as never }),
+  selectSession: async id => useAppStore.setState({ activeSessionId: id }),
+  sendPrompt: async content => { prompts.push(content); return true; },
+});
+function App() {
+  const { state } = useFactory(), discussion = useWorkDiscussion();
+  return <div className="fixture-shell main-pane"><div className="main-titlebar fixture-chrome" /><Button className="app-work-panel-toggle no-drag" data-work-discussion-toggle aria-label="Toggle work discussion" aria-pressed={discussion.open} onClick={toggleWorkDiscussion}>◧</Button><div className="route-surface route-page"><div className="nexcut-hub"><ProjectPage project={state.projects[0]} script={state.scripts[0]} tx={factoryText(i18n.language)} onBack={() => {}} /></div></div></div>;
+}
+const root = createRoot(document.getElementById("root")!);
+flushSync(() => root.render(<App />));
+const wait = (ms = 100) => new Promise(resolve => setTimeout(resolve, ms));
+const check = (value: unknown, message: string) => { if (!value) throw new Error(message); };
+const click = async (selector: string) => { const node = document.querySelector<HTMLButtonElement>(selector); check(node, "Missing " + selector); node!.click(); await wait(); };
+const input = async (selector: string, value: string) => {
+  const node = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+  check(node, "Missing input " + selector);
+  const proto = node instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(node, value);
+  node.dispatchEvent(new Event("input", { bubbles: true })); await wait();
+};
+const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringify(value) + "\n```";
+(window as unknown as { probe: () => Promise<unknown> }).probe = async () => {
+  await wait(300);
+  check(creates === 1 && prompts.length === 0 && document.querySelector(".cf-project-agent-panel .composer-input"), "Entry opens one real discussion without sending");
+  check(!document.querySelector('[data-action="open-work-discussion"]'), "No duplicate discussion button");
+  const quick = document.querySelector('.cf-work-discussion-quick')!, pane = document.querySelector('.session-pane')!, composer = document.querySelector('.composer-dock')!;
+  check(!document.querySelector('.cf-work-discussion > header, .cf-work-discussion [data-action="project-quick-write"]'), "No discussion title or duplicate Write action");
+  check(quick.previousElementSibling === pane && quick.nextElementSibling === composer && quick.querySelectorAll('button svg').length === 2, "Stage-specific icon quick actions are directly above input");
+  check(document.querySelectorAll("[data-work-stage]").length === 6, "Six navigable steps");
+  await click('[data-work-stage="topic"]');
+  check(document.querySelectorAll('.cf-work-discussion-quick button').length === 1 && document.querySelector('.cf-work-discussion-quick [data-action=project-quick-angle]'), "Topic offers only angle assistance");
+  check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] input,[data-work-topic] textarea').length === 1, "No hidden topic form fields remain");
+  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] input,[data-work-topic] textarea')].filter(n => n.checkVisibility()).length === 1, "One visible topic input");
+  await input('[data-topic-sentence]', "What should we check on the bill?");
+  check(!document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!.disabled, "One sentence is enough to continue");
+  await click('[data-action="project-quick-angle"]');
+  check(prompts.length === 1, "Generate topic sends one explicit Agent request");
+  useAppStore.setState({ messages: [{ id: "topic-result", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-topic", { title: "What should we check on the bill?", angle: "Show the actual cost", audience: "Renters", anchor: "", summary: "Compare verified costs" }) }] as never });
+  await wait();
+  check(currentFactory().projects[0].topicBrief?.angle === "Show the actual cost" && document.querySelector('[data-topic-output]')?.textContent?.includes("Show the actual cost"), "Agent topic becomes a visible output card");
+  check(!document.querySelector('[data-topic-output] input,[data-topic-output] textarea'), "Output is not another form");
+  check(!document.querySelector("[data-topic-output] .badge"), "No repeated completion badge on output");
+  await click('[data-action="work-next"]');
+  check(document.querySelector<HTMLTextAreaElement>("[data-script-requirement]")!.value === "", "Requirements default empty, not topic");
+  check(document.querySelector('.work-input-panel [data-writing-settings]') && document.querySelector('.work-output-panel .work-script-sheet'), "Writing form and editable output are separate plates");
+  await click('.work-settings-content button[aria-label="Writing style"]');
+  await click('[data-menu-value="Demo concise"]');
+  await click('.work-settings-content button[aria-label="Target length"]');
+  await click('[data-menu-value="120"]');
+  check(currentFactory().scripts[0].styleName === "Demo concise" && currentFactory().projects[0].durationSeconds === 120, "Real style and duration controls persist");
+  await click('.work-settings-content button[aria-label="Target length"]');
+  await click('[data-menu-value="60"]');
+  await input('[data-script-requirement]', "Keep it concrete");
+  check(document.querySelector<HTMLTextAreaElement>('[data-script-requirement]')!.value === "Keep it concrete", "Requirements persist in form");
+  const write = document.querySelector<HTMLButtonElement>('[data-action="work-write-script"]')!;
+  write.click(); write.click(); await wait(300);
+  check(prompts.length === 2 && creates === 1, "Double click starts one local agent write");
+  check(document.querySelector<HTMLButtonElement>('[data-action="work-write-script"]')!.disabled && document.querySelector<HTMLButtonElement>('[data-action="project-quick-review"]')!.disabled, "Loading disables write and polish without blocking navigation");
+  await click('.composer-model-thinking-chip');
+  await click('.composer-model-option[title="user-choice"]');
+  check(useAppStore.getState().sessions.find(item => item.id === "work-session")?.modelId === "user-choice", "Model choice is user-owned");
+  const request = currentFactory().projects[0].writeRequest!;
+  check(prompts[1].includes(request.id) && prompts[1].includes("Keep it concrete") && prompts[1].includes("Show the actual cost"), "Shared agent receives separate topic and requirements");
+  useAppStore.setState({ runningSessions: { "work-session": true }, messages: [{ id: "progress", role: "assistant", status: "streaming", createdAt: "now", content: block("nexcut-progress", { requestId: request.id, step: 1, status: "waiting", summary: "Recommended angle, continuing", question: "Which personal example?" }) }] as never });
+  await wait();
+  check(currentFactory().projects[0].writeRequest?.question === "Which personal example?", "Nonblocking question visible");
+  check(document.querySelector('[data-work-stage="topic"]')?.textContent?.includes("Your input"), "Stepper shows waiting");
+  const work = document.querySelector(".work-main")!.getBoundingClientRect(), dock = document.querySelector(".cf-project-agent-panel")!.getBoundingClientRect();
+  check(work.right <= dock.left + 1 && dock.right <= innerWidth + 1, "Dock does not overlay workspace");
+  const resize = document.querySelector<HTMLElement>('[role="separator"]')!;
+  const widthBefore = Number(resize.getAttribute("aria-valuenow"));
+  resize.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); await wait();
+  check(Number(resize.getAttribute("aria-valuenow")) > widthBefore, "Keyboard resizing works");
+  await click('[data-work-discussion-toggle]');
+  const phrase = "你先核对账单再决定。", body = phrase.repeat(Math.round(292 / Array.from(phrase).length));
+  patchProject("p", { reference: { inspirationId: "reference", mode: "structure" } }); await wait();
+  const answer = { id: "answer", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-script", { requestId: request.id, title: "Real draft", script: body, angle: "Show the actual cost", summary: "Concrete comparison", segmentMappings: [{ paragraphIndex: 0, referenceSegmentIndex: 0, reason: "Actual bill comparison" }] }) + "\n" + block("nexcut-publish", { platforms: [{ platform: "抖音", titles: ["核对账单"], covers: ["先算账"], openings: [phrase] }] }) };
+  useAppStore.setState({ messages: [answer] as never, runningSessions: {} }); await wait(300);
+  check(currentFactory().scripts[0].body === body && currentFactory().scripts[0].versions?.length === 1, "Button result automatically adopted while collapsed");
+  check(currentFactory().projects[0].writeDetails?.correspondence?.segmentMappings[0]?.reason === "Actual bill comparison", "Real returned mapping is persisted at adoption");
+  check(document.querySelector("[data-reference-correspondence]")?.textContent?.includes("Actual bill comparison"), "Persisted exact mapping renders in Work");
+  check(!currentFactory().projects[0].writeRequest && currentFactory().projects[0].steps?.find(step => step.stage === "script")?.status === "done", "Completed run summary persists");
+  await click('[data-work-discussion-toggle]');
+  check(useAppStore.getState().sessions.find(item => item.id === "work-session")?.modelId === "user-choice", "Collapse/reopen preserves user model");
+  const suggestion = { ...answer, id: "suggestion", content: block("nexcut-script", { title: "Optional", script: "Only a suggestion" }) };
+  useAppStore.setState({ messages: [answer, suggestion] as never }); await wait();
+  check(currentFactory().scripts[0].body === body, "Chat suggestion never auto-applies");
+  const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Add revision to options")!;
+  check(add, "Suggestion has explicit Add action"); add.click(); await wait();
+  check(currentFactory().scripts[0].body === body && currentFactory().scripts[0].versions?.length === 2, "Adopt candidate preserves selected body");
+  await click('[data-work-stage="presenter"]');
+  check(!document.querySelector('.cf-work-discussion-quick'), "Presenter has no unrelated writing shortcuts");
+  const own = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "My recording")!; own.click(); await wait();
+  check(document.querySelector('input[type="file"]'), "Own recorded video intake is reachable");
+  await click('[data-work-stage="edit"]');
+  check(!document.querySelector('.cf-work-discussion-quick'), "Edit has no unrelated writing shortcuts");
+  const skipEdit = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Skip editing")!; skipEdit.click(); await wait();
+  check(currentFactory().projects[0].editSkipped === true && currentFactory().projects[0].autoEdit === false, "Skip editing disarms auto edit");
+  const skipCover = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Skip cover")!; skipCover.click(); await wait();
+  check(document.querySelector('[data-active-work-stage="publish"]'), "Skip cover leads to real publish workspace");
+  await input('.work-publish-step input', "Douyin");
+  await input('.work-publish-step input[type="url"]', "https://example.com/my-post");
+  await click('[data-action="work-mark-published"]');
+  check(currentFactory().projects[0].publishRecords?.[0]?.url === "https://example.com/my-post", "Local publication ledger records explicit input");
+  check(prompts.length === 2, "Navigation, questions, suggestions and skips send no extra model calls");
+  resetFactoryForTests({ version: 1, projects: [{ id: "auto", title: "Deliberate entry", topic: "Explain the bill", scriptId: "auto-script", createdAt: "now", startWriting: true }], scripts: [{ id: "auto-script", title: "Draft", body: "", updatedAt: "now", projectId: "auto" }] });
+  await wait(400);
+  check(prompts.length === 3 && currentFactory().projects[0].writingStartedAt && !currentFactory().projects[0].startWriting, "Do-this marker automatically starts once");
+  patchProject("auto", { title: "Reopened work" }); await wait(200);
+  check(prompts.length === 3, "Rerender/reopen of consumed marker cannot send twice");
+  return { sixSteps: true, oneWrite: true, nonblockingQuestion: true, nonOverlayDock: true, resize: true, collapsedAdoption: true, suggestionConsent: true, ownRecording: true, skips: true, publication: true };
+};
+
+(window as unknown as { scene: (language: string, empty: boolean, open: boolean) => Promise<void> }).scene = async (language, empty, open) => {
+  await i18n.changeLanguage(language);
+  document.documentElement.lang = language;
+  const id = currentFactory().projects[0].id;
+  patchProject(id, { activeStage: "script", writeRequest: undefined, startWriting: false });
+  document.querySelector<HTMLButtonElement>('[data-work-stage="script"]')!.click();
+  await wait();
+  const draft = currentFactory().scripts[0];
+  const demoBody = language.startsWith("zh") ? "先核对账单，再决定是否购买。\n\n把真实的费用摆出来，比较每一项开支，再给出你的判断。" : "Check the actual bill before you decide.\n\nStart with the numbers you know. Compare the monthly cost, the cost of the alternative, and what you would actually use.\n\nThen give your audience one clear next step: check their own bill before committing.";
+  resetFactoryForTests({ ...currentFactory(), scripts: [{ ...draft, body: empty ? "" : demoBody, ...(!empty ? { versions: [{ title: "Demo selected script", script: demoBody }] } : {}) }] });
+  const toggle = document.querySelector<HTMLButtonElement>('[data-work-discussion-toggle]')!;
+  if ((toggle.getAttribute("aria-pressed") === "true") !== open) toggle.click();
+  await wait(200);
+  document.querySelector(".work-workspace-body")!.scrollTop = 0;
+  document.querySelector(".work-stage-scroll")!.scrollTop = 0;
+};
+
+
+Object.assign(window, { topicScene: async (language: string) => {
+  await i18n.changeLanguage(language); document.documentElement.lang = language;
+  document.querySelector<HTMLButtonElement>('[data-work-stage="topic"]')!.click();
+  const toggle = document.querySelector<HTMLButtonElement>('[data-work-discussion-toggle]')!;
+  if (toggle.getAttribute("aria-pressed") !== "true") toggle.click();
+  await wait(200);
+  document.querySelector(".work-workspace-body")!.scrollTop = 0;
+  document.querySelector(".work-stage-scroll")!.scrollTop = 0;
+  const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-work-topic] input,[data-work-topic] textarea')].filter(n => n.checkVisibility());
+  const next = document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!;
+  const header = document.querySelector('.work-header')!.getBoundingClientRect();
+  check(fields.length === 1 && fields[0].matches('[data-topic-sentence]'), "One sentence, not a full brief, is visible");
+  check(!next.disabled && !document.querySelector('[data-topic-more]') && document.querySelector('.cf-project-agent-panel'), "Sentence alone continues with discussion open");
+  check(header.top >= 0 && header.height <= 47 && document.documentElement.scrollWidth <= innerWidth, "Compact topic layout fits");
+  return { visibleFields: fields.length, continuationEnabled: !next.disabled, defaultDiscussionOpen: true, headerHeight: header.height };
+} });

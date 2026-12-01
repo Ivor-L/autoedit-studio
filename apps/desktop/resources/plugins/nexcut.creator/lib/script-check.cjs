@@ -62,7 +62,10 @@ function checkScript(input, rules) {
   if (targetChars !== undefined && Math.abs(chars - targetChars) > targetChars * rules.lengthTolerance) {
     issues.push({ code: "length", chars, targetChars, delta: targetChars - chars });
   }
+  const explicitAvoid = new Set(Array.isArray(input.avoid) ? input.avoid.filter(value => typeof value === "string" && value.length <= 80) : []);
+  for (const phrase of explicitAvoid) { const count = occurrences(script, phrase); if (phrase && count) issues.push({ code: "phrase", text: phrase, count, max: 0 }); }
   for (const rule of rules.phrases) {
+    if (explicitAvoid.has(rule.text)) continue;
     if (allow.has(rule.text)) continue;
     const count = occurrences(script, rule.text);
     if (count > rule.max) issues.push({ code: "phrase", text: rule.text, count, max: rule.max });

@@ -8,6 +8,8 @@ import { creatorNotices, readCreatorNotice } from "./jobNotices";
 import { creatorObservationAccount, scopeCreatorJobs } from "./jobStatus";
 import { clearCreatorRoute, openCreatorNoticeTarget } from "./jobRoutes";
 import { noticeNativeCopy } from "./noticeText";
+import { iterationNoticeDependencies, observeIteration } from "../content-factory/iterationNotices";
+import { PROFILE_EVENT } from "../content-factory/profileScope";
 
 let dismissNavigatedNotice: ((id: string) => Promise<unknown>) | null = null;
 /** Mounted once by AppShell, not by a navigated page or an Agent tool. */
@@ -57,7 +59,20 @@ export function useCreatorJobObserver(ready: boolean, accountId: string | null) 
           if (notice) openCreatorNoticeTarget(accountId, notice.id, notice.target);
         });
         const timer = setInterval(observer.tick, 1000); observer.tick();
-        dispose = () => { clearInterval(timer); off(); };
+        let iterationActive: AbortController | null = null;
+        const iterationTick = () => {
+          if (!current() || iterationActive) return;
+          const controller = new AbortController(); iterationActive = controller;
+          const deadline = setTimeout(() => controller.abort(), 15_000);
+          void observeIteration(accountId, { ...iterationNoticeDependencies, notify: async notice => {
+            if (current() && nativeScopeId) await api.showCreatorNotification({ ...noticeNativeCopy(notice, i18n.language), id: notice.id, accountId, scopeId: nativeScopeId, target: notice.target });
+          } }, controller.signal).catch(error => { if (current() && !controller.signal.aborted) console.warn("[creator] iteration observation failed", error); })
+            .finally(() => { clearTimeout(deadline); if (iterationActive === controller) iterationActive = null; });
+        };
+        const profileChanged = () => { iterationActive?.abort(); iterationActive = null; iterationTick(); };
+        window.addEventListener(PROFILE_EVENT, profileChanged);
+        const iterationTimer = setInterval(iterationTick, 60_000); iterationTick();
+        dispose = () => { clearInterval(timer); clearInterval(iterationTimer); iterationActive?.abort(); window.removeEventListener(PROFILE_EVENT, profileChanged); off(); };
       } catch (error) { if (alive && at === epoch) { scopeCreatorJobs(null); console.warn("[creator] observer unavailable", error); } }
     };
     // Suspend synchronously before any account refresh settles.

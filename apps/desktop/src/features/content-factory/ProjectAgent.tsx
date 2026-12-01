@@ -1,25 +1,32 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type KeyboardEvent } from "react";
-import { flushSync, createPortal } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Composer } from "../../components/Composer";
 import { SessionPane } from "../../components/SessionPane";
 import { Button } from "../../components/ui";
+import { IconRefresh, IconMic, IconListChecks, IconTextSelect } from "../../components/icons";
 import { api } from "../../lib/api";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore, type AppState } from "../../stores/app-store";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
-import { currentFactory, patchProject, type ContentProject, type PublishCopy, type ScriptDraft } from "./store";
+import { currentFactory, patchProject, type ContentProject, type PublishCopy, type ScriptDraft, type WorkStage } from "./store";
 import type { ScriptVersion } from "./cloud";
-import type { ScriptCheckResult } from "./scriptCheck";
+import { checkScript, describeScriptIssue, type ScriptCheckResult } from "./scriptCheck";
 import {
   importProjectAgentRevision, isProjectAgentRevisionImported, isProjectAgentSession,
   openProjectDiscussion, parseProjectAgentPublish, parseProjectAgentRevision, projectAgentBinding, ProjectAgentError,
-  projectAgentPublishKey, projectAgentRevisionKey, projectAgentScopeKey, projectAgentPrompt, PROJECT_QUICK_ACTIONS,
+  projectAgentPublishKey, projectAgentRevisionKey, projectAgentScopeKey, projectAgentPrompt, projectStageQuickActions,
   quickActionRequest, sendProjectFeedback, validateProjectAgentAccount, beginWriteRequest, decideWriteResult, needsScriptBody,
-  type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
+  parseWriteProgress, parseProjectAgentTopic, type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
 } from "./projectAgent.ts";
 import { setWorkDiscussionAvailable, setWorkDiscussionOpen, useWorkDiscussion } from "./workDiscussion";
+import { dockWidth, recordWorkStep, shouldStartWorkWriting, updateWorkTopic } from "./WorkModel";
+import { useWorkText } from "./workText";
+import { loadProjectContext, writingCheckPolicy } from "./projectContext";
+import { WorkStyleSuggestions } from "./WorkStyleSuggestions";
 import "./project-agent.css";
+import { selectPackaging } from "./packagingPicks";
+import { prepareWorkWorkspace } from "./workWorkspace";
 
 const copy = {
   en: {
@@ -30,9 +37,9 @@ const copy = {
     login: "Sign in to NexCut before opening this work's discussion.", workspace: "The creation space is unavailable. Go back and retry.",
     stale: "Discussion paused. Reopen to continue.", unavailable: "This discussion is unavailable. Try again.",
     admission: "Feedback was not accepted. Your text is kept; check the Agent model, pending approvals or error and retry.", failure: "Unable to open/send. Your feedback is kept. Try again.", busy: "Working…",
-    quick: { write: "Write script", speak: "Speak naturally", review: "Review", publish: "Titles & opening" }, quickLabel: "Quick polish",
+    quick: { angle: "Change angle", write: "Write script", speak: "Speak naturally", review: "Review", publish: "Titles & opening" }, quickLabel: "Quick polish",
     savePublish: "Save to Work", savedPublish: "Saved", publishCandidates: "Publishing text — not saved",
-    publishTitle: "Publishing text", titles: "Titles", covers: "Cover text", openings: "Openings", copy: "Copy", copied: "Copied",
+    unread: "New message", publishTitle: "Publishing text", titles: "Titles", covers: "Cover text", openings: "Openings", copy: "Copy", copied: "Copied",
   },
   zh: {
     feedback: "对当前文案的反馈", placeholder: "哪里需要调整？也可以只要求诊断…", send: "发送反馈", open: "AI 讨论", reopen: "打开讨论",
@@ -42,13 +49,14 @@ const copy = {
     login: "请先登录 NexCut，再打开此作品的讨论。", workspace: "创作空间暂不可用，请返回后重试。",
     stale: "讨论已暂停，请重新打开。", unavailable: "此讨论暂不可用，请重试。",
     admission: "反馈未被接受，已保留输入。请检查 Agent 模型、待审批事项或错误后重试。", failure: "打开或发送失败，反馈已保留，请重试。", busy: "处理中…",
-    quick: { write: "写文案", speak: "说人话", review: "体检", publish: "标题和开头" }, quickLabel: "一键精修",
+    quick: { angle: "换角度", write: "写文案", speak: "说人话", review: "体检", publish: "标题和开头" }, quickLabel: "一键精修",
     savePublish: "保存到作品", savedPublish: "已保存", publishCandidates: "发布文字 — 尚未保存",
-    publishTitle: "发布文字", titles: "标题", covers: "封面文字", openings: "开头", copy: "复制", copied: "已复制",
+    unread: "新消息", publishTitle: "发布文字", titles: "标题", covers: "封面文字", openings: "开头", copy: "复制", copied: "已复制",
   },
 };
 
 export interface ProjectAgentProps {
+  stage?: WorkStage;
   project: ContentProject;
   /** Current reference draft; sending resolves the latest persisted project/script again. */
   script?: ScriptDraft;
@@ -62,12 +70,20 @@ export interface ProjectAgentProps {
   onAdopt?: (revision: ProjectAgentRevision, publish: ProjectAgentPublish | null, check: ScriptCheckResult) => void;
   /** Transcript of the Work's reference video, for the copy check. */
   reference?: string;
+  command?: { id: number; action: ProjectQuickAction };
+  onCommandDone?: (id: number) => void;
 }
 
-export function ProjectAgent({ project, script, context, onRevision, writeInput, onAdopt, reference }: ProjectAgentProps) {
+export function ProjectAgent({ stage = "script", project, script, context, onRevision, writeInput, onAdopt, reference, command, onCommandDone }: ProjectAgentProps) {
   const { i18n } = useTranslation();
   const zh = i18n.language.startsWith("zh");
   const tx = copy[zh ? "zh" : "en"];
+  const wtx = useWorkText();
+  const [width, setWidth] = useState(420);
+  const commandSeen = useRef(0);
+  const openingFor = useRef("");
+  const suspended = useRef(false);
+  const pendingAction = useRef<{ action: ProjectQuickAction; before: Set<string>; topicTitle?: string; retried?: boolean } | null>(null);
   const workspace = useAppStore((state) => state.workspace?.remote ? null : normalizeProjectPath(state.workspace?.path));
   const runtimeError = useAppStore((state) => state.error);
   const activeId = useAppStore((state) => state.activeSessionId);
@@ -80,12 +96,13 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
   const setOpen = setWorkDiscussionOpen;
   const [bound, setBound] = useState<{ key: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, redraw] = useState(0);
   const mounted = useRef(false), epoch = useRef(0), locked = useRef(false), account = useRef<string | null>(null);
   const latest = useRef({ projectId: project.id, workspace, context });
   latest.current = { projectId: project.id, workspace, context };
-  const panel = useRef<HTMLElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const replaying = useRef(false), checking = useRef(false);
   const titleId = useId();
   const scope: ProjectAgentScope | null = accountId && workspace ? { accountId, workspacePath: workspace, projectId: project.id } : null;
@@ -97,6 +114,7 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
     let request = 0;
     const read = async () => {
       const token = ++request;
+      suspended.current = true;
       epoch.current++;
       account.current = null;
       flushSync(() => { setAccountId(null); setBound(null); });
@@ -119,7 +137,8 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
 
   useLayoutEffect(() => {
     epoch.current++;
-    setBound(null); setOpen(false); setError(null);
+    pendingAction.current = null;
+    setBound(null); setError(null);
   }, [project.id, workspace, accountId]);
   // The shell's panel button may open this Work's discussion only while the Work page is shown.
   useEffect(() => {
@@ -127,7 +146,7 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
     return () => setWorkDiscussionAvailable(false);
   }, []);
   useLayoutEffect(() => {
-    if (bound && activeId !== bound.id) { epoch.current++; setBound(null); }
+    if (bound && activeId !== bound.id) { suspended.current = true; epoch.current++; setBound(null); }
   }, [activeId, bound]);
 
   const guardFor = (captured: ProjectAgentScope, generation: number) => () => mounted.current
@@ -143,36 +162,70 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
 
   const showError = (value: unknown) => setError(value instanceof ProjectAgentError ? tx[value.code] : tx.failure);
   const act = async (send: boolean, preset?: string, action?: ProjectQuickAction) => {
+    if (send && project.writeRequest && project.writeRequest.status !== "failed") return;
     if (locked.current) return;
     if (!scope) { setError(accountId ? tx.workspace : tx.login); return; }
+    if (!send) openingFor.current = key;
     locked.current = true; setBusy(true); setError(null);
     const current = guardFor(scope, epoch.current), submitted = preset ?? "";
     try {
-      if (action === "write" && writeInput) beginWriteRequest(project.id, writeInput());
+      // Bind before arming the request: failed session/account admission cannot consume a write.
+      const openedId = await openProjectDiscussion(scope, current);
+      if (!current()) return;
+      if ((action === "write" || action === "speak") && writeInput) {
+        const currentProject = currentFactory().projects.find(item => item.id === project.id);
+        const currentScript = currentFactory().scripts.find(item => item.id === currentProject?.scriptId);
+        if (!currentProject) throw new ProjectAgentError("stale");
+        const loaded = await loadProjectContext(currentProject, currentScript, latest.current.context, current);
+        beginWriteRequest(project.id, { ...writeInput(), ...writingCheckPolicy(loaded) });
+        patchProject(project.id, { startWriting: false, writingStartedAt: new Date().toISOString() });
+        recordWorkStep(project.id, "script", "running", wtx.progress[0]);
+      }
+      if (action) pendingAction.current = { action, before: new Set(useAppStore.getState().messages.map(item => item.id)), topicTitle: currentFactory().projects.find(item => item.id === project.id)?.topicBrief?.title ?? project.topic ?? project.title };
       const id = send ? await sendProjectFeedback(scope, current, () => latest.current.context, submitted)
-        : await openProjectDiscussion(scope, current);
+        : openedId;
       if (!current()) return;
       setBound({ key, id }); setOpen(true);
-    } catch (value) { if (current()) showError(value); }
+    } catch (value) {
+      if (current()) {
+        showError(value);
+        const latestProject = currentFactory().projects.find(item => item.id === project.id);
+        if (send && latestProject?.writeRequest) {
+          patchProject(project.id, { writeRequest: { ...latestProject.writeRequest, status: "failed" } });
+          recordWorkStep(project.id, "script", "failed", tx.admission);
+        }
+      }
+    }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
   };
-  const close = () => { epoch.current++; setOpen(false); setBound(null); opener.current?.focus(); };
 
-  // Non-modal side panel: opening it (shell button, quick action or the card link) binds this
-  // Work's discussion once; closing suspends it as before. Drafts stay in the shared Composer.
-  const wasOpen = useRef(false);
+
+  // Work entry is visible by default. Binding a validated local session never prompts.
+  // Retry only on an explicit reopen or new owner; an error never loops admissions.
   useEffect(() => {
-    if (open && !wasOpen.current) {
-      wasOpen.current = true;
-      panel.current?.focus();
-      if (!liveRef.current) void act(false);
-    } else if (!open && wasOpen.current) {
-      wasOpen.current = false;
-      epoch.current++; setBound(null);
-    }
-    // act/live are read through refs; only the open transition matters here.
+    if (!open) { openingFor.current = ""; suspended.current = false; return; }
+    if (suspended.current) return;
+    if (!scope) { openingFor.current = ""; return; }
+    if (live) { openingFor.current = key; return; }
+    if (busy || openingFor.current === key) return;
+    openingFor.current = key;
+    void act(false);
+    // Admission captures the current owner, never a stale callback scope.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, key, live, busy]);
+  const prepareWorkspace = async (current: () => boolean) => {
+    setPreparing(true); setError(null);
+    try { await prepareWorkWorkspace(current); }
+    catch { if (current()) setError(tx.workspace); }
+    finally { if (mounted.current) setPreparing(false); }
+  };
+  useEffect(() => {
+    if (workspace || !accountId || useAppStore.getState().workspace?.remote) return;
+    let alive = true;
+    const id = project.id, owner = accountId;
+    void prepareWorkspace(() => alive && latest.current.projectId === id && account.current === owner);
+    return () => { alive = false; };
+  }, [workspace, accountId, project.id, tx.workspace]);
 
   // Existing Composer owns sending/drafts/approvals. Gate its explicit sends at the
   // account boundary, then replay that same UI action (never another prompt runtime).
@@ -204,6 +257,7 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
 
   // Shared Composer retains draft/admission/approval ownership; only context is scoped.
   const contextualPrompt = async (content: string) => {
+    pendingAction.current = null;
     if (!scope || !liveRef.current || !bound) throw new ProjectAgentError("stale");
     const current = guardFor(scope, epoch.current), id = bound.id;
     await validateProjectAgentAccount(scope, current);
@@ -211,7 +265,9 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
     const latestProject = currentFactory().projects.find(item => item.id === project.id);
     if (!current() || !liveRef.current || state.activeSessionId !== id || state.selectingSessionId || !latestProject) throw new ProjectAgentError("stale");
     const latestScript = currentFactory().scripts.find(item => item.id === latestProject.scriptId);
-    return { id, content: projectAgentPrompt(latestProject, latestScript, latest.current.context, content) };
+    const loaded = await loadProjectContext(latestProject, latestScript, latest.current.context, current);
+    await validateProjectAgentAccount(scope, current);
+    return { id, content: projectAgentPrompt({ ...latestProject, writeRequest: undefined }, latestScript, loaded, content) };
   };
   const sendFromComposer: AppState["sendPrompt"] = async (content, draft, target, accepted) => {
     try {
@@ -271,7 +327,7 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
   // The answer to this Work's pending write run is taken in without a click: a failed check
   // asks the same chat to fix only those problems once, the next answer is taken in as it is.
   const pendingWrite = project.writeRequest?.id;
-  const writeAnswer = pendingWrite ? candidates.find((revision) => revision.requestId === pendingWrite) : undefined;
+  const writeAnswer = pendingWrite ? [...candidates].reverse().find((revision) => revision.requestId === pendingWrite && !project.writeRequest?.handledMessageIds?.includes(revision.sourceMessageId)) : undefined;
   useEffect(() => {
     if (!writeAnswer || !scope || !live || !onAdopt) return;
     const handledKey = JSON.stringify(["write", projectAgentRevisionKey(scope, writeAnswer)]);
@@ -284,72 +340,166 @@ export function ProjectAgent({ project, script, context, onRevision, writeInput,
     if (decision.kind === "ignore") return;
     importProjectAgentRevision(handledKey, () => {
       if (decision.kind === "adopt") { onAdopt(writeAnswer, publish, decision.check); return; }
-      patchProject(project.id, { writeRequest: { ...latestProject.writeRequest!, retried: true } });
+      patchProject(project.id, { writeRequest: { ...latestProject.writeRequest!, retried: true, handledMessageIds: [...(latestProject.writeRequest?.handledMessageIds ?? []), writeAnswer.sourceMessageId] } });
     });
     if (decision.kind === "retry") {
       const current = guardFor(scope, epoch.current);
-      void sendProjectFeedback(scope, current, () => latest.current.context, decision.feedback).catch((value) => { if (current()) showError(value); });
+      void sendProjectFeedback(scope, current, () => latest.current.context, decision.feedback).catch((value) => {
+        if (current()) { showError(value); onAdopt(writeAnswer, publish, decision.check); }
+      });
     }
     // Runs once per finished answer; everything else is read fresh above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [writeAnswer?.sourceMessageId, live]);
 
-  return <div className="cf-project-agent" data-project-agent={project.id}>
-    <div className="cf-project-agent-quick" role="group" aria-label={tx.quickLabel}>
-      {PROJECT_QUICK_ACTIONS.filter((action) => action !== "write" || writeInput).map((action) => <Button key={action} size="sm" data-action={`project-quick-${action}`}
-        disabled={busy || (needsScriptBody(action) && !hasScript)} onClick={() => void act(true, quickActionRequest(action, zh), action)}>{tx.quick[action]}</Button>)}
-      <Button size="sm" variant="ghost" ref={opener} data-action="open-work-discussion" aria-pressed={open} disabled={busy}
-        onClick={() => { if (open) close(); else void act(false); }}>{tx.open}</Button>
-    </div>
-    {error && <p role="alert">{error}</p>}
-    {project.publishCopy?.platforms.length ? <PublishCopyView value={project.publishCopy} tx={tx} /> : null}
-    {open && createPortal(<aside className="cf-project-agent-panel cf-work-discussion" aria-labelledby={titleId} tabIndex={-1} ref={panel}
-      onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); close(); } }}>
-      <header><h2 id={titleId}>{tx.title}</h2><Button size="sm" variant="ghost" onClick={close}>{tx.close}</Button></header>
-      <div className="cf-project-agent-quick cf-work-discussion-quick" role="group" aria-label={tx.quickLabel}>
-        {PROJECT_QUICK_ACTIONS.filter((action) => action !== "write" || writeInput).map((action) => <Button key={action} size="sm" data-action={`panel-quick-${action}`}
-          disabled={busy || (needsScriptBody(action) && !hasScript)} onClick={() => void act(true, quickActionRequest(action, zh), action)}>{tx.quick[action]}</Button>)}
-      </div>
-      {error && <p className="cf-project-agent-notice" role="alert">{error}</p>}
-      {live && runtimeError && <p className="cf-project-agent-notice" role="alert">{runtimeError}</p>}
-      {live && bound ? <>
-        {onRevision && candidates.length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.candidates}>
-          {candidates.map((revision) => {
-            const imported = !!scope && isProjectAgentRevisionImported(projectAgentRevisionKey(scope, revision));
-            return <div key={revision.sourceMessageId}><span>{revision.title}</span><Button size="sm" disabled={imported} onClick={() => void add(revision)}>{imported ? tx.added : tx.add}</Button></div>;
-          })}
-        </div>}
-        {publishCandidates.length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.publishCandidates}>
-          {publishCandidates.map((publish) => {
-            const saved = !!scope && isProjectAgentRevisionImported(projectAgentPublishKey(scope, publish));
-            return <div key={`publish-${publish.sourceMessageId}`}><span>{tx.publishTitle} · {publish.platforms.map((item) => item.platform).join(" / ")}</span>
-              <Button size="sm" data-action="save-publish-copy" disabled={saved} onClick={() => void savePublish(publish)}>{saved ? tx.savedPublish : tx.savePublish}</Button></div>;
-          })}
-        </div>}
-        <div className="cf-project-agent-chat" onClickCapture={admitComposer} onKeyDownCapture={admitComposer}>
-          <SessionPane sessionId={bound.id} visible />
-          <Composer key={bound.id} onSendPrompt={sendFromComposer} onSteerPrompt={steerFromComposer} />
-        </div>
-      </> : <div className="cf-project-agent-suspended"><p>{busy ? tx.busy : tx.waiting}</p><Button onClick={() => void act(false)} disabled={busy}>{tx.reopen}</Button></div>}
-    </aside>, document.body)}
+  // A deliberate entry-point marker is consumed once, not on ordinary opens/remounts.
+  useEffect(() => {
+    if (!scope || busy || locked.current) return;
+    if (command && command.id !== commandSeen.current) {
+      commandSeen.current = command.id;
+      void act(true, quickActionRequest(command.action, zh), command.action);
+      onCommandDone?.(command.id);
+    } else if (shouldStartWorkWriting(project, script)) {
+      patchProject(project.id, { startWriting: false, writingStartedAt: new Date().toISOString(), activeStage: "script" });
+      void act(true, quickActionRequest("write", zh), "write");
+    }
+    // Only explicit command/account admission changes; ordinary renders must not send.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [command?.id, key, project.startWriting, script?.id, busy]);
+
+  const tail = live ? messages.filter(item => item.role === "assistant" && !item.parentToolCallId).at(-1) : undefined;
+  useEffect(() => {
+    if (!tail) return;
+    const current = currentFactory().projects.find(item => item.id === project.id);
+    if (!current?.writeRequest) return;
+    const progress = parseWriteProgress(tail.content, current.writeRequest.id);
+    if (!progress) return;
+    patchProject(project.id, { writeRequest: { ...current.writeRequest, progress: progress.step,
+      status: current.writeRequest.status === "failed" ? "failed" : progress.status === "waiting" ? "waiting" : "running", question: progress.question ?? current.writeRequest.question } });
+    recordWorkStep(project.id, "script", progress.status === "waiting" ? "waiting" : "running", progress.summary);
+    // Informational stream updates do not dispatch any action.
+  }, [tail?.content, open, project.id]);
+
+  // Explicit packaging/angle buttons adopt their own next result; ordinary chat stays a suggestion.
+  useEffect(() => {
+    const pending = pendingAction.current;
+    if (!pending || !live || running) return;
+    const fresh = messages.filter(item => !pending.before.has(item.id));
+    if (pending.action === "publish") {
+      const value = fresh.map(item => parseProjectAgentPublish(item, activeId ?? "", false)).find(Boolean);
+      if (value) {
+        const check = checkScript({ script: "", titles: value.platforms.flatMap(item => item.titles), covers: value.platforms.flatMap(item => item.covers) });
+        if (!check.ok && !pending.retried && scope) {
+          pendingAction.current = { ...pending, retried: true, before: new Set(messages.map(item => item.id)) };
+          const current = guardFor(scope, epoch.current);
+          const feedback = [zh ? "检查没过，只改这些包装项并返回 nexcut-publish：" : "Check failed. Fix only these packaging fields and return nexcut-publish:", ...check.issues.map(issue => describeScriptIssue(issue, zh))].join("\n");
+          void sendProjectFeedback(scope, current, () => latest.current.context, feedback).catch(value => { if (current()) showError(value); });
+          return;
+        }
+        patchProject(project.id, { publishCopy: { platforms: value.platforms }, scriptCheck: { ok: check.ok, issues: check.issues, at: new Date().toISOString() } });
+        pendingAction.current = null;
+      }
+    }
+    if (pending.action === "angle") {
+      const value = fresh.map(item => parseProjectAgentTopic(item, false)).find(Boolean);
+      if (value) {
+        const current = currentFactory().projects.find(item => item.id === project.id);
+        const title = current?.topicBrief?.title ?? current?.topic ?? current?.title;
+        if (title === pending.topicTitle) { updateWorkTopic(project.id, value); recordWorkStep(project.id, "topic", "done", value.summary); }
+        pendingAction.current = null;
+      }
+    }
+  }, [messages, running, live, activeId, project.id]);
+
+  useEffect(() => {
+    if (!live || !project.writeRequest || !tail || running) return;
+    if (tail.status === "aborted" || tail.error || tail.isError) {
+      const current = currentFactory().projects.find(item => item.id === project.id);
+      if (current?.writeRequest) patchProject(project.id, { writeRequest: { ...current.writeRequest, status: "failed" } });
+      recordWorkStep(project.id, "script", "failed", tx.failure);
+    }
+  }, [live, running, tail?.id, tail?.status, project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = event.clientX, initial = width, target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    const move = (e: PointerEvent) => setWidth(dockWidth(initial + start - e.clientX));
+    const done = () => { target.removeEventListener("pointermove", move); target.removeEventListener("pointerup", done); target.removeEventListener("pointercancel", done); };
+    target.addEventListener("pointermove", move); target.addEventListener("pointerup", done); target.addEventListener("pointercancel", done);
+  };
+  return <div className={`cf-project-agent ${open ? "is-open" : "is-collapsed"}`} data-project-agent={project.id}
+    style={{ "--work-chat-width": `${width}px` } as CSSProperties}>
+    {open ? <>
+      <div className="work-chat-resize" role="separator" aria-orientation="vertical" aria-label={tx.title} tabIndex={0}
+        aria-valuemin={300} aria-valuemax={720} aria-valuenow={width} onPointerDown={resize}
+        onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setWidth(dockWidth(width + (event.key === "ArrowLeft" ? 24 : -24))); } }} />
+      <aside id={`${titleId}-panel`} className="cf-project-agent-panel cf-work-discussion" aria-label={tx.title} tabIndex={-1} ref={panel}>
+        {error && <p className="cf-project-agent-notice" role="alert">{error}</p>}
+        {live && runtimeError && <p className="cf-project-agent-notice" role="alert">{runtimeError}</p>}
+        {project.writeRequest ? <div className="work-run-card" role="status"><ol>{wtx.progress.map((label, index) => <li key={label} data-active={index + 1 === (project.writeRequest?.progress ?? 1)}>{index + 1}. {label}</li>)}</ol>
+          {project.writeRequest.question ? <p>{project.writeRequest.question}</p> : null}
+          {project.writeRequest.status === "failed" ? <Button size="sm" onClick={() => void act(true, quickActionRequest("write", zh), "write")}>{wtx.retry}</Button> : null}</div> : null}
+        {live && bound ? <>
+          {onRevision && candidates.filter(item => !item.requestId).length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.candidates}>
+            {candidates.filter(item => !item.requestId).map(revision => {
+              const imported = !!scope && isProjectAgentRevisionImported(projectAgentRevisionKey(scope, revision));
+              return <div key={revision.sourceMessageId}><span>{revision.title}</span><Button size="sm" disabled={imported} onClick={() => void add(revision)}>{imported ? tx.added : tx.add}</Button></div>;
+            })}
+          </div>}
+          {publishCandidates.length > 0 && <div className="cf-project-agent-candidates" aria-label={tx.publishCandidates}>
+            {publishCandidates.map(publish => {
+              const saved = !!scope && isProjectAgentRevisionImported(projectAgentPublishKey(scope, publish));
+              return <div key={`publish-${publish.sourceMessageId}`}><span>{tx.publishTitle}</span><Button size="sm" data-action="save-publish-copy" disabled={saved} onClick={() => void savePublish(publish)}>{saved ? tx.savedPublish : tx.savePublish}</Button></div>;
+            })}
+          </div>}
+          {script?.styleName && scope && !running ? <WorkStyleSuggestions key={`${scope.accountId}:${project.id}:${script.styleName}`} name={script.styleName} projectId={project.id} accountId={scope.accountId} messages={messages} /> : null}
+          <div className="cf-project-agent-chat" onClickCapture={admitComposer} onKeyDownCapture={admitComposer}>
+            <SessionPane sessionId={bound.id} visible />
+            {projectStageQuickActions(stage).length > 0 && <div className="cf-project-agent-quick cf-work-discussion-quick" role="group" aria-label={tx.quickLabel}>
+              {projectStageQuickActions(stage).map(action => {
+                const Icon = { angle: IconRefresh, speak: IconMic, review: IconListChecks, publish: IconTextSelect }[action];
+                return <Button key={action} size="sm" data-action={`project-quick-${action}`} disabled={busy || running || (needsScriptBody(action) && !hasScript)} onClick={() => void act(true, quickActionRequest(action, zh), action)}><Icon size={14} aria-hidden />{stage === "cover" ? wtx.coverText : tx.quick[action]}</Button>;
+              })}
+            </div>}
+            <Composer key={bound.id} onSendPrompt={sendFromComposer} onSteerPrompt={steerFromComposer} />
+          </div>
+        </> : <div className="cf-project-agent-suspended"><p>{busy || preparing ? tx.busy : !accountId ? tx.login : !workspace ? tx.workspace : tx.waiting}</p><Button onClick={() => {
+          suspended.current = false;
+          if (!workspace && accountId) { const owner = accountId, id = project.id; void prepareWorkspace(() => mounted.current && account.current === owner && latest.current.projectId === id); }
+          else void act(false);
+        }} disabled={busy || preparing || !accountId}>{wtx.retry}</Button></div>}
+      </aside>
+    </> : null}
   </div>;
+
 }
 
 /** Saved per-platform publishing text: collapsed by default, each line copyable. */
-function PublishCopyView({ value, tx }: { value: PublishCopy; tx: (typeof copy)["zh"] }) {
+export function PublishCopyView({ value, tx, projectId }: { value: PublishCopy; tx?: (typeof copy)["zh"]; projectId?: string }) {
+  const { i18n } = useTranslation();
+  tx = tx ?? copy[i18n.language.startsWith("zh") ? "zh" : "en"];
   const [copied, setCopied] = useState<string | null>(null);
+  const [pickError, setPickError] = useState(""), [picking, setPicking] = useState(false), [picked, setPicked] = useState("");
+  const choose = async (platform: string, field: "titles" | "openings", text: string) => {
+    if (!projectId || picking) return; setPicking(true); setPickError("");
+    try { await selectPackaging(projectId, platform, field, text); setPicked(`${platform}:${field}:${text}`); }
+    catch (value) { setPickError(value instanceof Error ? value.message : String(value)); }
+    finally { setPicking(false); }
+  };
   const copyText = (text: string) => {
     void navigator.clipboard?.writeText(text).then(() => setCopied(text)).catch(() => {});
   };
   const groups: Array<["titles" | "covers" | "openings", string]> = [["titles", tx.titles], ["covers", tx.covers], ["openings", tx.openings]];
   return <details className="cf-publish-copy" data-publish-copy>
     <summary>{tx.publishTitle} · {value.platforms.map((item) => item.platform).join(" / ")}</summary>
+    {pickError && <p role="alert">{pickError}</p>}
     {value.platforms.map((platform) => <section key={platform.platform}>
       <strong>{platform.platform}</strong>
       {groups.map(([field, label]) => platform[field].length ? <div key={field} className="cf-publish-copy-group">
         <span>{label}</span>
         <ul>{platform[field].map((text, index) => <li key={`${field}-${index}`}>
           <p>{text}</p>
+          {projectId && field !== "covers" && <Button size="sm" disabled={picking} data-action="select-packaging" onClick={() => void choose(platform.platform, field, text)}>{picked === `${platform.platform}:${field}:${text}` ? (i18n.language.startsWith("zh") ? "已选择 · 待确认偏好" : "Selected · preference pending") : (i18n.language.startsWith("zh") ? "选择并记录信号" : "Select & record signal")}</Button>}
           <Button size="sm" variant="ghost" data-action="copy-publish-text" onClick={() => copyText(text)}>{copied === text ? tx.copied : tx.copy}</Button>
         </li>)}</ul>
       </div> : null)}

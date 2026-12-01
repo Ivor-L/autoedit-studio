@@ -8,6 +8,8 @@ upstream PI-Desktop has no equivalent.
 
 ## Navigation
 
+Historical navigation below is superseded where explicitly noted by the December 2026 iteration contract.
+
 The sidebar shows three NexCut entries under New task:
 
 | Entry | Opens | Notes |
@@ -927,3 +929,225 @@ but omit Save to Work/Open Work and spent-credit rows. Existing Work association
 server charge/refund records are not removed. Conversation artifact saving/explicit
 confirmation, source ASR authorization, billing/admission and all actual task states
 remain unchanged; this is not a free-generation or automatic-retry policy change.
+
+## December 2026 iteration contract
+
+This section supersedes the earlier single project grid, three-column Work page,
+remote interactive script generation and original-title-as-idea descriptions.
+It is a source candidate, not a deployment announcement. See the
+[implementation plan](../../20261201-iteration-implementation-plan.md) and
+[verification matrix](../../20261201-iteration-verification.md).
+
+### Profiles and intentional entry
+
+A maximum of five creator profiles share account-owned reusable assets but isolate
+recommendations, inspirations, calendar, automation, Works and memory. Historical
+untagged data maps only to the account's default profile; foreign ownership never
+migrates. The default profile preserves Xiaoyi's shared source/consent configuration.
+The three-step wizard requires only name and direction; baseline save is free and
+immediately usable. Enhancement is optional, separately quoted by existing stages,
+server-durable and revision-fenced. Only verified own homepage corpus or explicitly
+confirmed own text enters local style distillation. Its result is a new local asset,
+explicitly attached and locally distilled; a server receipt alone is not a style.
+
+A short sentence creates a saved idea, long pasted prose creates an existing-script
+Work, copied share text extracts its URL, and local-video intake creates an owned
+recording Work without inventing a script or authorizing production. Opening a Work
+is inert. Only Do this / Start creation consumes a durable one-shot writing marker.
+
+### Topic board and references
+
+The Work library is a Todo / Doing / Done board. Source/recommendation/calendar/origin
+identities deduplicate against existing Works. Manual completion and archive are
+additive; done timestamps persist. Failed tasks remain inspectable. Similarity warns
+without blocking, with keyword overlap fallback; recommendation exclusions include
+recent owned work. Calendar production retains its explicit cap/quote/consent flow.
+
+Ready breakdown topics, never the original third-party title, become structured
+briefs. Requirements start empty and remain separate from title/angle/audience/
+evidence. One reference supports topic / structure / close modes; all facts remain
+untrusted evidence. Complete model paragraph mappings are bound to exact script and
+reference snapshots; stale mappings are discarded. Proportional fallback is clearly
+labelled a structural guide, not factual or semantic verification. Reference editing
+prefill chooses only supported existing presets, never fictitious engine options,
+and never overwrites explicit user choices or arms paid editing.
+
+Pasted links directly admit a durable backend breakdown. GET/render never authorizes
+new charges. Completed stages replay; uncertain receipts are observed/reconciled,
+not blindly resubmitted. Missing text requires supplementation, not title inference.
+Optional visual analysis uses a separate current quote and confirmation, actual scene
+measurements and sampled-frame evidence. A source's actual credits are shown.
+
+### Work and local writing
+
+Six stages are Topic → Script → Presenter → Edit → Cover → Publish. Steps retain
+status and relay summaries; next-stage selection is derived from real task state.
+The discussion docks beside the workspace, resizes and collapses without overlaying
+it; unread responses remain visible. Quick actions and ordinary conversation share
+the Work's real local Agent, selected model and normal permission/approval semantics.
+Questions do not block a full first draft. Buttons explicitly request/adopt their
+own result; ordinary conversational revisions become options until selected.
+
+At send time, latest owned stage contexts, four writing DNA fields, kept scoped rules
+and weighted sample references are loaded. Visual/material DNA is excluded from prose.
+The shared local writing skill sequences angle, prose, flow/AI diagnosis, targeted
+repair, platform packaging and deterministic checks. The plugin and App check the
+same rules: duration ±10%, confirmed avoid terms before catchphrase exemptions,
+reference overlap/copied sentences, titles and covers (maximum 3 lines × 6 characters).
+The App allows at most one automatic targeted repair; residual issues remain visible.
+
+My recording supports independent transcription: read-only quote, explicit admission,
+durable operation before POST and GET-only recovery. Only real ASR provenance may fill
+owned text; storyboard `said` is never a transcript. If the user edits while waiting,
+ASR is retained as a candidate. Edit and transcription retain independent state.
+Only managed, ready engine routes can use Main's private owner capability; renderer
+never sees its credential. Current intake bounds are 300 seconds / 256 MiB for ASR.
+Cover uses real frames, supported ratios and text; export does not publish externally.
+
+### Learning and calendar snapshot
+
+Owned scripts/recordings and substantially edited AI drafts are distinct. Editor mode
+changes never erase AI provenance: unchanged/lightly edited generated text does not
+enter owned corpus, and AI admission requires exact edit ratio ≥30%. More than 5%
+accepted edits may yield observed rules; three same-platform works suggest confirmation.
+Explicit lasting-preference cards require a user click. Version choices retain their
+chosen/rejected pair without converting either AI option into owned corpus.
+
+The style library owns corpus, DNA, per-rule adjustments, version history and rollback.
+Five fresh samples and seven elapsed days make idle incremental distillation eligible;
+its durable admission prevents duplicate calls, and a preview requires adoption.
+Title/opening picks create profile packaging observations, not permanent preferences.
+Selecting an opening changes only the first paragraph and rejects stale in-flight edits.
+
+Calendar remains server-owned. An explicit preview/confirm action uploads only four
+writing DNA fields, up to five bounded sample texts, kept rules, literal allow terms
+and an available measured speaking rate. Never upload filesystem paths or visual DNA.
+Historical raw samples are labelled historical preview data, not silently admitted
+learning corpus. Later local changes require a new snapshot. Calendar freezes the
+snapshot/reference, uses one draft and the same Python check rules plus one repair.
+
+### Publication, review and outcomes
+
+No automatic platform publishing/login. Publication records retain platform, URL,
+time, sponsorship, series/type, attribution and user-declared external factors.
+Manual/public/screenshot snapshots keep absent distinct from zero. Public provenance
+is not relabelled manual; OCR preview requires confirmation before saving. Paid fetch,
+OCR and interpretation use separate configured keys and stable operations.
+
+Comparison uses the same profile/platform/type/window/series/sponsorship cohorts,
+median and P75. Fewer than three samples produces data only; four are needed for review
+memory promotion. Six outcomes offer explicit non-destructive actions: next series,
+new packaging, pillar suggestion, platform version, stop and insufficient samples.
+An owned scale review can explicitly save a final-script template through the same
+priced durable breakdown pipeline; only a ready template becomes a reference.
+
+Free, revisioned Work summaries upload completion and known task intervals, never
+script/video. Parallel intervals are unioned. Unknown time remains unknown; summaries
+report synced-project coverage. Summary failure does not block GET-only notices.
+Weekly notices use backend previous-UTC-week identities; local completions are bounded
+to that week. Paid weekly interpretation requires a click and at most one experiment.
+Breakdown/metrics/weekly outcomes reuse durable unread/native notice infrastructure,
+strict typed IDs and exact targets. Deleted/changed profile targets cannot route into
+another profile. Existing edit outcomes remain silent.
+
+### Release qualification
+
+Offline mocks prove boundaries and workflow, not provider quality. The §6.6 multi-model
+blind comparison, paid supplier/media qualification and isolated PostgreSQL/human schema
+review remain explicit gates. No push, migration, worker activation or release is implied.
+
+### Retained primary-flow corrections
+
+The sidebar account row exposes the existing live balance even before hover; the account
+card still owns top-up/profile/sign-out. Null/offline balance is unknown, not zero. The
+calendar opens in Week view; Previous/Next are explicitly Previous week/Next week or
+Previous month/Next month. Month remains available. No scheduling/production authorization
+changes. Independent smart-edit tasks use safe actual account identity and default-only
+legacy mapping; unrelated/unknown ownership never appears in a profile's board.
+
+Confirmed ASR records can suggest measured chars/second (including pauses). This never
+changes profile settings automatically: the user explicitly confirms the measured rate.
+Interactive writing and explicit calendar snapshots then use that profile rate, while
+avatar writing keeps 4.87 chars/second. An unselected transcript is a candidate only and
+cannot change current-script learning provenance. Adopted AI drafts carry their exact
+baseline independent of display title; old same-title versions do not fabricate edits.
+
+## Installed-screen UI correction (2026-12-01)
+
+This later explicit user correction supersedes the iteration sidebar picker, library
+search/type/archive filters and library local-video intake presentation. Profiles is a
+standalone primary navigation module with asset-style cards, current profile identity,
+New profile, View/edit and Switch profile. Viewing/editing does not change active scope;
+only explicit switch (or the existing deliberate new-profile completion) changes it.
+Legacy dropdown/manage/plus controls no longer occupy the sidebar header.
+
+Works keeps Todo/Doing/Done and owned exact task/source identities, but removes the
+library search, All/Avatar/Smart-edit and Archived selectors, and the library video drop
+zone/button. Video editing remains in Smart edit; Work-level recording/ASR is retained.
+Compact type/status chips never stretch like progress bars. The text/link idea composer
+has reserved layout space and cannot cover card actions. No extra paid authorization.
+
+Work Script is editor-first: visible title, compact steps, central readable prose,
+collapsible optional writing requirements/style/duration, secondary polishing actions and
+clear write/next controls. The real bound discussion remains non-overlay, resizable and
+collapsible with shared model selection/Composer. Layout changes never auto-run prompts,
+apply ordinary-chat revisions, publish or discard unsaved text. Verify en/zh light/dark
+1280/390 geometry, keyboard and representative creation/switch/adoption flows. See
+[correction plan](../../20261201-ui-correction-plan.md).
+
+
+## Follow-up guided simplification (2026-12-01)
+
+Latest user feedback supersedes the preceding manual board actions, duplicate discussion
+button, profile-wide giant editing form and full-width input footer.
+
+- Factory never loads/displays standalone Smart edit jobs. Smart edit stays independent.
+  Cards use one whole-card native keyboard/pointer action to inspect their exact detail.
+  No type badges, start/complete/archive controls or drag-to-change-status. The stage badge
+  and column derive actual production progress, not a viewed tab or legacy manual flag.
+- Work discussion starts open; only existing shell top-right panel toggle changes visibility.
+  No extra AI discussion/open/close button. Content title/back/delete stay in a compact left
+  header, never above the discussion. Existing session/model/draft/approval and scope safety
+  stay authoritative. Opening can prepare a local session, never submit a model request.
+- Topic initial surface asks one sentence. Reference/angle/audience/outline/evidence details
+  are optional and collapsed, retain typed values/provenance, and never gate continuation
+  beyond the topic. Materials are a separate optional disclosure. AI angle assistance is an
+  explicit model send, never an automatic fill of invented facts.
+- Profile card click opens readable grouped detail, not input controls. Edit explicitly enters
+  prefilled four-step guidance: basics/platform choices/stage; optional per-platform homepages;
+  intent/direction/goal/format choices; tone/style/boundaries. Only name/direction required.
+  View/edit never switch identity; separate explicit Switch does. Omitted automation quotas,
+  presenter/edit defaults and memory/enhancement form controls remain stored unchanged.
+- The idea/link input floats above the list as a standalone rounded box, with no full-width
+  bottom plate or divider. Its measured height reserves scroll-tail clearance so the last
+  card is reachable. Pointer focus has no dark outline; keyboard focus retains a subtle cue.
+  Existing IME, Enter/Shift+Enter, input classification and single-flight admission remain.
+
+
+### Final topic/output and copy clarification
+Topic has exactly one sentence field. No hidden audience/goal/outline/evidence/reference
+form. Explicit Agent generation supplements it; a chosen breakdown topic directly supplies
+the output card. Preserve typed provenance storage, never fabricate facts. Editing the sentence
+invalidates the previous completed-topic output; a late Agent result cannot overwrite that edit.
+Topic, script, presenter, edit and cover use shared surfaced input/output plates; actions are
+in the input plate's normal flow, never a persistent viewport footer. Output cards show real
+results/previews or a minimal empty state. Responsive stacking preserves access beside chat.
+Remove tutorial descriptions, repetitive hints and page subtitles; retain field names, choices,
+necessary errors and explicit paid consent. This supersedes earlier optional topic disclosures,
+collapsed script settings and fixed-footer geometry requirements.
+
+Sidebar credits sit below the name, left-aligned with the name. Completed workflow stages use
+a check, stronger text and neutral secondary surface (no green); active retains a distinct outline and idle
+stages stay subdued. Both treatments remain readable in light/dark and narrow layouts.
+
+Factory production-status badge is the last card row, not above the title. Topic output has no
+completion badge. Profile create/edit shows step labels once in progress navigation, with no
+duplicate step heading beneath it. Account-stage choices fit their labels, never a full-width bar.
+
+Work chat has no visible discussion heading. Four icon-labelled quick actions (angle, natural
+speech, review, titles/opening) sit between transcript and Composer; no duplicate Write script
+shortcut. The input-side main Write action remains authoritative.
+
+Quick actions are stage-specific: topic→angle; script→natural speech/review; presenter/edit→none;
+cover→cover text; publish→titles/opening. They remain above Composer and never send on stage
+changes. The same shared Agent/permissions and explicit action routing remain authoritative.

@@ -8,6 +8,7 @@ const count = (html, text) => html.split(text).length - 1;
 
 test("content factory pages render their first frame in zh and en", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   // Every network call fails: the first frame must not depend on the cloud.
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
@@ -37,7 +38,7 @@ test("content factory pages render their first frame in zh and en", async (t) =>
   const styles = page("styles");
   assert.match(styles, /id="nexcut-hub-tab-styles"[^>]*aria-selected="true"[^>]*>写作风格<\/button>[\s\S]*新建风格/);
   assert.ok(styles.includes('aria-label="打开风格文件夹"'));
-  assert.match(inspiration, /data-section="projects"[\s\S]*data-project-grid[\s\S]*cf-library-dock[\s\S]*cf-composer/);
+  assert.match(inspiration, /data-topic-board[\s\S]*data-board-column="todo"[\s\S]*cf-library-dock[\s\S]*cf-composer/);
   for (const language of ["zh-CN", "en"]) {
     const html = page("inspiration", language);
     assert.doesNotMatch(html, /data-add-project-card|focus-project-input|cf-project-add-button/);
@@ -52,6 +53,7 @@ test("content factory pages render their first frame in zh and en", async (t) =>
 
 test("smart edit and factory share text-only rough-cut and material options without source hints", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { EditPage } = await ssr.load("/src/features/autoedit/AutoeditPages.tsx");
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   const { useAutoeditText } = await ssr.load("/src/features/autoedit/text.ts");
@@ -59,7 +61,7 @@ test("smart edit and factory share text-only rough-cut and material options with
   ssr.store.resetFactoryForTests({
     version: 1,
     scripts: [{ id: "s-options", title: "", body: "Hello", projectId: "p-options", updatedAt: at }],
-    projects: [{ id: "p-options", title: "Options", scriptId: "s-options", createdAt: at }],
+    projects: [{ id: "p-options", title: "Options", scriptId: "s-options", activeStage: "edit", createdAt: at }],
   });
   ssr.store.setFactoryFocus({ projectId: "p-options" });
   for (const lng of ["zh-CN", "en"]) {
@@ -84,8 +86,9 @@ test("smart edit and factory share text-only rough-cut and material options with
   }
 });
 
-test("a project page runs the whole flow: idea, script, presenter, edit", async (t) => {
+test("a legacy reference project opens topic review within the six-stage workspace", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
   ssr.store.resetFactoryForTests({
@@ -97,29 +100,16 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
   assert.ok(!html.includes('id="nexcut-hub-tab-'), "a project page has no hub tabs");
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
-  const steps = [...html.matchAll(/data-step="(\w+)"/g)].map((match) => match[1]);
-  assert.deepEqual(steps, ["script", "presenter", "edit"]);
-  // A Work with a chosen AI script opens on step two (挑方案): the request shrinks to one line.
-  assert.match(html, /data-script-step="choose"/);
-  assert.ok(!html.includes("data-script-requirement") && html.includes('data-action="edit-script-request"'), "request folded with 修改要求");
-  assert.match(html, /cf-step done [^"]*" data-step="script"/);
-  assert.ok(html.includes("大家好啊。</p>"), "chosen AI script appears as a selected option");
-  assert.match(html, /data-action="select-script-version"/);
-  assert.ok(!html.includes('aria-label="正文" placeholder='), "AI mode has no body input");
-  assert.ok(html.includes("5 字 · 约 1 秒"));
-  for (const label of ["写作风格", "目标时长", "生成几版"]) assert.ok(!html.includes(`>${label}<`), `${label} stays in step one`);
-  for (const label of ["数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
-    assert.ok(html.includes(label), label);
-  }
-  assert.ok(!html.includes('<input aria-label="标题"'), "the project name replaces the editable script title");
-  assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for the avatar list");
-  assert.ok(!html.includes("普通话") && !html.includes("上传一段声音"), "the avatar speaks Mandarin with its own voice");
-  assert.ok(html.includes("cf-video-slot"), "an empty frame marks where the final cut appears");
-  for (const label of ["<strong>口播</strong>", "<strong>数字人视频</strong>", "<strong>剪辑成片</strong>", 'data-action="new-avatar"']) assert.ok(html.includes(label), label);
+  const steps = [...html.matchAll(/data-work-stage="(\w+)"/g)].map(match => match[1]);
+  assert.deepEqual(steps, ["topic", "script", "presenter", "edit", "cover", "publish"]);
+  assert.match(html, /data-active-work-stage="topic"/, "legacy foreign title is not silently accepted as our topic");
+  assert.match(html, /data-project-agent="p1"/, "one docked project discussion remains mounted");
+  assert.doesNotMatch(html, /data-step="script"|data-script-step="choose"/, "legacy simultaneous columns are replaced by real stages");
 });
 
-test("a project started from one sentence expands it; the avatar can be picked before the script", async (t) => {
+test("a one-sentence project opens local writing with empty additional requirements", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
   ssr.store.resetFactoryForTests({
@@ -129,16 +119,16 @@ test("a project started from one sentence expands it; the avatar can be picked b
   });
   ssr.store.setFactoryFocus({ projectId: "p2" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.ok(!html.includes('data-step="inspiration"'), "no separate duplicate topic plate");
-  assert.match(html, /aria-label="灵感\/创作要求"[^>]*>AI 口播三步走<\/textarea>/, "topic prefills the single combined input");
-  assert.equal((html.match(/data-script-requirement/g) ?? []).length, 1, "one creative brief field");
-  assert.ok(!/<button[^>]*disabled=""[^>]*><svg(?:(?!<button)[\s\S])*<\/svg> AI 生成/.test(html), "the sentence is enough to generate");
-  assert.match(html, /cf-step missing " data-step="presenter"/, "no script yet: the avatar column stays open");
-  assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for a script");
+  assert.match(html, /data-active-work-stage="script"/, "one-sentence topic advances to script stage");
+  assert.match(html, /data-script-requirement[^>]*><\/textarea>/, "additional requirements start empty, not a copy of topic");
+  assert.equal((html.match(/data-script-requirement/g) ?? []).length, 1);
+  assert.match(html, /data-action="work-write-script"/, "writing is issued through the docked local agent");
+  assert.doesNotMatch(html, /data-action="submit-presenter"/, "presenter controls belong to their own stage");
 });
 
-test("projects list every project as a card with its four-step progress", async (t) => {
+test("topic board derives doing and done from existing project pipeline progress", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
   ssr.store.resetFactoryForTests({
@@ -152,16 +142,17 @@ test("projects list every project as a card with its four-step progress", async 
     ],
   });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
-  assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2, "projects use the idea card");
-  assert.match(html, /data-project="p2" data-stage="presenter"[\s\S]*?cf-stage-cover running/, "no media yet: the icon of the step it is at");
-  assert.ok(html.includes('src="http://127.0.0.1:47321/files/e1.mp4"'), "a finished project previews its cut from cache");
-  assert.equal(count(html, 'data-state="done"'), 4, "p1: all four; p2: none yet");
-  assert.equal(count(html, 'data-state="running"'), 1, "p2's presenter job is still loading");
-  assert.equal(count(html, 'aria-label="删除"'), 2, "every card can be deleted (with confirmation)");
+  assert.equal(count(html, 'data-topic-card="project:'), 2);
+  assert.match(html, /data-board-column="doing"[\s\S]*?data-topic-card="project:p2"/);
+  assert.match(html, /data-board-column="doing"[\s\S]*?data-topic-card="project:p1"/);
+  assert.doesNotMatch(html, /data-board-column="done"[\s\S]*?data-topic-card="project:p1"/, "editing output is not full publication completion");
+  assert.ok(html.includes("第一条") && html.includes("第二条"));
+  assert.equal(count(html, ">归档</button>"), 0, "cards derive state automatically without manual actions");
 });
 
-test("manual sources and projects share one grid, without duplicates or an extra idea section", async (t) => {
+test("manual sources and projects share one board without duplicate origins", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   const { projectEntries } = await ssr.load("/src/features/content-factory/ProjectsPage.tsx");
   const shared = await ssr.load("/src/features/content-factory/shared.ts");
@@ -180,15 +171,16 @@ test("manual sources and projects share one grid, without duplicates or an extra
   assert.equal(entries[0].project.id, "p1");
   assert.equal(entries[1].source.id, "i2");
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
-  assert.equal(count(html, 'class="cf-card cf-idea cf-project-card"'), 2);
-  assert.equal(count(html, 'data-inspiration="i1"'), 1, "linked source is shown once");
-  assert.match(html, /data-inspiration="i2"[^>]*data-stage="script"/, "unlinked manual source is a script-stage project entry");
-  assert.ok(!html.includes("未选用的雷达结果"), "unselected radar sources do not enter projects");
-  assert.ok(!html.includes('<h2>灵感</h2>') && !html.includes('data-action="new-project"'));
+  assert.equal(count(html, 'data-topic-card='), 2);
+  assert.equal(count(html, 'data-topic-card="project:p1"'), 1);
+  assert.match(html, /data-board-column="todo"[\s\S]*data-topic-card="inspiration:i2"/);
+  assert.ok(!html.includes("未选用的雷达结果"), "historical radar is not implicitly admitted or billed");
+  assert.doesNotMatch(html, /data-action="new-project"|data-project-grid/);
 });
 
 test("writing style cards open details directly, with local actions only in the detail header", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { StylesPage } = await ssr.load("/src/features/content-factory/StylesPage.tsx");
   const { StyleDetail } = await ssr.load("/src/features/content-factory/StyleDetail.tsx");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
@@ -208,6 +200,7 @@ test("writing style cards open details directly, with local actions only in the 
 
 test("radar opens as management cards; forms are only opened on request", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { RadarPanel } = await ssr.load("/src/features/content-factory/RadarPanel.tsx");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
   const shared = await ssr.load("/src/features/content-factory/shared.ts");
@@ -242,6 +235,7 @@ test("radar opens as management cards; forms are only opened on request", async 
 
 test("cloud failures render as one inline line; login gets the sign-in hint", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ErrorNote, errorText } = await ssr.load("/src/features/content-factory/FactoryParts.tsx");
   const { CloudError } = await ssr.load("/src/features/content-factory/cloud.ts");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
@@ -253,20 +247,21 @@ test("cloud failures render as one inline line; login gets the sign-in hint", as
   assert.equal(ssr.render(createElement(ErrorNote, { error: null, tx: zh })), "");
 });
 
-test("我有文案 shows only the pasted script; a script written before the switch opens that way", async (t) => {
+test("the script stage preserves pasted original text without a duplicate writing mode", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
   ssr.store.resetFactoryForTests({
     version: 1,
     scripts: [{ id: "s3", title: "", body: "我自己写的稿子。", projectId: "p3", updatedAt: at }],
-    projects: [{ id: "p3", title: "自带文案", createdAt: at, scriptId: "s3", topic: "自带文案" }],
+    projects: [{ id: "p3", title: "自带文案", activeStage: "script", createdAt: at, scriptId: "s3", topic: "自带文案" }],
   });
   ssr.store.setFactoryFocus({ projectId: "p3" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.match(html, /id="cf-script-mode-own"[^>]*aria-checked="true"/, "a script that already has text opens as 我有文案");
+  assert.match(html, /data-work-script/, "the script stage owns an editable original document");
   assert.ok(html.includes("我自己写的稿子。</textarea>"));
-  for (const label of ["写作风格", "目标时长", "生成几版", "在对话里写"]) assert.ok(!html.includes(label), `no ${label}`);
+  assert.doesNotMatch(html, /cf-script-mode-own|生成几版/, "no duplicate AI/own mode or version count controls");
   const model = await ssr.load("/src/features/content-factory/contentModel.ts");
   assert.equal(model.scriptMode({ body: "" }), "ai");
   assert.equal(model.scriptMode({ body: "有字" }), "own");
@@ -275,6 +270,7 @@ test("我有文案 shows only the pasted script; a script written before the swi
 
 test("the avatar column shows at most six; past that, five (the chosen one among them) and 更多", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { shownAvatars } = await ssr.load("/src/features/content-factory/PresenterForm.tsx");
   const list = (n) => Array.from({ length: n }, (_, index) => ({ id: `a${index + 1}` }));
   const ids = (value) => value.shown.map((item) => item.id);
@@ -288,57 +284,46 @@ test("the avatar column shows at most six; past that, five (the chosen one among
 
 test("existing local projects render without remote skeletons on first entry", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   ssr.store.resetFactoryForTests({ version: 1, scripts: [], projects: [{ id: "local", title: "Already here", createdAt: "2026-11-26" }] });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "inspiration" }));
-  assert.ok(html.includes("Already here") && html.includes('data-project="local"'));
+  assert.ok(html.includes("Already here") && html.includes('data-topic-card="project:local"'));
   assert.ok(!html.includes("cf-skel-card") && !html.includes("data-inspirations-loading"));
 });
 
 
-test("AI script first frame offers settings without a body editor; manual mode alone edits text", async (t) => {
+test("writing first frame separates optional requirements and editable original text", async (t) => {
   const ssr = await contentFactorySsr(t);
+  await ssr.setupProfile();
   const { ScriptEditor } = await ssr.load("/src/features/content-factory/ScriptEditor.tsx");
   const { factoryText } = await ssr.load("/src/features/content-factory/text.ts");
   for (const lng of ["en", "zh-CN"]) {
     const tx = factoryText(lng), draft = { id: "ai-empty", title: "Topic", body: "", mode: "ai", updatedAt: at };
     const html = ssr.render(createElement(ScriptEditor, { draft, topic: "Source topic", styleNames: [], tx }), lng);
-    assert.ok(html.includes("data-ai-script-editor") && html.includes('data-action="generate-script"'));
-    assert.ok(!html.includes(tx.writeInChat), "AI writing does not offer a separate chat entry");
-    assert.ok(html.includes("cf-script-settings"), "setup owns a naturally sized card");
-    assert.ok(!html.includes(`aria-label="${tx.scriptBody}"`) && !html.includes("data-script-options"));
-    assert.equal((html.match(/<textarea/g) ?? []).length, 1, "only the generation requirement is editable");
-    const restored = ssr.render(createElement(ScriptEditor, { draft: { ...draft, body: "Chosen earlier" }, topic: "Topic", styleNames: [], tx }), lng);
-    assert.ok(restored.includes("Chosen earlier") && restored.includes('aria-pressed="true"'));
-    const manual = ssr.render(createElement(ScriptEditor, { draft: { ...draft, mode: "own", body: "My script" }, topic: "Topic", styleNames: [], tx }), lng);
+    assert.ok(html.includes("data-work-script") && html.includes('data-action="project-quick-review"'));
+    assert.ok(!html.includes("data-action=\"generate-script\""), "paid cloud script entry is gone");
+    assert.match(html, /aria-label="[^"]*"[^>]*placeholder=/);
+    assert.equal((html.match(/<textarea/g) ?? []).length, 2, "separate optional requirement and editable original text");
+    const restored = ssr.render(createElement(ScriptEditor, { draft: { ...draft, body: "Chosen earlier" }, styleNames: [], tx }), lng);
+    assert.ok(restored.includes("Chosen earlier</textarea>"));
+    const manual = ssr.render(createElement(ScriptEditor, { draft: { ...draft, mode: "own", body: "My script" }, styleNames: [], tx }), lng);
     assert.ok(manual.includes("My script</textarea>") && !manual.includes("generate-script"));
   }
 });
 
 
-test("project inspiration summary shows the title once and omits manual type labels", async (t) => {
-  const ssr = await contentFactorySsr(t);
-  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
-  const shared = await ssr.load("/src/features/content-factory/shared.ts");
-  t.after(() => shared.clearPolledCache());
-  const title = "AI真的可以剪视频吗";
-  ssr.store.resetFactoryForTests({ version: 1, scripts: [{ id: "summary-script", title: "", body: "", projectId: "summary-project", updatedAt: at }],
-    projects: [{ id: "summary-project", title, inspirationId: "summary-source", scriptId: "summary-script", createdAt: at }] });
-  const summary = (source) => {
-    shared.primePolledCache("inspirations", [{ id: "summary-source", title, sourceType: "text", platform: "文本", ...source }]);
-    ssr.store.setFactoryFocus({ projectId: "summary-project" });
-    const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-    return html.split('class="cf-idea-summary"')[1]?.split('</details>')[0] ?? "";
-  };
-  const duplicate = summary({ body: title });
-  assert.equal(count(duplicate, title), 1, "only one occurrence within the idea summary");
-  assert.ok(!duplicate.includes("文本") && !duplicate.includes("cf-snippet"), "no type or duplicated body row");
-  const useful = summary({ body: "保留真正补充的剪辑步骤", platform: "抖音", author: "实际作者" });
-  assert.ok(useful.includes("保留真正补充的剪辑步骤") && useful.includes("抖音 · 实际作者"), "retain useful body and real attribution");
+test("manual source provenance stays on the board once and never overwrites its structured topic", async t => {
+  const ssr = await contentFactorySsr(t); await ssr.setupProfile();
+  const { buildTopicBoard } = await ssr.load("/src/features/content-factory/topicBoardModel.ts");
+  const project = { id: "p", title: "Our topic", topic: "Our topic", inspirationId: "source", createdAt: at };
+  const source = { id: "source", title: "Original source", body: "Useful evidence", sourceType: "text", author: "Actual author" };
+  const cards = buildTopicBoard({ projects: [project], scripts: [], sources: [source] });
+  assert.equal(cards.length, 1); assert.equal(cards[0].title, "Our topic"); assert.equal(cards[0].source.author, "Actual author");
+  assert.equal(project.topic, "Our topic");
 });
 
-
-test("combined idea/creative brief uses saved input or original source without changing provenance", async t => {
+test("saved additional requirements remain separate from immutable source provenance", async t => {
   const f = await contentFactorySsr(t);
   const { initialCreationBrief, CREATION_BRIEF_MAX } = await f.load("/src/features/content-factory/contentModel.ts");
   assert.equal(CREATION_BRIEF_MAX, 1000);
@@ -353,10 +338,13 @@ test("combined idea/creative brief uses saved input or original source without c
     const tx = factoryText(lng);
     const draft = { id: "merged", title: "Title", body: "", mode: "ai", updatedAt: at, creationBrief: "User edited brief" };
     const html = f.render(createElement(ScriptEditor, { draft, topic: "Original", initialBrief: "Late source refresh", styleNames: [], tx }), lng);
-    assert.ok(html.includes('aria-label="' + tx.scriptRequirement + '"') && html.includes("User edited brief</textarea>"));
+    assert.match(html, /data-script-requirement[^>]*>User edited brief<\/textarea>/);
     assert.ok(!html.includes("Late source refresh</textarea>"));
-    assert.ok(html.indexOf("data-script-requirement") < html.indexOf("data-script-style"), "combined brief is above style/duration settings");
-    const cleared = f.render(createElement(ScriptEditor, { draft: { ...draft, creationBrief: "" }, topic: "Original", initialBrief: "Late source refresh", styleNames: [], tx }), lng);
-    assert.match(cleared, /disabled=""[^>]*data-action="generate-script"/);
+    const settings = html.match(/<div[^>]*data-writing-settings[\s\S]*?class="panel-card work-output-panel"/)?.[0];
+    assert.ok(settings?.includes("data-script-requirement") && settings.includes('aria-label="' + tx.scriptStyle + '"'), "Optional inputs share the writing-settings disclosure");
+    assert.ok(html.includes('class="panel-card work-output-panel"'), "Settings and output are separate plates");
+    const cleared = f.render(createElement(ScriptEditor, { draft: { ...draft, creationBrief: "" }, styleNames: [], tx }), lng);
+    assert.match(cleared, /data-script-requirement[^>]*><\/textarea>/);
+    assert.doesNotMatch(cleared, /data-action="generate-script"/);
   }
 });

@@ -104,7 +104,8 @@ test("deleting a manual project removes its source once; radar sources remain re
   assert.equal(ssr.snapshot().state.scripts.length, 0);
   assert.equal(calls.filter(([url, method]) => url.endsWith("/inspirations/manual-source") && method === "DELETE").length, 1);
   const radar = { id: "radar-source", title: "雷达", body: "", sourceType: "keyword" };
-  const radarId = await flows.projectForInspiration(radar);
+  await assert.rejects(flows.projectForInspiration(radar), /Choose a breakdown topic first/, "historical radar never starts writing from its original title");
+  const radarId = await flows.createProject({ inspirationId: radar.id, topic: "Our deliberate topic" });
   await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === radarId), radar);
   assert.ok(!calls.some(([url]) => url.includes("radar-source")), "deleting a project does not delete a radar source");
 });

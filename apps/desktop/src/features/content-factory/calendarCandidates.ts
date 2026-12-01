@@ -1,6 +1,7 @@
 // Intentional calendar candidates: local projects and owned recommendations, never raw collection.
 import type { CalendarInput, CalendarItem } from "./calendar";
 import { discovery, type TopicCandidate } from "./discovery";
+import { belongsToProfile, profileScope } from "./profileScope";
 import type { ContentProject } from "./store";
 
 export type CalendarCandidate = {
@@ -12,7 +13,8 @@ export type CalendarCandidate = {
 };
 
 export function calendarCandidates(projects: ContentProject[], topics: TopicCandidate[], accountId: string, platform: string, untitled: string): CalendarCandidate[] {
-  const owned = projects.filter((project) => !project.calendarAccountId || project.calendarAccountId === accountId);
+  const owned = projects.filter((project) => (!project.calendarAccountId || project.calendarAccountId === accountId)
+    && (!profileScope().profileId || belongsToProfile(project)));
   const linked = new Set(owned.map((project) => project.recommendationId || project.topicBrief?.recommendationId).filter(Boolean));
   return [
     ...owned.map((project): CalendarCandidate => {

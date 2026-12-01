@@ -1396,17 +1396,21 @@
 
 .cf-script-options .cf-version { cursor: default; }
 
-/* Library-owned floating input, independent of sidebar/work-panel widths. */
-.cf-library-surface { position: relative; display: flex; flex: 1; flex-direction: column; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
-.cf-library-surface.has-idea-dock .cf-library-scroll > .page-frame { padding-bottom: calc(var(--cf-library-dock-height, 50px) + 44px); }
-.cf-library-dock { position: absolute; z-index: 10; right: 28px; bottom: 16px; left: 28px; display: flex; justify-content: center; pointer-events: none; }
-.cf-library-dock .cf-composer { margin: 0; pointer-events: auto; }
+/* A floating composer has no full-width footer plate. The scroll tail reserves its measured height. */
+.cf-library-surface { position: relative; display: flex; flex: 1; flex-direction: column; height: 100%; min-width: 0; min-height: 0; }
+.cf-library-surface > .cf-library-scroll { flex: 1 1 0; min-width: 0; min-height: 0; }
+.cf-library-surface:has(.cf-library-dock) > .cf-library-scroll > .page-frame { padding-bottom: calc(var(--library-dock-height, 72px) + 40px); }
+.cf-library-dock { position: absolute; inset-inline: 28px; bottom: 16px; z-index: 3; display: flex; justify-content: center; min-width: 0; pointer-events: none; border: 0; background: transparent; }
+.cf-library-dock .cf-composer { pointer-events: auto; min-width: 0; margin: 0; }
+.cf-library-dock .cf-composer-box { min-width: 0; gap: 8px; background: var(--ds-bg-primary); box-shadow: var(--ds-shadow-composer); }
 .cf-library-dock .cf-error { padding: 8px 12px; margin: 0; border-radius: var(--radius-md); background: var(--ds-bg-elevated-opaque); }
+.cf-library-dock .cf-composer-box:focus-within { border-color: var(--ds-border-default); outline: none; background: var(--ds-bg-primary); }
+.cf-library-dock .cf-composer-box[data-keyboard-focus="true"]:focus-within { outline: 1px solid var(--ds-border-strong); outline-offset: 3px; }
 .cf-project-grid { grid-auto-rows: 1fr; }
 .cf-project-card .cf-idea-cover { display: block; flex: none; width: 100%; }
 .cf-project-card .cf-card-body { min-height: 0; gap: 6px; padding: 12px; }
 .cf-project-card .cf-dots { margin-top: 2px; }
-@media (max-width: 480px) { .cf-library-dock { right: 16px; left: 16px; } }
+@media (max-width: 480px) { .cf-library-dock { inset-inline: 12px; bottom: 12px; } }
 
 /* Independent output plates keep the presenter available while editing continues. */
 .cf-project-route .cf-output-column { padding: 0; border: 0; background: transparent; overflow-y: auto; }

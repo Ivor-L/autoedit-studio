@@ -75,10 +75,16 @@ test("the project renders its immutable topic brief and missing evidence", async
   const flows = await ssr.load("/src/features/content-factory/flows.ts");
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   ssr.store.resetFactoryForTests();
+  await ssr.setupProfile();
   const id = await flows.projectForRecommendation(brief()); ssr.store.setFactoryFocus({ projectId: id });
+  ssr.store.patchProject(id, { activeStage: "topic" });
   const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
-  assert.ok(html.includes('data-topic-brief="recommendation-1"'));
-  for (const text of [brief().angle, brief().reason, "补充真实团购成本", "内容方向 · 版本 2"]) assert.ok(html.includes(text), text);
+  assert.match(html, /data-active-work-stage="topic"/);
+  for (const value of [brief().angle, brief().reason, "补充真实团购成本"]) assert.ok(html.includes(value), value);
+  const stored = ssr.snapshot().state.projects.find(p => p.id === id);
+  assert.equal(stored.topicBrief.angle, brief().angle);
+  assert.deepEqual(stored.topicBrief.missingEvidence, ["补充真实团购成本"]);
+  assert.match(html, /data-workspace=/);
 });
 
 test("radar quotes normalize actual totalCredits and block absent/disabled pricing", async (t) => {

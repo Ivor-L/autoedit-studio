@@ -71,3 +71,20 @@ test("a write run: the prompt carries its request, only the echoing answer is ta
     assert.equal(agent.parseProjectAgentRevision(message(longBody, bad), "sess", false), null, JSON.stringify(Object.keys(bad)));
   }
 });
+
+
+test("new write-run title checks are retryable while legacy parsing remains strict; checked replies cannot replay after restart", async t => {
+  const f = await contentFactorySsr(t);
+  const agent = await f.load("/src/features/content-factory/projectAgent.ts");
+  const message = { id: "overlong", role: "assistant", status: "complete", content: block("nexcut-script", { requestId: "run", title: "Primary", titles: ["a".repeat(31), "Two", "Three", "Four", "Five"], script: longBody }) };
+  const value = agent.parseProjectAgentRevision(message, "session", false);
+  assert.ok(value, "new output is parsed so deterministic check can request a targeted repair");
+  const project = { writeRequest: { id: "run", durationSeconds: 60, platforms: ["抖音"], requestedAt: "now" } };
+  const retry = agent.decideWriteResult(project, value, null, true);
+  assert.equal(retry.kind, "retry"); assert.ok(retry.check.issues.some(issue => issue.code === "title"));
+  assert.equal(agent.decideWriteResult({ writeRequest: { ...project.writeRequest, handledMessageIds: ["overlong"], retried: true } }, value, null, true).kind, "ignore");
+  const second = { ...value, sourceMessageId: "second" };
+  assert.equal(agent.decideWriteResult({ writeRequest: { ...project.writeRequest, retried: true, handledMessageIds: ["overlong"] } }, second, null, true).kind, "adopt", "one retry only, even if title still fails");
+  const legacy = { ...message, content: block("nexcut-script", { title: value.title, titles: value.titles, script: longBody }) };
+  assert.equal(agent.parseProjectAgentRevision(legacy, "session", false), null, "legacy malformed titles still fail closed");
+});
