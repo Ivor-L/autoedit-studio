@@ -350,3 +350,31 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   en/zh light/dark1280/390. Parent viewed actual gallery images; no clipping, console errors
   or real network. A separate final26case replay also passed with the same production hashes.
   Reopen evidence is renderer/module recovery, not installed OS lifecycle qualification.
+
+
+## P2.4 explicit version preference
+- Root cause: selecting generated alternatives invoked final-edit analysis with the old
+  body as an AI baseline, confusing an AI-to-AI choice with authored final edits.
+- Compare inferred `propose-adjustment` with direct structured preference storage. Choose
+  additive `record-pick` / optional10recent `pickSignals`: preserve actual chosen/rejected
+  pair without inventing a generalized rule or calling a model. Same Main file owner,
+  async per-style queue/atomic file safety, no SQLite/public process ownership change.
+- Await exact acknowledgement before selection, stable hashed pair ID, duplicate coalescing,
+  payload conflict rejection and latest owner/body/style/write guards. Final analysis remains
+  only on explicit final events, using the selected adoptedAiDraft against frozen final.
+- Old0ad6211 has2behavioral renderer failures (analysis admitted and failed ack already
+  changed body). Main2tests reject the new operation on old source. The early third renderer
+  stale-edge fixture used an incompatible no-command read and is not counted as valid red.
+- Final `fix-p2.4-final-tests.log`:72pass/0skip, including public13cases, final events,
+  script/body recovery, real asynchronous Main persistence, learning and feedback. Earlier
+ 34/40/43groups overlap, not cumulative. lint -> desktop/shared/Main types -> full build:js
+  and docs585pages pass. No synchronous Main I/O or real supplier use.
+- Public old0ad6211fails missing direct pick observation; the same built current path passes
+  real version selection -> manual input -> explicit final -> one analysis of selected AI
+  versus frozen final. The first public retry wait observed a prior alert and was corrected;
+  it is not counted as old-code evidence. 402/timeout/malformed receipt and explicit stable-ID
+  retry, duplicate clicks, late owner/manual-edit/new-write and ASR provenance are covered.
+- Eight full-CSS CDP variants `script-pick-ui-hBRBpZ/current-visual/` cover en/zh,
+  light/dark1280/390. Parent viewed actual screenshots; no clipping, console errors or real
+  network. Independent public-test delegate was stopped before writing; parent implemented
+  and validated the new fixture/runner. Installed package/lifecycle remains a final gate.

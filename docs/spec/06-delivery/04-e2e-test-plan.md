@@ -638,3 +638,17 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   malformed output, one repair, explicit retry and fifteen-minute inactivity remain tested.
 - CDP uses full application/scoped CSS in en/zh, light/dark, 1280/390; verify candidates,
   preserved editable body, keyboard/pointer actions, no clipping/console errors/real traffic.
+
+
+### E2E-NEXCUT-script-pick-preference (P2.4)
+- Select a real stored version through the Work editor. Record exactly one observed
+  `source: pick` pair; no analysis session/prompt, corpus admission or edit-ratio signal.
+  Preserve previous body recovery, selected AI baseline and ASR provenance.
+- Edit selected prose then explicitly confirm final. Only that event freezes selected AI
+  baseline -> actual final and permits the existing bounded analysis; later edits cannot
+  mutate the snapshot or repeat admission.
+- Reject/402/timeout/malformed pick acknowledgement preserves selection/history. Explicit
+  retry reuses the same preference ID. Duplicate clicks, late owner/body/write changes
+  cannot select a stale candidate. Main async queue/read/reopen and payload conflict tested.
+- CDP verifies en/zh light/dark1280/390, current/selected version actions, retained body,
+  error/retry, no clipping or console errors/real network. Installed OS lifecycle is separate.

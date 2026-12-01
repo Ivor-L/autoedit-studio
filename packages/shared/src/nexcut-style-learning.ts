@@ -24,6 +24,16 @@ export interface StyleCorpusEntry {
   publishedUrl?: string;
   createdAt: string;
 }
+/** Direct version preference, not an inferred rule, final text or edit-ratio sample. */
+export interface StylePickSignal {
+  id: string;
+  projectId: string;
+  platform: string;
+  source: "pick";
+  chosen: { title: string; text: string };
+  rejected: { title: string; text: string };
+  at: string;
+}
 export interface StyleEditSignal {
   projectId: string;
   platform: string;
@@ -52,6 +62,7 @@ export interface StyleLearningState {
   adjustments: StyleAdjustment[];
   corpus: StyleCorpusEntry[];
   editSignals: StyleEditSignal[];
+  pickSignals?: StylePickSignal[];
   acknowledgedProjects: string[];
   lastDistilledAt: string | null;
   distilledCorpusIds: string[];
@@ -78,6 +89,7 @@ export type StyleLearningCommand =
   | { action: "read" }
   | { action: "read-samples" }
   | { action: "record-final"; input: StyleFinalInput }
+  | { action: "record-pick"; input: Omit<StylePickSignal, "at"> }
   | { action: "propose-adjustment"; input: Pick<StyleAdjustment, "rule" | "kind" | "source" | "scope" | "example"> & { refId: string; platform: string } }
   | { action: "set-adjustment"; id: string; stage: "kept" | "stopped"; confirmed: true }
   | { action: "propose-dna"; input: { profile: WritingDnaProfile; summary: string; corpusIds: string[]; conflicts: string[] } }

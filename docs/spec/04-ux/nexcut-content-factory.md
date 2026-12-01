@@ -1297,3 +1297,22 @@ Canonical later replies carrying used/stale requestIds remain explicit revision 
 they never overwrite the selected draft or trigger a format/check repair. Adding a candidate
 only appends an option and still requires explicit version selection. Existing account,
 workspace, session, timeout, error, output-shape and paid-action boundaries remain enforced.
+
+
+## P2.4 version choice is not an edit diff
+Selecting a stored AI version records a direct preference pair with source `pick`: chosen
+and rejected actual text/title, project and platform. It creates no analysis session or
+model prompt, edit ratio, owned corpus, automatic style rule or kept promotion. The bounded
+optional `pickSignals` collection retains ten recent pairs independently of final learning.
+ASR versions keep real provenance and are not inferred to be AI preferences.
+
+Style-bound selection awaits a matching local `record-pick` acknowledgement, then checks
+current account/profile/Work/body/style/candidate and write state before applying. A stable
+hashed operation ID coalesces duplicate clicks and explicit retries; conflicting payloads
+are rejected. Failed/402/timed-out/malformed acknowledgements retain current text/history;
+late replies never overwrite manual edits or an active write. No background retry occurs.
+
+Only an explicit presenter/manual-final/publication event freezes final text and compares
+it with the last actually selected AI draft. Mere version selection is not final adoption.
+The selected baseline survives manual edits until the next genuine AI adoption; final
+snapshots, bounded >5% analysis and existing provenance/corpus thresholds remain unchanged.

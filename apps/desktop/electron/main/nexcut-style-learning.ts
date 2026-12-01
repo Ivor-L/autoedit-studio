@@ -3,7 +3,7 @@ import { readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   WRITING_DNA_FIELDS, styleEditRatio,
-  type StyleAdjustment, type StyleLearningState, type WritingDnaProfile,
+  type StyleAdjustment, type StyleLearningState, type StylePickSignal, type WritingDnaProfile,
 } from "@pi-desktop/shared";
 import {
   assertStyleName, plainLocalDirectory as plainDirectory, queueLocalOperation,
@@ -49,6 +49,16 @@ function url(value: unknown): string | undefined {
   if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) fail("Invalid published URL");
   return result;
 }
+function pickSignal(value: unknown, at: string): StylePickSignal {
+  const input = object(value), id = text(input.id, 100);
+  if (!/^pick-[a-f0-9]{64}$/.test(id)) fail("Invalid pick ID");
+  const pair = (value: unknown) => {
+    const item = object(value); text(item.title, 300, true); text(item.text, 200_000);
+    return { title: item.title as string, text: item.text as string };
+  };
+  return { id, projectId: text(input.projectId, 100), platform: text(input.platform, 80, true),
+    source: member(input.source, ["pick"]), chosen: pair(input.chosen), rejected: pair(input.rejected), at };
+}
 function empty(): StyleLearningState {
   return { version: 1, adjustments: [], corpus: [], editSignals: [], acknowledgedProjects: [], lastDistilledAt: null,
     distilledCorpusIds: [], candidate: null, versions: [] };
@@ -86,6 +96,9 @@ async function loadStyleLearning(dir: string): Promise<StyleLearningState> {
     if (typeof item.weight !== "number" || !Number.isFinite(item.weight) || item.weight < 1 || item.weight > 4) fail("Invalid corpus weight");
     if (item.editRatio !== null && (typeof item.editRatio !== "number" || !Number.isFinite(item.editRatio) || item.editRatio < 0 || item.editRatio > 1)) fail("Invalid edit ratio");
     url(item.publishedUrl);
+  }
+  if (state.pickSignals !== undefined) for (const raw of list(state.pickSignals, 10)) {
+    const item = object(raw); pickSignal(item, text(item.at, 100));
   }
   for (const raw of state.editSignals as unknown[]) {
     const item = object(raw); text(item.projectId, 100); text(item.platform, 80, true); text(item.at, 100);
@@ -191,6 +204,14 @@ export async function runStyleLearning(root: string, name: unknown, rawCommand: 
         return { ...state, sampleTexts: [...sampleTexts, ...historic] };
       }
       case "record-final": await recordFinal(dir, state, command.input, at); break;
+      case "record-pick": {
+        const item = pickSignal(command.input, at), existing = state.pickSignals?.find(value => value.id === item.id);
+        if (existing) {
+          if (JSON.stringify({ ...existing, at: "" }) !== JSON.stringify({ ...item, at: "" })) fail("Pick ID payload mismatch", "FAILED_PRECONDITION");
+          return state;
+        }
+        state.pickSignals = [...(state.pickSignals ?? []), item].slice(-10); break;
+      }
       case "propose-adjustment": proposeAdjustment(state, command.input, at); break;
       case "set-adjustment": {
         if (command.confirmed !== true) fail("Confirmation required");
