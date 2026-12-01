@@ -378,3 +378,42 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   light/dark1280/390. Parent viewed actual screenshots; no clipping, console errors or real
   network. Independent public-test delegate was stopped before writing; parent implemented
   and validated the new fixture/runner. Installed package/lifecycle remains a final gate.
+
+
+## P2.5 style learning resilience and calibration
+- Confirmed defects: explicit proposal adoption left the rule observed, idle distillation
+  inherited the selected model, all-or-nothing adjustment validation blocked writing,
+  unknown corpus IDs aborted preview collection, format was not used for ranking and
+  PROJECT_DATA carried sample metadata rather than raw text.
+- Compare a new hosted inference/pricing route with the existing configured local Agent.
+  Keep the local owner and published model metadata: choose the lowest finite input+output
+  price among configured runnable text models. Unknown price is not zero; no eligible price
+  pauses observably without creating a session. Interactive discussions remain user-selected.
+- Prefer existing safe `read-samples` over arbitrary file reads or new file IPC: five weighted
+  indexed samples first, historical raw files fill remaining slots, bounded text injected
+  as data. Historical samples calibrate voice only, not newly admitted owned corpus.
+- Existing commands keep observation separate from explicit confirmation: the Adopt click
+  performs propose+confirmed kept with account/lifecycle checks and exact rule receipt.
+  Failed confirmation retains the proposal for explicit retry. No new models on adoption.
+- Invalid individual adjustments are skipped; malformed document/shape/path/security still
+  fail. Unknown corpus references are omitted from DNA preview coverage, never marked read.
+- Kept scoped rules rank avoid first, then matching format, generic, other genre and recency.
+  Missing raw text selects bundled lieflat-less-ai-tone at step4. No new Main sync I/O,
+  dependencies, schema, automatic replay, production mutation or installed package changes.
+- Old180ccea service regression:5behavioral failures in `fix-p2.5-renderer-red.log`.
+  Main overlay compiles and has5behavioral failures/2passes in `p25-main-red-old180ccea.log`;
+  current7specialized cases and40Main/security cases pass. Combined learning/context/final
+  services69pass/0skip. Write/plugin/prompt34pass and final-event public14pass overlap,
+  not cumulative. Old final-event fixture needed synthetic model prices for the new policy.
+- Final `fix-p2.5-final-tests.log`:100pass/0skip, including public proposal15cases and
+  final-event14cases, services, real Main persistence/security; earlier groups overlap.
+  The public old180ccea panel fails because a first Adopt leaves observed. Its malformed
+  proposal case exposed a missing evidence-ref check, now fixed/retested without weakening
+  assertions. Existing rules keep original source provenance while adding this proposal's
+  stable evidence. No inferred rules or model calls merely to adopt.
+- Sixteen fullCSS screenshots en/zh light/dark1280/390 cover proposal+adopted states.
+  Parent viewed `style-learning-ui-80my1E/current-visual` through the screenshot gallery;
+  geometry, hit targets, console0/network0 pass. Final coordinate-click replay also passes
+  at `style-learning-ui-Y0pAfw` with16screenshots and identical production source hashes.
+  Both delegates have finished; no pending file writers. No installed lifecycle claim.
+- lint, desktop/shared/Main types, full build:js and docs585pass; final rerun precedes commit.

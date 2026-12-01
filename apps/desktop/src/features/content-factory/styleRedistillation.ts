@@ -1,6 +1,6 @@
 import { styleNeedsRedistillation, type StyleLearningState, type WritingDnaProfile } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
-import { inheritedSessionModelBinding } from "../../lib/session-model";
+import { styleBackgroundModel } from "./styleBackgroundModel";
 import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import { useAppStore } from "../../stores/app-store";
 import { parseStyleProposals, styleDiscussionPrompt } from "./styleDiscussion";
@@ -27,10 +27,8 @@ async function admitStyleRedistillation(name: string, profile: WritingDnaProfile
   const latest = await api.nexcutStyleLearning(name); await validate();
   if (!styleNeedsRedistillation(latest)) return;
   learning = latest;
-  const binding = inheritedSessionModelBinding({ draft: state.draftConfiguration, settings: state.settings, providers: state.providers,
-    recentModels: state.recentModels, discovered: state.providers.flatMap(provider => state.providerModels[provider.id] ?? []) });
-  // No configured model is not permission to choose an arbitrary paid provider.
-  if (!binding.providerId || !binding.modelId) return;
+  const latestState = useAppStore.getState();
+  const binding = styleBackgroundModel(latestState.providers, latestState.providerModels, latestState.settings);
   const { session } = await api.createSession({ title: name, projectPath: workspacePath, mode: "agent", permissionMode: "ask", ...binding });
   await validate();
   const corpusSignature = learning.corpus.filter(item => !learning.distilledCorpusIds.includes(item.id)).map(item => item.id).sort().join(",");

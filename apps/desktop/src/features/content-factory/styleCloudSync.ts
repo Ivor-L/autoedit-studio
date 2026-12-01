@@ -31,7 +31,7 @@ export async function previewStyleCloudSync(name: string): Promise<StyleCloudSna
   const seed = { scope, name, revision: profile.revision };
   const [stored, state] = await Promise.all([api.readNexcutStyle(name), api.nexcutStyleLearning(name, { action: "read-samples" })]); validate(seed);
   const dna = { languageDna: stored.profile.languageDna, structurePatterns: stored.profile.structurePatterns, cognitiveFramework: stored.profile.cognitiveFramework, writingDna: stored.profile.writingDna };
-  const rules = activeStyleAdjustments(state, profile.id);
+  const rules = activeStyleAdjustments(state, profile.id, profile.positioning.format?.text || "短视频口播逐字稿");
   const context: WritingContext = { profile: null, style: { name, dna, corpus: [] }, styleRules: rules, work: null };
   const rate = "charsPerSecond" in profile.defaults ? profile.defaults.charsPerSecond : undefined;
   const body: StyleCloudSnapshot["body"] = { confirmed: true, dna, samples: (state.sampleTexts ?? []).slice(0, 5).map(item => item.text),

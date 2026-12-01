@@ -12,6 +12,7 @@ import { usePolled } from "./shared";
 import { openStyleDiscussion, parseStyleProposals, styleDiscussionPrompt, type StyleProposal } from "./styleDiscussion";
 import "./style-learning.css";
 import { StyleCloudSync } from "./CalendarStyleSync";
+import { adoptStyleRule } from "./styleRuleAdoption";
 
 const copy = {
   zh: { title: "风格学习", rule: "修订规则", empty: "暂无修订", add: "添加规则", rulePh: "以后都这样写…", keep: "采用", stop: "撤销", observed: "待确认", kept: "已采用", stopped: "已撤销", corpus: "本人语料", rate: "最近 10 篇改动率", rising: "最近改得比较多，要不要重新提炼一次？", redistill: "增量提炼", ready: "已有新语料可提炼", dna: "DNA 更新预览", before: "当前", after: "更新后", conflicts: "需要核对", versions: "历史版本", rollback: "回滚", chat: "调整风格", close: "收起会话", busy: "处理中…", retry: "重试", preview: "建议改动", source: "只使用本人原文；AI 初稿轻改不进语料", propose: "只分析新增本人语料并与现有 DNA 合并，保护已采用的修订规则。返回更新预览，不写入文件。", types: { word: "用词", sentence: "句式", structure: "结构", tone: "语气", avoid: "避免" } },
@@ -34,11 +35,11 @@ export function StyleLearningPanel({ name, profile, onProfileChanged }: { name: 
     window.addEventListener(ACCOUNT_EVENT, changed);
     return () => { alive.current = false; generation.current++; window.removeEventListener(ACCOUNT_EVENT, changed); };
   }, [name]);
-  const run = async (command: StyleLearningCommand) => {
+  const run = async (command: StyleLearningCommand, proposal?: Extract<StyleProposal, { rule: string }>) => {
     if (locked.current) return;
     locked.current = true; const at = generation.current; setBusy(true); setError(null);
     try {
-      const next = await api.nexcutStyleLearning(name, command);
+      const next = proposal ? await adoptStyleRule(name, proposal, () => alive.current && at === generation.current) : await api.nexcutStyleLearning(name, command);
       if (!alive.current || at !== generation.current) return;
       learning.setData(next);
       if (command.action === "adopt-dna" || command.action === "rollback-dna") onProfileChanged();
@@ -66,7 +67,7 @@ export function StyleLearningPanel({ name, profile, onProfileChanged }: { name: 
     if ("profile" in proposal) {
       await run({ action: "propose-dna", input: proposal });
     } else {
-      await run({ action: "propose-adjustment", input: { rule: proposal.rule, kind: proposal.kind, example: proposal.example, source: "style-chat", scope: "all", refId: proposal.id, platform: "" } });
+      await run({ action: "propose-adjustment", input: { rule: proposal.rule, kind: proposal.kind, example: proposal.example, source: "style-chat", scope: "all", refId: proposal.id, platform: "" } }, proposal);
     }
   };
   const proposals = open && active === sessionId && !running ? messages.flatMap(parseStyleProposals) : [];

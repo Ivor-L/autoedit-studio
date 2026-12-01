@@ -59,6 +59,10 @@ function pickSignal(value: unknown, at: string): StylePickSignal {
   return { id, projectId: text(input.projectId, 100), platform: text(input.platform, 80, true),
     source: member(input.source, ["pick"]), chosen: pair(input.chosen), rejected: pair(input.rejected), at };
 }
+function knownCorpusIds(state: StyleLearningState, ids: string[]): string[] {
+  const known = new Set(state.corpus.map(entry => entry.id));
+  return ids.filter(id => known.has(id));
+}
 function empty(): StyleLearningState {
   return { version: 1, adjustments: [], corpus: [], editSignals: [], acknowledgedProjects: [], lastDistilledAt: null,
     distilledCorpusIds: [], candidate: null, versions: [] };
@@ -81,14 +85,21 @@ async function loadStyleLearning(dir: string): Promise<StyleLearningState> {
   const state = object(value);
   if (state.version !== 1) fail("Unsupported style learning version", "FAILED_PRECONDITION");
   for (const field of ["adjustments", "corpus", "editSignals", "acknowledgedProjects", "distilledCorpusIds", "versions"]) list(state[field], 10_000);
-  for (const raw of state.adjustments as unknown[]) {
-    const item = object(raw); text(item.id, 100); text(item.rule, 1000);
-    member(item.kind, ["word", "sentence", "structure", "tone", "avoid"]);
-    member(item.stage, ["observed", "kept", "stopped"]); member(item.source, ["style-chat", "edit-chat", "edit-diff", "pick", "redistill"]); scope(item.scope);
-    text(item.createdAt, 100); text(item.updatedAt, 100);
-    for (const rawEvidence of list(item.evidence, 10000)) { const evidence = object(rawEvidence); text(evidence.refId, 100); text(evidence.platform, 80, true); text(evidence.at, 100); }
-    if (item.example) { const example = object(item.example); text(example.before, 2000, true); text(example.after, 2000, true); }
-  }
+  // Recover only individual adjustment validation failures, never file/JSON or other state errors.
+  state.adjustments = (state.adjustments as unknown[]).filter(raw => {
+    try {
+      const item = object(raw); text(item.id, 100); text(item.rule, 1000);
+      member(item.kind, ["word", "sentence", "structure", "tone", "avoid"]);
+      member(item.stage, ["observed", "kept", "stopped"]); member(item.source, ["style-chat", "edit-chat", "edit-diff", "pick", "redistill"]); scope(item.scope);
+      text(item.createdAt, 100); text(item.updatedAt, 100);
+      for (const rawEvidence of list(item.evidence, 10000)) { const evidence = object(rawEvidence); text(evidence.refId, 100); text(evidence.platform, 80, true); text(evidence.at, 100); }
+      if (item.example) { const example = object(item.example); text(example.before, 2000, true); text(example.after, 2000, true); }
+      return true;
+    } catch (error) {
+      if (error instanceof Error && "errorCode" in error && error.errorCode === "INVALID_ARGUMENT") return false;
+      throw error;
+    }
+  });
   for (const raw of state.corpus as unknown[]) {
     const item = object(raw); text(item.id, 100); text(item.projectId, 100); text(item.createdAt, 100);
     if (!/^nexcut-[a-f0-9]{24}\.md$/.test(text(item.file, 100))) fail("Invalid corpus file", "FAILED_PRECONDITION");
@@ -220,8 +231,7 @@ export async function runStyleLearning(root: string, name: unknown, rawCommand: 
         found.stage = stage; found.updatedAt = at; break;
       }
       case "propose-dna": {
-        const input = object(command.input); const corpusIds = list(input.corpusIds, 10_000).map(id => text(id, 100));
-        if (corpusIds.some(id => !state.corpus.some(entry => entry.id === id))) fail("Unknown corpus source");
+        const input = object(command.input); const corpusIds = knownCorpusIds(state, list(input.corpusIds, 10_000).map(id => text(id, 100)));
         state.candidate = { id: randomUUID(), profile: profile(input.profile), summary: text(input.summary, 2000, true), corpusIds,
           conflicts: list(input.conflicts, 100).map(item => text(item, 1000)), createdAt: at }; break;
       }
@@ -230,7 +240,7 @@ export async function runStyleLearning(root: string, name: unknown, rawCommand: 
         if (!state.candidate || state.candidate.id !== text(command.id, 100)) fail("Candidate not found", "NOT_FOUND");
         await archiveProfile(dir, state, at);
         await atomic(join(dir, "profile.json"), { profile: state.candidate.profile, summary: state.candidate.summary, updatedAt: at });
-        state.lastDistilledAt = at; state.distilledCorpusIds = [...new Set([...state.distilledCorpusIds, ...state.candidate.corpusIds])];
+        state.lastDistilledAt = at; state.distilledCorpusIds = [...new Set([...state.distilledCorpusIds, ...knownCorpusIds(state, state.candidate.corpusIds)])];
         state.candidate = null; break;
       }
       case "rollback-dna": {

@@ -23,13 +23,13 @@ description: 在 NexCut 作品里写口播稿时使用：用户点了「写文�
 
 1. **定角度和背书**。加载 `nexcut.dbskill/dbs-title-cover-intro`，按它的「流量层级梯子」在内部拉 3 层（原样 / 换说法 / 挂母题），按「正文能兑现、评论区不容易跑偏、人群最大」选 1 层；不要发选题菜单。背书先从 `profile` 的经历和数字里找。
    - **可以问，但不能等**：角度有明显分歧，或找不到这个选题能用的经历和数字时，在回复开头用一两句话问（角度给 2–3 个一句话选项，背书问一个具体问题），然后按推荐角度继续写；缺的背书在正文里写成占位 `[你的经历或数字]`，不编造。用户之后回答，只重写受影响的段落。
-2. **写正文**。加载 `nexcut.writing-dna/nexcut-writing-style` 找到风格文件夹 `~/Documents/NexCut/写作风格/<styleName>/`，再按 `nexcut.writing-dna/writing-dna-skill` 第六节「使用蒸馏产物写作」：先读完蒸馏产物，再读 5 篇 `raw/` 原文校准语感，然后下笔。没有 `styleName` 时按 `profile` 的调性写。
+2. **写正文**。加载 `nexcut.writing-dna/nexcut-writing-style` 找到风格文件夹 `~/Documents/NexCut/写作风格/<styleName>/`，再按 `nexcut.writing-dna/writing-dna-skill` 第六节「使用蒸馏产物写作」：先读完蒸馏产物，再用 `PROJECT_DATA.style.samples` 中已读入的最多 5 篇实际 `raw/` 原文校准语感，然后下笔；没有样本文本时不得把文件名当成已读原文。没有 `styleName` 时按 `profile` 的调性写。
    - 结构优先级：`requirement` 里的明确要求 → `reference` 的段落结构和时长比例（`mode` 为 `structure` 或 `close`）→ 风格里匹配体裁的结构模板 → 兜底：一条只讲一个判断；前 5 秒用「你」把人拉进来；15 秒内抛出问题；一句母题句重复 2–3 次；约 2/3 处放一个具体的人和一个具体细节；结尾回扣开头。
    - 有 `reference` 时：段落顺序和每段作用跟参考走，每段字数按参考的时长比例换算到目标长度；开头用参考的同一种入口类型，但讲的是这个创作者自己的事。只学 `whyViral.reusable`，不学 `notReusable`。`mode` 为 `close` 时可以学原片句子的长短、停顿、反转位置，但**不得复用原片的句子和事实**。
    - `styleRules` 里的每条都要遵守。
    - 不编造数据、案例、出处、收益承诺或个人经历；缺事实就绕开写，不在稿子里声明「此处缺数据」。
 3. **体检**。依次加载 `nexcut.dbskill/dbs-script-flow`（告诉它：用户已说「帮我改」，体裁是口播逐字稿）和 `nexcut.dbskill/dbs-ai-check`，在内部拿到衔接改动和 AI 味命中处，不把报告贴给用户。
-4. **只改命中的地方**。先应用衔接改动，再改 AI 味命中处：用 `nexcut.dbskill/dbs-speak-human`，有本人原文时参照其口吻。只改命中的位置，其余原样保留。风格 DNA 和去 AI 味规则冲突时，以风格 DNA 为准。
+4. **只改命中的地方**。先应用衔接改动，再改 AI 味命中处：有本人原文时用 `nexcut.dbskill/dbs-speak-human` 参照其口吻；没有本人原文时改用 `nexcut.writing-dna/lieflat-less-ai-tone`，不得声称读过缺失的原文。`PROJECT_DATA.style.samples` 是实际原文参考，历史样本只用于校准语感，不自动成为新增学习语料。只改命中的位置，其余原样保留。风格 DNA 和去 AI 味规则冲突时，以风格 DNA 为准。
 5. **标题、封面字、开头**。加载 `nexcut.dbskill/dbs-title-cover-intro`，告诉它：方向已定（就是第 1 步的角度），制作状态是「还没拍，稿子可以改」，只出 `platforms` 里的平台。有 `reference` 时，把原标题的写法当作一个候选方向一起比较。新开头直接替换正文第一段，原开头留作备选。
 6. **检查**。调用工具 `nexcut_script_check`，传入正文、目标长度（`durationSeconds` 或 `targetChars`，有 `charsPerSecond` 也传）、标题、封面字；有 `reference.transcript` 时作为 `reference` 传入；风格里本来就有的口头禅放进 `allow`。有问题就只改报告里的地方，再检查一次；第二次仍有问题照常交付，在回复里用一句话说明哪项没过。
 

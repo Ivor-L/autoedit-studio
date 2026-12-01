@@ -133,7 +133,19 @@ export function styleAdjustmentNeedsConfirmation(adjustment: StyleAdjustment): b
     (groups[evidence.platform] ??= new Set()).add(evidence.refId); return groups;
   }, {})).some(refs => refs.size >= 3);
 }
-export function activeStyleAdjustments(state: StyleLearningState, profileId?: string): StyleAdjustment[] {
+const STYLE_FORMATS = [
+  /口播|逐字稿|短视频|spoken|short[- ]?video|voiceover/i,
+  /长文|文章|公众号|article|long[- ]?form|blog/i,
+  /图文|小红书|carousel|social[- ]?post/i,
+] as const;
+/** Format hints rank confirmed rules, never authorize or discard them. Generic rules stay useful. */
+function formatRelevance(rule: string, format: string): number {
+  const targets = STYLE_FORMATS.filter(pattern => pattern.test(format));
+  if (!targets.length) return 0;
+  if (targets.some(pattern => pattern.test(rule))) return 2;
+  return STYLE_FORMATS.some(pattern => pattern.test(rule)) ? 0 : 1;
+}
+export function activeStyleAdjustments(state: StyleLearningState, profileId?: string, format = ""): StyleAdjustment[] {
   return state.adjustments.filter(item => item.stage === "kept" && (item.scope === "all" || item.scope.profileId === profileId))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
+    .sort((a, b) => Number(b.kind === "avoid") - Number(a.kind === "avoid") || formatRelevance(b.rule, format) - formatRelevance(a.rule, format) || b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
 }

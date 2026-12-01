@@ -95,10 +95,10 @@ test("learning rejects linked, oversized, malformed state and raw files without 
   await rm(path); await symlink(join(root, "nonexistent"), path);
   await assert.rejects(run({ action: "read" }), error => error.errorCode === "PERMISSION_DENIED");
   await rm(path);
-  for (const malformed of ["{broken", JSON.stringify({ ...state, adjustments: [null] })]) {
+  for (const malformed of ["{broken", JSON.stringify({ ...state, adjustments: {} })]) {
     await writeFile(path, malformed);
     await assert.rejects(run(adjustment("bad")));
-    assert.equal(await readFile(path, "utf8"), malformed, "P2.5 malformed adjustment tolerance is not enabled");
+    assert.equal(await readFile(path, "utf8"), malformed, "Malformed documents remain untouched");
   }
   await writeFile(path, " ".repeat(8 * 1024 * 1024 + 1));
   await assert.rejects(run({ action: "read" }), error => error.errorCode === "FAILED_PRECONDITION");

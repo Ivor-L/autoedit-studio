@@ -84,13 +84,14 @@ test("incremental DNA stays proposed until adoption, archives current DNA, and r
   assert.equal(styleNeedsRedistillation(state, new Date("2026-12-03")), false);
   assert.equal(styleNeedsRedistillation(state, new Date("2026-12-09")), true);
 });
-test("learning rejects path escapes, symlinks, malformed data, invalid choices, and unknown corpus", async t => {
+test("learning rejects path escapes, symlinks, malformed data and invalid choices while skipping unknown corpus", async t => {
   const { root, run } = await library(t);
   await assert.rejects(runStyleLearning(root, "../voice", { action: "read" }), /name/);
-  await assert.rejects(run({ action: "propose-dna", input: { profile: revised, summary: "", corpusIds: ["unknown"], conflicts: [] } }), /Unknown corpus/);
+  assert.deepEqual((await run({ action: "propose-dna", input: { profile: revised, summary: "", corpusIds: ["unknown"], conflicts: [] } })).candidate.corpusIds, []);
   await assert.rejects(run({ action: "record-final", input: { ...final("x").input, source: "generated" } }), /choice/);
   await assert.rejects(run({ action: "rollback-dna", id: "../../outside", confirmed: true }), /not found/);
   const external = join(root, "outside.json"); await writeFile(external, "untouched");
+  await rm(join(root, "voice/adjustments.json"));
   await symlink(external, join(root, "voice/adjustments.json"));
   await assert.rejects(run({ action: "read" }), /plain file/);
   assert.equal(await readFile(external, "utf8"), "untouched");

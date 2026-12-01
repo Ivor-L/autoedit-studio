@@ -1316,3 +1316,25 @@ Only an explicit presenter/manual-final/publication event freezes final text and
 it with the last actually selected AI draft. Mere version selection is not final adoption.
 The selected baseline survives manual edits until the next genuine AI adoption; final
 snapshots, bounded >5% analysis and existing provenance/corpus thresholds remain unchanged.
+
+
+### Style proposal adoption, idle cost and raw calibration (P2.5)
+A style-discussion rule's Adopt action directly confirms it kept; no second adoption is
+required. DNA proposals remain previews. Account/disposal changes stop late confirmation.
+402, timeout or invalid acknowledgement leaves the proposal retryable with its original
+identity, without starting inference simply to adopt a rule.
+
+Idle redistillation uses the lowest published input+output token price among configured,
+authenticated runnable text models, never the active chat selection by default. Unknown
+prices are not treated as free: no eligible known cost pauses visibly in diagnostics before
+session creation. Existing durable admissions and unknown-result observation remain intact.
+Unknown corpus references are omitted individually from candidate coverage and cannot become
+distilled IDs. A bad adjustment entry does not block other valid rules or the writing context;
+malformed document structure and filesystem security violations still fail closed.
+
+Rule injection keeps explicit avoid rules first, then ranks format matches before generic
+and other-genre rules, with recency as tie-breaker and existing scope/20rule limit intact.
+PROJECT_DATA.style.samples contains actual bounded text from the existing safe sample reader:
+five weighted indexed samples first, historical raw files fill remaining slots. Historical
+samples remain labelled voice-calibration data, not newly admitted corpus. No raw text means
+step4 uses bundled lieflat-less-ai-tone; it never claims nonexistent author samples were read.

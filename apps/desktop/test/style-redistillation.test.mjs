@@ -7,7 +7,7 @@ const profile = Object.fromEntries(["languageDna", "structurePatterns", "cogniti
 test("idle style distillation persists admission before one background prompt without selecting or overwriting the DNA", async t => {
   const f = await contentFactorySsr(t); const service = await f.load("/src/features/content-factory/styleRedistillation.ts");
   const calls = []; let selected = 0;
-  f.useAppStore.setState({ workspace: { path: "/work" }, activeSessionId: "visible-chat", runningSessions: {}, draftConfiguration: { providerId: "p", modelId: "m" }, providers: [{ id: "p", enabled: true, models: [{ id: "m", enabled: true }] }], providerModels: {}, recentModels: [], settings: {}, selectSession: async () => selected++ });
+  f.useAppStore.setState({ workspace: { path: "/work" }, activeSessionId: "visible-chat", runningSessions: {}, draftConfiguration: { providerId: "p", modelId: "m" }, providers: [{ id: "p", enabled: true, models: [{ id: "m", enabled: true }] }], providerModels: { p: [{ providerId: "p", modelId: "m", capabilities: ["text"], cost: { input: 0.1, output: 0.2 } }] }, recentModels: [], settings: {}, selectSession: async () => selected++ });
   f.api.nexcutAccountStatus = async () => ({ loggedIn: true, user: { id: "owner" } });
   f.api.createSession = async () => ({ session: { id: "background" } });
   let persisted = state();

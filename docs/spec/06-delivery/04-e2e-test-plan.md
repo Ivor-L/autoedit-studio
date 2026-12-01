@@ -652,3 +652,20 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   cannot select a stale candidate. Main async queue/read/reopen and payload conflict tested.
 - CDP verifies en/zh light/dark1280/390, current/selected version actions, retained body,
   error/retry, no clipping or console errors/real network. Installed OS lifecycle is separate.
+
+
+### E2E-NEXCUT-style-learning-detail (P2.5)
+- Open actual style learning, start its bound discussion, receive a completed style-rule
+  proposal, click Adopt and observe Adopted without a second confirmation. Keep DNA as preview.
+- Exercise402, timeout, malformed propose/confirm receipts, same-proposal explicit retry,
+  double click, account change and unmount before acknowledgement; no inference on adoption.
+- Configure cheap/premium/image/unknown-price models; idle preview selects the cheapest
+  configured known-cost text model only. Admission persists before sending; unknown response
+  is not replayed, and completed preview never auto-adopts DNA.
+- Corrupt one persisted adjustment while retaining valid neighbors; context/writing remains
+  available, but malformed whole JSON, invalid top-level arrays and unsafe files still fail.
+  Unknown corpus IDs skip only their references; known IDs remain in preview coverage.
+- Inject kept scoped format-ranked rules, avoid priority and actual bounded raw texts with
+  historical provenance; verify no visual DNA or metadata-only sample substitution.
+- Full CSS en/zh light/dark1280/390 geometry, click targets, screenshots, Console and denied
+  network checks. Tests: style-learning-details, style-learning-resilience and public details.

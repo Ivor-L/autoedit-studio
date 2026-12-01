@@ -111,7 +111,7 @@ resetFactoryForTests({ version: 1, projects: [{ id: "work", accountId: "owner", 
 setProfileScope("owner", "profile", "profile");
 useAppStore.setState({ page: "projects", workspace: { path: "/fixture/work", name: "Offline writing" }, activeProjectPath: "/fixture/work", activeSessionId: undefined,
   providers: [{ id: "offline", name: "Offline fixture", enabled: true, authKind: "none", supportedThinkingLevels: ["off"], defaultModelId: "fixture-model", models: [{ id: "fixture-model", name: "Offline model", thinkingLevels: ["off"] }] }],
-  draftConfiguration: { providerId: "offline", modelId: "fixture-model" }, providerModels: {}, settings: { defaultProviderId: "offline", defaultModelId: "fixture-model", enterToSend: true }, recentModels: [], messages: [], plugins: [],
+  draftConfiguration: { providerId: "offline", modelId: "fixture-model" }, providerModels: { offline: [{ providerId: "offline", modelId: "fixture-model", capabilities: ["text"], cost: { input: 0.1, output: 0.2 } }] }, settings: { defaultProviderId: "offline", defaultModelId: "fixture-model", enterToSend: true }, recentModels: [], messages: [], plugins: [],
 });
 const actionNames = ["sendPrompt", "selectSession", "refreshSessions", "handleAgentEvent"], realActions = actionNames.map(key => useAppStore.getState()[key]);
 const learningApi = api.nexcutStyleLearning;

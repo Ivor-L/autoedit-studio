@@ -1,4 +1,4 @@
-import { activeStyleAdjustments, type WritingDnaProfile } from "@pi-desktop/shared";
+import { activeStyleAdjustments, type StyleLearningState, type WritingDnaProfile } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
 import { cloudRequest } from "./cloud";
 import { activeCreatorProfile } from "./profileStore";
@@ -13,7 +13,7 @@ export interface StageContext {
 }
 export interface WritingContext {
   profile: { id: string; revision: number; stages: Record<"topics" | "writing" | "packaging", StageContext> } | null;
-  style: { name: string; dna: Pick<WritingDnaProfile, "languageDna" | "structurePatterns" | "cognitiveFramework" | "writingDna">; corpus: Array<{ id: string; file: string; weight: number; source: string }> } | null;
+  style: { name: string; dna: Pick<WritingDnaProfile, "languageDna" | "structurePatterns" | "cognitiveFramework" | "writingDna">; corpus: Array<{ id: string; file: string; weight: number; source: string }>; samples?: NonNullable<StyleLearningState["sampleTexts"]> } | null;
   styleRules: ReturnType<typeof activeStyleAdjustments>;
   work: unknown;
 }
@@ -36,9 +36,13 @@ export async function loadProjectContext(project: ContentProject & { profileId?:
   const name = script?.styleName || selected?.styleId;
   let style: WritingContext["style"] = null, styleRules: WritingContext["styleRules"] = [];
   if (name) {
-    const [stored, learning] = await Promise.all([api.readNexcutStyle(name), api.nexcutStyleLearning(name)]); validate();
-    styleRules = activeStyleAdjustments(learning, scope.profileId ?? undefined);
-    style = { name, dna: { languageDna: stored.profile.languageDna, structurePatterns: stored.profile.structurePatterns, cognitiveFramework: stored.profile.cognitiveFramework, writingDna: stored.profile.writingDna }, corpus: learning.corpus.slice().sort((a, b) => b.weight - a.weight || b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(({ id, file, weight, source }) => ({ id, file, weight, source })) };
+    const [stored, learning] = await Promise.all([api.readNexcutStyle(name), api.nexcutStyleLearning(name, { action: "read-samples" })]); validate();
+    const samples = learning.sampleTexts ?? [];
+    if (!Array.isArray(samples) || samples.length > 5 || samples.some(item => !item || typeof item.id !== "string" || typeof item.text !== "string" || item.text.length > 8000
+      || !["own-script", "own-recording", "homepage", "edited-ai", "legacy-style-sample"].includes(item.source))) throw new Error("Invalid style sample response / 风格原文回执无效");
+    const format = selected?.positioning.format?.text || "短视频口播逐字稿";
+    styleRules = activeStyleAdjustments(learning, scope.profileId ?? undefined, format);
+    style = { name, samples, dna: { languageDna: stored.profile.languageDna, structurePatterns: stored.profile.structurePatterns, cognitiveFramework: stored.profile.cognitiveFramework, writingDna: stored.profile.writingDna }, corpus: learning.corpus.slice().sort((a, b) => b.weight - a.weight || b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(({ id, file, weight, source }) => ({ id, file, weight, source })) };
   }
   validate();
   let work: unknown = raw;
