@@ -11,6 +11,7 @@ export type ScriptIssue =
   | { code: "phrase"; text: string; count: number; max: number }
   | { code: "pattern"; id: string; label: string; count: number; max: number }
   | { code: "copied"; share: number; sentences: string[] }
+  | { code: "title-count"; count: number; expected: number }
   | { code: "title"; index: number; chars: number; max: number }
   | { code: "cover"; index: number; lines: number; longest: number; maxLines: number; maxChars: number };
 
@@ -135,6 +136,8 @@ export function describeScriptIssue(issue: ScriptIssue, zh = true): string {
       return zh
         ? issue.sentences.length ? `和参考原片重复：${issue.sentences.map((value) => `「${value}」`).join("、")}，只学结构，改成自己的话` : `和参考原片重合约 ${Math.round(issue.share * 100)}%，只学结构，改成自己的话`
         : issue.sentences.length ? `Copied from the reference: ${issue.sentences.map((value) => `"${value}"`).join(", ")}` : `About ${Math.round(issue.share * 100)}% overlaps the reference`;
+    case "title-count":
+      return zh ? `只有 ${issue.count} 个标题，预期 ${issue.expected} 个；正文已保留` : `Only ${issue.count} titles; expected ${issue.expected}. The body is kept`;
     case "title":
       return zh ? `第 ${issue.index + 1} 个标题 ${issue.chars} 字，超过 ${issue.max} 字` : `Title ${issue.index + 1} has ${issue.chars} characters (max ${issue.max})`;
     case "cover":

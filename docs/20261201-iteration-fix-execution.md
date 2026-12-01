@@ -69,7 +69,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P0.1 | Complete | `fix-p0.1-red.log`, missing dispatcher import red |74passed; sole head20261201iterprod | Backend1b765e7; NexSkill#20 |
 | P0.2 | Complete | `fix-p0.2-red.log` unsafe github/main | gate + isolated Git regression pass | Backend96ae9e3; NexSkill#20 |
 | P0.3 | Complete | `fix-p0.3-red.json` initial dirty task baseline | desktop lint/types/build +3UI suites; engine178tests/157subtests/1skip | Desktopc15634b/#20; Engine3493654/#9 |
-| P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Separate desktop/backend P1.1 commits; same draft PRs |
+| P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Desktop1c41fb6; Backend0933ec8; same draft PRs |
+| P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Separate desktop P1.2 commit |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -89,3 +90,17 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
   installation or new package in this item. Installed20startup/20quit remains a final gate.
 - P1.2 and all later items are not completed by this commit. PostgreSQL skips, live-output
   quality and installed full-flow/lifecycle acceptance remain explicit final qualification.
+
+## P1.2 write completion recovery verification
+- Baseline desktop `1c41fb6`. Pure regressions initially3fail; new public Write path against
+  a scratch-only five-file old-source overlay fails awaiting automatic format repair.
+- Persistent one-format-repair budget, terminal failure/retry,15-minute inactivity, actual
+  short title delivery/review, malformed persisted metadata, explicit host admission refusal,
+  failed-turn stop before user retry, and owner/session fences are covered.
+- `write-recovery-user-path-final.log`:24pass (new user-path + recovery model + existing Work).
+  `fix-p1.2-delivery-regression.log`:47pass across parser/write/store/queue/Work/drawer; overlaps
+  the24and must not be summed. Baseline/red evidence remains under session scratch.
+-16CDP variants en/zh × light/dark ×1280/390 ×failed/retry with built global CSS, no geometry
+  overflow, console errors or real network. `write-recovery-ui-ryq95R/current-visual/`.
+- Final lint/types/full build:js/docs:check pass. No Main I/O, backend/engine source change,
+  real paid call, installation or deployment. P1.3 is next, not included in this item.

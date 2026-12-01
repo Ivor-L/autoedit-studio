@@ -157,6 +157,10 @@ export interface WriteRequest {
   requirement?: string;
   /** The one automatic "fix these" follow-up has been sent. */
   retried?: boolean;
+  formatRetried?: boolean;
+  beforeMessageIds?: string[];
+  formatHandledMessageIds?: string[];
+  lastOutputAt?: string;
   status?: "running" | "waiting" | "failed";
   question?: string;
   progress?: number;
@@ -493,7 +497,12 @@ function normalizeWorkMetadata(project: ContentProject): ContentProject {
   if (value.writeRequest) {
     const request: WriteRequest = value.writeRequest;
     const terms = (raw: unknown): string[] => Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.length <= 80).slice(0, 50) : [];
-    value.writeRequest = { ...request, ...(request.allow !== undefined ? { allow: terms(request.allow) } : {}), ...(request.avoid !== undefined ? { avoid: terms(request.avoid) } : {}) };
+    const ids = (raw: unknown): string[] => Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string" && item.length <= 200).slice(-5000) : [];
+    value.writeRequest = { ...request, ...(request.allow !== undefined ? { allow: terms(request.allow) } : {}), ...(request.avoid !== undefined ? { avoid: terms(request.avoid) } : {}),
+      ...(request.beforeMessageIds !== undefined ? { beforeMessageIds: ids(request.beforeMessageIds) } : {}),
+      ...(request.formatHandledMessageIds !== undefined ? { formatHandledMessageIds: ids(request.formatHandledMessageIds) } : {}) };
+    if (typeof request.formatRetried !== "boolean") delete value.writeRequest.formatRetried;
+    if (typeof request.lastOutputAt !== "string" || !Number.isFinite(Date.parse(request.lastOutputAt))) delete value.writeRequest.lastOutputAt;
   }
   if (value.writeRequest && (typeof value.writeRequest.id !== "string" || !Number.isFinite(value.writeRequest.durationSeconds)
     || !Array.isArray(value.writeRequest.platforms) || !value.writeRequest.platforms.every(item => typeof item === "string"))) delete value.writeRequest;

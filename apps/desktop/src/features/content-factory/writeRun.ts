@@ -25,7 +25,7 @@ export function applyWriteAnswer(state: FactoryState, projectId: string, answer:
   if (!script) return state;
   const platformTitles = publish?.platforms.flatMap(item => item.titles) ?? [];
   const fallback = [...new Set(platformTitles)].filter(title => Array.from(title).length <= 30).slice(0, 5);
-  const titles = answer.titles?.length === 5 ? answer.titles : fallback.length === 5 ? fallback : undefined;
+  const titles = answer.titles ?? (fallback.length ? fallback : []);
   const version: ScriptVersion = { title: answer.title, script: answer.script, ...(titles ? { titles } : {}) };
   const scripts = script ? state.scripts.map((item) => {
     if (item.id !== script.id) return item;

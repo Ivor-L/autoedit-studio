@@ -497,3 +497,15 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Backend API/ORM tests cover both authenticated generate paths, immediate debit, concurrent
   single admission, per-stage refund/retry, strict output, verified ASR, legacy compatibility,
   user edits/deletions and real radar persistence with suppliers mocked at HTTP.
+
+### E2E-NEXCUT-write-recovery (P1.2)
+- Public Work writing path: missing block/requestId, malformed JSON, duplicate script blocks
+  or question-only terminal answer causes exactly one durable format repair. A second invalid
+  turn exposes Retry, while an accepted corrected block adopts the body and actual titles.
+- Repair admission failure and aborted/error turns fail visibly. Controlled clock proves the
+  fifteen-minute inactivity deadline including sessions with no output; fresh output resets it.
+- Real parser/check/writeRun regression proves a two-title body is delivered with a visible
+  localized title-count warning; stale failed requests cannot adopt and corrupt persisted
+  recovery metadata is bounded. No paid provider call is part of this isolated acceptance.
+- Repeatable model suite: `apps/desktop/test/write-recovery.test.mjs`; existing Work/drawer
+  browser suites remain applicable. Added recovery user-path suite records separate evidence.

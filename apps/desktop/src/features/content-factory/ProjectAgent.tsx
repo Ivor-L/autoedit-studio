@@ -16,7 +16,7 @@ import {
   importProjectAgentRevision, isProjectAgentRevisionImported, isProjectAgentSession,
   openProjectDiscussion, parseProjectAgentPublish, parseProjectAgentRevision, projectAgentBinding, ProjectAgentError,
   projectAgentPublishKey, projectAgentRevisionKey, projectAgentScopeKey, projectAgentPrompt, projectStageQuickActions,
-  quickActionRequest, sendProjectFeedback, validateProjectAgentAccount, beginWriteRequest, decideWriteResult, needsScriptBody,
+  quickActionRequest, sendProjectFeedback, stopFailedWriteForRetry, validateProjectAgentAccount, beginWriteRequest, decideWriteResult, needsScriptBody,
   parseWriteProgress, parseProjectAgentTopic, type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
 } from "./projectAgent.ts";
 import { setWorkDiscussionAvailable, setWorkDiscussionOpen, useWorkDiscussion } from "./workDiscussion";
@@ -27,6 +27,7 @@ import { WorkStyleSuggestions } from "./WorkStyleSuggestions";
 import "./project-agent.css";
 import { selectPackaging } from "./packagingPicks";
 import { prepareWorkWorkspace } from "./workWorkspace";
+import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
 
 const copy = {
   en: {
@@ -176,6 +177,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
         const currentProject = currentFactory().projects.find(item => item.id === project.id);
         const currentScript = currentFactory().scripts.find(item => item.id === currentProject?.scriptId);
         if (!currentProject) throw new ProjectAgentError("stale");
+        await stopFailedWriteForRetry(scope, current, openedId);
         const loaded = await loadProjectContext(currentProject, currentScript, latest.current.context, current);
         beginWriteRequest(project.id, { ...writeInput(), ...writingCheckPolicy(loaded) });
         patchProject(project.id, { startWriting: false, writingStartedAt: new Date().toISOString() });
@@ -411,14 +413,40 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
     }
   }, [messages, running, live, activeId, project.id]);
 
+  const outputClock = useRef({ requestId: "", signature: "", at: 0 });
   useEffect(() => {
-    if (!live || !project.writeRequest || !tail || running) return;
-    if (tail.status === "aborted" || tail.error || tail.isError) {
-      const current = currentFactory().projects.find(item => item.id === project.id);
-      if (current?.writeRequest) patchProject(project.id, { writeRequest: { ...current.writeRequest, status: "failed" } });
-      recordWorkStep(project.id, "script", "failed", tx.failure);
-    }
-  }, [live, running, tail?.id, tail?.status, project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!live || !scope || !project.writeRequest || busy) return;
+    const requestId = project.writeRequest.id, ownedSession = activeId;
+    const before = new Set(project.writeRequest.beforeMessageIds ?? []);
+    const output = messages.filter(item => item.role === "assistant" && !item.parentToolCallId && !before.has(item.id));
+    const signature = JSON.stringify(output.map(item => [item.id, item.content, item.thinking, item.status]));
+    const clock = outputClock.current;
+    if (clock.requestId !== requestId) { clock.requestId = requestId; clock.signature = signature; clock.at = Math.max(Date.parse(project.writeRequest.lastOutputAt ?? project.writeRequest.requestedAt), ...output.map(item => Date.parse(item.createdAt)).filter(value => Number.isFinite(value) && value <= Date.now())); }
+    else if (clock.signature !== signature) { clock.signature = signature; clock.at = Date.now(); }
+    const currentScope = guardFor(scope, epoch.current);
+    const evaluate = () => {
+      if (!currentScope() || !liveRef.current || useAppStore.getState().activeSessionId !== ownedSession) return;
+      const current = currentFactory().projects.find(item => item.id === project.id), state = useAppStore.getState();
+      if (!current?.writeRequest || current.writeRequest.id !== requestId) return;
+      const decision = decideWriteRecovery(current.writeRequest, state.messages, !!ownedSession && state.runningSessions[ownedSession] === true, Date.now(), clock.at);
+      if (decision.kind === "none") return;
+      const fail = () => {
+        const latestProject = currentFactory().projects.find(item => item.id === project.id);
+        if (!currentScope() || latestProject?.writeRequest?.id !== requestId) return;
+        patchProject(project.id, { writeRequest: { ...latestProject.writeRequest, status: "failed", question: undefined } });
+        recordWorkStep(project.id, "script", "failed", tx.failure);
+      };
+      if (decision.kind === "fail") { fail(); return; }
+      clock.at = Date.now();
+      patchProject(project.id, { writeRequest: { ...current.writeRequest, formatRetried: true, formatHandledMessageIds: decision.messageIds, lastOutputAt: new Date(clock.at).toISOString(), status: "running" } });
+      void sendProjectFeedback(scope, currentScope, () => latest.current.context, writeFormatFeedback(requestId, zh)).catch(value => { if (currentScope()) { showError(value); fail(); } });
+    };
+    evaluate();
+    const timer = setTimeout(evaluate, Math.max(1, WRITE_INACTIVITY_MS - (Date.now() - clock.at)));
+    return () => clearTimeout(timer);
+    // Clock/protocol state is read from the current owned store; no implicit paid tools.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, running, messages, project.writeRequest?.id, project.writeRequest?.status, busy]);
 
   const resize = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = event.clientX, initial = width, target = event.currentTarget;

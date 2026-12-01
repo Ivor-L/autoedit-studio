@@ -204,6 +204,18 @@ export function projectAgentPrompt(project: ContentProject, script: ScriptDraft 
   ].join("\n\n");
 }
 
+/** Explicit user retry may stop its own timed-out turn; automatic timeout never aborts it. */
+export async function stopFailedWriteForRetry(scope: ProjectAgentScope, current: ProjectAgentGuard, sessionId: string): Promise<void> {
+  const project = requireScope(scope, current), state = useAppStore.getState();
+  if (state.activeSessionId !== sessionId || projectAgentBinding(project, scope)?.sessionId !== sessionId) throw new ProjectAgentError("stale");
+  if (project.writeRequest?.status !== "failed" || !state.runningSessions[sessionId]) return;
+  await validateProjectAgentAccount(scope, current);
+  if (useAppStore.getState().activeSessionId !== sessionId) throw new ProjectAgentError("stale");
+  await useAppStore.getState().abort();
+  requireScope(scope, current);
+  if (useAppStore.getState().activeSessionId !== sessionId || useAppStore.getState().runningSessions[sessionId]) throw new ProjectAgentError("admission");
+}
+
 export async function sendProjectFeedback(scope: ProjectAgentScope, current: ProjectAgentGuard, context: string | (() => string), feedback: string): Promise<string> {
   if (!feedback.trim()) throw new ProjectAgentError("admission");
   const id = await openProjectDiscussion(scope, current);
@@ -248,10 +260,10 @@ export function parseProjectAgentRevision(message: UiMessage, sessionId: string,
     const altAngles = data.altAngles === undefined ? undefined : Array.isArray(data.altAngles) && data.altAngles.length <= 3
       && data.altAngles.every(item => typeof item === "string" && item.length <= 500) ? data.altAngles as string[] : null;
     if (altAngles === null) return null;
-    // Historical deliberate {title,script} blocks remain importable; a present titles array is strict.
-    if (data.titles !== undefined && (!Array.isArray(data.titles) || data.titles.length !== 5
+    // Historical revisions retain strict titles; write runs deliver usable prose with actual title counts.
+    if (data.titles !== undefined && (!Array.isArray(data.titles) || (extra.requestId ? data.titles.length > 5 : data.titles.length !== 5)
       || !data.titles.every((item) => text(item, 300) && (extra.requestId || Array.from(item).length <= 30))
-      || new Set(data.titles.map((item: string) => item.trim().replace(/\s+/g, "").toLocaleLowerCase())).size !== 5)) return null;
+      || new Set(data.titles.map((item: string) => item.trim().replace(/\s+/g, "").toLocaleLowerCase())).size !== data.titles.length)) return null;
     return { title: data.title.trim(), script: data.script.trim(),
       ...(data.titles ? { titles: (data.titles as string[]).map((item) => item.trim()) } : {}),
       ...extra, ...(steps ? { steps } : {}), ...(altAngles ? { altAngles } : {}), sourceSessionId: sessionId, sourceMessageId: message.id };
@@ -329,7 +341,7 @@ export function beginWriteRequest(projectId: string, input: { durationSeconds: n
   const rate = input.charsPerSecond ?? (project?.avatarId || project?.presenterMode === "avatar" ? 4.87
     : typeof measured === "number" && Number.isFinite(measured) && measured >= 1 && measured <= 15 ? measured : undefined);
   patchProject(projectId, { writeRequest: {
-    id, status: "running", requestedAt: new Date().toISOString(), durationSeconds: input.durationSeconds,
+    id, status: "running", requestedAt: new Date().toISOString(), beforeMessageIds: useAppStore.getState().messages.map(item => item.id), durationSeconds: input.durationSeconds,
     ...(rate ? { charsPerSecond: rate } : {}),
     platforms: [...(input.platforms?.length ? input.platforms : profile?.platforms.length ? profile.platforms : DEFAULT_WRITE_PLATFORMS)].slice(0, 4),
     ...(input.allow?.length ? { allow: input.allow.slice(0, 50) } : {}), ...(input.avoid?.length ? { avoid: input.avoid.slice(0, 50) } : {}),
@@ -352,12 +364,15 @@ export type WriteDecision =
 export function decideWriteResult(project: Pick<ContentProject, "writeRequest">, revision: ProjectAgentRevision,
   publish: Pick<ProjectAgentPublish, "platforms"> | null, zh: boolean, reference?: string): WriteDecision {
   const request = project.writeRequest;
-  if (!request || request.handledMessageIds?.includes(revision.sourceMessageId) || !revision.requestId || revision.requestId !== request.id) return { kind: "ignore" };
+  if (!request || request.status === "failed" || request.handledMessageIds?.includes(revision.sourceMessageId) || !revision.requestId || revision.requestId !== request.id) return { kind: "ignore" };
   const check = checkScript({
     script: revision.script, durationSeconds: request.durationSeconds, charsPerSecond: request.charsPerSecond,
     titles: [...(revision.titles ?? []), ...(publish?.platforms.flatMap(item => item.titles) ?? [])], covers: publish?.platforms.flatMap((item) => item.covers) ?? [], reference, allow: request.allow, avoid: request.avoid,
   });
-  if (check.ok || request.retried) return { kind: "adopt", check };
+  const titleCount = revision.titles?.length ?? new Set(publish?.platforms.flatMap(item => item.titles) ?? []).size;
+  const blockingIssues = [...check.issues];
+  if (titleCount < 5) { check.issues.push({ code: "title-count", count: titleCount, expected: 5 }); check.ok = false; }
+  if (!blockingIssues.length || request.retried) return { kind: "adopt", check };
   const lines = check.issues.map((issue) => `- ${describeScriptIssue(issue, zh)}`);
   const feedback = zh
     ? ["检查没过：", ...lines, `只改这些地方，其余保持不变；requestId 仍是 ${request.id}，重新交回 nexcut-script 和 nexcut-publish 两个代码块。`].join("\n")

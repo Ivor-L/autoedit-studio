@@ -1164,3 +1164,20 @@ shortcut. The input-side main Write action remains authoritative.
 Quick actions are stage-specific: topic→angle; script→natural speech/review; presenter/edit→none;
 cover→cover text; publish→titles/opening. They remain above Composer and never send on stage
 changes. The same shared Agent/permissions and explicit action routing remain authoritative.
+
+## P1.2 bounded write completion recovery
+A completed owned write turn without exactly one usable matching-request script block gets
+one automatic format-only repair asking for `nexcut-script`/`nexcut-publish`. The repair marker
+and handled message identities persist before sending, so rerender/reopen cannot replay it.
+A second invalid turn, explicit abortion/error or failed repair admission marks writing
+failed with an explicit Retry action. Fifteen minutes without new assistant output is also
+failure, even if the session never emits a terminal answer. Retry creates a new request.
+If its failed owned turn is still running, explicit Retry uses the existing stop action first;
+a failed stop or changed scope blocks the new send. Timeout alone never aborts the Agent.
+Explicit host `accepted:false` is not a successful send and clears optimistic/running state.
+A failed request cannot adopt a late response. Account/session/work changes fence recovery.
+
+A write-run response may contain fewer than five distinct titles: deliver the usable body
+and actual title array immediately, preserving a localized title-count review issue rather
+than discarding the whole response. Legacy non-request revision imports retain strict title
+validation. Deterministic content-check repair remains independent and bounded to one turn.
