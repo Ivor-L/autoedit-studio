@@ -70,7 +70,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P0.2 | Complete | `fix-p0.2-red.log` unsafe github/main | gate + isolated Git regression pass | Backend96ae9e3; NexSkill#20 |
 | P0.3 | Complete | `fix-p0.3-red.json` initial dirty task baseline | desktop lint/types/build +3UI suites; engine178tests/157subtests/1skip | Desktopc15634b/#20; Engine3493654/#9 |
 | P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Desktop1c41fb6; Backend0933ec8; same draft PRs |
-| P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Separate desktop P1.2 commit |
+| P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Desktop875e3fd; persistence follow-upc3b7e8a |
+| P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Separate desktop P1.3 commit |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -110,3 +111,27 @@ A boundary check during P1.3 preparation reproduced normalization dropping the d
 short title group on reopen. `fix-p1.2-persistence-red.log` fails on875e3fd; the compatible
 0–5title-array load fix passes20store/write/recovery tests plus lint/types. This is committed
 separately before continuing P1.3; no Main async changes are included in that follow-up.
+
+## P1.3 event/I/O verification
+- Main baseline875e3fdinitial async regression:6failed/1passed. Final12-case scratch
+  baseline replay:10failed/2passed (`p13-red-full.log`), with complete import dependencies.
+  Main final32pass includes per-style queue ordering, independent
+  progress, concurrent reads/writes/corpus/history, atomic write/flush/rename errors, unsafe
+  targets, malformed/oversized state, IPC seeding/workspace/save await and queue recovery.
+- Renderer initial5fail plus specific corrupt-event/concurrent-event/remount red probes.
+  Real oldc3b7e8apublic Work path lacks Confirm final. Explicit frozen final events replace
+  factory-wide learning scans, writing progress patches only changed semantics, and idle
+  style observation follows mutations/session events, never a30-second filesystem timer.
+- `fix-p1.3-combined-final.log`:72pass before the last2Main cases were added, no skips. `fix-p1.3-adjacent-third.log`:45pass,
+  overlapping and not cumulative. Later immediate account-event invalidation rerun:
+  `fix-p1.3-userpath-parent.log`23pass; final combined includes these same guards.
+-8CDP variants from built global CSS/current scoped styles, en/zh × light/dark ×1280/390,
+  visible and usable Confirm final, zero console errors/real network. Latest evidence:
+  `style-final-ui-GIewys/current-visual/`. Screenshots were inspected in a scratch gallery.
+- Whole desktop lint → typecheck → build:js and docs:check pass; dedicated Main TypeScript
+  gate passes. New local/style modules have zero synchronous filesystem calls; node:fs is
+  imported for constants/types only. Existing top-frame and file safety boundaries retained.
+- No production/backend/engine mutation, paid-provider call, package or installed lifecycle
+  acceptance. Real20startup/20quit remains pending after all fixes and final packaging.
+
+Final P1.3 commit gate: `fix-p1.3-commit-{lint,types,electron-types,build,combined}.log`,72tests pass; docs584pages pass.

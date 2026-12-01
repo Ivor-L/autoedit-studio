@@ -6,6 +6,7 @@ type ClipboardDirectoryPaste = {
   token: string | null;
 };
 import { projectPlanHistory } from "./plan-history";
+import { publishStyleLearning } from "./style-learning-events";
 import { guardRemoteInvocation } from "./remote-ipc-safety";
 import { isRemoteSession, safeSessionSummary } from "./remote-session-safety";
 import type {
@@ -1104,7 +1105,11 @@ export const api = {
   setSidebarPreferences: (value: unknown) => invoke<void>(IPC.invoke.sidebarPreferencesSet, value),
   listNexcutStyles: () => invoke<NexcutLocalStyle[]>(IPC.invoke.nexcutStylesList),
   readNexcutStyle: (name: string) => invoke<NexcutLocalStyleProfile>(IPC.invoke.nexcutStylesRead, name),
-  nexcutStyleLearning: (name: string, command: StyleLearningCommand = { action: "read" }) => invoke<StyleLearningState>(IPC.invoke.nexcutStyleLearning, name, command),
+  nexcutStyleLearning: async (name: string, command: StyleLearningCommand = { action: "read" }) => {
+    const state = await invoke<StyleLearningState>(IPC.invoke.nexcutStyleLearning, name, command);
+    if (command.action !== "read" && command.action !== "read-samples") publishStyleLearning(name);
+    return state;
+  },
   revealNexcutStyles: (name?: string) => invoke<void>(IPC.invoke.nexcutStylesReveal, name ?? ""),
   createNexcutStyle: (name: string) => invoke<string>(IPC.invoke.nexcutStylesCreate, name),
   addNexcutStyleText: (name: string, title: string, text: string) => invoke<string>(IPC.invoke.nexcutStylesAddText, name, title, text),

@@ -8,6 +8,7 @@ import { DEFAULT_EDIT_CHOICES, editRequest, type EditChoices } from "../autoedit
 import { cloud, CloudError, type Inspiration } from "./cloud";
 import { activeCreatorProfile } from "./profileStore";
 import { api } from "../../lib/api";
+import { confirmStyleFinal } from "./styleFinal";
 import { profileScope, assertProfileScope, belongsToProfile, scopeIsCurrent } from "./profileScope";
 import { topicFromIdea } from "./iterationTopic";
 import { classifyIterationInput } from "./iterationInput";
@@ -246,6 +247,9 @@ export async function recordPresenterJob(projectId: string, jobId: string, editC
     editThumb: undefined,
     updatedAt: now(),
   });
+  const project = currentFactory().projects.find(item => item.id === projectId);
+  const account = project?.accountId || project?.artifactAccountId || project?.calendarAccountId || profileScope().accountId;
+  if (account) confirmStyleFinal(projectId, "presenter", jobId, account);
 }
 
 export type EditHandoffFailure = "unsupported" | "engine" | "preset" | "failed";

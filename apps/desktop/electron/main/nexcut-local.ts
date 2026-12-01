@@ -2,11 +2,9 @@
 // user's Documents folder (written by the writing-dna skill) and the renderer's
 // content-factory document (scripts, projects) under the app data directory.
 import { randomUUID } from "node:crypto";
-import {
-  closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync,
-  renameSync, unlinkSync, writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
+import { constants, type Stats } from "node:fs";
+import { link, lstat, mkdir, open, readdir, rename, unlink } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import {
   WRITING_DNA_FIELDS,
   type NexcutFactoryDocument,
@@ -32,15 +30,16 @@ export function stylesRoot(documentsDir: string): string {
 }
 
 /** Only Main chooses the managed authoring folder. Refuse redirected parent components. */
-export function prepareCreatorWorkspace(documentsDir: string): string {
-  let folder = documentsDir;
-  if (!isPlainDirectory(folder)) throw codedError("Documents folder is unavailable", "FAILED_PRECONDITION");
-  for (const name of ["NexCut", "创作空间"]) {
-    folder = join(folder, name);
-    if (!existsSync(folder)) mkdirSync(folder);
-    if (!isPlainDirectory(folder)) throw codedError("Creator workspace must be a plain directory", "PERMISSION_DENIED");
-  }
-  return folder;
+export async function prepareCreatorWorkspace(documentsDir: string): Promise<string> {
+  return queueLocalOperation(join(documentsDir, "NexCut", "创作空间"), async () => {
+    let folder = documentsDir;
+    if (!await isPlainDirectory(folder)) throw codedError("Documents folder is unavailable", "FAILED_PRECONDITION");
+    for (const name of ["NexCut", "创作空间"]) {
+      folder = join(folder, name);
+      await plainLocalDirectory(folder, true);
+    }
+    return folder;
+  });
 }
 
 /** A style name is one plain folder name: no separators, no dot names, no control characters. */
@@ -54,15 +53,92 @@ export function assertStyleName(name: unknown): string {
   return trimmed;
 }
 
-function isPlainDirectory(path: string): boolean {
-  try { return lstatSync(path).isDirectory(); } catch { return false; }
+// Shared by the local library and learning lifecycle. Queue reads as well as writes:
+// a read invoked after a mutation must observe it, even before its promise settles.
+const operations = new Map<string, Promise<void>>();
+export function queueLocalOperation<T>(path: string, operation: () => Promise<T>): Promise<T> {
+  const key = resolve(path);
+  const result = (operations.get(key) ?? Promise.resolve()).then(operation);
+  const settled = result.then(() => {}, () => {});
+  operations.set(key, settled);
+  void settled.then(() => { if (operations.get(key) === settled) operations.delete(key); });
+  return result;
 }
 
-function countSamples(styleDir: string): number {
+export async function plainLocalDirectory(path: string, create = false): Promise<void> {
+  let stat;
+  try { stat = await lstat(path); }
+  catch (error) {
+    if (!create || (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    const parent = dirname(path);
+    await plainLocalDirectory(parent, true);
+    try { await mkdir(path, { mode: 0o700 }); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error; }
+    stat = await lstat(path);
+  }
+  if (!stat.isDirectory() || stat.isSymbolicLink()) throw codedError("Style path is not a plain directory", "PERMISSION_DENIED");
+}
+
+export async function safeLocalFile(path: string, maxBytes: number): Promise<Stats | null> {
+  let stat;
+  try { stat = await lstat(path); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) {
+    throw codedError("Style file is not a plain file (linked files are not permitted)", "PERMISSION_DENIED");
+  }
+  if (stat.size > maxBytes) throw codedError("Style file exceeds the size limit", "FAILED_PRECONDITION");
+  return stat;
+}
+
+/** Open without following links, validate the opened inode, and bound reads even if a file grows. */
+export async function readLocalFile(path: string, maxBytes: number): Promise<string | null> {
+  const before = await safeLocalFile(path, maxBytes);
+  if (!before) return null;
+  await plainLocalDirectory(dirname(path));
+  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await file.stat();
+    if (!stat.isFile() || stat.nlink !== 1 || stat.dev !== before.dev || stat.ino !== before.ino) {
+      throw codedError("Style file changed while opening", "PERMISSION_DENIED");
+    }
+    if (stat.size > maxBytes) throw codedError("Style file exceeds the size limit", "FAILED_PRECONDITION");
+    const chunks: Buffer[] = [];
+    let size = 0;
+    while (size <= maxBytes) {
+      const buffer = Buffer.allocUnsafe(Math.min(64 * 1024, maxBytes + 1 - size));
+      const { bytesRead } = await file.read(buffer, 0, buffer.length, null);
+      if (!bytesRead) break;
+      chunks.push(buffer.subarray(0, bytesRead)); size += bytesRead;
+    }
+    if (size > maxBytes) throw codedError("Style file exceeds the size limit", "FAILED_PRECONDITION");
+    return Buffer.concat(chunks, size).toString("utf8");
+  } finally { await file.close(); }
+}
+
+/** Flush a private sibling before publishing; never truncate or follow an existing destination. */
+export async function writeLocalFileAtomic(path: string, text: string, maxBytes: number, exclusive = false): Promise<void> {
+  if (Buffer.byteLength(text) > maxBytes) throw codedError("Style state exceeds the size limit", "INVALID_ARGUMENT");
+  await plainLocalDirectory(dirname(path));
+  if (!exclusive) await safeLocalFile(path, maxBytes);
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  const file = await open(temporary, "wx", 0o600);
+  try {
+    try { await file.writeFile(text); await file.sync(); } finally { await file.close(); }
+    await plainLocalDirectory(dirname(path));
+    if (exclusive) await link(temporary, path);
+    else { await safeLocalFile(path, maxBytes); await rename(temporary, path); }
+  } finally { await unlink(temporary).catch(error => { if (error.code !== "ENOENT") throw error; }); }
+}
+
+async function isPlainDirectory(path: string): Promise<boolean> {
+  try { await plainLocalDirectory(path); return true; } catch { return false; }
+}
+
+async function countSamples(styleDir: string): Promise<number> {
   const raw = join(styleDir, "raw");
-  if (!isPlainDirectory(raw)) return 0;
+  if (!await isPlainDirectory(raw)) return 0;
   let count = 0;
-  for (const entry of readdirSync(raw, { withFileTypes: true })) {
+  for (const entry of await readdir(raw, { withFileTypes: true })) {
     if (entry.isFile() && !entry.name.startsWith(".")) count += 1;
   }
   return count;
@@ -77,13 +153,14 @@ interface ParsedProfile {
 }
 
 /** Read profile.json; `null` when it is missing, oversized, malformed, or incomplete. */
-function readProfile(styleDir: string): ParsedProfile | null {
+async function readProfile(styleDir: string): Promise<ParsedProfile | null> {
   const path = join(styleDir, PROFILE_FILE);
-  let stats;
-  try { stats = lstatSync(path); } catch { return null; }
-  if (!stats.isFile() || stats.size > MAX_PROFILE_BYTES) return null;
   let value: unknown;
-  try { value = JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
+  try {
+    const raw = await readLocalFile(path, MAX_PROFILE_BYTES);
+    if (raw === null) return null;
+    value = JSON.parse(raw);
+  } catch { return null; }
   const record = value as {
     profile?: Record<string, unknown>; summary?: unknown; updatedAt?: unknown; builtin?: { version?: unknown };
   } | null;
@@ -103,42 +180,47 @@ function readProfile(styleDir: string): ParsedProfile | null {
   };
 }
 
-export function listLocalStyles(root: string): NexcutLocalStyle[] {
-  if (!isPlainDirectory(root)) return [];
-  const styles: NexcutLocalStyle[] = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    // Symlinked folders could point anywhere; only real child folders are styles.
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    const dir = join(root, entry.name);
-    const parsed = readProfile(dir);
-    styles.push({
-      name: entry.name,
-      sampleCount: countSamples(dir),
-      distilled: parsed !== null,
-      summary: parsed?.summary ?? "",
-      updatedAt: parsed?.updatedAt ?? null,
-      builtin: parsed?.builtinVersion != null,
-    });
-  }
+export async function listLocalStyles(root: string): Promise<NexcutLocalStyle[]> {
+  // Include creations already invoked, before enumerating directories. Different styles stay independent.
+  await Promise.all([...operations].filter(([path]) => dirname(path) === resolve(root)).map(([, pending]) => pending));
+  if (!await isPlainDirectory(root) || !await isPlainDirectory(dirname(root))) return [];
+  const styles = await Promise.all((await readdir(root, { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith("."))
+    .map(entry => {
+      const dir = join(root, entry.name);
+      return queueLocalOperation(dir, async (): Promise<NexcutLocalStyle> => {
+        await plainLocalDirectory(dir);
+        const parsed = await readProfile(dir);
+        return { name: entry.name, sampleCount: await countSamples(dir), distilled: parsed !== null,
+          summary: parsed?.summary ?? "", updatedAt: parsed?.updatedAt ?? null, builtin: parsed?.builtinVersion != null };
+      });
+    }));
   return styles.sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
 }
 
-export function readLocalStyle(root: string, name: unknown): NexcutLocalStyleProfile {
+export async function readLocalStyle(root: string, name: unknown): Promise<NexcutLocalStyleProfile> {
   const styleName = assertStyleName(name);
   const dir = join(root, styleName);
-  if (!isPlainDirectory(dir)) throw codedError(`Style not found: ${styleName}`, "NOT_FOUND");
-  const parsed = readProfile(dir);
-  if (!parsed) throw codedError(`Style is not distilled yet: ${styleName}`, "FAILED_PRECONDITION");
-  return { name: styleName, profile: parsed.profile, summary: parsed.summary, sampleCount: countSamples(dir) };
+  return queueLocalOperation(dir, async () => {
+    if (!await isPlainDirectory(root)) throw codedError(`Style not found: ${styleName}`, "NOT_FOUND");
+    await plainLocalDirectory(dirname(root));
+    if (!await isPlainDirectory(dir)) throw codedError(`Style not found: ${styleName}`, "NOT_FOUND");
+    const parsed = await readProfile(dir);
+    if (!parsed) throw codedError(`Style is not distilled yet: ${styleName}`, "FAILED_PRECONDITION");
+    return { name: styleName, profile: parsed.profile, summary: parsed.summary, sampleCount: await countSamples(dir) };
+  });
 }
 
 /** The folder to reveal: the library root, or one existing style folder. Creates the root. */
-export function styleFolderToReveal(root: string, name?: unknown): string {
-  mkdirSync(root, { recursive: true });
-  if (name === undefined || name === null || name === "") return root;
-  const dir = join(root, assertStyleName(name));
-  if (!isPlainDirectory(dir)) throw codedError("Style not found", "NOT_FOUND");
-  return dir;
+export async function styleFolderToReveal(root: string, name?: unknown): Promise<string> {
+  const styleName = name === undefined || name === null || name === "" ? null : assertStyleName(name);
+  return queueLocalOperation(styleName ? join(root, styleName) : root, async () => {
+    await plainLocalDirectory(root, true); await plainLocalDirectory(dirname(root));
+    if (styleName === null) return root;
+    const dir = join(root, styleName);
+    if (!await isPlainDirectory(dir)) throw codedError("Style not found", "NOT_FOUND");
+    return dir;
+  });
 }
 
 // ---------------------------------------------------------------- built-in styles
@@ -159,22 +241,23 @@ export interface BuiltinStyle {
 const BUILTIN_STATE_FILE = "nexcut-builtin-styles.json";
 
 /** Where the shipped styles are: `<resources>/nexcut-styles` when packaged, the source tree otherwise. */
-export function resolveBuiltinStylesDir(): string | null {
+export async function resolveBuiltinStylesDir(): Promise<string | null> {
   const candidates = [
     join(process.resourcesPath || "", "nexcut-styles"),
     join(getModuleDirectory(import.meta.url), "../../resources/nexcut-styles"),
     join(getModuleDirectory(import.meta.url), "../../../resources/nexcut-styles"),
   ];
-  return candidates.find(candidate => candidate && existsSync(candidate)) ?? null;
+  for (const candidate of candidates) if (candidate && await isPlainDirectory(candidate)) return candidate;
+  return null;
 }
 
 /** Read the shipped style files; malformed ones are skipped. */
-export function readBuiltinStyles(dir: string | null): BuiltinStyle[] {
-  if (!dir || !isPlainDirectory(dir)) return [];
+export async function readBuiltinStyles(dir: string | null): Promise<BuiltinStyle[]> {
+  if (!dir || !await isPlainDirectory(dir)) return [];
   const styles: BuiltinStyle[] = [];
-  for (const file of readdirSync(dir).filter(name => name.endsWith(".json")).sort()) {
+  for (const file of (await readdir(dir)).filter(name => name.endsWith(".json")).sort()) {
     let value: Partial<BuiltinStyle> & { profile?: Record<string, unknown> };
-    try { value = JSON.parse(readFileSync(join(dir, file), "utf8")); } catch { continue; }
+    try { value = JSON.parse(await readLocalFile(join(dir, file), MAX_PROFILE_BYTES) ?? "null"); if (!value) continue; } catch { continue; }
     let name: string;
     try { name = assertStyleName(value.name); } catch { continue; }
     const fields = value.profile;
@@ -192,89 +275,103 @@ export function readBuiltinStyles(dir: string | null): BuiltinStyle[] {
   return styles;
 }
 
-function readSeeded(dataDir: string): Record<string, number> {
+async function readSeeded(dataDir: string): Promise<Record<string, number>> {
   try {
-    const value = JSON.parse(readFileSync(join(dataDir, BUILTIN_STATE_FILE), "utf8")) as { seeded?: unknown };
+    const value = JSON.parse(await readLocalFile(join(dataDir, BUILTIN_STATE_FILE), MAX_FACTORY_BYTES) ?? "{}") as { seeded?: unknown };
     return value.seeded && typeof value.seeded === "object" ? value.seeded as Record<string, number> : {};
   } catch {
     return {};
   }
 }
 
-function writeBuiltinProfile(dir: string, style: BuiltinStyle, now: Date): void {
-  for (const sub of ["raw", "_meta"]) mkdirSync(join(dir, sub), { recursive: true });
-  writeFileAtomic(join(dir, PROFILE_FILE), `${JSON.stringify({
+async function writeBuiltinProfile(dir: string, style: BuiltinStyle, now: Date): Promise<void> {
+  await plainLocalDirectory(dir, true);
+  for (const sub of ["raw", "_meta"]) await plainLocalDirectory(join(dir, sub), true);
+  await writeLocalFileAtomic(join(dir, PROFILE_FILE), `${JSON.stringify({
     profile: style.profile,
     summary: style.summary,
     sampleCount: style.sampleCount,
     updatedAt: now.toISOString().slice(0, 10),
     builtin: { version: style.version },
-  }, null, 2)}\n`);
+  }, null, 2)}\n`, MAX_PROFILE_BYTES);
 }
 
 /** Put the shipped styles into the library (see above). Returns the names written. */
-export function seedBuiltinStyles(root: string, dataDir: string, styles: BuiltinStyle[], now = new Date()): string[] {
-  if (!styles.length) return [];
-  const seeded = readSeeded(dataDir);
-  const written: string[] = [];
-  for (const style of styles) {
-    const dir = join(root, style.name);
-    const exists = isPlainDirectory(dir);
-    if (!exists && seeded[style.name] !== undefined) continue;             // the user deleted it
-    if (exists) {
-      const current = readProfile(dir);
-      const ours = current?.builtinVersion ?? null;
-      if (ours === null || ours >= style.version) {                       // the user's own, or up to date
-        seeded[style.name] = Math.max(seeded[style.name] ?? 0, ours ?? style.version);
-        continue;
+export async function seedBuiltinStyles(root: string, dataDir: string, styles: BuiltinStyle[], now = new Date()): Promise<string[]> {
+  // Reserve each style immediately, so a following read cannot overtake initialization.
+  const results = await Promise.all(styles.map(async style => {
+    const dir = join(root, assertStyleName(style.name));
+    return queueLocalOperation(dir, () => queueLocalOperation(join(dataDir, BUILTIN_STATE_FILE), async () => {
+      await plainLocalDirectory(dataDir, true);
+      await safeLocalFile(join(dataDir, BUILTIN_STATE_FILE), MAX_FACTORY_BYTES);
+      const seeded = await readSeeded(dataDir);
+      await plainLocalDirectory(root, true); await plainLocalDirectory(dirname(root));
+      const exists = await isPlainDirectory(dir);
+      if (!exists && seeded[style.name] !== undefined) return null; // the user deleted it
+      let write = true;
+      if (exists) {
+        const current = await readProfile(dir);
+        const ours = current?.builtinVersion ?? null;
+        if (ours === null || ours >= style.version) { // user's own, or up to date
+          seeded[style.name] = Math.max(seeded[style.name] ?? 0, ours ?? style.version);
+          write = false;
+        }
       }
-    }
-    writeBuiltinProfile(dir, style, now);
-    seeded[style.name] = style.version;
-    written.push(style.name);
-  }
-  mkdirSync(dataDir, { recursive: true });
-  writeFileAtomic(join(dataDir, BUILTIN_STATE_FILE), JSON.stringify({ seeded }));
-  return written;
+      if (write) {
+        await writeBuiltinProfile(dir, style, now);
+        seeded[style.name] = style.version;
+      }
+      await writeLocalFileAtomic(join(dataDir, BUILTIN_STATE_FILE), JSON.stringify({ seeded }), MAX_FACTORY_BYTES);
+      return write ? style.name : null;
+    }));
+  }));
+  return results.filter((name): name is string => name !== null);
 }
 
 const MAX_SAMPLE_CHARS = 200_000;
 
 /** Create a style folder with the corpus layout the writing-dna skill expects. Idempotent. */
-export function createLocalStyle(root: string, name: unknown): string {
+export async function createLocalStyle(root: string, name: unknown): Promise<string> {
   const styleName = assertStyleName(name);
   const dir = join(root, styleName);
-  for (const sub of ["raw", "_meta"]) mkdirSync(join(dir, sub), { recursive: true });
-  if (!isPlainDirectory(dir)) throw codedError("Style folder is not a plain directory", "FAILED_PRECONDITION");
-  return styleName;
+  return queueLocalOperation(dir, async () => {
+    await plainLocalDirectory(root, true); await plainLocalDirectory(dirname(root));
+    await plainLocalDirectory(dir, true);
+    for (const sub of ["raw", "_meta"]) await plainLocalDirectory(join(dir, sub), true);
+    return styleName;
+  });
 }
 
 /**
  * Save pasted text as one sample in raw/. The file name follows the skill's
  * `YYYY-MM-DD 类型 标题-来源.md` convention; an existing file is never overwritten.
  */
-export function addLocalStyleText(root: string, name: unknown, title: unknown, text: unknown, now = new Date()): string {
+export async function addLocalStyleText(root: string, name: unknown, title: unknown, text: unknown, now = new Date()): Promise<string> {
   const styleName = assertStyleName(name);
   const dir = join(root, styleName, "raw");
-  if (!isPlainDirectory(dir)) throw codedError("Style not found", "NOT_FOUND");
-  if (typeof text !== "string" || [...text.trim()].length < 80) {
-    throw codedError("A sample needs at least 80 characters", "INVALID_ARGUMENT");
-  }
-  if ([...text].length > MAX_SAMPLE_CHARS) throw codedError("Sample is too long", "INVALID_ARGUMENT");
-  const cleanTitle = (typeof title === "string" ? title : "").replace(/[\\/:\u0000-\u001f]/g, " ").trim().slice(0, 40) || "粘贴文本";
-  const date = now.toISOString().slice(0, 10);
-  const base = `${date} 粘贴 ${cleanTitle}-手动`;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    const file = join(dir, `${attempt ? `${base} ${attempt + 1}` : base}.md`);
-    try {
-      const fd = openSync(file, "wx", 0o600);
-      try { writeFileSync(fd, `${text.trim()}\n`); } finally { closeSync(fd); }
-      return file.slice(dir.length + 1);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  return queueLocalOperation(join(root, styleName), async () => {
+    if (!await isPlainDirectory(root)) throw codedError("Style not found", "NOT_FOUND");
+    await plainLocalDirectory(dirname(root));
+    if (!await isPlainDirectory(join(root, styleName))) throw codedError("Style not found", "NOT_FOUND");
+    if (!await isPlainDirectory(dir)) throw codedError("Style not found", "NOT_FOUND");
+    if (typeof text !== "string" || [...text.trim()].length < 80) {
+      throw codedError("A sample needs at least 80 characters", "INVALID_ARGUMENT");
     }
-  }
-  throw codedError("Too many samples with the same title", "FAILED_PRECONDITION");
+    if ([...text].length > MAX_SAMPLE_CHARS) throw codedError("Sample is too long", "INVALID_ARGUMENT");
+    const cleanTitle = (typeof title === "string" ? title : "").replace(/[\\/:\u0000-\u001f]/g, " ").trim().slice(0, 40) || "粘贴文本";
+    const date = now.toISOString().slice(0, 10);
+    const base = `${date} 粘贴 ${cleanTitle}-手动`;
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const file = join(dir, `${attempt ? `${base} ${attempt + 1}` : base}.md`);
+      try {
+        await writeLocalFileAtomic(file, `${text.trim()}\n`, MAX_FACTORY_BYTES, true);
+        return file.slice(dir.length + 1);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
+    throw codedError("Too many samples with the same title", "FAILED_PRECONDITION");
+  });
 }
 
 function serializeFactory(value: unknown): string {
@@ -290,34 +387,21 @@ function serializeFactory(value: unknown): string {
   return json;
 }
 
-export function loadFactoryDocument(dataDir: string): NexcutFactoryDocument | null {
-  let raw: string;
-  try { raw = readFileSync(join(dataDir, FACTORY_FILE), "utf8"); }
-  catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-  // A damaged file is surfaced, not silently replaced by an empty document.
-  const value: unknown = JSON.parse(raw);
-  serializeFactory(value);
-  return value as NexcutFactoryDocument;
+export async function loadFactoryDocument(dataDir: string): Promise<NexcutFactoryDocument | null> {
+  return queueLocalOperation(join(dataDir, FACTORY_FILE), async () => {
+    const raw = await readLocalFile(join(dataDir, FACTORY_FILE), MAX_FACTORY_BYTES);
+    if (raw === null) return null;
+    // A damaged file is surfaced, not silently replaced by an empty document.
+    const value: unknown = JSON.parse(raw);
+    serializeFactory(value);
+    return value as NexcutFactoryDocument;
+  });
 }
 
-/** Write through a temporary file in the same folder, so a crash never leaves half a file. */
-function writeFileAtomic(path: string, text: string): void {
-  const temporary = `${path}.${randomUUID()}.tmp`;
-  const fd = openSync(temporary, "wx", 0o600);
-  try {
-    try { writeFileSync(fd, text); fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temporary, path);
-  } catch (error) {
-    try { unlinkSync(temporary); } catch { /* already renamed or never written */ }
-    throw error;
-  }
-}
-
-export function saveFactoryDocument(dataDir: string, value: unknown): void {
+export async function saveFactoryDocument(dataDir: string, value: unknown): Promise<void> {
   const json = serializeFactory(value);
-  mkdirSync(dataDir, { recursive: true });
-  writeFileAtomic(join(dataDir, FACTORY_FILE), json);
+  return queueLocalOperation(join(dataDir, FACTORY_FILE), async () => {
+    await plainLocalDirectory(dataDir, true);
+    await writeLocalFileAtomic(join(dataDir, FACTORY_FILE), json, MAX_FACTORY_BYTES);
+  });
 }

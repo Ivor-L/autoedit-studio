@@ -2779,7 +2779,10 @@ widget through the same authoritative view the owner receives.
 `nexcutStyleLearning` (`pi-desktop/nexcut/styles/learning`) is trusted-main-frame IPC.
 It accepts a plain style name and discriminated command, never an arbitrary path.
 Main validates state before writes, preserves corrupt files, uses bounded plain-file
-reads and atomic writes. Operations cover read/record-final, observed adjustment,
+reads and atomic writes through fs/promises. Same-style mutations and reads serialize;
+independent styles run concurrently, and rejected operations do not poison their queue.
+Workspace preparation and local factory/style APIs are asynchronous with unchanged wire
+return data; trusted-frame/path/symlink/hardlink/size checks remain enforced. Operations cover read/record-final, observed adjustment,
 explicit keep/stop, DNA proposal/adoption/history/rollback, session binding and durable
 background-analysis admission. `read-samples` is read-only and returns at most five
 bounded provenance-indexed or explicitly labelled historical sample texts. The texts

@@ -1,17 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { styleNeedsRedistillation } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
+import { subscribeStyleLearning } from "../../lib/style-learning-events";
 import { collectStyleEditAnalyses } from "./styleEditAnalysis";
 import { useAppStore } from "../../stores/app-store";
 import { collectStyleRedistillation, startStyleRedistillation } from "./styleRedistillation";
 
 /** One sequential idle job. The persisted admission survives navigation/restart without replay. */
 export function StyleRedistillationObserver({ accountId }: { accountId: string | null }) {
+  const [accountEpoch, setAccountEpoch] = useState(0);
   useEffect(() => {
     if (!accountId) return;
-    let alive = true, pending = false;
+    let alive = true, pending = false, again = false;
+    const suspend = () => { alive = false; setAccountEpoch(value => value + 1); };
+    window.addEventListener(ACCOUNT_EVENT, suspend);
     const run = async () => {
-      if (!alive || pending || Object.values(useAppStore.getState().runningSessions).some(Boolean)) return;
+      if (!alive || Object.values(useAppStore.getState().runningSessions).some(Boolean)) return;
+      if (pending) { again = true; return; }
       pending = true;
       try {
         const account = await api.nexcutAccountStatus();
@@ -30,10 +36,16 @@ export function StyleRedistillationObserver({ accountId }: { accountId: string |
           break;
         }
       } catch (error) { if (alive) console.warn("[nexcut] incremental style preview is paused", error instanceof Error ? error.message : "unknown failure"); }
-      finally { pending = false; }
+      finally { pending = false; if (alive && again) { again = false; queueMicrotask(() => void run()); } }
     };
-    const timer = setInterval(() => void run(), 30_000);
-    return () => { alive = false; clearInterval(timer); };
-  }, [accountId]);
+    const changed = subscribeStyleLearning(() => void run());
+    let running = JSON.stringify(useAppStore.getState().runningSessions);
+    const sessions = useAppStore.subscribe(state => {
+      const next = JSON.stringify(state.runningSessions);
+      if (next !== running) { running = next; void run(); }
+    });
+    void run();
+    return () => { alive = false; window.removeEventListener(ACCOUNT_EVENT, suspend); changed(); sessions(); };
+  }, [accountId, accountEpoch]);
   return null;
 }

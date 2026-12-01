@@ -17,7 +17,7 @@ import {
   openProjectDiscussion, parseProjectAgentPublish, parseProjectAgentRevision, projectAgentBinding, ProjectAgentError,
   projectAgentPublishKey, projectAgentRevisionKey, projectAgentScopeKey, projectAgentPrompt, projectStageQuickActions,
   quickActionRequest, sendProjectFeedback, stopFailedWriteForRetry, validateProjectAgentAccount, beginWriteRequest, decideWriteResult, needsScriptBody,
-  parseWriteProgress, parseProjectAgentTopic, type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
+  parseProjectAgentTopic, type ProjectAgentPublish, type ProjectAgentScope, type ProjectAgentRevision, type ProjectQuickAction,
 } from "./projectAgent.ts";
 import { setWorkDiscussionAvailable, setWorkDiscussionOpen, useWorkDiscussion } from "./workDiscussion";
 import { dockWidth, recordWorkStep, shouldStartWorkWriting, updateWorkTopic } from "./WorkModel";
@@ -27,6 +27,7 @@ import { WorkStyleSuggestions } from "./WorkStyleSuggestions";
 import "./project-agent.css";
 import { selectPackaging } from "./packagingPicks";
 import { prepareWorkWorkspace } from "./workWorkspace";
+import { applyWriteProgress } from "./writeProgress";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
 
 const copy = {
@@ -372,13 +373,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
   const tail = live ? messages.filter(item => item.role === "assistant" && !item.parentToolCallId).at(-1) : undefined;
   useEffect(() => {
     if (!tail) return;
-    const current = currentFactory().projects.find(item => item.id === project.id);
-    if (!current?.writeRequest) return;
-    const progress = parseWriteProgress(tail.content, current.writeRequest.id);
-    if (!progress) return;
-    patchProject(project.id, { writeRequest: { ...current.writeRequest, progress: progress.step,
-      status: current.writeRequest.status === "failed" ? "failed" : progress.status === "waiting" ? "waiting" : "running", question: progress.question ?? current.writeRequest.question } });
-    recordWorkStep(project.id, "script", progress.status === "waiting" ? "waiting" : "running", progress.summary);
+    applyWriteProgress(project.id, tail.content);
     // Informational stream updates do not dispatch any action.
   }, [tail?.content, open, project.id]);
 

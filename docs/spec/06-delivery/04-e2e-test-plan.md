@@ -509,3 +509,18 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   recovery metadata is bounded. No paid provider call is part of this isolated acceptance.
 - Repeatable model suite: `apps/desktop/test/write-recovery.test.mjs`; existing Work/drawer
   browser suites remain applicable. Added recovery user-path suite records separate evidence.
+
+### E2E-NEXCUT-style-final-events-and-async-files (P1.3)
+- Public Confirm final freezes the current body; generated-draft adoption, subsequent typing,
+  rename/progress/task polling and remount never duplicate final learning. Presenter job and
+  new publication records create explicit keyed events; identical operations deduplicate.
+- Durable submitted/unknown receipts cannot auto-replay; concurrent final events drain safely,
+  malformed stored receipts are bounded and owner/unmount guards stop late admission.
+- Style mutation/Agent-idle events drive background collection; no periodic30-second style
+  filesystem timer. Test real observers/store with mocked IPC/HTTP supplier boundaries.
+- Main actual filesystem tests cover async return/event-loop responsiveness, per-style serial
+  read/write ordering, independent-style parallelism, queue recovery, atomic round-trip and
+  retained symlink/hardlink/size/permission guards. Trusted top-frame checks remain required.
+- Relevant suites: `style-final-events.test.mjs`, `style-final-user-path.test.mjs`,
+  `nexcut-style-learning-async.test.mjs`, existing local/learning/workspace regressions.
+- Final installed20launch/20quit results remain required after all fixes and new packaging.

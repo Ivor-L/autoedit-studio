@@ -23,6 +23,13 @@ function loadStore(api) {
       new Function("require", "exports", "module", output)(() => assert.fail("materials model is pure"), loaded.exports, loaded);
       return loaded.exports;
     })(),
+    "./styleFinalModel": (() => {
+      const source = readFileSync(new URL("../src/features/content-factory/styleFinalModel.ts", import.meta.url), "utf8");
+      const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const loaded = { exports: {} };
+      new Function("require", "exports", "module", output)(() => assert.fail("final receipt model is pure"), loaded.exports, loaded);
+      return loaded.exports;
+    })(),
     "./topicBrief": (() => {
       const source = readFileSync(new URL("../src/features/content-factory/topicBrief.ts", import.meta.url), "utf8");
       const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

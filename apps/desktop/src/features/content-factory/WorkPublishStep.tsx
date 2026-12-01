@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { confirmStyleFinal } from "./styleFinal";
+import { profileScope } from "./profileScope";
 import { Button, Field, Input } from "../../components/ui";
 import { PublishCopyView } from "./ProjectAgent.tsx";
 import { newId, patchProject, type ContentProject, type WorkPublishRecord } from "./store";
@@ -36,6 +38,8 @@ function LegacyWorkPublishStep({ project, onRecord }: WorkPublishStepProps) {
       if (onRecord) await onRecord(row);
       else patchProject(project.id, { publishRecords: [...(project.publishRecords ?? []), row].slice(-100) });
       recordWorkStep(project.id, "publish", "done", row.platform, row.url);
+      const owner = profileScope().accountId || project.accountId || project.artifactAccountId || project.calendarAccountId;
+      if (owner) confirmStyleFinal(project.id, "published", row.id, owner);
       setUrl("");
     } catch { setError(true); }
     finally { setBusy(false); }

@@ -7,6 +7,7 @@ import type { TopicBrief } from "./discovery";
 import type { ScriptIssue } from "./scriptCheck";
 import { isTopicBrief } from "./topicBrief";
 import { normalizeProjectMaterials, type ProjectMaterial } from "./projectMaterials.ts";
+import { normalizeStyleFinals } from "./styleFinalModel";
 import type { EditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
 
@@ -77,6 +78,8 @@ export interface ContentProject {
   presenterMode?: "avatar" | "recorded";
   recordedVideo?: { upload: string; name: string; accountId: string; measuredCharsPerSecond?: number; transcriptionOperationId?: string; transcriptionStatus?: "queued" | "running" | "completed" | "failed" | "needs_confirmation"; transcriptJobId?: string; transcriptImported?: boolean; scriptAtSubmit?: string };
   publishRecords?: WorkPublishRecord[];
+  /** Explicit frozen final events; ordinary draft/progress changes never enter learning. */
+  styleFinals?: import("./styleFinal").StyleFinalReceipt[];
   /** User-added local text and reference-only links, scoped to this project. */
   materials?: ProjectMaterial[];
   /** Real discussion sessions partitioned by authenticated account and workspace. */
@@ -479,6 +482,7 @@ function normalizeWorkMetadata(project: ContentProject): ContentProject {
     else delete value.reporting;
   }
   if (value.archived !== undefined && typeof value.archived !== "boolean") delete value.archived;
+  if (value.styleFinals !== undefined) value.styleFinals = normalizeStyleFinals(value.styleFinals, value.id);
   if (value.topicHistory !== undefined) value.topicHistory = Array.isArray(value.topicHistory) ? value.topicHistory.filter(isWorkTopicBrief).slice(-12) : [];
   if (value.coverSetup && (!Number.isInteger(value.coverSetup.frame) || value.coverSetup.frame < 0 || !["3x4", "9x16"].includes(value.coverSetup.size)
     || typeof value.coverSetup.words !== "string" || value.coverSetup.words.length > 2000)) delete value.coverSetup;

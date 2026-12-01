@@ -25,7 +25,7 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   /** Opens a folder in the OS file manager; resolves to an error message, or "" on success. */
   openPath: (path: string) => Promise<string>;
   /** Folder of the styles NexCut ships (resources/nexcut-styles), or null when there is none. */
-  builtinStylesDir?: () => string | null;
+  builtinStylesDir?: () => string | null | Promise<string | null>;
   /** Downloads idea media (Electron's net.fetch, so the system proxy applies). */
   fetchMedia?: FetchLike;
 }): void {
@@ -38,23 +38,22 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   };
   registrar.handleWithEvent(IPC.invoke.nexcutWorkspacePrepare, async event => {
     assertSender(event);
-    return { path: prepareCreatorWorkspace(documentsDir()) };
+    return { path: await prepareCreatorWorkspace(documentsDir()) };
   });
   const root = () => stylesRoot(documentsDir());
   // Seed the shipped styles once per run, before the library is first listed.
-  let seeded = false;
-  const seedOnce = () => {
-    if (seeded) return;
-    seeded = true;
+  let seeding: Promise<void> | undefined;
+  const seedOnce = (): Promise<void> => seeding ??= Promise.resolve().then(async () => {
     try {
-      seedBuiltinStyles(root(), dataDir, readBuiltinStyles(builtinStylesDir?.() ?? null));
+      await seedBuiltinStyles(root(), dataDir, await readBuiltinStyles(await builtinStylesDir?.() ?? null));
     } catch (error) {
       console.warn("[nexcut] built-in writing styles were not seeded:", error);
+      seeding = undefined; // Retry on the next request; concurrent callers share the in-flight attempt.
     }
-  };
+  });
   registrar.handleWithEvent(IPC.invoke.nexcutStylesList, async event => {
     assertSender(event);
-    seedOnce();
+    await seedOnce();
     return listLocalStyles(root());
   });
   registrar.handleWithEvent(IPC.invoke.nexcutStylesRead, async (event, name: unknown) => {
@@ -63,7 +62,7 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   });
   registrar.handleWithEvent(IPC.invoke.nexcutStylesReveal, async (event, name: unknown) => {
     assertSender(event);
-    const failure = await openPath(styleFolderToReveal(root(), name));
+    const failure = await openPath(await styleFolderToReveal(root(), name));
     if (failure) throw Object.assign(new Error(failure), { errorCode: "INTERNAL" });
   });
   registrar.handleWithEvent(IPC.invoke.nexcutStylesCreate, async (event, name: unknown) => {
@@ -93,6 +92,6 @@ export function registerNexcutLocalIpc({ registrar, dataDir, documentsDir, openP
   });
   registrar.handleWithEvent(IPC.invoke.nexcutFactorySave, async (event, value: unknown) => {
     assertSender(event);
-    saveFactoryDocument(dataDir, value);
+    await saveFactoryDocument(dataDir, value);
   });
 }

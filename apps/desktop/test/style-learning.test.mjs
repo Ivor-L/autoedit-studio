@@ -14,7 +14,7 @@ const clock = new Date("2026-12-01T04:00:00Z");
 async function library(t) {
   const root = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? "/tmp", "style-learning-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  createLocalStyle(root, "voice");
+  await createLocalStyle(root, "voice");
   await writeFile(join(root, "voice/profile.json"), JSON.stringify({ profile, summary: "original" }));
   return { root, run: command => runStyleLearning(root, "voice", command, clock) };
 }
@@ -29,73 +29,73 @@ test("character edit ratio is exact for inserts/deletes/replacements, unicode, a
 });
 test("adopting a final saves owned corpus once, keeps provenance, and never learns unchanged AI drafts", async t => {
   const { root, run } = await library(t);
-  let state = run(final("work"));
+  let state = await run(final("work"));
   assert.equal(state.corpus.length, 1);
-  state = run(final("work")); assert.equal(state.corpus.length, 1);
+  state = await run(final("work")); assert.equal(state.corpus.length, 1);
   const unchanged = final("ai", "ai"); unchanged.input.aiDraft = unchanged.input.text;
-  state = run(unchanged); assert.equal(state.corpus.length, 1); assert.deepEqual(state.acknowledgedProjects, ["ai"]);
+  state = await run(unchanged); assert.equal(state.corpus.length, 1); assert.deepEqual(state.acknowledgedProjects, ["ai"]);
   const lightly = final("light", "ai", "A".repeat(80) + "B".repeat(20)); lightly.input.aiDraft = "A".repeat(100);
-  state = run(lightly); assert.equal(state.corpus.length, 1);
+  state = await run(lightly); assert.equal(state.corpus.length, 1);
   const edited = final("edited", "ai", "A".repeat(70) + "B".repeat(30)); edited.input.aiDraft = "A".repeat(100);
-  state = run(edited); assert.equal(state.corpus.length, 2);
+  state = await run(edited); assert.equal(state.corpus.length, 2);
   const entry = state.corpus.find(item => item.projectId === "edited"); assert.equal(entry.editRatio, 0.3); assert.equal(entry.weight, 2);
   assert.equal(await readFile(join(root, "voice/raw", entry.file), "utf8"), edited.input.text + "\n");
   edited.input.publishedUrl = "https://example.com/owned";
-  state = run(edited); assert.equal(state.corpus.find(item => item.projectId === "edited").weight, 3);
+  state = await run(edited); assert.equal(state.corpus.find(item => item.projectId === "edited").weight, 3);
   assert.equal(state.editSignals.length, 3);
   const huge = final("huge", "ai", "b".repeat(4000)); huge.input.aiDraft = "a".repeat(4000);
-  state = run(huge); assert.equal(state.corpus.length, 2, "inexact lower bound cannot admit AI text");
-  assert.throws(() => run(final("missing-provenance", "ai")), /draft required/);
+  state = await run(huge); assert.equal(state.corpus.length, 2, "inexact lower bound cannot admit AI text");
+  await assert.rejects(run(final("missing-provenance", "ai")), /draft required/);
 });
 test("three same-platform works suggest confirmation, but only explicit confirmation activates a scoped rule", async t => {
   const { run } = await library(t);
   const input = { rule: "Do not open with a rhetorical question", kind: "sentence", source: "edit-diff", scope: { profileId: "profile-a" }, platform: "douyin", refId: "a" };
-  let state = run({ action: "propose-adjustment", input });
-  state = run({ action: "propose-adjustment", input }); assert.equal(state.adjustments[0].evidence.length, 1);
-  run({ action: "propose-adjustment", input: { ...input, refId: "b" } });
-  state = run({ action: "propose-adjustment", input: { ...input, refId: "c" } });
+  let state = await run({ action: "propose-adjustment", input });
+  state = await run({ action: "propose-adjustment", input }); assert.equal(state.adjustments[0].evidence.length, 1);
+  await run({ action: "propose-adjustment", input: { ...input, refId: "b" } });
+  state = await run({ action: "propose-adjustment", input: { ...input, refId: "c" } });
   assert.equal(styleAdjustmentNeedsConfirmation(state.adjustments[0]), true);
   assert.equal(activeStyleAdjustments(state, "profile-a").length, 0);
-  assert.throws(() => run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "kept" }), /Confirmation/);
-  state = run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "kept", confirmed: true });
+  await assert.rejects(run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "kept" }), /Confirmation/);
+  state = await run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "kept", confirmed: true });
   assert.equal(activeStyleAdjustments(state, "profile-a").length, 1);
   assert.equal(activeStyleAdjustments(state, "profile-b").length, 0);
-  state = run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "stopped", confirmed: true });
+  state = await run({ action: "set-adjustment", id: state.adjustments[0].id, stage: "stopped", confirmed: true });
   assert.equal(activeStyleAdjustments(state, "profile-a").length, 0);
 });
 test("incremental DNA stays proposed until adoption, archives current DNA, and rolls back without losing corpus", async t => {
   const { root, run } = await library(t);
   let state;
-  for (let i = 0; i < 5; i++) state = run(final("owned-" + i));
+  for (let i = 0; i < 5; i++) state = await run(final("owned-" + i));
   assert.equal(styleNeedsRedistillation(state, clock), true);
-  state = run({ action: "propose-dna", input: { profile: revised, summary: "updated", corpusIds: state.corpus.map(item => item.id), conflicts: [] } });
+  state = await run({ action: "propose-dna", input: { profile: revised, summary: "updated", corpusIds: state.corpus.map(item => item.id), conflicts: [] } });
   assert.equal(styleNeedsRedistillation(state, clock), false);
   assert.deepEqual(JSON.parse(await readFile(join(root, "voice/profile.json"), "utf8")).profile, profile);
   const id = state.candidate.id;
-  assert.throws(() => run({ action: "adopt-dna", id }), /Confirmation/);
-  state = run({ action: "adopt-dna", id, confirmed: true });
+  await assert.rejects(run({ action: "adopt-dna", id }), /Confirmation/);
+  state = await run({ action: "adopt-dna", id, confirmed: true });
   assert.deepEqual(JSON.parse(await readFile(join(root, "voice/profile.json"), "utf8")).profile, revised);
   assert.equal(state.versions.length, 1); assert.equal(state.candidate, null);
   assert.equal(styleNeedsRedistillation(state, new Date("2026-12-10")), false);
-  state = run({ action: "rollback-dna", id: state.versions[0].id, confirmed: true });
+  state = await run({ action: "rollback-dna", id: state.versions[0].id, confirmed: true });
   assert.deepEqual(JSON.parse(await readFile(join(root, "voice/profile.json"), "utf8")).profile, profile);
   assert.equal(state.corpus.length, 5); assert.equal(state.versions.length, 2);
-  for (let i = 5; i < 10; i++) state = run(final("owned-" + i));
+  for (let i = 5; i < 10; i++) state = await run(final("owned-" + i));
   assert.equal(styleNeedsRedistillation(state, new Date("2026-12-03")), false);
   assert.equal(styleNeedsRedistillation(state, new Date("2026-12-09")), true);
 });
 test("learning rejects path escapes, symlinks, malformed data, invalid choices, and unknown corpus", async t => {
   const { root, run } = await library(t);
-  assert.throws(() => runStyleLearning(root, "../voice", { action: "read" }), /name/);
-  assert.throws(() => run({ action: "propose-dna", input: { profile: revised, summary: "", corpusIds: ["unknown"], conflicts: [] } }), /Unknown corpus/);
-  assert.throws(() => run({ action: "record-final", input: { ...final("x").input, source: "generated" } }), /choice/);
-  assert.throws(() => run({ action: "rollback-dna", id: "../../outside", confirmed: true }), /not found/);
+  await assert.rejects(runStyleLearning(root, "../voice", { action: "read" }), /name/);
+  await assert.rejects(run({ action: "propose-dna", input: { profile: revised, summary: "", corpusIds: ["unknown"], conflicts: [] } }), /Unknown corpus/);
+  await assert.rejects(run({ action: "record-final", input: { ...final("x").input, source: "generated" } }), /choice/);
+  await assert.rejects(run({ action: "rollback-dna", id: "../../outside", confirmed: true }), /not found/);
   const external = join(root, "outside.json"); await writeFile(external, "untouched");
   await symlink(external, join(root, "voice/adjustments.json"));
-  assert.throws(() => run({ action: "read" }), /plain file/);
+  await assert.rejects(run({ action: "read" }), /plain file/);
   assert.equal(await readFile(external, "utf8"), "untouched");
   await rm(join(root, "voice/adjustments.json")); await writeFile(join(root, "voice/adjustments.json"), "{broken");
-  assert.throws(() => run({ action: "record-final", input: final("x").input }), SyntaxError);
+  await assert.rejects(run({ action: "record-final", input: final("x").input }), SyntaxError);
 });
 test("new learning IPC enforces trusted top-frame boundary before filesystem access", async t => {
   const handlers = new Map(); const { root } = await library(t);
@@ -111,30 +111,30 @@ test("new learning IPC enforces trusted top-frame boundary before filesystem acc
 
 test("persisted background jobs are validated before any write and corrupt state is preserved", async t => {
   const { root, run } = await library(t);
-  const state = run(final("owned")), path = join(root, "voice/adjustments.json");
+  const state = await run(final("owned")), path = join(root, "voice/adjustments.json");
   for (const extra of [{ redistillation: { status: "submitted" } }, { editAnalyses: [{ sessionId: "s", status: "completed" }] }, { sessionId: "s" }]) {
     const corrupt = JSON.stringify({ ...state, ...extra }); await writeFile(path, corrupt);
-    assert.throws(() => run(final("next")), /text field/);
+    await assert.rejects(run(final("next")), /text field/);
     assert.equal(await readFile(path, "utf8"), corrupt);
   }
 });
 
 test("read-samples returns only five indexed bounded texts without writing state or following links", async t => {
   const { root, run } = await library(t);
-  for (let i = 0; i < 7; i++) run(final("sample-" + i, "own-script", "text ".repeat(2000)));
+  for (let i = 0; i < 7; i++) await run(final("sample-" + i, "own-script", "text ".repeat(2000)));
   const before = await readFile(join(root, "voice/adjustments.json"), "utf8");
-  const result = run({ action: "read-samples" });
+  const result = await run({ action: "read-samples" });
   assert.equal(result.sampleTexts.length, 5); assert.equal(result.sampleTexts[0].text.length, 8000);
   assert.equal(await readFile(join(root, "voice/adjustments.json"), "utf8"), before);
   const path = join(root, "voice/raw", result.corpus[0].file);
   await rm(path); await symlink(join(root, "voice/profile.json"), path);
-  assert.throws(() => run({ action: "read-samples" }), /plain file/);
+  await assert.rejects(run({ action: "read-samples" }), /plain file/);
 });
 
 test("historical style samples are bounded preview data, never silently converted into learning corpus", async t => {
   const { root, run } = await library(t);
   await writeFile(join(root, "voice/raw/2026-11-01 pasted-owned.md"), "Original sample ".repeat(10));
-  const state = run({ action: "read-samples" });
+  const state = await run({ action: "read-samples" });
   assert.equal(state.corpus.length, 0); assert.equal(state.sampleTexts[0].source, "legacy-style-sample");
   assert.match(state.sampleTexts[0].text, /Original sample/);
 });

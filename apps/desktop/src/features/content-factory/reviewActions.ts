@@ -1,4 +1,5 @@
 import { api } from "../../lib/api";
+import { confirmStyleFinal } from "./styleFinal";
 import { createProject, openProject } from "./flows";
 import { activeCreatorProfile, applyProfileMemory, saveProfile } from "./profileStore";
 import { assertProfileScope, belongsToProfile, profileScope } from "./profileScope";
@@ -15,6 +16,7 @@ export function syncPublicationRecords(projectId: string, records: PublishRecord
   if (JSON.stringify(rows) !== JSON.stringify((project.publishRecords ?? []).map(({ id, platform, url, publishedAt }) => ({ id, platform, url, publishedAt })))) {
     patchProject(projectId, { publishRecords: rows });
     recordWorkStep(projectId, "publish", rows.length ? "done" : "idle", rows.map(row => row.platform).join(" · "));
+    if (scope.accountId) for (const row of rows) if (!project.publishRecords?.some(item => item.id === row.id)) confirmStyleFinal(projectId, "published", row.id, scope.accountId);
   }
 }
 export function workProductionSeconds(project: ContentProject): number | undefined {

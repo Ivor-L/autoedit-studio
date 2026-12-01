@@ -34,17 +34,18 @@ test("style proposals are previews from completed assistant-only blocks; malform
 });
 test("accepted finals generate learning inputs, but options alone and untracked AI text do not", async t => {
   const f = await contentFactorySsr(t); const { styleFinalInput } = await f.load("/src/features/content-factory/StyleFeedbackObserver.tsx");
+  const { createStyleFinalInput } = await f.load("/src/features/content-factory/styleFinal.ts");
   const project = { id: "p", title: "Work", createdAt: "now" };
   const script = { id: "s", title: "Chosen", body: "Edited final", styleName: "voice", mode: "ai", versions: [{ title: "Chosen", script: "AI draft" }] };
   assert.equal(styleFinalInput(project, script), null);
   assert.equal(styleFinalInput({ ...project, presenterJobId: "j" }, { ...script, versions: [] }), null);
-  const result = styleFinalInput({ ...project, presenterJobId: "j" }, script);
+  const result = createStyleFinalInput({ ...project, presenterJobId: "j" }, script);
   assert.equal(result.aiDraft, "AI draft"); assert.equal(result.source, "ai");
   assert.equal(styleFinalInput(project, { ...script, mode: "own" }), null);
-  assert.equal(styleFinalInput({ ...project, presenterJobId: "j" }, { ...script, mode: "own" }).source, "ai", "editor mode must retain generated provenance");
-  assert.equal(styleFinalInput({ ...project, presenterJobId: "j" }, { ...script, mode: "own", versions: [] }).source, "own-script");
-  assert.equal(styleFinalInput({ ...project, presenterJobId: "j", recordedVideo: { upload: "assets/uploads/own.mp4", transcriptJobId: "asr", transcriptImported: true } }, { ...script, mode: "own", recordingProvenance: { kind: "asr", upload: "assets/uploads/own.mp4", jobId: "asr" } }).source, "own-recording");
+  assert.equal(createStyleFinalInput({ ...project, presenterJobId: "j" }, { ...script, mode: "own" }).source, "ai", "editor mode must retain generated provenance");
+  assert.equal(createStyleFinalInput({ ...project, presenterJobId: "j" }, { ...script, mode: "own", versions: [] }).source, "own-script");
+  assert.equal(createStyleFinalInput({ ...project, presenterJobId: "j", recordedVideo: { upload: "assets/uploads/own.mp4", transcriptJobId: "asr", transcriptImported: true } }, { ...script, mode: "own", recordingProvenance: { kind: "asr", upload: "assets/uploads/own.mp4", jobId: "asr" } }).source, "own-recording");
   const newer = { ...script, mode: "own", body: "Newest generated draft", versions: [{ title: "Chosen", script: "Old very different draft" }, { title: "Chosen", script: "Newest generated draft" }] };
-  assert.equal(styleFinalInput({ ...project, presenterJobId: "j" }, newer).aiDraft, newer.body, "same-title exact adopted draft wins");
-  assert.equal(styleFinalInput({ ...project, presenterJobId: "j", recordedVideo: { transcriptImported: true } }, { ...newer, body: "Lightly edited newest", adoptedAiDraft: newer.body }).source, "ai", "unselected transcript cannot erase AI provenance");
+  assert.equal(createStyleFinalInput({ ...project, presenterJobId: "j" }, newer).aiDraft, newer.body, "same-title exact adopted draft wins");
+  assert.equal(createStyleFinalInput({ ...project, presenterJobId: "j", recordedVideo: { transcriptImported: true } }, { ...newer, body: "Lightly edited newest", adoptedAiDraft: newer.body }).source, "ai", "unselected transcript cannot erase AI provenance");
 });

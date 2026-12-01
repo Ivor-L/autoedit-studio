@@ -1181,3 +1181,24 @@ A write-run response may contain fewer than five distinct titles: deliver the us
 and actual title array immediately, preserving a localized title-count review issue rather
 than discarding the whole response. Legacy non-request revision imports retain strict title
 validation. Deterministic content-check repair remains independent and bounded to one turn.
+
+## P1.3 event-owned style learning and asynchronous local files
+Streaming prose is not a Work progress mutation: persist only a changed progress step,
+question or waiting/running state. Draft adoption is not final confirmation. Only explicit
+presenter submission, manual Confirm final and publication recording create frozen final
+learning events. Each event preserves the exact body/provenance/style/account at that time;
+ordinary progress/status/title/body changes cannot overwrite it or repeat `record-final`.
+The event admission is persisted before IPC; recorded/submitted/unknown acknowledgements
+are not replayed on remount. Pending events are drained serially and corrupt receipt entries
+are ignored without dropping valid snapshots. Verified homepage import remains separate.
+
+Style redistillation no longer scans files on a30-second timer. Initial recovery, successful
+style mutations and Agent running-state transitions trigger coalesced idle observation.
+Owner change/unmount fences late background admission. Existing configured models,
+approvals, owned-corpus thresholds and explicit DNA-preview adoption remain unchanged.
+
+Main local style/workspace/file APIs preserve trusted-frame/path/symlink/hardlink/size and
+atomic-persistence contracts while using fs/promises. Operations on the same style serialize,
+including reads after writes; different styles do not block one another. A rejected operation
+does not poison the queue. Installed startup/exit stress is a separate final qualification;
+source regression success alone does not prove the internal.9 lifecycle stall is eliminated.

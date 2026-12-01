@@ -1,11 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import {
   WRITING_DNA_FIELDS, styleEditRatio,
   type StyleAdjustment, type StyleLearningState, type WritingDnaProfile,
 } from "@pi-desktop/shared";
-import { assertStyleName } from "./nexcut-local";
+import {
+  assertStyleName, plainLocalDirectory as plainDirectory, queueLocalOperation,
+  readLocalFile, writeLocalFileAtomic,
+} from "./nexcut-local";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const FILE = "adjustments.json";
@@ -22,32 +25,12 @@ function member<T extends string>(value: unknown, choices: readonly T[]): T {
   if (typeof value !== "string" || !choices.includes(value as T)) return fail("Invalid choice");
   return value as T;
 }
-function plainDirectory(path: string, create = false): void {
-  if (create && !existsSync(path)) mkdirSync(path, { mode: 0o700 });
-  if (!lstatSync(path).isDirectory() || lstatSync(path).isSymbolicLink()) fail("Style path is not a plain directory", "PERMISSION_DENIED");
+async function load(path: string): Promise<unknown> {
+  const raw = await readLocalFile(path, MAX_BYTES);
+  return raw === null ? null : JSON.parse(raw);
 }
-function safeFile(path: string): void {
-  if (!existsSync(path)) {
-    try { if (lstatSync(path).isSymbolicLink()) fail("Symlinked style file", "PERMISSION_DENIED"); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-    return;
-  }
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.isSymbolicLink()) fail("Style file is not a plain file", "PERMISSION_DENIED");
-  if (stat.size > MAX_BYTES) fail("Style file exceeds the size limit", "FAILED_PRECONDITION");
-}
-function load(path: string): unknown {
-  safeFile(path);
-  try { return JSON.parse(readFileSync(path, "utf8")); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
-}
-function atomic(path: string, value: unknown): void {
-  safeFile(path);
-  const serialized = JSON.stringify(value, null, 2) + "\n";
-  if (Buffer.byteLength(serialized) > MAX_BYTES) fail("Style state exceeds the size limit");
-  const temp = `${path}.${randomUUID()}.tmp`;
-  try { writeFileSync(temp, serialized, { flag: "wx", mode: 0o600 }); renameSync(temp, path); }
-  finally { try { unlinkSync(temp); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; } }
+async function atomic(path: string, value: unknown): Promise<void> {
+  await writeLocalFileAtomic(path, JSON.stringify(value, null, 2) + "\n", MAX_BYTES);
 }
 function profile(value: unknown): WritingDnaProfile {
   const record = object(value);
@@ -70,10 +53,18 @@ function empty(): StyleLearningState {
   return { version: 1, adjustments: [], corpus: [], editSignals: [], acknowledgedProjects: [], lastDistilledAt: null,
     distilledCorpusIds: [], candidate: null, versions: [] };
 }
-export function readStyleLearning(dir: string): StyleLearningState {
-  const value = load(join(dir, FILE));
+export async function readStyleLearning(dir: string): Promise<StyleLearningState> {
+  return queueLocalOperation(dir, async () => {
+    await plainDirectory(dirname(dirname(dir))); await plainDirectory(dirname(dir)); await plainDirectory(dir);
+    return loadStyleLearning(dir);
+  });
+}
+
+// Call only while holding this style's queue; public reads use the same queue as mutations.
+async function loadStyleLearning(dir: string): Promise<StyleLearningState> {
+  const value = await load(join(dir, FILE));
   if (!value) {
-    const initial = empty(); const existing = load(join(dir, "profile.json"));
+    const initial = empty(); const existing = await load(join(dir, "profile.json"));
     if (existing && typeof object(existing).updatedAt === "string") initial.lastDistilledAt = String(object(existing).updatedAt);
     return initial;
   }
@@ -117,7 +108,7 @@ export function readStyleLearning(dir: string): StyleLearningState {
   }
   return state as unknown as StyleLearningState;
 }
-function recordFinal(dir: string, state: StyleLearningState, value: unknown, at: string): void {
+async function recordFinal(dir: string, state: StyleLearningState, value: unknown, at: string): Promise<void> {
   const input = object(value);
   const source = member(input.source, ["own-script", "own-recording", "homepage", "ai"]);
   const projectId = text(input.projectId, 100); const platform = text(input.platform, 80, true);
@@ -135,17 +126,14 @@ function recordFinal(dir: string, state: StyleLearningState, value: unknown, at:
     return;
   }
   if (Array.from(body).length < 80) return;
-  plainDirectory(join(dir, "raw"), true); plainDirectory(join(dir, "_meta"), true);
+  await plainDirectory(join(dir, "raw"), true); await plainDirectory(join(dir, "_meta"), true);
   const id = createHash("sha256").update(projectId).digest("hex").slice(0, 24);
   const file = `nexcut-${id}.md`; const path = join(dir, "raw", file);
-  safeFile(path);
-  const temp = `${path}.${randomUUID()}.tmp`;
-  try { writeFileSync(temp, body + "\n", { flag: "wx", mode: 0o600 }); renameSync(temp, path); }
-  finally { try { unlinkSync(temp); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; } }
+  await writeLocalFileAtomic(path, body + "\n", MAX_BYTES);
   const entry = { id, projectId, source: source === "ai" ? "edited-ai" as const : source, file,
     weight: (source === "ai" ? 2 : 3) + Number(Boolean(publishedUrl)), editRatio: diff?.ratio ?? null, publishedUrl, createdAt: at };
   state.corpus = [...state.corpus.filter(item => item.projectId !== projectId), entry];
-  atomic(join(dir, "_meta", `nexcut-${id}.json`), { ...entry, title });
+  await atomic(join(dir, "_meta", `nexcut-${id}.json`), { ...entry, title });
 }
 function proposeAdjustment(state: StyleLearningState, value: unknown, at: string): void {
   const input = object(value);
@@ -162,87 +150,91 @@ function proposeAdjustment(state: StyleLearningState, value: unknown, at: string
   } else state.adjustments.push({ id: randomUUID(), rule, kind, source, scope: appliedScope, example,
     evidence: [evidence], stage: "observed", createdAt: at, updatedAt: at });
 }
-function archiveProfile(dir: string, state: StyleLearningState, at: string): void {
-  const current = load(join(dir, "profile.json"));
+async function archiveProfile(dir: string, state: StyleLearningState, at: string): Promise<void> {
+  const current = await load(join(dir, "profile.json"));
   if (!current) return;
   const record = object(current); profile(record.profile);
-  plainDirectory(join(dir, "versions"), true);
-  const id = randomUUID(); atomic(join(dir, "versions", `${id}.json`), current);
+  await plainDirectory(join(dir, "versions"), true);
+  const id = randomUUID(); await atomic(join(dir, "versions", `${id}.json`), current);
   state.versions.push({ id, summary: typeof record.summary === "string" ? record.summary : "", createdAt: at });
 }
 /** One trusted-frame operation, fully validated before mutation. No provider calls or arbitrary paths. */
-export function runStyleLearning(root: string, name: unknown, rawCommand: unknown, now = new Date()): StyleLearningState {
-  plainDirectory(root);
-  const dir = join(root, assertStyleName(name)); plainDirectory(dir);
-  const command = object(rawCommand); const action = text(command.action, 40);
-  const state = readStyleLearning(dir); const at = now.toISOString();
-  switch (action) {
-    case "read": return state;
-    case "read-samples": {
-      // Renderer supplies no path. Read only provenance-indexed files in this style.
-      const entries = state.corpus.slice().sort((a, b) => b.weight - a.weight || b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
-      if (!existsSync(join(dir, "raw")) && !entries.length) return { ...state, sampleTexts: [] };
-      plainDirectory(join(dir, "raw"));
-      const sampleTexts = entries.map(entry => {
-        const path = join(dir, "raw", entry.file); safeFile(path);
-        if (lstatSync(path).nlink !== 1) fail("Linked corpus file is not permitted", "PERMISSION_DENIED");
-        return { id: entry.id, text: readFileSync(path, "utf8").trim().slice(0, 8000), source: entry.source };
-      });
-      // Historical raw files remain samples only. Do not fabricate learning admission/provenance.
-      const files = readdirSync(join(dir, "raw"));
-      if (files.length > 10000) fail("Too many style samples", "FAILED_PRECONDITION");
-      const legacy = files.filter(file => !file.startsWith(".") && file.endsWith(".md") && !file.includes("/") && !file.includes("\\") && !state.corpus.some(entry => entry.file === file)).sort().reverse();
-      const historic = legacy.slice(0, Math.max(0, 5 - sampleTexts.length)).map(file => {
-        const path = join(dir, "raw", file); safeFile(path);
-        if (lstatSync(path).nlink !== 1) fail("Linked corpus file is not permitted", "PERMISSION_DENIED");
-        return { id: createHash("sha256").update(file).digest("hex").slice(0, 24), text: readFileSync(path, "utf8").trim().slice(0, 8000), source: "legacy-style-sample" as const };
-      });
-      return { ...state, sampleTexts: [...sampleTexts, ...historic] };
+export async function runStyleLearning(root: string, name: unknown, rawCommand: unknown, now = new Date()): Promise<StyleLearningState> {
+  const dir = join(root, assertStyleName(name));
+  return queueLocalOperation(dir, async () => {
+    await plainDirectory(dirname(root)); await plainDirectory(root); await plainDirectory(dir);
+    const command = object(rawCommand); const action = text(command.action, 40);
+    const state = await loadStyleLearning(dir); const at = now.toISOString();
+    switch (action) {
+      case "read": return state;
+      case "read-samples": {
+        // Renderer supplies no path. Read only provenance-indexed files in this style.
+        const entries = state.corpus.slice().sort((a, b) => b.weight - a.weight || b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+        if (!entries.length) {
+          try { await plainDirectory(join(dir, "raw")); }
+          catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return { ...state, sampleTexts: [] }; throw error; }
+        } else await plainDirectory(join(dir, "raw"));
+        const sampleTexts = await Promise.all(entries.map(async entry => {
+          const body = await readLocalFile(join(dir, "raw", entry.file), MAX_BYTES);
+          if (body === null) fail("Corpus file not found", "NOT_FOUND");
+          return { id: entry.id, text: body.trim().slice(0, 8000), source: entry.source };
+        }));
+        // Historical raw files remain samples only. Do not fabricate learning admission/provenance.
+        const files = await readdir(join(dir, "raw"));
+        if (files.length > 10000) fail("Too many style samples", "FAILED_PRECONDITION");
+        const legacy = files.filter(file => !file.startsWith(".") && file.endsWith(".md") && !file.includes("/") && !file.includes("\\") && !state.corpus.some(entry => entry.file === file)).sort().reverse();
+        const historic = await Promise.all(legacy.slice(0, Math.max(0, 5 - sampleTexts.length)).map(async file => {
+          const body = await readLocalFile(join(dir, "raw", file), MAX_BYTES);
+          if (body === null) fail("Sample file not found", "NOT_FOUND");
+          return { id: createHash("sha256").update(file).digest("hex").slice(0, 24), text: body.trim().slice(0, 8000), source: "legacy-style-sample" as const };
+        }));
+        return { ...state, sampleTexts: [...sampleTexts, ...historic] };
+      }
+      case "record-final": await recordFinal(dir, state, command.input, at); break;
+      case "propose-adjustment": proposeAdjustment(state, command.input, at); break;
+      case "set-adjustment": {
+        if (command.confirmed !== true) fail("Confirmation required");
+        const id = text(command.id, 100); const stage = member(command.stage, ["kept", "stopped"]);
+        const found = state.adjustments.find(item => item.id === id); if (!found) fail("Adjustment not found", "NOT_FOUND");
+        found.stage = stage; found.updatedAt = at; break;
+      }
+      case "propose-dna": {
+        const input = object(command.input); const corpusIds = list(input.corpusIds, 10_000).map(id => text(id, 100));
+        if (corpusIds.some(id => !state.corpus.some(entry => entry.id === id))) fail("Unknown corpus source");
+        state.candidate = { id: randomUUID(), profile: profile(input.profile), summary: text(input.summary, 2000, true), corpusIds,
+          conflicts: list(input.conflicts, 100).map(item => text(item, 1000)), createdAt: at }; break;
+      }
+      case "adopt-dna": {
+        if (command.confirmed !== true) fail("Confirmation required");
+        if (!state.candidate || state.candidate.id !== text(command.id, 100)) fail("Candidate not found", "NOT_FOUND");
+        await archiveProfile(dir, state, at);
+        await atomic(join(dir, "profile.json"), { profile: state.candidate.profile, summary: state.candidate.summary, updatedAt: at });
+        state.lastDistilledAt = at; state.distilledCorpusIds = [...new Set([...state.distilledCorpusIds, ...state.candidate.corpusIds])];
+        state.candidate = null; break;
+      }
+      case "rollback-dna": {
+        if (command.confirmed !== true) fail("Confirmation required");
+        const id = text(command.id, 100); if (!state.versions.some(item => item.id === id)) fail("Version not found", "NOT_FOUND");
+        await plainDirectory(join(dir, "versions")); const saved = object(await load(join(dir, "versions", `${id}.json`))); profile(saved.profile);
+        await archiveProfile(dir, state, at); await atomic(join(dir, "profile.json"), saved); break;
+      }
+      case "edit-analysis-state": {
+        const input = object(command.input);
+        const item = { projectId: text(input.projectId, 100), platform: text(input.platform, 80, true), sessionId: text(input.sessionId, 100), accountId: text(input.accountId, 100), workspacePath: text(input.workspacePath, 4096), startedAt: text(input.startedAt, 100), status: member(input.status, ["submitted", "completed", "failed"]) };
+        state.editAnalyses = [...(state.editAnalyses ?? []).filter(value => value.projectId !== item.projectId), item].slice(-1000); break;
+      }
+      case "redistillation-state": {
+        const input = object(command.input);
+        state.redistillation = { sessionId: text(input.sessionId, 100), accountId: text(input.accountId, 100), workspacePath: text(input.workspacePath, 4096),
+          corpusSignature: text(input.corpusSignature, 300_000), startedAt: text(input.startedAt, 100), status: member(input.status, ["submitted", "completed", "failed"]) }; break;
+      }
+      case "bind-session": {
+        const sessionId = text(command.sessionId, 100), accountId = text(command.accountId, 100), workspacePath = text(command.workspacePath, 4096);
+        state.sessionId = sessionId; state.sessionAccountId = accountId; state.sessionWorkspacePath = workspacePath; break;
+      }
+      default: fail("Unknown style learning operation");
     }
-    case "record-final": recordFinal(dir, state, command.input, at); break;
-    case "propose-adjustment": proposeAdjustment(state, command.input, at); break;
-    case "set-adjustment": {
-      if (command.confirmed !== true) fail("Confirmation required");
-      const id = text(command.id, 100); const stage = member(command.stage, ["kept", "stopped"]);
-      const found = state.adjustments.find(item => item.id === id); if (!found) fail("Adjustment not found", "NOT_FOUND");
-      found.stage = stage; found.updatedAt = at; break;
-    }
-    case "propose-dna": {
-      const input = object(command.input); const corpusIds = list(input.corpusIds, 10_000).map(id => text(id, 100));
-      if (corpusIds.some(id => !state.corpus.some(entry => entry.id === id))) fail("Unknown corpus source");
-      state.candidate = { id: randomUUID(), profile: profile(input.profile), summary: text(input.summary, 2000, true), corpusIds,
-        conflicts: list(input.conflicts, 100).map(item => text(item, 1000)), createdAt: at }; break;
-    }
-    case "adopt-dna": {
-      if (command.confirmed !== true) fail("Confirmation required");
-      if (!state.candidate || state.candidate.id !== text(command.id, 100)) fail("Candidate not found", "NOT_FOUND");
-      archiveProfile(dir, state, at);
-      atomic(join(dir, "profile.json"), { profile: state.candidate.profile, summary: state.candidate.summary, updatedAt: at });
-      state.lastDistilledAt = at; state.distilledCorpusIds = [...new Set([...state.distilledCorpusIds, ...state.candidate.corpusIds])];
-      state.candidate = null; break;
-    }
-    case "rollback-dna": {
-      if (command.confirmed !== true) fail("Confirmation required");
-      const id = text(command.id, 100); if (!state.versions.some(item => item.id === id)) fail("Version not found", "NOT_FOUND");
-      plainDirectory(join(dir, "versions")); const saved = object(load(join(dir, "versions", `${id}.json`))); profile(saved.profile);
-      archiveProfile(dir, state, at); atomic(join(dir, "profile.json"), saved); break;
-    }
-    case "edit-analysis-state": {
-      const input = object(command.input);
-      const item = { projectId: text(input.projectId, 100), platform: text(input.platform, 80, true), sessionId: text(input.sessionId, 100), accountId: text(input.accountId, 100), workspacePath: text(input.workspacePath, 4096), startedAt: text(input.startedAt, 100), status: member(input.status, ["submitted", "completed", "failed"]) };
-      state.editAnalyses = [...(state.editAnalyses ?? []).filter(value => value.projectId !== item.projectId), item].slice(-1000); break;
-    }
-    case "redistillation-state": {
-      const input = object(command.input);
-      state.redistillation = { sessionId: text(input.sessionId, 100), accountId: text(input.accountId, 100), workspacePath: text(input.workspacePath, 4096),
-        corpusSignature: text(input.corpusSignature, 300_000), startedAt: text(input.startedAt, 100), status: member(input.status, ["submitted", "completed", "failed"]) }; break;
-    }
-    case "bind-session": {
-      const sessionId = text(command.sessionId, 100), accountId = text(command.accountId, 100), workspacePath = text(command.workspacePath, 4096);
-      state.sessionId = sessionId; state.sessionAccountId = accountId; state.sessionWorkspacePath = workspacePath; break;
-    }
-    default: fail("Unknown style learning operation");
-  }
-  atomic(join(dir, FILE), state);
-  return state;
+    await atomic(join(dir, FILE), state);
+    return state;
+  });
 }

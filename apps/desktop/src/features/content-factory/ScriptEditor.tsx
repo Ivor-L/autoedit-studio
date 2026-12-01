@@ -12,6 +12,8 @@ import { useWorkText } from "./workText";
 import { selectScriptVersion } from "./scriptVersionPick";
 import { useWorkEditorText } from "./workEditorText";
 import { WorkStageLayout } from "./WorkStageLayout";
+import { confirmStyleFinal } from "./styleFinal";
+import { profileScope } from "./profileScope";
 
 export function ScriptEditor({ draft, styleNames, tx, heading, revision, reference, discussion, onAction, duration = 60, onDurationChange, busy = false, actions }: {
   draft: ScriptDraft; styleNames: readonly string[]; tx: FactoryText;
@@ -64,6 +66,10 @@ export function ScriptEditor({ draft, styleNames, tx, heading, revision, referen
       <div className="work-sheet-meta"><small>{tx.scriptStats(stats.chars, stats.seconds)}</small>{busy ? <small role="status">{etx.writing}</small> : null}</div>
     </div>
     <div className="work-actions work-script-tools">
+      <Button size="sm" data-action="confirm-script-final" variant="ghost" disabled={busy || !draft.body.trim() || !draft.projectId || !profileScope().accountId} onClick={() => {
+        const owner = profileScope().accountId;
+        if (owner && draft.projectId) confirmStyleFinal(draft.projectId, "manual", JSON.stringify([draft.id, draft.updatedAt]), owner);
+      }}>{wtx.confirmFinal}</Button>
       <Button size="sm" data-action="project-quick-review" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("review")}>{wtx.check}</Button>
       <Button size="sm" data-action="project-quick-speak" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("speak")}>{i18n.language.startsWith("zh") ? "说人话" : "Speak naturally"}</Button>
       <Button size="sm" data-action="project-quick-publish" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("publish")}>{wtx.coverText}</Button>
