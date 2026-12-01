@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { CREATOR_SHELL, creatorPromptTitle } from "../features/creator/shell.ts";
 
 /**
  * Every shipped `chat.untitledTask` / `nav.newChat` label plus their historical
@@ -57,6 +58,7 @@ export function promptFallbackSessionTitle(
   userPrompt: string,
   emptyTitle: string,
 ): string {
+  if (CREATOR_SHELL) return creatorPromptTitle(userPrompt, emptyTitle);
   return (
     userPrompt.trim().replace(/\s+/g, " ").slice(0, PROMPT_FALLBACK_TITLE_LENGTH) ||
     emptyTitle

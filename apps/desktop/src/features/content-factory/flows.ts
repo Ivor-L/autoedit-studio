@@ -3,7 +3,8 @@
 // Every flow first waits for the stored document: the first load replaces the in-memory
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
-import { DEFAULT_EDIT_CHOICES, type EditChoices } from "../autoedit/EditOptions";
+import { engineFetch } from "../autoedit/engine-client";
+import { DEFAULT_EDIT_CHOICES, editRequest, type EditChoices } from "../autoedit/EditOptions";
 import { cloud, CloudError, type Inspiration } from "./cloud";
 import { inspirationSource } from "./contentModel";
 import { forgetIdeaMedia } from "./ideaMedia";
@@ -196,7 +197,7 @@ function lastPreset(): string | null {
 async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status: number; ok: boolean; body: T | null }> {
   let response: Response;
   try {
-    response = await fetch(`${ENGINE}${path}`, init);
+    response = await engineFetch(`${ENGINE}${path}`, init);
   } catch {
     throw new EditHandoffError("engine");
   }
@@ -210,12 +211,14 @@ async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status
  * options (else the editing page's defaults), never stopping at the storyboard. Engines
  * without /api/uploads/from-url answer 404 → "unsupported".
  */
-export async function importPresenterVideo(videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
+export async function importPresenterVideo(videoUrl: string, title: string, choices?: Partial<EditChoices>, current: () => boolean = () => true): Promise<JobSummary> {
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   const imported = await engineJson<{ upload?: string; error?: string }>("/api/uploads/from-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: videoUrl }),
   });
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   if (imported.status === 404) throw new EditHandoffError("unsupported");
   if (!imported.ok || !imported.body?.upload) {
     throw new EditHandoffError("failed", imported.body?.error ?? `HTTP ${imported.status}`);
@@ -223,19 +226,13 @@ export async function importPresenterVideo(videoUrl: string, title: string, choi
   const presets = await engineJson<PresetSummary[]>("/api/presets");
   const preset = presets.ok && Array.isArray(presets.body) ? pickPreset(presets.body, choices?.preset ?? lastPreset()) : null;
   if (!preset) throw new EditHandoffError("preset");
-  const options = { ...DEFAULT_EDIT_CHOICES, output: "both" as const, ...choices };
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
+  const options = { ...DEFAULT_EDIT_CHOICES, ...choices, preset };
   try {
     return await createJob({
       upload: imported.body.upload,
-      preset,
       title,
-      materials: options.materials,
-      ...(options.materials === "mine" && options.materialsFolder ? { materialsFolder: options.materialsFolder } : {}),
-      output: options.output,
-      trim: options.trim,
-      bgm: options.bgm,
-      hook: options.hook,
-      review: false,
+      ...editRequest(options),
     });
   } catch (error) {
     throw new EditHandoffError("failed", error instanceof Error ? error.message : String(error));
@@ -243,9 +240,10 @@ export async function importPresenterVideo(videoUrl: string, title: string, choi
 }
 
 /** 送去剪辑: import the video, start the edit job, and record it on the project. */
-export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
-  const job = await importPresenterVideo(videoUrl, title, choices);
+export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string, choices?: Partial<EditChoices>, current: () => boolean = () => true): Promise<JobSummary> {
+  const job = await importPresenterVideo(videoUrl, title, choices, current);
   await ensureFactoryLoaded();
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   patchProject(projectId, {
     editJobId: job.id,
     editStatus: job.status,

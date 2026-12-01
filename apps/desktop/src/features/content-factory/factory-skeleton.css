@@ -1,0 +1,47 @@
+/* First-read structure only; all surfaces and shimmer colors use host tokens. */
+.cf-factory-skeleton { width: 100%; min-width: 0; margin: 12px 0; pointer-events: none; }
+.cf-factory-skeleton .autoedit-skel {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--ds-bg-chip) 0%, var(--ds-bg-hover) 50%, var(--ds-bg-chip) 100%);
+  background-size: 200% 100%;
+  animation: cf-factory-shimmer 1.6s ease-in-out infinite;
+}
+.cf-factory-skeleton-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.cf-factory-skeleton .cf-factory-skeleton-card { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding: 0; }
+.cf-factory-skeleton-media { width: 100%; aspect-ratio: 16 / 9; }
+.cf-factory-skeleton-body { display: grid; gap: 14px; padding: 16px; }
+.cf-factory-skeleton-lines { display: grid; flex: 1; min-width: 0; gap: 10px; }
+.cf-factory-skeleton-line { height: 10px; width: 100%; }
+.cf-factory-skeleton-title { height: 14px; width: 72%; }
+.cf-factory-skeleton-short { width: 46%; }
+.cf-factory-skeleton-meta { width: 30%; height: 10px; }
+.cf-factory-skeleton-topics-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.cf-factory-skeleton .cf-factory-skeleton-topic { display: grid; gap: 20px; padding: 20px; }
+.cf-factory-skeleton-actions { display: flex; gap: 8px; }
+.cf-factory-skeleton-actions > div { width: 72px; height: 26px; }
+.cf-factory-skeleton-month { overflow: hidden; border: 1px solid var(--ds-border-default); border-radius: var(--radius-md); }
+.cf-factory-skeleton-weekdays, .cf-factory-skeleton-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cf-factory-skeleton-weekdays { gap: 24px; padding: 14px; }
+.cf-factory-skeleton-day { display: grid; align-content: start; gap: 18px; min-height: 78px; padding: 10px; border-top: 1px solid var(--ds-border-default); }
+.cf-factory-skeleton-day + .cf-factory-skeleton-day { border-left: 1px solid var(--ds-border-default); }
+.cf-factory-skeleton-date { width: 16px; height: 12px; }
+.cf-factory-skeleton-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cf-factory-skeleton .cf-factory-skeleton-summary, .cf-factory-skeleton .cf-factory-skeleton-section { display: grid; gap: 24px; padding: 20px; }
+.cf-factory-skeleton-summary { grid-column: 1 / -1; }
+.cf-factory-skeleton-records { display: grid; gap: 16px; }
+.cf-factory-skeleton-record { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cf-factory-skeleton-marker { flex: 0 0 32px; height: 32px; }
+/* Asset pages keep their existing card proportions without large blank slabs. */
+.cf-factory-skeleton-avatars .cf-factory-skeleton-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+.cf-factory-skeleton-avatars .cf-factory-skeleton-media { aspect-ratio: 3 / 4; }
+.cf-factory-skeleton-styles .cf-factory-skeleton-media { display: none; }
+.cf-factory-skeleton-styles .cf-factory-skeleton-body { gap: 20px; padding: 20px; }
+@keyframes cf-factory-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (max-width: 640px) {
+  .cf-factory-skeleton-sections { grid-template-columns: minmax(0, 1fr); }
+  .cf-factory-skeleton-weekdays { gap: 12px; padding: 10px; }
+  .cf-factory-skeleton-day { min-height: 58px; padding: 6px; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-factory-skeleton .autoedit-skel { animation: none; background: var(--ds-bg-chip); }
+}

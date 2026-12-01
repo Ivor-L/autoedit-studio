@@ -4,7 +4,7 @@ import type { NexcutLocalStyle } from "@pi-desktop/shared";
 import { Button } from "../../components/ui";
 import { IconFolderOpen, IconPlus } from "../../components/icons";
 import { api } from "../../lib/api";
-import { SkeletonGrid } from "../autoedit/Skeleton";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { parseLinks, styleDistillPrompt } from "./contentModel";
 import { ErrorNote, Modal, PageHead } from "./FactoryParts";
 import { startProjectWithStyle } from "./flows";
@@ -49,7 +49,7 @@ export function StylesPage() {
           </Button>
         </PageHead>
         <ErrorNote error={styles.error ?? actionError} tx={tx} />
-        {styles.loading ? <SkeletonGrid count={6} gridClass="cf-grid" cardClass="cf-skel-card" /> : null}
+        {showInitialSkeleton(styles.loading, Boolean(styles.data), styles.error ?? actionError) ? <FactorySkeleton variant="grid" className="cf-factory-skeleton-styles" /> : null}
         {styles.data && list.length === 0 ? <p className="dest-row-meta cf-empty">{tx.stylesEmpty}</p> : null}
         <div className="cf-grid">
           {list.map((style) => (

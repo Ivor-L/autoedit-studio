@@ -15,6 +15,7 @@ const unavailable = async () => ({
 
 export const TOOLBAR_PROPS = {
   t: (key) => key,
+  creatorShell: false,
   mode: "agent",
   planningLive: false,
   providerId: "provider-1",

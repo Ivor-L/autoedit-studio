@@ -99,7 +99,7 @@ window.probe = async () => {
   resetFactoryForTests();
   cloud.radar = async () => ({ config: { keywords: [], creators: [], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: false, nextRunAt: null });
   await render(<InspirationPage />);
-  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Trend radar").click());
+  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Find material").click());
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === local("card"), "list card prefers disk");
   await error('[data-inspiration="card"] img');
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === card.coverUrl, "list cover fallback is wired");

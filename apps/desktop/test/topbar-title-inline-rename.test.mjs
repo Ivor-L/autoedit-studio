@@ -40,6 +40,7 @@ async function withTopbar(work) {
           I18nextProvider,
           { i18n },
           createElement(ConversationTopbar, {
+            creatorShell: false,
             sidebarCollapsed: false,
             workPanelOpen: false,
             onToggleSidebar() {},
