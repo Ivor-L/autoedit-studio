@@ -702,3 +702,14 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   malformed/network/credit errors preserve semantics and retry retains source/completed work.
 - Inspect full global/scoped CSS, en/zh light/dark1280/390 CDP screenshots, pointer/keyboard
   actions, overflow/hit targets and console/network. Installed lifecycle remains a final gate.
+
+
+### E2E-NEXCUT-breakdown-evidence (P2.8)
+- Admit a real source, generate normalized hook text and +/-1second segment boundaries through
+  real HTTP worker/strict provider decoder/billing. Deliver original output, one charge and
+  idempotent POST/GET/worker replay. No semantic quote rewrite or exact-timing fabrication.
+- Reject empty/unrelated/currency-different quote, just-outside one second, no source times,
+  nonfinite/negative/reversed data, bad structure and invented comments.
+- Timeout/402/malformed provider and invalid evidence refund, never silently retry; an explicit
+  retry uses a fresh failed-stage receipt and can succeed with tolerant but valid evidence.
+- Regression against d79ff8e must fail behaviorally; no supplier call or UI/Main change.

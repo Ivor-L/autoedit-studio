@@ -1365,3 +1365,14 @@ Reposting an exact URL already in this profile focuses its source/associated Wor
 instead of sending a new admission or creating another card. New link acknowledgements are
 validated before insertion. Owner/scope/unmount fences prevent late results from crossing
 profiles. Canonically resolved aliases remain the backend's existing deduplication owner.
+
+
+### Breakdown evidence tolerance (P2.8)
+Backend hook quotes are verified as nonempty source substrings after deterministic Unicode
+compatibility/case, whitespace and punctuation normalization; currency/operator symbols
+remain meaningful. This permits presentation differences, not semantic paraphrase or new
+facts. Segment times may differ from finite actual source boundaries by at most one second,
+including the endpoints; no timestamps means no invented timing. Original accepted quote
+and times are retained for inspection, not rewritten into falsely exact ASR alignment.
+Malformed output, nonfinite/reversed intervals, unrelated quotes, missing comments and
+out-of-tolerance timestamps retain strict failure/refund/explicit-retry semantics.

@@ -473,3 +473,22 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   NexCut1127pass/5PGskips. No schema/pricing or production/installed lifecycle mutation.
 - Initial public-test delegate stopped before writing; parent owns/validated final files.
   Backend delegate completed and returned ownership. Each repository commits this item alone.
+
+
+## P2.8 real-evidence normalization and timestamp tolerance
+- Exact byte inclusion and floating endpoint equality rejected valid quotes/rounding.
+  Deterministic NFKC/casefold/whitespace/punctuation normalization is preferable to fuzzy
+  semantic matching: a nonempty normalized quote must remain in actual source; preserve
+  currency/operator symbols. No rewrite of the delivered quote or accepted timestamp.
+- Compare every supplied endpoint with finite nonnegative source boundaries using inclusive
+  one-second tolerance. Missing timestamps still forbid timing, and schema/comment guards
+  are unchanged. No billing/pipeline ownership or cross-profile regeneration changes.
+- Final compile-valid oldd79ff8e overlay25behavioral failures/12passes; fixed37pass,
+  including independent unchanged-quote time tolerance. Real HTTP worker/
+  validator/strict decoder/billing exercised; timeout/402/malformed/evidence failure refunds,
+  explicit fresh receipt retry then one charge on successful replay. Initial fixture error
+  expectation/quote mismatch corrected, not claimed as product evidence.
+- Final fixed tests:full NexCut1164pass/5PostgreSQL-gated skips
+  (`fix-p2.8-all-final.log`), unique head20261201iterprod, AST/compile/diffcheck pass.
+  Desktop documentation-only lint/typecheck/docs585pass; no new UI/Main or engine change.
+  No production deployment, installed package or final lifecycle acceptance claimed.
