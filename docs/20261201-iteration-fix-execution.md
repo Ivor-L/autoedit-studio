@@ -637,3 +637,26 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   Desktop lint/types/docs585 and diffcheck pass before commits. Existing enhancement
   exact-field regression now requires title while preserving read-only/owner assertions.
   Earlier invalid fixture status/import timing fixed before claiming final business red.
+
+
+## P3.1 fieldwise same-window metric evidence merge
+- Root cause: cohort comparison selected only the last snapshot for each publication,
+  losing earlier public/manual/confirmed screenshot fields and computable deep rates.
+  Backend merges non-None fields in captured_at/id order per record/window at read time;
+  latest explicit values win, including0. Missing/null never erase or become observations.
+- Chosen over write-time materialization to retain raw source-local snapshots, provenance,
+  operation idempotency/conflicts and frozen review receipts. GET snapshots remains raw
+  evidence history with row-local derived values; merged cohort members claim no source.
+  Existing account/profile/window/record grouping, sample thresholds and prices unchanged.
+- New39realHTTP/ORM/provider-edge cases cover all6source orders, correction/tie/zero/null,
+  owner/profile/record/window isolation, replay/conflict/remount/read-only evidence, derived
+  stats/review/weekly/frozen replay. Provider public/OCR/review timeout402500badJSON and
+  explicit retry/refund paths retain billing/provenance. No internal analytics mocks.
+- Oldf788585 exact analytics overlay37behavioral failures/2passes; current39pass, focused96,
+  fullNexCut1256pass/5isolatedPGskips203.86s (p31-all-nexcut-final.log). Parent39pass in
+  fix-p3.1-parent-backend.log. Syntax/diffcheck and unique20261201iterprod head pass.
+- Desktop existing client/raw-history/cohort presentation needs no runtime change; baseline
+ 8pass/0skip (fix-p3.1-desktop-baseline.log). Desktop lint/types/docs gates precede commit.
+  Current TikHub adapter still does not emit public views: persisted provider-edge fixture
+  tests that combination; separate actual public transport tests preserve observed-only
+  counters. No new collector capability, Main I/O/schema/price/production/installer claim.

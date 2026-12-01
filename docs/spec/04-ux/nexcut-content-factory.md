@@ -1495,3 +1495,16 @@ returns the owned profile name. Stable identity/target/status/credits and Deskto
 deduplication stay unchanged. Titles obey account/profile scoping and300character bounds;
 malformed historical receipts cannot suppress valid notices. Observation never retries,
 admits, bills or changes task state. Missing/foreign source names do not leak.
+
+
+### Fieldwise same-window comparison evidence (P3.1)
+The backend merges public, manual and confirmed-screenshot observations for the same
+publication/window before cohort comparison, in captured_at then stable snapshot-ID order.
+Latest non-null values win per field, including real zero. Missing/null cannot erase a
+prior observation or invent zero; unavailable/zero views keep derived rates unknown.
+Derived metrics, median/P75, review baseline/provider evidence and existing weekly consumers
+use the merged fields. One publication remains one sample; account/profile/record/window
+separation and sample thresholds do not change. Raw snapshot history remains source-local
+and immutable, including operation, timestamp and OCR confirmation provenance. Merged
+cohort members do not attribute their combined values to the final source. Existing paid
+operation receipts/replays/conflicts/refunds and frozen review results remain unchanged.

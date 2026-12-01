@@ -785,3 +785,15 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   stable target IDs and readable titles. Old340b7e7 route/helper fails18new cases.
 - Existing Desktop observer persists supplied titles once and retains exact inspiration/
   profile targets, account/profile invalidation and restart deduplication.
+
+
+### E2E-NEXCUT-multi-source-metric-merge (P3.1)
+- Actual publication→public/manual/confirmedOCR evidence→cohorts/review/weekly; all6source
+  orders, latest field correction, captured_at/ID ties, null/missing/zero and rate unknowns.
+- Raw source/operation/OCR history unchanged after repeated GET and remount; one publication
+  is one sample, no account/profile/window/record leakage, frozen review replay unchanged.
+- Real public/OCR/review adapter timeout402500badJSON/refund/retry preserve old evidence
+  and charge once on success. Oldf788585 analytics overlay37behavioral failures/2passes,
+  current39new cases and full1256pass/5isolatedPGskips.
+- Existing Desktop raw-history/client/cohort presentation8tests pass without runtime edits.
+  Adapter public views remain unsupported; persisted edge fixture does not claim capture.
