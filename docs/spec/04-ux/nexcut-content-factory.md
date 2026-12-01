@@ -1486,3 +1486,12 @@ Opening/closing cannot dispatch prompts, create another mapped session, authoriz
 actions or adopt a revision. Existing Composer draft/model/approval and button-owned
 adoption behavior remain. Account402/timeout/malformed reads remain suspended; explicit
 Retry revalidates/reuses the mapped discussion without sending. No persisted format change.
+
+
+### Readable completion notices (P2.14)
+GET /notices includes current owned source titles (canonical alias resolved) or a readable
+untitled-source fallback, never using raw sourceId as display copy. Profile completion
+returns the owned profile name. Stable identity/target/status/credits and Desktop durable
+deduplication stay unchanged. Titles obey account/profile scoping and300character bounds;
+malformed historical receipts cannot suppress valid notices. Observation never retries,
+admits, bills or changes task state. Missing/foreign source names do not leak.

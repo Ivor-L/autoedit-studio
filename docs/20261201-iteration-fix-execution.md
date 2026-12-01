@@ -619,3 +619,21 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
 - Stricter network assertions found an old missing profile HTTP fixture; replaced only
   external profiles/context with valid offline DTOs. Blocked request was not sent and
   this setup correction is not claimed as a product red. No installed lifecycle claim.
+
+
+## P2.14 readable completion notice titles
+- Root cause: /notices omitted title, so Desktop displayed sourceId/profileId fallback.
+  Backend now batches existing owned source names (canonical resolved source wins),
+  strict profile/account ownership,300character trim/bound and readable untitled fallback.
+  Profile completion includes the owned name. Stable job IDs/targets/status/credits,
+  combined order/limit and GET-only no-billing semantics remain. No schema/Main change.
+- Real HTTP/ORM18regressions cover completion/failure, aliases, deleted/empty/foreign/
+  long sources, bad persisted JSON, selected profiles and exact limits; real pipeline
+  timeout/402/malformed refund and explicit retry retain readable titles/no double charge.
+  Old340b7e7 compiled route/helper overlay18behavioral failures; current18passed.
+- Desktop existing integration adds service-title pass-through assertions with unchanged
+  durable deduplication and inspiration/profile routing;4pass/0skip. No UI runtime change.
+  Final backend1217pass/5isolatedPGskips (177.14s), unique Alembic20261201iterprod;
+  Desktop lint/types/docs585 and diffcheck pass before commits. Existing enhancement
+  exact-field regression now requires title while preserving read-only/owner assertions.
+  Earlier invalid fixture status/import timing fixed before claiming final business red.

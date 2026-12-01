@@ -775,3 +775,13 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Full global/scoped CSS: en/zh light/dark1280/390,44px reserved rail, bounded dot and
   hit targets, actual CDP coordinate and Enter/Space activation, opened pane/Composer
   boundaries, Console0/network0. Preserve paid-action and button-owned write regressions.
+
+
+### E2E-NEXCUT-completion-titles (P2.14)
+- Real /notices includes completed/failed owned source titles and profile names; resolved
+  aliases, selected scope, missing/empty/long/foreign sources and combined limits tested.
+- Malformed old receipts skip only themselves. Repeated GET does not admit/reconcile/bill.
+- Real provider-boundary timeout/402/malformed failure/refund and explicit retry retain
+  stable target IDs and readable titles. Old340b7e7 route/helper fails18new cases.
+- Existing Desktop observer persists supplied titles once and retains exact inspiration/
+  profile targets, account/profile invalidation and restart deduplication.
