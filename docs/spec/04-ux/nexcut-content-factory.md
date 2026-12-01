@@ -987,7 +987,12 @@ and never overwrites explicit user choices or arms paid editing.
 
 Pasted links directly admit a durable backend breakdown. GET/render never authorizes
 new charges. Completed stages replay; uncertain receipts are observed/reconciled,
-not blindly resubmitted. Missing text requires supplementation, not title inference.
+not blindly resubmitted. A complete valid failed/refunded topic or visual receipt releases
+its durable operation so the next explicit retry obtains a new ID. Timeout,402, malformed
+acknowledgement and accepted-unknown replies retain that identity across remount/restart.
+Known synchronous upstream failures refund; a worker reconciles accepted-unknown stages
+without results after30minutes and makes their source card failed/retryable. Late results
+cannot resurrect refunded charges. Missing text requires supplementation, not title inference.
 Optional visual analysis uses a separate current quote and confirmation, actual scene
 measurements and sampled-frame evidence. A source's actual credits are shown.
 

@@ -83,13 +83,31 @@ export function finishBreakdownOperation(sourceId: string, action: string): void
   const key = operationKey(sourceId, action); operations.delete(key);
   try { localStorage.removeItem(key); } catch { /* Reusing a completed ID is safe. */ }
 }
+/** A malformed response is not proof that a paid operation failed. Keep its identity. */
+export function checkedBreakdownReceipt(value: unknown): BreakdownReceipt {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid breakdown receipt");
+  const row = value as Record<string, unknown>;
+  if (typeof row.jobId !== "string" || !row.jobId.trim() || row.jobId.length > 200
+    || typeof row.status !== "string" || !["processing", "completed", "failed", "uncertain"].includes(row.status)
+    || typeof row.credits !== "number" || !Number.isFinite(row.credits) || row.credits < 0
+    || !row.result || typeof row.result !== "object" || Array.isArray(row.result)
+    || (row.error != null && typeof row.error !== "string")) throw new Error("Invalid breakdown receipt");
+  return value as BreakdownReceipt;
+}
+async function paidBreakdownOperation(id: string, action: "topics" | "visual", operationId: string): Promise<BreakdownReceipt> {
+  const receipt = checkedBreakdownReceipt(await cloudRequest<unknown>(`/inspirations/${encodeURIComponent(id)}/breakdown/${action}`, { method: "POST", body: { operationId } }));
+  // Only a confirmed terminal failure allows a fresh explicit retry. Lost/invalid/unknown
+  // acknowledgements retain the durable operation; GET observation never admits paid work.
+  if (receipt.status === "failed") finishBreakdownOperation(id, action);
+  return receipt;
+}
 const enc = encodeURIComponent;
 export const breakdownClient = {
   // Admission identity is server-owned and idempotent while active/ready. No JSON body.
   start: (id: string) => cloudRequest<BreakdownAdmission>(`/inspirations/${enc(id)}/breakdown`, { method: "POST" }),
   supplement: (id: string, text: string) => cloudRequest<BreakdownAdmission>(`/inspirations/${enc(id)}/content`, { method: "PATCH", body: { text } }),
   cancel: (id: string) => cloudRequest<{ inspiration: Inspiration }>(`/inspirations/${enc(id)}/breakdown`, { method: "DELETE" }),
-  topics: (id: string, operationId: string) => cloudRequest<BreakdownReceipt>(`/inspirations/${enc(id)}/breakdown/topics`, { method: "POST", body: { operationId } }),
+  topics: (id: string, operationId: string) => paidBreakdownOperation(id, "topics", operationId),
   quoteVisual: (id: string) => cloudRequest<{ totalCredits: number; balance: number }>(`/inspirations/${enc(id)}/breakdown/visual/quote`, { method: "POST" }),
-  visual: (id: string, operationId: string) => cloudRequest<BreakdownReceipt>(`/inspirations/${enc(id)}/breakdown/visual`, { method: "POST", body: { operationId } }),
+  visual: (id: string, operationId: string) => paidBreakdownOperation(id, "visual", operationId),
 };

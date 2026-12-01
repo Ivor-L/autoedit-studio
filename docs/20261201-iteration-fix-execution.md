@@ -71,7 +71,8 @@ passes are not this repair's acceptance. Desktop/engine initial changes were pre
 | P0.3 | Complete | `fix-p0.3-red.json` initial dirty task baseline | desktop lint/types/build +3UI suites; engine178tests/157subtests/1skip | Desktopc15634b/#20; Engine3493654/#9 |
 | P1.1 | Complete | backend8failures; desktop4failures; transport12failures; legacy array provenance red | desktop34targeted +79adjacent; backend1008pass/5PGskips; lint/types/build/docs/CDP | Desktop1c41fb6; Backend0933ec8; same draft PRs |
 | P1.2 | Complete | old1c41fb6public Write path fails; malformed/clock/admission/metadata red logs |47adjacent;24recovery+Work; lint/types/build/docs/CDP | Desktop875e3fd; persistence follow-upc3b7e8a |
-| P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Separate desktop P1.3 commit |
+| P1.3 | Complete | Main875e3fd6/7initial regressions fail; renderer final/progress5fail; old public final button absent |72combined +45adjacent; Main32; lint/types/build/docs/CDP | Desktop60f2998 |
+| P1.4 | Complete | backend0933ec8replay20fail; desktop60f2998refunded retry red | backend1034pass/5PGskips; desktop14; lint/types/build/docs/CDP | Separate desktop/backend P1.4 commits |
 
 ## P1.1 profile generation verification
 - Desktop baseline `c15634b`, backend baseline `96ae9e3`. Old-code failures are retained in
@@ -135,3 +136,24 @@ separately before continuing P1.3; no Main async changes are included in that fo
   acceptance. Real20startup/20quit remains pending after all fixes and final packaging.
 
 Final P1.3 commit gate: `fix-p1.3-commit-{lint,types,electron-types,build,combined}.log`,72tests pass; docs584pages pass.
+
+
+## P1.4 refund/reconciliation verification
+- Desktop baseline60f2998: `fix-p1.4-desktop-red.log` fails the real inspector assertion
+  that a confirmed refunded failure must create a new operation after remount.
+- A validated failed receipt now clears the durable topic/visual operation. Malformed
+  receipts are not accepted as terminal proof;402, transport timeout and uncertain replies
+  retain the prior operation. Explicit failed-card Retry is visible and mount never POSTs.
+- `fix-p1.4-desktop-adjacent.log`:14passed across real iteration/feedback UI and adjacent
+  feedback/integration contracts. Both quoted visual and topic retry identities are covered.
+- Backend baseline0933ec8final expanded replay:20failed/6passed; final26focused pass,
+  all NexCut1034pass/5existing PostgreSQL-only skips; sole head20261201iterprod.
+  Evidence `p14-final-{red,target,all}.log`, `p14-alembic.log`; sibling backend README
+  records receipt ownership, always-on reconciliation and real ASR/ledger boundaries.
+- Desktop lint/typecheck/full build:js and docs584pages pass.8CDP refunded-card variants
+  cover en/zh ×light/dark ×1280/390; no overflow/console errors or real supplier traffic.
+  Final screenshots use actual server refund wording, not an invented English status.
+- P1.1 follow-up discovered here: custom generation ASR upload identity violates the
+  provider audio-key contract. Fix independently before P1.5; do not claim profile
+  video-corpus acceptance from mocked upload calls.
+- No Main filesystem change, installation, live paid supplier or production deployment.

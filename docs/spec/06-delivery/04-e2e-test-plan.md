@@ -524,3 +524,19 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Relevant suites: `style-final-events.test.mjs`, `style-final-user-path.test.mjs`,
   `nexcut-style-learning-async.test.mjs`, existing local/learning/workspace regressions.
 - Final installed20launch/20quit results remain required after all fixes and new packaging.
+
+
+### E2E-NEXCUT-refund-reconciliation (P1.4)
+- Known TikHub/LLM/visual network,4xx/5xx/timeout and invalid JSON failures refund once;
+  only affirmative accepted-task evidence holds a standard stage as uncertain.
+- Controlled worker clock: expired process leases and30-minute accepted-unknown deadline
+  converge to failed/refunded, synchronize the source card and permit an explicit new
+  operation. Completed stages are preserved; late success cannot settle a refunded ledger.
+- Verify ASR accepted-task recovery observes without resubmit, source/profile/owner fences,
+  free GET observation,402before suppliers, and custom profile-generation receipts remain
+  owned by their dedicated lifecycle. No live paid supplier or production data is used.
+- Real BreakdownInspector path: failed card exposes Retry; mount only GET-observes. Topic
+  and visual failed receipts rotate their operations, including after remount. Malformed,
+  timeout,402and uncertain acknowledgements keep durable identity, never auto-dispatch.
+- Suites: backend `test_nexcut_iteration_reconciliation.py`, desktop
+  `iteration-user-path.test.mjs`, existing feedback/integration/ASR/profile-generation suites.

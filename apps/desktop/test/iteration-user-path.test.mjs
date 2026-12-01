@@ -85,6 +85,11 @@ window.fetch = async (url, init = {}) => {
   else if (path === "/inspirations/source/content") { strict(body, ["text"]); data = { jobId: "continued-job", status: "queued", inspirationIds: [source.id], inspiration: { ...source, body: body.text, breakdownStatus: "analyzing" }, error: null }; }
   else if (path === "/inspirations/source/breakdown/visual/quote") { check(body === null, "Visual quote has no body"); data = { totalCredits: 2, balance: 100 }; }
   else if (path === "/inspirations/source/breakdown/topics" || path === "/inspirations/source/breakdown/visual") { strict(body, ["operationId"]); check(/^[A-Za-z0-9_-]{16,80}$/.test(body.operationId), "Operation regex");
+    const responseMode = path.endsWith("/visual") ? window.visualStatus : window.topicsStatus;
+    if (responseMode === "credits") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Insufficient credits" } }), { status: 402 });
+    if (responseMode === "timeout") throw new DOMException("Timed out after admission", "TimeoutError");
+    if (responseMode === "malformed") return new Response(JSON.stringify({ ok: true, data: { status: "failed", credits: "bad", result: null } }), { status: 200 });
+    if (path.endsWith("/visual") && responseMode) return new Response(JSON.stringify({ ok: true, data: { jobId: "visual-job", status: responseMode, credits: 0, result: {}, error: "Confirmed failure refunded" } }), { status: 200 });
     if (path.endsWith("/visual")) { data = { jobId: "visual-job", status: "completed", credits: 2, result: { cuts: 3, avgShotSec: 2, subtitleStyle: "Observed white captions", notes: ["Actual sampled frames"] }, error: null, inspiration: { ...source, breakdown: { ...source.breakdown, visual: { cuts: 3, avgShotSec: 2, subtitleStyle: "Observed white captions", notes: ["Actual sampled frames"] } } } }; return new Response(JSON.stringify({ ok: true, data }), { status: 200 }); }
     data = { jobId: "topics-job", status: window.topicsStatus || "completed", credits: 2, result: { topics: breakdown.topics }, error: window.topicsStatus ? "Awaiting reconciliation" : null, ...(window.topicsStatus ? {} : { inspiration: source }) };
   }
@@ -216,6 +221,16 @@ window.iterationProbe = async () => {
   enhanceMode = "plain";
   const admission = await breakdownClient.start("source"); check(admission.status === "queued" && admission.inspiration.breakdownStatus === "analyzing", "Actual durable admission result");
   await breakdownClient.supplement("source", "Actual supplemented content");
+  source = { ...source, breakdownStatus: "failed", breakdownError: "Upstream failed; credits refunded" };
+  const requestsBeforeFailedCard = requests.filter(r => r.path.endsWith("/breakdown")).length;
+  await render(<BreakdownInspector item={source} />);
+  await wait(() => document.querySelector('[data-action="start-breakdown"]'));
+  check(document.body.textContent.includes("Upstream failed; credits refunded"), "Refunded failure is visible and retryable");
+  check(requests.filter(r => r.path.endsWith("/breakdown")).length === requestsBeforeFailedCard, "Failed card mount only observes");
+  await click('[data-action="start-breakdown"]');
+  await wait(() => !document.querySelector('[data-action="start-breakdown"]'));
+  check(requests.filter(r => r.path.endsWith("/breakdown")).length === requestsBeforeFailedCard + 1, "Only explicit retry admits a new server-owned operation");
+  source = { ...source, breakdownStatus: "ready", breakdownError: null };
   window.topicsStatus = "uncertain";
   source = { ...source, breakdown: { ...breakdown, profileId: "other" } };
   const otherProfileSource = source;
@@ -226,13 +241,37 @@ window.iterationProbe = async () => {
   const topicRequests = requests.filter(r => r.path.endsWith("/breakdown/topics"));
   check(topicRequests.length === 2 && topicRequests[0].body.operationId === topicRequests[1].body.operationId, "Uncertain operation survives remount; only explicit retries");
   await new Promise(r => setTimeout(r, 80)); check(requests.filter(r => r.path.endsWith("/breakdown/topics")).length === 2, "No silent retry");
+  const topicIds = () => requests.filter(r => r.path.endsWith("/breakdown/topics")).map(r => r.body.operationId);
+  for (const failure of ["malformed", "credits", "timeout"]) {
+    window.topicsStatus = failure;
+    await click('[data-action="regenerate-breakdown-topics"]');
+    await render(<div />); await render(<BreakdownInspector item={otherProfileSource} />);
+    await click('[data-action="regenerate-breakdown-topics"]');
+    check(topicIds().slice(-2).every(id => id === topicRequests[0].body.operationId), failure + " does not discard unresolved paid identity");
+  }
+  window.topicsStatus = "failed";
+  await click('[data-action="regenerate-breakdown-topics"]');
+  await render(<div />); await render(<BreakdownInspector item={otherProfileSource} />);
+  await click('[data-action="regenerate-breakdown-topics"]');
+  check(topicIds().at(-1) !== topicIds().at(-2), "Confirmed refunded failure creates a fresh operation after remount");
   window.topicsStatus = null;
   source = { ...source, breakdown };
   await render(<BreakdownInspector item={source} />);
   const visualCount = requests.filter(r => r.path.endsWith("/breakdown/visual")).length;
   await click('[data-action="visual-breakdown"]'); check(requests.filter(r => r.path.endsWith("/breakdown/visual")).length === visualCount, "Visual quote never dispatches analysis");
+  window.visualStatus = "failed";
+  await click('[data-action="visual-breakdown"]');
+  window.visualStatus = "uncertain";
+  await click('[data-action="visual-breakdown"]');
+  await render(<div />); await render(<BreakdownInspector item={source} />);
+  await click('[data-action="visual-breakdown"]');
+  await click('[data-action="visual-breakdown"]');
+  const visualIds = () => requests.filter(r => r.path.endsWith("/breakdown/visual")).map(r => r.body.operationId);
+  check(visualIds().at(-3) !== visualIds().at(-2), "Visual refunded failure creates a new paid operation");
+  check(visualIds().at(-2) === visualIds().at(-1), "Visual accepted unknown survives remount without re-admission");
+  window.visualStatus = null;
   await click('[data-action="visual-breakdown"]'); await wait(() => document.body.textContent.includes("Observed white captions"));
-  check(requests.filter(r => r.path.endsWith("/breakdown/visual")).length === visualCount + 1, "Explicit quoted visual admission only once");
+  check(requests.filter(r => r.path.endsWith("/breakdown/visual")).length === visualCount + 4, "Only explicit quoted visual requests execute");
   check(!usableBreakdown({ ...source, breakdown: { ...breakdown, sourceQuality: "title" } }), "Title inference never accepted");
   check(!usableBreakdown({ ...source, breakdown: { oneLiner: "Malformed" } }), "Malformed payload quarantined");
   const fields = topicFromBreakdown(source, 0); check(fields.topicBrief.title !== source.title && fields.reference.mode === "structure", "Our topic and reference separated");
@@ -278,6 +317,13 @@ window.iterationProbe = async () => {
   await click('[data-nav="autoedit-assets"]'); check(window.profileNavigation === "avatars", "Assets destination remains independent");
   return { scenarios, safetyFailures, noRealNetwork: true, requests: requests.length };
 };
+window.iterationRefundVisual = async language => {
+  await i18n.changeLanguage(language);
+  source = { ...source, breakdownStatus: "failed", breakdownError: "阶段失败，积分已退回，可重试" };
+  await render(<div />);
+  await render(<main style={{ padding: 24, maxWidth: 900, margin: "auto" }}><h1>{source.title}</h1><BreakdownInspector item={source} /></main>);
+  await wait(() => document.querySelector('[data-action="start-breakdown"]'));
+};
 window.iterationLanguage = async language => { await i18n.changeLanguage(language); await new Promise(r => setTimeout(r, 50)); };
 `;
   await build({ stdin: { contents: fixture, resolveDir: join(root, "apps/desktop"), sourcefile: "iteration-fixture.tsx", loader: "tsx" }, outfile: join(temp, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" }, alias: Object.fromEntries(["react", "react-dom", "i18next", "react-i18next"].map(name => [name, join(root, "apps/desktop/node_modules", name)])), plugins: [{ name: "url-assets", setup(plugin) { plugin.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: "url" })); plugin.onLoad({ filter: /.*/, namespace: "url" }, () => ({ contents: 'export default "unused.js"', loader: "js" })); } }], loader: { ".png": "dataurl", ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" }, nodePaths: [join(root, "apps/desktop/node_modules")] });
@@ -285,7 +331,7 @@ window.iterationLanguage = async language => { await i18n.changeLanguage(languag
   assert.ok(css, "Built application stylesheet required for visual qualification");
   await writeFile(join(temp, "global.css"), await readFile(join(assets, css)));
   await writeFile(join(temp, "index.html"), '<!doctype html><html data-theme="dark" data-platform="darwin"><meta charset="utf-8"><link rel="stylesheet" href="global.css"><link rel="stylesheet" href="renderer.css"><style>html,body,#root{margin:0;height:100%;width:100%;overflow:hidden}.profile-destination-fixture{display:flex;height:100%;min-width:0}.profile-destination-fixture>aside{width:220px;flex:none;padding:24px 12px;border-right:1px solid var(--ds-border-subtle);background:var(--ds-bg-secondary)}.profile-destination-fixture>.nexcut-hub{flex:1;min-width:0}.profile-destination-fixture .page-frame{max-width:1100px}.cf-profiles-page{padding-top:28px}@media(max-width:600px){.profile-destination-fixture>aside{display:none}.profile-destination-fixture .page-frame{padding:20px 16px}}</style><body><div id="root"></div><script type="module" src="renderer.js"></script></body></html>');
-  await writeFile(join(temp, "main.cjs"), `const { app, BrowserWindow } = require("electron"); const fs = require("node:fs"), path = require("node:path"); app.setPath("userData", path.join(__dirname, "profile")); app.whenReady().then(async () => { const win = new BrowserWindow({ show: false, width: 1280, height: 1000, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); const errors = []; win.webContents.on("console-message", event => { if (event.level === "error") errors.push(event.message); }); try { await win.loadFile(path.join(__dirname, "index.html")); const result = await win.webContents.executeJavaScript("window.iterationProbe()"); win.webContents.debugger.attach("1.3"); for (const language of ["en", "zh-CN"]) { await win.webContents.executeJavaScript("window.iterationLanguage(" + JSON.stringify(language) + ")"); for (const theme of ["dark", "light"]) for (const width of [1280, 390]) { await win.webContents.executeJavaScript("document.documentElement.dataset.theme="+JSON.stringify(theme)); await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false }); const layout = await win.webContents.executeJavaScript('({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,cards:document.querySelectorAll("[data-profile-card]").length,legacy:!!document.querySelector("[data-profile-switcher]"),buttonRadius:getComputedStyle(document.querySelector("[data-action=new-profile]")).borderRadius,headerTop:document.querySelector(".cf-page-head").getBoundingClientRect().top})'); if (layout.scroll > layout.width || layout.cards !== 5 || layout.legacy || parseFloat(layout.buttonRadius) < 8 || layout.headerTop < 0) throw new Error("Responsive overflow: " + JSON.stringify(layout)); const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); fs.writeFileSync(path.join(__dirname, "profiles-" + language + "-" + theme + "-" + width + ".png"), Buffer.from(screenshot.data, "base64")); } } win.webContents.debugger.detach(); if (errors.length) throw new Error("Console errors: " + errors.join("\\n")); console.log("ITERATION_PROBE " + JSON.stringify(result)); app.exit(0); } catch(error) { console.error(error.stack || error); app.exit(1); } });`);
+  await writeFile(join(temp, "main.cjs"), `const { app, BrowserWindow } = require("electron"); const fs = require("node:fs"), path = require("node:path"); app.setPath("userData", path.join(__dirname, "profile")); app.whenReady().then(async () => { const win = new BrowserWindow({ show: false, width: 1280, height: 1000, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } }); const errors = []; win.webContents.on("console-message", event => { if (event.level === "error") errors.push(event.message); }); try { await win.loadFile(path.join(__dirname, "index.html")); const result = await win.webContents.executeJavaScript("window.iterationProbe()"); win.webContents.debugger.attach("1.3"); for (const language of ["en", "zh-CN"]) { await win.webContents.executeJavaScript("window.iterationLanguage(" + JSON.stringify(language) + ")"); for (const theme of ["dark", "light"]) for (const width of [1280, 390]) { await win.webContents.executeJavaScript("document.documentElement.dataset.theme="+JSON.stringify(theme)); await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false }); const layout = await win.webContents.executeJavaScript('({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,cards:document.querySelectorAll("[data-profile-card]").length,legacy:!!document.querySelector("[data-profile-switcher]"),buttonRadius:getComputedStyle(document.querySelector("[data-action=new-profile]")).borderRadius,headerTop:document.querySelector(".cf-page-head").getBoundingClientRect().top})'); if (layout.scroll > layout.width || layout.cards !== 5 || layout.legacy || parseFloat(layout.buttonRadius) < 8 || layout.headerTop < 0) throw new Error("Responsive overflow: " + JSON.stringify(layout)); const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); fs.writeFileSync(path.join(__dirname, "profiles-" + language + "-" + theme + "-" + width + ".png"), Buffer.from(screenshot.data, "base64")); } } for (const language of ["en", "zh-CN"]) for (const theme of ["light", "dark"]) for (const width of [1280, 390]) { await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false }); await win.webContents.executeJavaScript("document.documentElement.dataset.theme=" + JSON.stringify(theme)); await win.webContents.executeJavaScript("window.iterationRefundVisual(" + JSON.stringify(language) + ")"); const layout = await win.webContents.executeJavaScript('(() => { const b=document.querySelector("[data-action=start-breakdown]"),r=b.getBoundingClientRect();return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,label:b.textContent,disabled:b.disabled,right:r.right,left:r.left,bottom:r.bottom,busy:document.querySelector("[data-breakdown]").getAttribute("aria-busy")}; })()'); if (layout.scroll > width || layout.left < 0 || layout.right > width || layout.bottom > 1000 || layout.disabled || layout.busy !== "false" || layout.label !== (language === "en" ? "Retry" : "重试")) throw Error("Refunded card must be visible and retryable: " + JSON.stringify(layout)); const shot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); fs.writeFileSync(path.join(__dirname,"refund-"+language+"-"+theme+"-"+width+".png"),Buffer.from(shot.data,"base64")); } win.webContents.debugger.detach(); if (errors.length) throw new Error("Console errors: " + errors.join("\\n")); console.log("ITERATION_PROBE " + JSON.stringify(result)); app.exit(0); } catch(error) { console.error(error.stack || error); app.exit(1); } });`);
   const env = { ...process.env, HOME: join(temp, "home") }; delete env.ELECTRON_RUN_AS_NODE;
   const child = spawn(join(root, "apps/desktop/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"), [join(temp, "main.cjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
   let output = ""; for (const stream of [child.stdout, child.stderr]) { stream.setEncoding("utf8"); stream.on("data", chunk => { output += chunk; }); }
