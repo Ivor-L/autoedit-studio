@@ -17,7 +17,7 @@ const code = ts.transpileModule(`let bootstrapGeneration = 0; return (${bootstra
   compilerOptions: { target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-test("bootstrap recovers registered project tabs when Chromium state is missing", async t => {
+function fixture(t, initial = {}) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const values = new Map();
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
@@ -27,7 +27,7 @@ test("bootstrap recovers registered project tabs when Chromium state is missing"
     if (previous) Object.defineProperty(globalThis, "localStorage", previous);
     else delete globalThis.localStorage;
   });
-  let state = { ...sidebar.loadSidebarPreferences(), navStack: [], navIndex: -1 };
+  let state = { ...sidebar.loadSidebarPreferences(), navStack: [], navIndex: -1, ...initial };
   const bindings = {
     get: () => ({ ...state, refreshPluginViews: async () => {} }),
     set: update => { state = { ...state, ...(typeof update === "function" ? update(state) : update) }; },
@@ -52,7 +52,29 @@ test("bootstrap recovers registered project tabs when Chromium state is missing"
     switchWorkPanelSession: () => ({}), clearSessionPanes: () => ({}),
   };
   const run = new Function(...Object.keys(bindings), code)(...Object.values(bindings));
-  await run();
-  assert.equal(state.error, undefined);
-  assert.deepEqual(state.openProjectPaths, ["/synthetic/alpha", "/synthetic/beta", "/active"]);
+  return { run, bindings, state: () => state };
+}
+
+test("bootstrap recovers registered project tabs when Chromium state is missing", async t => {
+  const f = fixture(t); await f.run();
+  assert.equal(f.state().error, undefined);
+  assert.deepEqual(f.state().openProjectPaths, ["/synthetic/alpha", "/synthetic/beta", "/active"]);
+});
+
+test("account readiness recovers a timed-out bootstrap without resetting the current page or draft", async t => {
+  const draft = { modelId: "chosen", thinkingLevel: "high", fastMode: true };
+  const f = fixture(t, { page: "presets", draftConfiguration: draft, activeSessionId: "discussion" });
+  const healthy = f.bindings.api.health;
+  f.bindings.api.health = async () => { throw Error("host RPC timeout: app.health"); };
+  await f.run();
+  assert.equal(f.state().ready, true);
+  assert.equal(f.state().healthOk, false);
+  assert.match(f.state().error, /timeout/);
+  f.bindings.api.health = healthy;
+  await f.run();
+  assert.equal(f.state().healthOk, true);
+  assert.equal(f.state().error, undefined);
+  assert.equal(f.state().page, "presets");
+  assert.equal(f.state().activeSessionId, "discussion");
+  assert.equal(f.state().draftConfiguration, draft);
 });

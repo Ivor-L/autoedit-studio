@@ -1,0 +1,4 @@
+.creator-nav-unread { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--ds-error); }
+.creator-notice-list { display: grid; gap: 10px; min-width: 0; }
+.creator-notice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.creator-notice-row > span:not(.badge) { flex: 1 1 160px; }

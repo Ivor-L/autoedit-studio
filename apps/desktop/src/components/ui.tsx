@@ -8,7 +8,6 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import {
@@ -19,10 +18,12 @@ import {
 import { IconEye, IconEyeOff, IconHelp } from "./icons";
 
 export { OverlayBackdrop } from "./OverlayBackdrop";
+export { GenerationOverlay } from "./GenerationOverlay";
 
-export function cx(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(" ");
-}
+import { cx } from "../lib/cx";
+export { cx } from "../lib/cx";
+import { FormSelectLabelContext } from "./FormSelect";
+export { FormSelect as Select } from "./FormSelect";
 
 const OVERLAY_ROOT_ID = "pi-desktop-overlays";
 
@@ -619,10 +620,6 @@ export function Textarea({ className, spellCheck = false, autoCorrect = "off", a
   );
 }
 
-export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cx("field-select", className)} {...props} />;
-}
-
 export function Field({
   label,
   children,
@@ -638,7 +635,7 @@ export function Field({
         {label}
         {hint ? <HelpIcon label={hint} /> : null}
       </div>
-      {children}
+      <FormSelectLabelContext.Provider value={label}>{children}</FormSelectLabelContext.Provider>
     </label>
   );
 }
@@ -701,6 +698,7 @@ export function SegmentedControl<T extends string>({
     readonly label: ReactNode;
     readonly id?: string;
     readonly controls?: string;
+    readonly disabled?: boolean;
   }[];
   label: string;
   role?: "group" | "radiogroup" | "tablist";
@@ -719,8 +717,9 @@ export function SegmentedControl<T extends string>({
         <button
           key={option.value}
           type="button"
+          id={option.id ?? (itemRole === "tab" ? `${label}-tab-${option.value}` : undefined)}
           {...(itemRole === "tab"
-            ? { role: "tab", id: option.id ?? `${label}-tab-${option.value}`, "aria-controls": option.controls, "aria-selected": value === option.value }
+            ? { role: "tab", "aria-controls": option.controls, "aria-selected": value === option.value }
             : itemRole === "radio"
               ? { role: "radio", "aria-checked": value === option.value }
               : { "aria-pressed": value === option.value })}
@@ -729,7 +728,7 @@ export function SegmentedControl<T extends string>({
             value === option.value && "active",
             itemClassName,
           )}
-          disabled={disabled}
+          disabled={disabled || option.disabled}
           onClick={() => onChange(option.value)}
         >
           {option.label}

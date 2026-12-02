@@ -20,7 +20,7 @@ import {
   isImageOnlyChatModel,
   normalizeLargePasteThreshold,
 } from "@pi-desktop/shared";
-import { useAppStore } from "../stores/app-store";
+import { useAppStore, type AppState } from "../stores/app-store";
 import { latestTurnContextInspector } from "../lib/latest-turn-context";
 import { isActivePlanExecution } from "../lib/plan-mode-state";
 import { headAsk, queuedAskCount } from "../lib/pending-asks";
@@ -73,13 +73,20 @@ export {
 export function Composer({
   variant = "docked",
   prefill,
+  onSendPrompt,
+  onSteerPrompt,
 }: {
   variant?: "home" | "docked";
   prefill?: ComposerPrefill | null;
+  /** Optional scoped admission; shared draft/queue/approval handling stays authoritative. */
+  onSendPrompt?: AppState["sendPrompt"];
+  onSteerPrompt?: AppState["steerPrompt"];
 }) {
   const { t } = useTranslation();
-  const sendPrompt = useAppStore((s) => s.sendPrompt);
-  const steerPrompt = useAppStore((s) => s.steerPrompt);
+  const defaultSendPrompt = useAppStore((s) => s.sendPrompt);
+  const defaultSteerPrompt = useAppStore((s) => s.steerPrompt);
+  const sendPrompt = onSendPrompt ?? defaultSendPrompt;
+  const steerPrompt = onSteerPrompt ?? defaultSteerPrompt;
   const removeQueuedPrompt = useAppStore((s) => s.removeQueuedPrompt);
   const moveQueuedPrompt = useAppStore((s) => s.moveQueuedPrompt);
   const editQueuedPrompt = useAppStore((s) => s.editQueuedPrompt);

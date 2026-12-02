@@ -15,7 +15,7 @@ export type AppLanguageSetting = NonNullable<AppSettings["language"]>;
  *
  * The renderer's `navigator.language` often reports `en-US` regardless of
  * the actual system language, so we prefer the main-process
- * `app.getLocale()` exposed synchronously by the preload bridge.
+ * OS preferred locale exposed synchronously by the preload bridge.
  */
 export function resolveOsLocale(): string {
   return (

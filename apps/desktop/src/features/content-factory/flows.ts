@@ -3,8 +3,17 @@
 // Every flow first waits for the stored document: the first load replaces the in-memory
 // state, so an edit made before it finished would be lost.
 import { createJob, ENGINE, type JobSummary, type PresetSummary } from "../autoedit/engine";
-import { DEFAULT_EDIT_CHOICES, type EditChoices } from "../autoedit/EditOptions";
+import { engineFetch } from "../autoedit/engine-client";
+import { DEFAULT_EDIT_CHOICES, editRequest, type EditChoices } from "../autoedit/EditOptions";
 import { cloud, CloudError, type Inspiration } from "./cloud";
+import { activeCreatorProfile } from "./profileStore";
+import { api } from "../../lib/api";
+import { confirmStyleFinal } from "./styleFinal";
+import { profileScope, assertProfileScope, belongsToProfile, scopeIsCurrent } from "./profileScope";
+import { topicFromIdea } from "./iterationTopic";
+import { classifyIterationInput } from "./iterationInput";
+import { topicFromBreakdown, usableBreakdown, type TopicOrigin, type TopicReference } from "./breakdown";
+import type { IterationProject, IterationProjectFields, IterationIdea } from "./iterationProject";
 import { inspirationSource } from "./contentModel";
 import { forgetIdeaMedia } from "./ideaMedia";
 import type { TopicBrief } from "./discovery";
@@ -34,7 +43,9 @@ export function titleFrom(text: string): string {
 
 /** Create (and save) an empty script draft. */
 export async function createScriptDraft(init: Partial<Omit<ScriptDraft, "id" | "updatedAt">> = {}, signal?: AbortSignal): Promise<ScriptDraft> {
+  const scope = profileScope();
   await ensureFactoryLoaded();
+  assertProfileScope(scope);
   signal?.throwIfAborted();
   const draft: ScriptDraft = { title: "", body: "", ...init, id: newId("script"), updatedAt: now() };
   upsertScript(draft);
@@ -56,9 +67,18 @@ export async function createProject(init: {
   styleName?: string;
   avatarId?: string;
   topicBrief?: TopicBrief;
+  origin?: TopicOrigin;
+  reference?: TopicReference;
 } = {}, signal?: AbortSignal): Promise<string> {
+  const scope = profileScope();
   await ensureFactoryLoaded();
+  assertProfileScope(scope);
+  if (scope.accountId) {
+    const owner = await api.nexcutAccountStatus(); assertProfileScope(scope);
+    if (!owner.loggedIn || owner.user?.id !== scope.accountId) throw new DOMException("Account changed", "AbortError");
+  }
   signal?.throwIfAborted();
+  const profile = activeCreatorProfile();
   const brief = init.topicBrief ? snapshotTopicBrief(init.topicBrief) : undefined;
   const topic = brief?.title || init.topic?.trim() || undefined;
   const body = init.body?.trim() ?? "";
@@ -69,21 +89,24 @@ export async function createProject(init: {
     body,
     inspirationId: init.inspirationId,
     inspirationTitle: init.inspirationTitle,
-    styleName: init.styleName,
+    styleName: init.styleName ?? profile?.styleId ?? undefined,
     projectId: id,
   }, signal);
   signal?.throwIfAborted();
+  assertProfileScope(scope);
   const at = now();
   upsertProject({
     id,
     title,
     createdAt: at,
     updatedAt: at,
+    ...({ accountId: scope.accountId ?? undefined, profileId: scope.profileId ?? undefined, origin: init.origin, reference: init.reference } satisfies IterationProjectFields),
     inspirationId: init.inspirationId,
     inspirationTitle: init.inspirationTitle,
     topic,
-    ...(brief ? { recommendationId: brief.recommendationId, topicBrief: brief } : {}),
-    avatarId: init.avatarId,
+    ...(brief ? { ...(!init.origin || init.origin.kind === "recommendation" ? { recommendationId: brief.recommendationId } : {}), topicBrief: brief, ...(brief.series ? { series: brief.series } : {}) } : {}),
+    ...(profile?.defaults.editChoices ? { editChoices: { ...profile.defaults.editChoices, preset: profile.defaults.presetId || profile.defaults.editChoices.preset } } : {}),
+    avatarId: init.avatarId ?? profile?.defaults.avatarId,
     scriptId: draft.id,
   });
   return id;
@@ -92,20 +115,30 @@ export async function createProject(init: {
 const pendingIdeaProjects = new Map<string, Promise<string>>();
 
 /** One idea owns one project, including concurrent clicks before creation finishes. */
-export async function projectForInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
-  await ensureFactoryLoaded();
-  const existing = currentFactory().projects.find((project) => project.inspirationId === item.id);
+export async function projectForInspiration(item: Inspiration): Promise<string> {
+  // A foreign title is never a topic; callers must choose a ready breakdown topic.
+  if (item.asTemplate || inspirationSource(item) !== "manual") throw new Error("Choose a breakdown topic first");
+  const scope = profileScope();
+  if (scope.profileId && !belongsToProfile(item, scope)) throw new Error("Profile context changed");
+  await ensureFactoryLoaded(); assertProfileScope(scope);
+  const existing = (currentFactory().projects as IterationProject[]).find(project => (!scope.profileId || belongsToProfile(project, scope))
+    && (project.inspirationId === item.id || (item.origin && project.origin?.kind === item.origin.kind && project.origin.id === item.origin.id)));
   if (existing) return existing.id;
-  const pending = pendingIdeaProjects.get(item.id);
-  if (pending) return pending;
-  const creating = createProject({ inspirationId: item.id, inspirationTitle: item.title ?? "" });
-  pendingIdeaProjects.set(item.id, creating);
+  const key = `${scope.accountId}:${scope.profileId}:${item.id}`;
+  const pending = pendingIdeaProjects.get(key); if (pending) return pending;
+  const structured = item as Inspiration & IterationIdea;
+  const own = classifyIterationInput(item.body || item.title);
+  const creating = createProject({ inspirationId: item.id, inspirationTitle: item.title || "",
+    ...(structured.topicBrief ? { topicBrief: structured.topicBrief, origin: structured.origin, reference: structured.reference } : {
+      topicBrief: topicFromIdea(own.text, item.id, activeCreatorProfile(), own.kind === "script"),
+      body: own.kind === "script" ? own.text : undefined, origin: { kind: "idea", id: item.id } }) });
+  pendingIdeaProjects.set(key, creating);
   try { return await creating; }
-  finally { if (pendingIdeaProjects.get(item.id) === creating) pendingIdeaProjects.delete(item.id); }
+  finally { if (pendingIdeaProjects.get(key) === creating) pendingIdeaProjects.delete(key); }
 }
 
-/** Choosing an idea from its detail opens its project, creating it on first use. */
-export async function openInspiration(item: Pick<Inspiration, "id" | "title">): Promise<string> {
+/** A deliberate manual-topic card click opens its Work, creating it once without writing. */
+export async function openInspiration(item: Inspiration): Promise<string> {
   const id = await projectForInspiration(item);
   openProject(id, "inspiration");
   return id;
@@ -115,26 +148,73 @@ const pendingRecommendations = new Map<string, Promise<string>>();
 
 /** Deduplicate by recommendation, never by its underlying source id. */
 export async function projectForRecommendation(input: TopicBrief): Promise<string> {
-  const brief = snapshotTopicBrief(input);
-  await ensureFactoryLoaded();
-  const existing = currentFactory().projects.find((project) => project.recommendationId === brief.recommendationId);
+  const scope = profileScope(), brief = snapshotTopicBrief(input);
+  await ensureFactoryLoaded(); assertProfileScope(scope);
+  const existing = (currentFactory().projects as IterationProject[]).find(project => project.recommendationId === brief.recommendationId && (!scope.profileId || belongsToProfile(project, scope)));
   if (existing) return existing.id;
-  const pending = pendingRecommendations.get(brief.recommendationId);
-  if (pending) return pending;
-  const creating = createProject({ topicBrief: brief, styleName: brief.styleName });
-  pendingRecommendations.set(brief.recommendationId, creating);
+  const key = `${scope.accountId}:${scope.profileId}:${brief.recommendationId}`;
+  const pending = pendingRecommendations.get(key); if (pending) return pending;
+  const creating = (async () => {
+    let reference: TopicReference | undefined;
+    for (const source of brief.sources.slice(0, 8)) {
+      const item = await cloud.getInspiration(source.id).catch(() => null);
+      assertProfileScope(scope);
+      if (item && usableBreakdown(item)) { reference = { inspirationId: item.id, mode: "structure" }; break; }
+    }
+    return createProject({ topicBrief: brief, styleName: brief.styleName, origin: { kind: "recommendation", id: brief.recommendationId }, reference });
+  })();
+  pendingRecommendations.set(key, creating);
   try { return await creating; }
-  finally { if (pendingRecommendations.get(brief.recommendationId) === creating) pendingRecommendations.delete(brief.recommendationId); }
+  finally { if (pendingRecommendations.get(key) === creating) pendingRecommendations.delete(key); }
+}
+
+const pendingBreakdowns = new Map<string, Promise<string>>();
+export async function projectForBreakdown(item: Inspiration, topicIndex: number, mode: TopicReference["mode"] = "structure"): Promise<string> {
+  const scope = profileScope(), fields = topicFromBreakdown(item, topicIndex, mode);
+  await ensureFactoryLoaded(); assertProfileScope(scope);
+  const existing = (currentFactory().projects as IterationProject[]).find(p => belongsToProfile(p, scope) && p.origin?.kind === "breakdown" && p.origin.id === fields.origin.id);
+  if (existing) return existing.id;
+  const key = `${scope.accountId}:${scope.profileId}:${fields.origin.id}`;
+  const pending = pendingBreakdowns.get(key); if (pending) return pending;
+  const creating = createProject({ ...fields, inspirationId: item.id, inspirationTitle: item.title });
+  pendingBreakdowns.set(key, creating);
+  try { return await creating; } finally { if (pendingBreakdowns.get(key) === creating) pendingBreakdowns.delete(key); }
+}
+
+/** Parent M0 hook: consume once on the workspace's script stage, never from rendering. */
+const deliberateStarts = new Set<string>();
+export function requestTopicStart(projectId: string): void { deliberateStarts.add(projectId); }
+export function takeTopicStart(projectId: string): boolean { return deliberateStarts.delete(projectId); }
+export function openTopicProject(projectId: string): void {
+  const project = currentFactory().projects.find(p => p.id === projectId);
+  const script = currentFactory().scripts.find(s => s.id === project?.scriptId);
+  if (project && !project.writeRequest && !script?.body.trim()) requestTopicStart(projectId);
+  openProject(projectId, "inspiration");
+}
+export async function setTopicProjectState(id: string, fields: Pick<IterationProjectFields, "manualStatus" | "archived">): Promise<void> {
+  const scope = profileScope(); await ensureFactoryLoaded(); assertProfileScope(scope);
+  const account = await api.nexcutAccountStatus(); assertProfileScope(scope);
+  if (!account.loggedIn || account.user?.id !== scope.accountId) throw new DOMException("Account changed", "AbortError");
+  const project = (currentFactory().projects as IterationProject[]).find(p => p.id === id && belongsToProfile(p, scope));
+  if (!project) throw new Error("Project is not in the active profile");
+  if (scopeIsCurrent(scope)) {
+    const at = now();
+    const completion = Object.prototype.hasOwnProperty.call(fields, "manualStatus")
+      ? { completedAt: fields.manualStatus === "done" || ["done", "completed"].includes(project.editStatus || "") ? project.completedAt ?? at : undefined } : {};
+    patchProject(id, { ...fields, ...completion, updatedAt: at });
+  }
 }
 
 /** Manual sources and their project are one entry. Radar sources stay in their library. */
 export async function deleteContentProject(project: ContentProject, source?: Inspiration): Promise<void> {
+  const scope = profileScope();
   const original = source ?? (project.inspirationId ? (await cloud.listInspirations()).find((item) => item.id === project.inspirationId) : undefined);
   if (original && inspirationSource(original) !== "radar") {
     try { await cloud.deleteInspiration(original.id); }
     catch (error) { if (!(error instanceof CloudError && error.kind === "missing")) throw error; }
     forgetIdeaMedia(original.id);
   }
+  assertProfileScope(scope);
   deleteProject(project.id);
 }
 
@@ -168,6 +248,9 @@ export async function recordPresenterJob(projectId: string, jobId: string, editC
     editThumb: undefined,
     updatedAt: now(),
   });
+  const project = currentFactory().projects.find(item => item.id === projectId);
+  const account = project?.accountId || project?.artifactAccountId || project?.calendarAccountId || profileScope().accountId;
+  if (account) confirmStyleFinal(projectId, "presenter", jobId, account);
 }
 
 export type EditHandoffFailure = "unsupported" | "engine" | "preset" | "failed";
@@ -196,7 +279,7 @@ function lastPreset(): string | null {
 async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status: number; ok: boolean; body: T | null }> {
   let response: Response;
   try {
-    response = await fetch(`${ENGINE}${path}`, init);
+    response = await engineFetch(`${ENGINE}${path}`, init);
   } catch {
     throw new EditHandoffError("engine");
   }
@@ -210,12 +293,14 @@ async function engineJson<T>(path: string, init?: RequestInit): Promise<{ status
  * options (else the editing page's defaults), never stopping at the storyboard. Engines
  * without /api/uploads/from-url answer 404 → "unsupported".
  */
-export async function importPresenterVideo(videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
+export async function importPresenterVideo(videoUrl: string, title: string, choices?: Partial<EditChoices>, current: () => boolean = () => true): Promise<JobSummary> {
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   const imported = await engineJson<{ upload?: string; error?: string }>("/api/uploads/from-url", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: videoUrl }),
   });
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   if (imported.status === 404) throw new EditHandoffError("unsupported");
   if (!imported.ok || !imported.body?.upload) {
     throw new EditHandoffError("failed", imported.body?.error ?? `HTTP ${imported.status}`);
@@ -223,19 +308,13 @@ export async function importPresenterVideo(videoUrl: string, title: string, choi
   const presets = await engineJson<PresetSummary[]>("/api/presets");
   const preset = presets.ok && Array.isArray(presets.body) ? pickPreset(presets.body, choices?.preset ?? lastPreset()) : null;
   if (!preset) throw new EditHandoffError("preset");
-  const options = { ...DEFAULT_EDIT_CHOICES, output: "both" as const, ...choices };
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
+  const options = { ...DEFAULT_EDIT_CHOICES, ...choices, preset };
   try {
     return await createJob({
       upload: imported.body.upload,
-      preset,
       title,
-      materials: options.materials,
-      ...(options.materials === "mine" && options.materialsFolder ? { materialsFolder: options.materialsFolder } : {}),
-      output: options.output,
-      trim: options.trim,
-      bgm: options.bgm,
-      hook: options.hook,
-      review: false,
+      ...editRequest(options),
     });
   } catch (error) {
     throw new EditHandoffError("failed", error instanceof Error ? error.message : String(error));
@@ -243,9 +322,10 @@ export async function importPresenterVideo(videoUrl: string, title: string, choi
 }
 
 /** 送去剪辑: import the video, start the edit job, and record it on the project. */
-export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string, choices?: Partial<EditChoices>): Promise<JobSummary> {
-  const job = await importPresenterVideo(videoUrl, title, choices);
+export async function sendProjectToEdit(projectId: string, videoUrl: string, title: string, choices?: Partial<EditChoices>, current: () => boolean = () => true): Promise<JobSummary> {
+  const job = await importPresenterVideo(videoUrl, title, choices, current);
   await ensureFactoryLoaded();
+  if (!current()) throw new EditHandoffError("failed", "Editing confirmation expired");
   patchProject(projectId, {
     editJobId: job.id,
     editStatus: job.status,

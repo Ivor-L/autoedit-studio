@@ -47,6 +47,12 @@ test("NexCut product policy delivers from its own feed: packaged builds update, 
     }
   }
 });
+test("internal ad-hoc installer has no public updater delivery", () => {
+  const internal = policy.productUpdateDelivery(true);
+  assert.deepEqual(internal, { enabled: false, releasesUrl: null });
+  assert.equal(policy.resolveUpdateMode("darwin", true, {}, "installed", "automatic", internal), "disabled");
+  assert.equal(Object.isFrozen(internal), true);
+});
 const { ManualUpdateReminderTracker } = reminders;
 const { persistUpdatePreference } = settingsPreference;
 

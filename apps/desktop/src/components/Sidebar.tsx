@@ -1,3 +1,4 @@
+import { CREATOR_SHELL, creatorCopy, creatorDisplayTitle } from "../features/creator/shell";
 import { AutoeditBrand, AutoeditNav } from "../features/autoedit/AutoeditNav";
 import { RemoteProjectGroups } from "./remote/RemoteProjectGroups";
 import { groupRemoteProjectSessions } from "../lib/remote-project-catalog";
@@ -242,6 +243,7 @@ function compareOptionalDate(
 }
 
 export function Sidebar({
+  creatorShell = CREATOR_SHELL,
   onToggleSidebar,
   onNewTask,
   sidebarToggleShortcut,
@@ -253,6 +255,7 @@ export function Sidebar({
   className,
   onAnimationEnd,
 }: {
+  creatorShell?: boolean;
   onToggleSidebar: () => void;
   onNewTask: () => void;
   sidebarToggleShortcut: string;
@@ -294,7 +297,7 @@ export function Sidebar({
   const showSessionsSection = moduleVisible("sessions");
   const showSessionSort = moduleVisible("sessionSort");
   const showNewSession = moduleVisible("newSession");
-  const showProjectsSection = moduleVisible("projects");
+  const showProjectsSection = !creatorShell && moduleVisible("projects");
   const showNewProject = moduleVisible("newProject");
   const showProjectNewTask = moduleVisible("projectNewTask");
   const prefetchSession = useAppStore((s) => s.prefetchSession);
@@ -679,8 +682,9 @@ export function Sidebar({
 
   const taskTitle = useCallback((title?: string | null) => {
     const value = (title || "").trim();
+    if (creatorShell) return isDefaultSessionTitle(value) ? creatorCopy(i18n.language).unnamed : creatorDisplayTitle(value, creatorCopy(i18n.language).unnamed);
     return isDefaultSessionTitle(value) ? t("chat.untitledTask") : value;
-  }, [t]);
+  }, [t, i18n.language, creatorShell]);
 
   const filtered = useMemo(() => {
     // A scheduled run's transcript belongs to the Scheduled page, not to the
@@ -1044,10 +1048,11 @@ export function Sidebar({
   // project, so a project's newest work stays visible while it is folded.
   const recentSessions = useMemo(
     () => selectRecentSessions(
-      [...temporarySessions, ...projectEntries.flatMap((entry) => entry.sessions)],
+      creatorShell ? filtered.filter(session => !isRemoteSession(session))
+        : [...temporarySessions, ...projectEntries.flatMap((entry) => entry.sessions)],
       pinnedSessionIds,
     ),
-    [temporarySessions, projectEntries, pinnedSessionIds],
+    [temporarySessions, projectEntries, pinnedSessionIds, filtered, creatorShell],
   );
   const {
     visibleSessions: visibleRecentSessions,
@@ -2241,7 +2246,7 @@ export function Sidebar({
           {isRemoteSession(session) && <span className="thread-item-source" title={session.remoteHostLabel}>{t("remote:remote")}</span>}
           <WorktreeBadge worktree={session.worktree} sessionId={session.id} />
           <span className="thread-item-title">{taskTitle(session.title)}</span>
-          {options?.global ? (
+          {options?.global && !creatorShell ? (
             <span className="thread-item-project">
               {owningProject}
             </span>
@@ -2621,6 +2626,7 @@ export function Sidebar({
           }}
         >
         <SidebarPrimaryNav
+          creatorShell={creatorShell}
           onNewTask={onNewTask}
           onBeforeNavigate={() => closeMenus(false)}
           afterNewTask={<AutoeditNav page={page} onNavigate={(target) => { closeMenus(false); setPage(target); }} />}
@@ -2663,7 +2669,7 @@ export function Sidebar({
               }}
             >
               <span id="sidebar-standalone-sessions-label" className="sidebar-list-label">
-                {t("nav.recentSessions")}
+                {creatorShell ? creatorCopy(i18n.language).recent : t("nav.recentSessions")}
               </span>
               <div className="sidebar-toolbar-actions">
                 {showSessionSort ? (
@@ -2700,7 +2706,7 @@ export function Sidebar({
                     data-action="new-standalone-session"
                     tooltip={t("nav.newTemporarySession")}
                     ariaLabel={t("nav.newTemporarySession")}
-                    onClick={() => void createSession({ projectPath: null })}
+                    onClick={() => creatorShell ? onNewTask() : void createSession({ projectPath: null })}
                   >
                     <IconNewSession size={14} />
                   </TooltipButton>

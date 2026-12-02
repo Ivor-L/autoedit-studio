@@ -32,6 +32,7 @@ export function createCatalogSlice({
   AppState,
   | "rememberModel"
   | "refreshProviders"
+  | "refreshModelCatalog"
   | "loadProviderModels"
   | "refreshPlugins"
   | "refreshPluginThemes"
@@ -78,6 +79,13 @@ export function createCatalogSlice({
           onboarding,
         };
       });
+    },
+
+    refreshModelCatalog: async (isCurrent) => {
+      const generation = catalogRuntime.beginProviderRefresh();
+      const result = await api.listProviders();
+      if (!isCurrent() || generation !== catalogRuntime.providerGeneration()) return;
+      set({ providers: result.providers, providerModels: {} });
     },
 
     loadProviderModels: async (providerId) => {

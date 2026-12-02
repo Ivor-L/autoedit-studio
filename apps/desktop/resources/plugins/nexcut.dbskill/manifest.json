@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "nexcut.dbskill",
+  "name": "口播稿体检与发布文字",
+  "version": "0.1.0",
+  "description": "dbskill（dontbesilent）的写作技能：口播稿流畅度和 AI 味检查、改成说人话、标题封面开头、受众共鸣与内容价值诊断。",
+  "license": "LicenseRef-dbskill-Member",
+  "i18n": {
+    "en": {
+      "name": "Script Review & Publishing Copy",
+      "description": "dbskill (dontbesilent) writing skills: script flow and AI-tone checks, plain spoken rewrites, titles/cover text/openings, audience resonance and content value diagnosis."
+    },
+    "zh-CN": {
+      "name": "口播稿体检与发布文字",
+      "description": "dbskill（dontbesilent）的写作技能：口播稿流畅度和 AI 味检查、改成说人话、标题封面开头、受众共鸣与内容价值诊断。"
+    }
+  },
+  "main": "main.cjs",
+  "contributes": {
+    "skills": [
+      { "path": "skills/nexcut-script-review.md", "id": "nexcut-script-review" },
+      {
+        "path": "skills/dbskill/dbs-title-cover-intro/SKILL.md",
+        "id": "dbs-title-cover-intro",
+        "description": "为短视频写标题、封面文字和视频开头，按小红书、B 站、抖音、视频号分平台交付；方向未定时先给选题让用户挑。"
+      },
+      {
+        "path": "skills/dbskill/dbs-script-flow/SKILL.md",
+        "id": "dbs-script-flow",
+        "description": "检查口播逐字稿的段落衔接、信息密度和口播流畅度，定位观众可能划走的位置；用户说帮我改时给标记式改稿。"
+      },
+      {
+        "path": "skills/dbskill/dbs-ai-check/SKILL.md",
+        "id": "dbs-ai-check",
+        "description": "扫描文案里的 AI 写作特征，逐处引用原文、标出严重度；默认只诊断不改写。"
+      },
+      {
+        "path": "skills/dbskill/dbs-speak-human/SKILL.md",
+        "id": "dbs-speak-human",
+        "description": "把文字改成真人随口说的口语，有本人写过的话时参照其口吻；去掉书面腔、客服腔和 AI 味，保留原意和事实。"
+      },
+      {
+        "path": "skills/dbskill/dbs-content/SKILL.md",
+        "id": "dbs-content",
+        "description": "选题已定、还没写或刚有初稿时，诊断内容怎么组织、论证和表达，给创作方案；不代写。"
+      },
+      {
+        "path": "skills/dbskill/dbs-resonate/SKILL.md",
+        "id": "dbs-resonate",
+        "description": "诊断写好的稿子哪里没打中目标受众，结合原句给出删除、压缩、强化的具体改法。"
+      },
+      {
+        "path": "skills/dbskill/dbs-content-value/SKILL.md",
+        "id": "dbs-content-value",
+        "description": "发布前判断内容会吸引谁、开头能否留人、流量和商业价值，给最多 3 条修改方向。"
+      }
+    ]
+  },
+  "permissions": [
+    "agent.prompt.inject"
+  ]
+}

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
@@ -43,6 +44,13 @@ const rootNode = createRoot(document.getElementById("root"));
 flushSync(() => rootNode.render(React.createElement(Surface)));
 const frame = () => new Promise(requestAnimationFrame);
 async function settle() { await frame(); await frame(); }
+async function until(predicate, message) {
+  const end = Date.now() + 3000;
+  while (!predicate()) {
+    if (Date.now() >= end) throw new Error(message);
+    await frame();
+  }
+}
 function check(condition, message) { if (!condition) throw new Error(message); }
 const rows = () => [...document.querySelectorAll("ol > li")];
 const action = (label) => [...document.querySelectorAll("button")]
@@ -73,7 +81,8 @@ window.fallbackProbe = async () => {
   const options = [...menu.querySelectorAll('[role="option"]')];
   check(options.length === 1 && menu.querySelector(".provider-service-group")?.textContent === "Other Workspace", "disabled provider offered for addition");
   const search = menu.querySelector('input[aria-label="' + i18n.t("extensions.subagents.modelSearch") + '"]');
-  check(document.activeElement === search, "add picker did not focus search");
+  // Placement and its focus effect complete on separate animation frames.
+  await until(() => document.activeElement === search, "add picker did not focus search");
   flushSync(() => search.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
   await settle();
   check(options[0].classList.contains("is-active"), "keyboard navigation did not select the eligible model");
@@ -94,8 +103,9 @@ window.fallbackProbe = async () => {
 test("saved fallback names survive provider disable, move, remove, keyboard add and save", {
   skip: process.platform === "linux" && !process.env.DISPLAY ? "Electron requires a display" : false,
 }, async () => {
-  const temp = await mkdtemp(join(root, "apps/desktop/.fallback-ui-"));
+  const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "subagent-fallback-ui-"));
   try {
+    await mkdir(join(temp, "home"));
     await build({
       stdin: { contents: fixture, resolveDir: join(root, "scripts/e2e"), loader: "tsx" },
       outfile: join(temp, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic",
@@ -124,7 +134,7 @@ app.whenReady().then(async () => {
     app.exit(0);
   } catch (error) { console.error(error?.stack ?? error); app.exit(1); }
 });`);
-    const env = { ...process.env };
+    const env = { ...process.env, HOME: join(temp, "home") };
     delete env.ELECTRON_RUN_AS_NODE;
     const child = spawn(resolveElectronBinary(root).electronBinary, [join(temp, "main.cjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";

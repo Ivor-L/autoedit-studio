@@ -1337,6 +1337,7 @@ pub fn delete(
     }
     // The ownership predicate is the scope's job; the statement must not embed a
     // second copy of it or an `All` delete would match zero rows.
+    let tx = db.conn().unchecked_transaction()?;
     let changed = if mode == "purge" {
         match scope {
             SessionScope::Own => db.conn().execute(
@@ -1369,6 +1370,10 @@ pub fn delete(
     if changed == 0 {
         return Err(not_found("session not found"));
     }
+    if mode == "purge" {
+        crate::session_policy::remove_deleted(db, &session_id)?;
+    }
+    tx.commit()?;
     if mode == "purge" {
         transcripts::remove_session_files(db.data_dir(), &session_id);
     }

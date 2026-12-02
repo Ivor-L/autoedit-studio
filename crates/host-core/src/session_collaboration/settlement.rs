@@ -22,6 +22,7 @@ pub fn begin_turn(
     let tx = db.conn().unchecked_transaction()?;
     let message =
         repository::get(db, message_id)?.ok_or_else(|| anyhow!("NOT_FOUND: session message"))?;
+    crate::session_policy::refuse_cross_session(db, &message.source_session_id)?;
     if message.target_session_id != session_id {
         return Err(anyhow!(
             "PERMISSION_DENIED: message belongs to another session"

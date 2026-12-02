@@ -12,10 +12,14 @@ export type UpdateDeliveryPolicy =
 // The manual "download" link goes to the generated download page. Never falls back to upstream.
 export const NEXCUT_UPDATE_FEED_URL = "https://oss.atomx.top/nexcut/updates";
 export const NEXCUT_DOWNLOAD_PAGE_URL = "https://oss.atomx.top/nexcut/download.html";
-export const PRODUCT_UPDATE_DELIVERY: UpdateDeliveryPolicy = Object.freeze({
-  enabled: true,
-  releasesUrl: NEXCUT_DOWNLOAD_PAGE_URL,
-});
+/** Internal ad-hoc qualification builds never consume the public latest feed. */
+export function productUpdateDelivery(internal: boolean): UpdateDeliveryPolicy {
+  return Object.freeze(internal ? { enabled: false, releasesUrl: null }
+    : { enabled: true, releasesUrl: NEXCUT_DOWNLOAD_PAGE_URL });
+}
+export const PRODUCT_UPDATE_DELIVERY: UpdateDeliveryPolicy = productUpdateDelivery(
+  process.env.NEXCUT_INTERNAL_INSTALLER === "1",
+);
 
 export const PRODUCT_UPDATES_DISABLED_REASON =
   "Updates are disabled: no release feed is configured for NexCut.";

@@ -60,6 +60,10 @@ export interface TopicBrief {
   missingEvidence: string[];
   sources: TopicSource[];
   styleName?: string;
+  origin?: { kind: "recommendation" | "breakdown" | "idea" | "calendar" | "review"; id: string };
+  series?: string;
+  expiresAt?: string;
+  sensitive?: boolean;
   createdAt: string;
 }
 export type TopicFeedback = "none" | "saved" | "dismissed" | "selected";

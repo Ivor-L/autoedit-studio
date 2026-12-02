@@ -36,7 +36,8 @@ test("launch resolves definition-only pins without granting Task.model selection
   const runtime = createSessionLaunchRuntime({
     runtimeState: { host: {
       isAvailable: () => true,
-      call: async (method) => {
+      call: async (method, input) => {
+        if (method === "session.get") return { session: { id: input.id } };
         if (method === "commandShells.list") return { configuredId: "bash", effective: shell, fallback: false, choices: [shell] };
         if (method === "providers.list") return { providers };
         if (method === "providers.getSecret") return {};

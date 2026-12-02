@@ -1,0 +1,17 @@
+.creator-error { min-width: 0; overflow-wrap: anywhere; }
+.creator-error-summary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.creator-error details { margin-top: 6px; color: var(--ds-text-muted); }
+.creator-error summary { cursor: pointer; }
+.creator-error pre { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-xs); }
+.cf-stage-states { display: flex; gap: 4px 10px; flex-wrap: wrap; font-size: var(--text-xs); color: var(--ds-text-muted); }
+
+.work-artifact-cards { display: grid; gap: 8px; margin-top: 10px; min-width: 0; }
+.work-artifact-card { display: flex; flex-direction: column; padding: 14px 16px; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.work-artifact-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.work-artifact-card header span { flex: none; color: var(--ds-text-muted); font-size: var(--text-xs); }
+.work-artifact-body { margin: 0; max-height: min(480px, 55vh); overflow: auto; white-space: pre-wrap; font-size: var(--text-sm); line-height: var(--leading-prose); color: var(--ds-text-secondary); }
+.work-artifact-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--ds-border-subtle); }
+.work-artifact-footer > .work-artifact-target { flex: 1 1 180px; min-width: 0; max-width: 280px; }
+.work-artifact-actions { display: flex; gap: 6px; margin-left: auto; }
+
+.work-artifact-video { width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radius-md); }

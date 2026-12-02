@@ -83,7 +83,7 @@ test("NexCut creator home preserves project and temporary identity without a pro
     assert.match(html, /data-composer-dock="home"/);
     assert.match(html, /aria-label="Quick actions"/);
     assert.deepEqual([...html.matchAll(/data-quick="([^"]+)"/g)].map((match) => match[1]),
-      ["video", "script", "presenter", "edit"]);
+      ["script", "presenter", "edit"]);
     assert.doesNotMatch(html, /home-project-switcher|switch project:|Demo App|demo-app|work\/demo-app/i);
   };
 

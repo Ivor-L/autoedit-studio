@@ -1,4 +1,5 @@
 import { app, BrowserWindow, globalShortcut, screen } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { join } from "node:path";
 import { getModuleDirectory } from "../module-path";
 import {
@@ -149,7 +150,7 @@ export function createLauncher({
           contextIsolation: true,
           nodeIntegration: false,
           sandbox: true,
-          additionalArguments: [`--pi-desktop-locale=${app.getLocale()}`],
+          additionalArguments: [`--pi-desktop-locale=${getSystemLocale(app)}`],
         },
       });
       state.pluginLauncherWindow = window;

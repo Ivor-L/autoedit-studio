@@ -1,7 +1,7 @@
 // 我的素材: folders of the user's own images and videos. Uploads are tagged by the vision model in the engine;
 // smart edit jobs with material source "mine" search these tags. Videos preview on hover.
 import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { Button } from "../../components/ui";
+import { Button, Select } from "../../components/ui";
 import {
   IconCheck,
   IconClose,
@@ -423,7 +423,7 @@ function MaterialModal({ item, folders, tx, onClose, onChanged }: {
             {item.status === "failed" ? <p className="autoedit-error">{item.error ?? tx.tagFailed}</p> : null}
             <label className="autoedit-field">
               <span>{tx.moveTo}</span>
-              <select
+              <Select aria-label={tx.moveTo}
                 className="autoedit-input"
                 value={item.folder ?? ""}
                 onChange={(event) => void change({ folder: event.currentTarget.value })}
@@ -434,7 +434,7 @@ function MaterialModal({ item, folders, tx, onClose, onChanged }: {
                     {f.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {error ? <p className="autoedit-error">{error}</p> : null}
           </div>

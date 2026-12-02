@@ -141,6 +141,8 @@ fn validate_thinking_level(level: &str) -> Result<()> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionSummary {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub purpose: Option<crate::session_policy::SessionPurpose>,
     pub id: String,
     pub title: String,
     /// Number of messages in the current canonical transcript. This is the
@@ -1415,16 +1417,15 @@ pub(crate) fn summary_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Sess
         scheduled_run: row.get("scheduled_run")?,
         fast_mode: row.get("fast_mode")?,
         worktree: None,
+        purpose: None,
     })
 }
 
-/// Attach isolated-worktree badges. Sessions without a worktree are untouched.
+/// Attach Host-owned session purpose and isolated-worktree badges.
 fn attach_worktrees(db: &Database, summaries: &mut [SessionSummary]) -> Result<()> {
     let mut worktrees = crate::session_worktrees::lifecycle::summaries(db)?;
-    if worktrees.is_empty() {
-        return Ok(());
-    }
     for summary in summaries {
+        summary.purpose = crate::session_policy::read(db, &summary.id)?;
         summary.worktree = worktrees.remove(&summary.id);
     }
     Ok(())
@@ -1462,6 +1463,7 @@ pub fn create_session(
 /// one database operation without widening the legacy constructor signature.
 #[derive(Debug, Default)]
 pub struct SessionCreateOptions {
+    pub purpose: Option<crate::session_policy::SessionPurpose>,
     pub title: Option<String>,
     pub mode: Option<String>,
     pub provider_id: Option<String>,
@@ -1492,6 +1494,7 @@ pub fn create_session_with_thinking(
             project_path,
             thinking_level,
             permission_mode: None,
+            purpose: None,
             fast_mode: false,
         },
     )
@@ -1517,6 +1520,7 @@ pub fn create_session_with_mode_snapshot(
     mode_snapshot: Option<&Value>,
 ) -> Result<SessionSummary> {
     let SessionCreateOptions {
+        purpose,
         title,
         mode,
         provider_id,
@@ -1543,10 +1547,11 @@ pub fn create_session_with_mode_snapshot(
     validate_thinking_level(&thinking_level)?;
     let permission_mode = permission_mode.unwrap_or_else(default_permission_mode);
     validate_permission_mode(&permission_mode)?;
-    let transaction = prepared
-        .as_ref()
-        .map(|_| db.conn().unchecked_transaction())
-        .transpose()?;
+    let transaction = if prepared.is_some() || purpose.is_some() {
+        Some(db.conn().unchecked_transaction()?)
+    } else {
+        None
+    };
     if let Some(prepared) = &prepared {
         crate::mode_runs::store_session_snapshot(db, prepared)?;
     }
@@ -1582,6 +1587,9 @@ pub fn create_session_with_mode_snapshot(
             now,
             prepared.as_ref().and_then(|value| value.snapshot_hash())
         ])?;
+    if let Some(purpose) = purpose {
+        crate::session_policy::restrict(db, &id, purpose)?;
+    }
     if let Some(transaction) = transaction {
         transaction.commit()?;
     }
@@ -1602,6 +1610,7 @@ pub fn create_session_with_mode_snapshot(
         scheduled_run: false,
         // A new or forked session starts without a worktree (ADR 0329).
         worktree: None,
+        purpose,
     })
 }
 
@@ -1957,6 +1966,9 @@ pub fn fork_session_through(
         if inserted == 0 {
             return Err(anyhow!("session not found: {source_id}"));
         }
+        if let Some(purpose) = crate::session_policy::read(db, source_id)? {
+            crate::session_policy::restrict(db, &id, purpose)?;
+        }
         for (seq, record) in records.iter().enumerate() {
             insert_index_row(&tx, &id, seq as i64, None, record, texts[seq].as_deref())?;
         }
@@ -1987,6 +1999,7 @@ pub fn fork_session_through(
         scheduled_run: false,
         // A new or forked session starts without a worktree (ADR 0329).
         worktree: None,
+        purpose: source.summary.purpose,
     };
     let messages = records.into_iter().map(record_to_ui).collect();
     Ok(ForkSessionResult::Created(Box::new(SessionDetail {
@@ -2130,10 +2143,13 @@ pub fn configure_session_with_mode_snapshot(
 }
 
 pub fn delete_session(db: &Database, id: &str) -> Result<bool> {
+    let tx = db.conn().unchecked_transaction()?;
     let n = db
         .conn()
         .prepare_cached("DELETE FROM sessions WHERE id = ?1")?
         .execute(params![id])?;
+    crate::session_policy::remove_deleted(db, id)?;
+    tx.commit()?;
     if n > 0 {
         // Here rather than in the RPC handler so every deletion path (UI,
         // failed scheduled-run cleanup) also drops the transcript files.
@@ -4061,6 +4077,9 @@ pub fn import_session(
             ts_to_ms(&summary.created_at),
             ts_to_ms(&summary.updated_at),
         ])?;
+        if let Some(purpose) = summary.purpose {
+            crate::session_policy::restrict(db, &summary.id, purpose)?;
+        }
         for (seq, record) in records.iter().enumerate() {
             insert_index_row(
                 &tx,
@@ -5498,6 +5517,7 @@ mod tests {
             scheduled_run: false,
             fast_mode: false,
             worktree: None,
+            purpose: None,
             created_at: "2025-01-01T00:00:00Z".into(),
             updated_at: "2025-01-02T00:00:00Z".into(),
         };
@@ -5552,6 +5572,7 @@ mod tests {
             scheduled_run: false,
             fast_mode: false,
             worktree: None,
+            purpose: None,
             created_at: "2025-01-01T00:00:00Z".into(),
             updated_at: "2025-01-01T00:00:00Z".into(),
         };
@@ -6808,6 +6829,7 @@ mod tests {
             scheduled_run: false,
             fast_mode: false,
             worktree: None,
+            purpose: None,
             created_at: "2025-01-01T00:00:00Z".into(),
             updated_at: "2025-01-01T00:00:00Z".into(),
         };
