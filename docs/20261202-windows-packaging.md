@@ -178,3 +178,10 @@ typecheck was attempted and failed against the primary checkout's stale shared
 workspace package output (missing NexCut shared exports/IPC fields); no UI/types
 were changed or primary outputs rebuilt by this packaging task. Full application
 build/typecheck remains the integrated release candidate owner's gate.
+
+## Windows completion update
+
+Actual Windows x64 setup and ZIP are now natively qualified and privately
+retrieved. The earlier missing-kit/preparation-only statement is historical;
+see [Windows delivery evidence](20261202-windows-internal-delivery.md) for
+exact files/hashes, successful native run, cleanup and remaining coverage limits.

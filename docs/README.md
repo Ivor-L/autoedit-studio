@@ -1,5 +1,6 @@
 # PI-Desktop Docs
 
+- [Windows internal.11 delivery](20261202-windows-internal-delivery.md): actual setup/ZIP paths and hashes, native success evidence, cleanup and qualification limits.
 - [Windows internal installer completion](20261202-windows-internal-build-plan.md): native runtime production, encrypted private transfer, installer acceptance and cleanup.
 - [Internal.11 native qualification](20261202-internal11-qualification.md): internal-only Mac evidence, source/deployment boundaries and Windows/signing blockers.
 - [December 2 consolidated release](20261202-release-plan.md): source inventory, hidden creator surfaces, matched backend/engine delivery and native package acceptance.

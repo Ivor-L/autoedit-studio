@@ -59,3 +59,10 @@ The old Windows boot verifier copied an upstream empty-provider/temporary-name
 probe incompatible with NexCut defaults. Replace that package-level harness with
 real sandbox bridge/Host version/update/lifecycle checks, retaining strict native
 payload validation. The independent 800-session stress test remains separate.
+
+## Windows completion update
+
+Actual Windows x64 setup and ZIP are now natively qualified and privately
+retrieved. The earlier missing-kit/preparation-only statement is historical;
+see [Windows delivery evidence](20261202-windows-internal-delivery.md) for
+exact files/hashes, successful native run, cleanup and remaining coverage limits.

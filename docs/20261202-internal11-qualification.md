@@ -80,3 +80,10 @@ There is no relaxed inventory, architecture or resource-license check.
 Restore the prior installer/source candidate, not user data. Re-enable dormant
 creator surfaces only via the reviewed build flag. Backend rollback remains
 API-image-only. Keep unrelated dirty primary checkouts and task worktrees intact.
+
+## Windows completion update
+
+Actual Windows x64 setup and ZIP are now natively qualified and privately
+retrieved. The earlier missing-kit/preparation-only statement is historical;
+see [Windows delivery evidence](20261202-windows-internal-delivery.md) for
+exact files/hashes, successful native run, cleanup and remaining coverage limits.
