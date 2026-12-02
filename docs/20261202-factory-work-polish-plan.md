@@ -140,3 +140,20 @@ renderer and focused CDP. Roll back renderer, retaining bounded additive metadat
   it is historical once the final follow-up ZIP replaces it. No backend deployment during
   client work. TikHub issue separately diagnosed: firstvideoendpoint400aborted planned
   imagefallback, rootcost0/noASR/analysis; backend fix requires its own authorized rollout.
+
+## Final follow-up package
+- Source48fe8d0 (plus prior e4efeb9 UI correction), internal.10. Final renderer build
+  34.55seconds; affected desktop types/style-token/diff checks passed. Full matrix not rerun.
+- Signed package verify:240desktopfiles,13nativeunpacked,10519engineinventory,
+  120enginesourcefiles, unchanged Host/engine native linkage and deep/strict signature.
+  Asarheader `9320982883d07ecbf9d474c3f530b60db0a476006e85887394a04512b932b54e`.
+- LatestZIP `apps/desktop/release/iteration-internal/NexCut-0.23.1-internal.10-arm64.zip`,
+  534081320bytes, SHA256
+  `707734484da127b38e505ae23f3601d5c67cfa27f8097fc8ddba07533e33bf24`.
+  Compression integrity passed; this supersedes f94b00e4/1e07a277 same-version archives.
+- Installation of this follow-up is pending: existing NexCut showed an enabled Stop
+  control during pre-update inspection, so the user's running work was not interrupted.
+  Earlier e4efeb9 update remains installed until a safe normal replacement. Staged signed
+  App may be removed after ZIP verification; latest ZIP is the durable update artifact.
+- No real paid model call, provider collection request, automatic retry or backend
+  deployment was performed. Read-only user-failure diagnostics recorded shape/length only.
