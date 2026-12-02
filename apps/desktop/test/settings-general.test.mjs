@@ -317,7 +317,7 @@ test("date copy follows the active application locale", () => {
 });
 
 test("sandboxed preload receives the OS locale without importing main-only APIs", () => {
-  assert.match(electronMainSource, /additionalArguments:\s*\[`--pi-desktop-locale=\$\{app\.getLocale\(\)\}`\]/);
+  assert.match(electronMainSource, /additionalArguments:\s*\[\s*`--pi-desktop-locale=\$\{getSystemLocale\(app\)\}`/);
   assert.match(preloadSource, /const LOCALE_ARGUMENT_PREFIX = "--pi-desktop-locale="/);
   assert.match(preloadSource, /process\.argv[\s\S]*startsWith\(LOCALE_ARGUMENT_PREFIX\)/);
   assert.doesNotMatch(preloadSource, /import\s*\{[^}]*\bapp\b[^}]*\}\s*from "electron"/);

@@ -5,9 +5,11 @@ import {
   BrowserWindow,
   ipcMain,
   powerMonitor,
+  protocol,
   session,
 } from "electron";
 import { join } from "node:path";
+import { createEditingEngineRuntime } from "./nexcut-engine/runtime";
 import {
   createDefaultLocalAppDeps,
   createLocalAppCatalog,
@@ -382,6 +384,12 @@ const {
   speech,
 } = pluginServices;
 
+const editingEngine = createEditingEngineRuntime({
+  dataDir, resourcesPath: process.resourcesPath, isPackaged: app.isPackaged,
+  onReady: () => plugins.refreshMcpServers("autoedit.studio"),
+  log: (code) => logger.app("runtime", "warn", "editing engine unavailable", { data: { code } }),
+});
+
 const providerCatalogRuntime = createProviderCatalogRuntime({
   getHost,
   modelsDevCatalog,
@@ -400,6 +408,7 @@ const {
 } = providerCatalogRuntime;
 
 const createdSessionLaunchRuntime = createSessionLaunchRuntime({
+  workAccountId: () => nexcutAccount.localAccountId(),
   runtimeState,
   logger,
   userMcp,
@@ -843,6 +852,7 @@ emitAgentEvent = sidecarRuntime.emitAgentEvent;
 const { startSidecar } = sidecarRuntime;
 
 const { startHost } = createHostRuntime({
+  workAccountId: () => nexcutAccount.localAccountId(),
   runtimeState,
   dataDir,
   logger,
@@ -884,6 +894,7 @@ runtimeLifecycle = createRuntimeLifecycle({
   refreshUserMcp,
   isQuitting: () => mainState.quitting,
   getDisplayLocale: () => applicationAppearanceState.updaterLocale,
+  prepareEditingEngine: () => editingEngine.ensure(),
 });
 const { bootHostStatus, bootBackends } = runtimeLifecycle;
 
@@ -955,6 +966,7 @@ const localApps: LocalAppCatalog = {
 function registerIpc() {
   return registerIpcHandlers({
     nexcutAccount,
+    editingEngine,
     modeServices,
     restartForStorage: () => {
       shutdownState.quitConfirmed = true;
@@ -1141,6 +1153,7 @@ registerApplicationStartup({
   prewarmPluginLauncher,
   registerIpc,
   bootBackends,
+  installEditingMedia: () => protocol.handle("nexcut-engine", request => editingEngine.media(request)),
   planUiProbe,
   applyApplicationMenuSettings,
   applyDeveloperMode,
@@ -1183,6 +1196,7 @@ registerShutdownHandlers({
   disposePowerSaveBlockers,
   liveCallService,
   disposeSystemProxyRelay,
+  disposeEditingEngine: () => editingEngine.dispose(),
 });
 
 registerApplicationActivation({

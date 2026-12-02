@@ -398,7 +398,11 @@ export function createSessionSlice({
     },
 
     selectSession: async (id, opts) => {
+      if (opts?.isCurrent?.() === false) return;
+      const preserveRoute = opts?.presentation === "preserve-route";
       const intent = opts?.navigationIntent ?? runtime.beginNavigationIntent();
+      const selectionIsCurrent = () => runtime.navigationIntentIsCurrent(intent)
+        && opts?.isCurrent?.() !== false;
       const selection = runtime.beginSessionSelection(id, intent);
       const stateAtStart = get();
       const runningAtSelection = stateAtStart.runningSessions[id] === true;
@@ -410,7 +414,7 @@ export function createSessionSlice({
           stateAtStart.sessionHistory[stateAtStart.activeSessionId],
         );
       }
-      set({ selectingSessionId: id, page: "chat", settingsOpen: false });
+      set({ selectingSessionId: id, ...(preserveRoute ? {} : { page: "chat", settingsOpen: false }) });
       const outcomeAcknowledgement = get().acknowledgeSessionOutcome(id);
 
       const commitSelection = (
@@ -422,7 +426,8 @@ export function createSessionSlice({
             hasMoreBefore: false,
           },
       ) => {
-        const record = opts?.record !== false;
+        if (!selectionIsCurrent()) return;
+        const record = !preserveRoute && opts?.record !== false;
         const commit = (state: AppState) => ({
           ...(state.activeSessionId === id ? {} : switchWorkPanelSession(state, id)),
           ...retainSessionPane(state, id, messages),
@@ -430,7 +435,7 @@ export function createSessionSlice({
           selectingSessionId: revalidating ? id : undefined,
           messages,
           sessionHistory: { ...state.sessionHistory, [id]: historyWindow },
-          page: "chat" as const,
+          ...(preserveRoute ? {} : { page: "chat" as const }),
           isRunning: state.runningSessions[id] ?? false,
         });
         if (!record) {
@@ -451,7 +456,8 @@ export function createSessionSlice({
       };
 
       const alignWorkspace = async (session?: SessionSummary | null) => {
-        if (isRemoteSession(session)) return runtime.navigationIntentIsCurrent(intent);
+        if (!selectionIsCurrent()) return false;
+        if (isRemoteSession(session)) return selectionIsCurrent();
         const projectPath = session?.projectPath;
         if (projectPath) {
           if (
@@ -463,18 +469,18 @@ export function createSessionSlice({
             const workspace = await get().activateProject(projectPath, {
               navigationIntent: intent,
             });
-            if (!runtime.navigationIntentIsCurrent(intent)) return false;
+            if (!selectionIsCurrent()) return false;
             if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
           }
         } else if (get().workspace) {
           await get().clearProject({ navigationIntent: intent });
-          if (!runtime.navigationIntentIsCurrent(intent)) return false;
+          if (!selectionIsCurrent()) return false;
         }
-        return runtime.navigationIntentIsCurrent(intent);
+        return selectionIsCurrent();
       };
 
       try {
-        if (!runtime.navigationIntentIsCurrent(intent)) return;
+        if (!selectionIsCurrent()) return;
         const summary = get().sessions.find((session) => session.id === id);
         const detailPromise = runtime.loadSessionDetail(id, {
           messageLimit: 100,
@@ -512,7 +518,7 @@ export function createSessionSlice({
           }
         } else {
           detail = await detailPromise;
-          if (!runtime.navigationIntentIsCurrent(intent)) return;
+          if (!selectionIsCurrent()) return;
           if (
             !(await runtime.queueWorkspaceAlignment(() =>
               alignWorkspace(detail?.session),
@@ -523,7 +529,7 @@ export function createSessionSlice({
         }
 
         const cachedMessages = runtime.sessionTranscriptCache.get(id);
-        if (cachedMessages && runtime.navigationIntentIsCurrent(intent)) {
+        if (cachedMessages && selectionIsCurrent()) {
           runtime.cacheSessionTranscript(
             id,
             cachedMessages,
@@ -537,7 +543,7 @@ export function createSessionSlice({
         }
 
         detail ??= await detailPromise;
-        if (!runtime.navigationIntentIsCurrent(intent)) return;
+        if (!selectionIsCurrent()) return;
         if (detail.session && sessionReadLooksEmpty(detail.session)) {
           // A window read that comes back empty for a session the sidebar
           // counts as having history is not an empty conversation (#795). Ask
@@ -548,7 +554,7 @@ export function createSessionSlice({
             messageLimit: 100,
             contentLimit: 64 * 1024,
           });
-          if (!runtime.navigationIntentIsCurrent(intent)) return;
+          if (!selectionIsCurrent()) return;
           if (reread.session && sessionReadLooksEmpty(reread.session)) {
             const retained =
               runtime.sessionTranscriptCache.get(id) ??

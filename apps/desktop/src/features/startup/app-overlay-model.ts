@@ -52,8 +52,11 @@ export function planStartupGuide(input: {
   completedVersion: number;
   hasUsableModel: boolean;
 }): StartupGuidePlan | null {
-  if (input.completedVersion >= STARTUP_GUIDE_VERSION) return null;
-  return startupGuideFor(input.hasUsableModel);
+  // NexCut: the only step left is the plugin-launcher shortcut, which creators do not need
+  // on launch (2026-11-30, user request). It never opens by itself; Settings → About still
+  // opens it on request through startupGuideFor.
+  void input;
+  return null;
 }
 
 // ---------------------------------------------------------------------------

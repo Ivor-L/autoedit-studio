@@ -2773,3 +2773,71 @@ window, and the owner's own failure code arrives through the main window, which
 is the frame that ran the action. A widget action never changes call state by
 itself: it is forwarded to the owner frame, and the resulting state reaches the
 widget through the same authoritative view the owner receives.
+
+## NexCut iteration additive boundaries
+
+`nexcutStyleLearning` (`pi-desktop/nexcut/styles/learning`) is trusted-main-frame IPC.
+It accepts a plain style name and discriminated command, never an arbitrary path.
+Main validates state before writes, preserves corrupt files, uses bounded plain-file
+reads and atomic writes through fs/promises. Same-style mutations and reads serialize;
+independent styles run concurrently, and rejected operations do not poison their queue.
+Workspace preparation and local factory/style APIs are asynchronous with unchanged wire
+return data; trusted-frame/path/symlink/hardlink/size checks remain enforced. Operations cover read/record-final, observed adjustment,
+explicit keep/stop, DNA proposal/adoption/history/rollback, session binding and durable
+background-analysis admission. `read-samples` is read-only and returns at most five
+bounded provenance-indexed or explicitly labelled historical sample texts. The texts
+are ephemeral and never persisted in the learning document.
+
+The existing engine request envelope adds a restricted `recordings` family. Main
+allows only POST `/api/recordings/quote`, POST `/api/recordings/transcriptions`, GET
+`/api/recordings/transcriptions/:safeId`; supervisor injects its managed-engine owner
+header privately. External/attached engines, unavailable/disposed owners and every
+other route are rejected. Ordinary status/media/cloud routes never receive this token.
+No renderer-defined headers are forwarded. Validated cloud `profileId` query becomes
+server `X-Nexcut-Profile` in the trusted engine proxy.
+
+Creator notice targets add `{kind:"inspiration",inspirationId}` and
+`{kind:"review",profileId}` / `{kind:"profile",profileId}` to the existing exact discriminated targets. No URL/path
+is accepted. Account/profile/week metadata and unread acknowledgement remain app-owned.
+See [iteration ADR](../../adr/nexcut-iteration-learning-boundaries.md).
+
+
+### Managed Work authoring workspace
+
+`nexcutWorkspacePrepare` (`pi-desktop/nexcut/workspace/prepare`) is trusted Main top-frame
+only, takes no path and returns `{path}` for `Documents/NexCut/创作空间`. Main creates only
+those fixed plain-directory children and rejects symlink/non-directory redirects. It does
+not select a workspace, create a session or send a prompt. Renderer first reads the existing
+workspace; only when none exists does it prepare the fixed directory and use the existing
+`projectSet` validated registration path. Remote/current user-selected workspaces are never
+replaced. Navigation/unmount/new-workspace results are discarded before applying renderer
+state. Default-open Work discussion still validates account/session/model/permissions and
+never implicitly submits a prompt. Account/session changes suspend until explicit recovery.
+
+
+### Work discussion capability ceiling (P1.8)
+
+Trusted session creation accepts optional `purpose: "nexcut-work-discussion"`. Host
+persists the immutable restriction in its reserved namespaced KV in the same transaction
+as creation, returns it in session summaries/details and preserves it across fork/restart.
+Ordinary legacy sessions have no purpose. Mode/permission/configuration updates cannot
+remove the restriction, and Agent reverse RPC cannot mutate it. A corrupt restriction
+fails closed. No SQL migration or process/data ownership change is introduced.
+
+Host `tools.execute` enforces its durable restriction before approval, automatic mode,
+session grants and delegated overrides. Denials retain the original tool-call identity
+and return a normal error with `WORK_ACTION_REQUIRED`, without dispatch. Runtime
+preflight and catalog execution guards enforce the same ceiling on cached, fixed,
+retained and inherited tools. Runtime reuse compares authoritative purpose, not prompt
+text or selected UI route. Marked Work discussions cannot use shell, arbitrary HTTP,
+browser/control, paid production or unreviewed MCP/plugin tools to bypass App consent.
+Selected-model text, reviewed inspection/Skill tools and the bundled free script checker
+remain available; trusted extension lifecycle execution is excluded in restricted sessions.
+
+Legacy local factory bindings must be validated and upgraded before turn/tool admission,
+including when opened from ordinary Chat. Missing/corrupt local reconciliation data must
+not silently widen execution. Main reads remain asynchronous. Cross-session dispatch
+cannot launder the restriction. The App-owned priced confirmation path does not clear it.
+An old application binary cannot enforce this new policy, so binary rollback is not a
+security-equivalent rollback; retain policy and user data. See
+[Work action boundary ADR](../../adr/nexcut-work-paid-action-boundary.md).

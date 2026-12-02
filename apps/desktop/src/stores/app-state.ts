@@ -200,7 +200,7 @@ export type AppState = {
   page:
     | "chat" | "scheduled" | "plugins"
     | "inspiration" | "projects" | "edit"
-    | "avatars" | "styles" | "presets" | "materials";
+    | "avatars" | "styles" | "presets" | "materials" | "profiles";
   /**
    * Settings is a modal dialog over the current page, not a route. The dialog
    * may still wait behind higher-priority startup overlays (guide, notice).
@@ -228,7 +228,13 @@ export type AppState = {
   prepareReturnToLatestTranscript: (sessionId: string) => () => void;
   selectSession: (
     id: string,
-    opts?: { record?: boolean } & NavigationOptions,
+    opts?: {
+      record?: boolean;
+      /** Activate the real session without changing the current route/history. */
+      presentation?: "chat" | "preserve-route";
+      /** Optional caller scope guard, checked at every asynchronous selection boundary. */
+      isCurrent?: () => boolean;
+    } & NavigationOptions,
   ) => Promise<void>;
   newSession: (options?: {
     projectPath?: string | null;
@@ -356,6 +362,8 @@ export type AppState = {
   }) => SessionSummary[];
   getSortedProjects: () => ProjectWorkspace[];
   refreshProviders: () => Promise<void>;
+  /** Refresh only the available catalog; preserve user-owned session/draft settings. */
+  refreshModelCatalog: (isCurrent: () => boolean) => Promise<void>;
   /** Load a provider's model list into the cache (no-op when cached). */
   loadProviderModels: (providerId: string) => Promise<void>;
   refreshPlugins: () => Promise<void>;

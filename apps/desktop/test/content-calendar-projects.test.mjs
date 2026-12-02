@@ -63,3 +63,21 @@ test("cancelled calendar creation cannot insert a local project or script", asyn
   assert.equal(ssr.store.currentFactory().projects.length, 0);
   assert.equal(ssr.store.currentFactory().scripts.length, 0);
 });
+
+test("calendar projectId from a project drag reuses the original project without creating another draft", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { createProject } = await ssr.load("/src/features/content-factory/flows.ts");
+  const { openCalendarProject } = await ssr.load("/src/features/content-factory/calendarProjects.ts");
+  ssr.store.resetFactoryForTests();
+  const id = await createProject({ topic: "My existing project", body: "Keep the selected script" });
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    assert.deepEqual(JSON.parse(init.body), { expectedRevision: 1, projectId: id });
+    return new Response(JSON.stringify({ ok: true, data: { item: { ...item, projectId: id } } }));
+  });
+  await openCalendarProject({ ...item, projectId: id }, "owner-a", new AbortController().signal);
+  const state = ssr.store.currentFactory();
+  assert.equal(state.projects.length, 1); assert.equal(state.scripts.length, 1);
+  assert.equal(state.projects[0].id, id); assert.equal(state.scripts[0].body, "Keep the selected script");
+  assert.equal(state.projects[0].calendarEntryId, item.id);
+  assert.deepEqual(ssr.store.takeFactoryFocus(), { projectId: id, from: "inspiration" });
+});

@@ -1,6 +1,7 @@
 // A small account-scoped outbox for explicit calendar mutations, never an auto-dispatch queue.
 import { calendar, calendarInput, type CalendarInput, type CalendarItem, type CalendarPreview } from "./calendar";
 import { validCalendarInput } from "./calendarModel";
+import { profileScope } from "./profileScope";
 import { CloudError } from "./cloud";
 
 export interface CalendarMutation {
@@ -11,7 +12,7 @@ export interface CalendarMutation {
   entry?: { id: string; revision: number };
   preview?: CalendarPreview;
 }
-const storageKey = (accountId: string) => `nexcut.calendar.mutation.${encodeURIComponent(accountId)}`;
+const storageKey = (accountId: string) => `nexcut.calendar.mutation.${encodeURIComponent(accountId)}${profileScope().profileId ? `.profile.${encodeURIComponent(profileScope().profileId!)}` : ""}`;
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 function isInput(value: unknown): value is CalendarInput {
   if (!record(value) || !["title", "date", "time", "timezone", "platform", "notes"].every((key) => typeof value[key] === "string")

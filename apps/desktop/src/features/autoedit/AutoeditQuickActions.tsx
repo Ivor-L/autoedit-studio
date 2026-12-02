@@ -1,7 +1,7 @@
 // Quick actions on the empty chat home: each card sends a plain request; the plugin skill
 // (resources/plugins/autoedit.studio/skills/autoedit.md) carries the guided flow for each one.
 import { useState, type ComponentType } from "react";
-import { IconPencil, IconSparkles, IconUser, IconVideo } from "../../components/icons";
+import { IconPencil, IconUser, IconVideo } from "../../components/icons";
 import { useAppStore } from "../../stores/app-store";
 import { useAutoeditText, type AutoeditText } from "./text";
 import "./autoedit.css";
@@ -9,7 +9,6 @@ import "./autoedit.css";
 type QuickKey = keyof AutoeditText["quick"];
 
 const ACTIONS: { key: QuickKey; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }[] = [
-  { key: "video", icon: IconSparkles },
   { key: "script", icon: IconPencil },
   { key: "presenter", icon: IconUser },
   { key: "edit", icon: IconVideo },

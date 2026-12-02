@@ -1,32 +1,36 @@
 // Primary navigation for the NexCut workspace, shown under New task in the left sidebar:
 // the content factory hub, smart edit, and the asset hub. Hubs switch pages with capsule tabs.
-import type { ComponentType } from "react";
-import { IconFolder, IconSparkles, IconZap } from "../../components/icons";
+import { useState, type ComponentType } from "react";
+import { CreatorNoticeList, useCreatorUnread } from "../creator/CreatorNoticeHost";
+import { useCreatorNoticeText } from "../creator/noticeText";
+import { IconFolder, IconSparkles, IconUser, IconZap } from "../../components/icons";
 import { openDraftHome } from "./draftHome";
 import { HUB_PAGES, hubOf, lastHubPage, rememberHubPage, type HubId } from "./hubs";
 import { NexCutWordmark } from "./NexCutWordmark";
 import { useAutoeditText } from "./text";
+import { useProfiles } from "../content-factory/profileStore";
 import "./autoedit.css";
 
 /** Pages owned by the NexCut workspace: the two hubs' tabs and smart edit. */
 export type AutoeditPage =
   | "inspiration" | "projects" | "edit"
-  | "avatars" | "styles" | "presets" | "materials";
+  | "avatars" | "styles" | "presets" | "materials" | "profiles";
 type NavIcon = ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
 
 /** Every NexCut page; the shell uses it to hide the work panel. */
-export const AUTOEDIT_PAGES: readonly AutoeditPage[] = [...HUB_PAGES.factory, "edit", ...HUB_PAGES.assets];
+export const AUTOEDIT_PAGES: readonly AutoeditPage[] = [...HUB_PAGES.factory, "edit", ...HUB_PAGES.assets, ...HUB_PAGES.profiles];
 
 export function isAutoeditPage(page: string): page is AutoeditPage {
   return (AUTOEDIT_PAGES as readonly string[]).includes(page);
 }
 
-type Entry = { id: HubId | "edit"; label: "navGroupFactory" | "navEdit" | "navGroupAssets"; icon: NavIcon };
+type Entry = { id: HubId | "edit"; label: "navGroupFactory" | "navEdit" | "navGroupAssets" | "navProfiles"; icon: NavIcon };
 
 const ENTRIES: Entry[] = [
   { id: "factory", label: "navGroupFactory", icon: IconZap },
   { id: "edit", label: "navEdit", icon: IconSparkles },
   { id: "assets", label: "navGroupAssets", icon: IconFolder },
+  { id: "profiles", label: "navProfiles", icon: IconUser },
 ];
 
 export function AutoeditBrand() {
@@ -38,7 +42,10 @@ export function AutoeditBrand() {
 }
 
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: AutoeditPage) => void }) {
+  useProfiles(); // Load the owned active scope even when no creator page is open.
   const tx = useAutoeditText();
+  const outcomes = useCreatorUnread(), noticesTx = useCreatorNoticeText();
+  const [noticeGroup, setNoticeGroup] = useState<"factory" | null>(null);
   const currentHub = hubOf(page);
   return (
     <div className="autoedit-nav" role="group" aria-label={tx.navLabel}>
@@ -55,13 +62,17 @@ export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (p
             onClick={() => {
               rememberHubPage(target);
               onNavigate(target);
+              if (id === "factory" && outcomes.factory) setNoticeGroup(id);
             }}
           >
             <Icon size={15} aria-hidden />
             <span className="sidebar-primary-label">{tx[label]}</span>
+            {id === "factory" && outcomes.factory ?
+              <span className="creator-nav-unread" role="img" aria-label={noticesTx.unread} /> : null}
           </button>
         );
       })}
+      {noticeGroup && outcomes.accountId ? <CreatorNoticeList group={noticeGroup} onClose={() => setNoticeGroup(null)} /> : null}
     </div>
   );
 }

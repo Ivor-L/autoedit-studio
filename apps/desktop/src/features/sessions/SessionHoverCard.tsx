@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CREATOR_SHELL } from "../creator/shell";
 import { portalToBody } from "../../lib/portal-visibility";
 import { useTranslation } from "react-i18next";
 import type { ProjectWorkspace, SessionCollaborationSummary, SessionReference } from "@pi-desktop/shared";
@@ -67,7 +68,7 @@ export function SessionHoverCard({
   }, [card.space, card.branch, session.id, target]);
 
   useEffect(() => {
-    if (card.temporary) return;
+    if (card.temporary || CREATOR_SHELL) return;
     let current = true;
     void refreshProject(session.projectPath ?? "").then((workspace) => {
       if (current && target.isConnected && workspace) {
@@ -143,7 +144,7 @@ export function SessionHoverCard({
             {t("sessionCollaboration.sessionTask")}
           </span>
         ) : null}
-        <span className="sidebar-session-hover-card-tag sidebar-session-hover-card-tag-accent">{t(modeKey)}</span>
+        {!CREATOR_SHELL ? <span className="sidebar-session-hover-card-tag sidebar-session-hover-card-tag-accent">{t(modeKey)}</span> : null}
         <span className="sidebar-session-hover-card-status" data-status={readState === "ready" ? summary?.status : readState}>
           {readState === "ready" && summary
             ? t(collaborationStatusKey(summary.status))
@@ -254,6 +255,7 @@ export function SessionHoverCard({
       ) : null}
       <div className="sidebar-session-hover-card-meta">
         {modelLabel ? <div className="sidebar-session-hover-card-model">{modelLabel}</div> : null}
+        {!CREATOR_SHELL ? <>
         <div className="sidebar-session-hover-card-meta-row">
           <span className="sidebar-session-hover-card-meta-icon" aria-hidden><IconFolder size={12} /></span>
           <span className="sidebar-session-hover-card-meta-value">
@@ -267,6 +269,7 @@ export function SessionHoverCard({
             ) : null}
           </span>
         </div>
+        </> : null}
         <div className="sidebar-session-hover-card-meta-row">
           <span className="sidebar-session-hover-card-meta-icon" aria-hidden><IconClock size={12} /></span>
           <span className="sidebar-session-hover-card-meta-value">

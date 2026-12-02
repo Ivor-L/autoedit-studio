@@ -116,7 +116,8 @@ test("footer renders Settings without an update and only shows authenticated acc
   assert.equal(badge({ ...account, loggedIn: false }), "");
   assert.equal(badge({ ...account, billing: false }), "");
   const signedIn = badge(account);
-  assert.match(signedIn, /aria-expanded="false" aria-label="Fixture creator"/);
+  assert.match(signedIn, /aria-expanded="false" aria-haspopup="dialog" aria-label="Fixture creator"/);
   assert.match(signedIn, /autoedit-account-chip-name">Fixture creator</);
-  assert.doesNotMatch(signedIn, /role="dialog"|1,234|autoedit-account-balance/);
+  assert.doesNotMatch(signedIn, /role="dialog"/);
+  assert.doesNotMatch(signedIn, /autoedit-account-balance|1,234/, "Closed sidebar identity does not expose duplicate credits");
 });
