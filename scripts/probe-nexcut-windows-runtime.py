@@ -12,6 +12,7 @@ def deny_network(*args, **kwargs):
 
 original_connect = socket.socket.connect
 original_getaddrinfo = socket.getaddrinfo
+original_create_connection = socket.create_connection
 socket.socket.connect = deny_network
 socket.socket.connect_ex = deny_network
 socket.create_connection = deny_network
@@ -79,6 +80,7 @@ with engine_log.open("w", encoding="utf-8") as log:
     child.stdin.close()
     socket.socket.connect = original_connect
     socket.getaddrinfo = original_getaddrinfo
+    socket.create_connection = original_create_connection
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     end = time.monotonic() + 30
     try:
