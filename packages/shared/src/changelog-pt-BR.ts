@@ -2,6 +2,14 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const ptBREntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Ocultar temporariamente Content factory e Perfis sem apagar os dados; edição, recursos e conversas continuam disponíveis.",
+      "Restaurar as animações de progresso e interromper alertas repetidos de análises de vídeo que falharam.",
+      "Anexar referências de vídeo locais às conversas de edição e preservar os fluxos de gravação e Vlog.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

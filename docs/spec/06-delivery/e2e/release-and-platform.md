@@ -3,6 +3,26 @@
 > Part of the [E2E test plan](../04-e2e-test-plan.md). Packaging, boot, hardening, storage, configuration sync, power, and platform integration.
 > Scenario template, gates, and traceability live in the plan.
 
+## E2E-PACKAGE-nexcut-internal-mac
+
+- **Preconditions:** Reviewed darwin/arm64 engine and native runtime, a freshly
+  compiled matching Host, isolated profile and no real provider credentials.
+- **Steps:** Build with `NEXCUT_INTERNAL_INSTALLER=1`, validate strict beforePack
+  inventory, sign ad-hoc for internal testing, refresh affected engine digests,
+  verify signatures, exercise portable imports/tools/native addons and the
+  packaged Host/version/update IPC. Capture desktop/390px login and console.
+  Exercise hidden-module clicks/history/reload in the offline Electron fixture.
+  Start the packaged engine on an independent loopback port with external socket
+  connections denied; check health identity, idle state and authorized shutdown.
+  Build DMG/ZIP without publication, verify both archives and their app inventory.
+- **Expected:** No user-profile adoption or takeover of a different-root engine;
+  internal updates remain disabled. Strict entry is app-local but delegates to
+  the unchanged inventory validator. Product and filenames use NexCut. No public
+  Release, Actions artifact, update feed, tag or notarization claim is created.
+- **Coverage:** `scripts/nexcut-installer-config.test.mjs`, native package probes
+  and the hidden-creator Electron user-path tests. Clean install/upgrade and
+  authenticated paid workflows are not proved by offline qualification.
+
 ## E2E-PACKAGE-nexcut-windows-private-kit
 
 - **Preconditions:** Native Windows x64 clean runner, protected build environment,

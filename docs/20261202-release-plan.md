@@ -49,3 +49,9 @@ executed6stepsandpassed after conversion. No budget/payment settings changed.
 No Developer-ID signing locally; installed native bundle redistribution notes internal
 only. Package labels must be truthful, no public commercial/notarized claim.
 Draft pricing/research inputs remain excluded. Unrelated dirty old worktrees preserved.
+
+## Internal.11 outcome
+
+See [native qualification](20261202-internal11-qualification.md) for exact checks,
+internal-only distribution, source/deployment boundaries and remaining Windows
+inputs. No public installer, tag or updater is authorized by repository visibility.

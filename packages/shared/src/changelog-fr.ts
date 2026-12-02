@@ -2,6 +2,14 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const frEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Masquer temporairement Content factory et Profils sans supprimer leurs données ; le montage, les médias et les conversations restent disponibles.",
+      "Rétablir les animations de progression et arrêter les alertes répétées pour les analyses vidéo échouées.",
+      "Joindre des références vidéo locales aux conversations de montage et conserver les parcours d’enregistrement et de Vlog.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

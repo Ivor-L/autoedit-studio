@@ -2,6 +2,14 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Temporarily hide Content factory and Profiles while retaining their data; editing, assets and conversations remain available.",
+      "Restore generation progress animations and stop repeated alerts for failed video breakdowns.",
+      "Attach local video references to editing conversations and preserve recording and Vlog workflows.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

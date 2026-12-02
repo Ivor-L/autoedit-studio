@@ -27,8 +27,8 @@ no Whisper model/MLX. Legacy local-model v1 remains supported. Build-time assemb
 `node scripts/stage-nexcut-engine.mjs --engine /reviewed/release --runtime
 /portable/native-runtime --licenses /reviewed/licenses --output /new/nexcut-engine`.
 `runtime.json` selects the exact relative runtime paths and backend. Only v1 needs
-`--model /fixed/model`. No installs/downloads occur. The beforePack gate validates
-strict inventory/digests/architecture; macOS staging checks native linkage and
+`--model /fixed/model`. No installs/downloads occur. The app-local `build/check-nexcut-engine-bundle.mjs` beforePack entry delegates to
+the same strict inventory/digests/architecture gate; macOS staging checks native linkage and
 offline imports. See [the exact v2 input/env contract](../docs/20261128-cloud-runtime-contract.md).
 New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks. The engine resource component
 package and the runtime-resolved `@lab/scenes` package must have identical inventories
@@ -199,3 +199,6 @@ uses a private Electron profile, and captures EN/zh 1280/390 CDP evidence.
 Run the desktop build first for candidate-local styles. The isolated Electron
 fixture covers preferences, account/observer cleanup and EN/zh 1280/390 CDP,
 without reading user conversations or dispatching real mutations.
+
+`node --test scripts/nexcut-installer-config.test.mjs` verifies NexCut installer
+naming and the app-local strict beforePack delegate, including missing-engine rejection.

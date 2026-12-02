@@ -2,6 +2,14 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhCNEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "暂时隐藏内容工厂和画像，保留原有数据；剪辑、素材和对话仍可使用。",
+      "恢复生成进度动画，不再反复提醒失败的视频拆解。",
+      "支持在剪辑对话中附加本地视频参考，保留录制和 Vlog 工作流。",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

@@ -1,5 +1,6 @@
 # PI-Desktop Docs
 
+- [Internal.11 native qualification](20261202-internal11-qualification.md): internal-only Mac evidence, source/deployment boundaries and Windows/signing blockers.
 - [December 2 consolidated release](20261202-release-plan.md): source inventory, hidden creator surfaces, matched backend/engine delivery and native package acceptance.
 
 - [Native Windows packaging preparation](20261202-windows-packaging.md): private pinned kit handoff, native Windows-only assembly/NSIS/portable checks, opt-in public artifacts and unresolved runtime/license qualification.

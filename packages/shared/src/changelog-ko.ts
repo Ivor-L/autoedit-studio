@@ -2,6 +2,14 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const koEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "콘텐츠 팩토리와 프로필을 일시적으로 숨기되 데이터는 유지하며, 편집·소재·대화는 계속 사용할 수 있습니다.",
+      "생성 진행 애니메이션을 복원하고 실패한 영상 분석의 반복 알림을 중지합니다.",
+      "편집 대화에 로컬 참고 영상을 첨부하고 녹화 및 Vlog 작업 흐름을 유지합니다.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [
