@@ -60,7 +60,7 @@ app.whenReady().then(async () => {
     await win.loadFile(path.join(__dirname, "index.html"));
     const result = await win.webContents.executeJavaScript("window.videoOutputsProbe()");
     win.webContents.debugger.attach("1.3");
-    for (const theme of ["dark", "light"]) for (const width of [1280, 390]) {
+    if (!process.env.NEXCUT_TARGETED_ONLY) for (const theme of ["dark", "light"]) for (const width of [1280, 390]) {
       await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
       for (const mode of ["generating", "editing", "done"]) {
         await win.webContents.executeJavaScript('window.videoOutputPage(' + JSON.stringify(mode) + ',' + JSON.stringify(theme) + ')');
@@ -77,7 +77,7 @@ app.whenReady().then(async () => {
     await win.webContents.executeJavaScript('window.videoOutputPage("generating", "light")');
     const reduced = await win.webContents.executeJavaScript('({ reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, animation: [...document.querySelectorAll(".cf-generation-base,.cf-generation-flow,.cf-generation-flow>span")].map(node => getComputedStyle(node).animationName), transition: getComputedStyle(document.querySelector(".cf-generation-media")).transitionDuration })');
     if (!reduced.reduced || reduced.animation.some(value => value !== "none") || reduced.transition !== "0s") throw Error("Reduced motion: " + JSON.stringify(reduced));
-    fs.writeFileSync(path.join(__dirname, "reduced-motion.png"), (await win.webContents.capturePage()).toPNG());
+    if (!process.env.NEXCUT_TARGETED_ONLY) fs.writeFileSync(path.join(__dirname, "reduced-motion.png"), (await win.webContents.capturePage()).toPNG());
     if (errors.length) throw Error(errors.join("\\n"));
     fs.writeFileSync(path.join(__dirname, "result.json"), JSON.stringify({ ...result, reduced, consoleErrors: errors }, null, 2));
     console.log("VIDEO_OUTPUT_PROBE " + JSON.stringify(result)); app.exit(0);

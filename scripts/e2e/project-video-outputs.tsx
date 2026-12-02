@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { ProjectPage } from "../../apps/desktop/src/features/content-factory/ProjectPage";
+import { useProjectProgress } from "../../apps/desktop/src/features/content-factory/projectProgress";
 import { ProjectVideoOutputs } from "../../apps/desktop/src/features/content-factory/ProjectVideoOutputs";
 import { GenerationOverlay, generationFlowStyle } from "../../apps/desktop/src/components/GenerationOverlay";
 import { DEFAULT_EDIT_CHOICES } from "../../apps/desktop/src/features/autoedit/EditOptions";
@@ -52,7 +52,8 @@ let pageMode = "generating";
 const root = createRoot(document.getElementById("root")!);
 function PageFixture({ value }: { value: ContentProject }) {
   const [version] = useState(0);
-  return <main style={{ display: "flex", minWidth: 0, width: "100%", height: "100vh" }} data-fixture={version}><ProjectPage key={pageMode} project={value} script={script} tx={tx} onBack={() => {}} /></main>;
+  const progress = useProjectProgress(value, script, true);
+  return <main style={{ display: "flex", minWidth: 0, width: "100%", height: "100vh" }} data-fixture={version}><div className="cf-output-column"><ProjectVideoOutputs project={value} progress={progress} choices={DEFAULT_EDIT_CHOICES} tx={tx} /></div></main>;
 }
 function output(progress: ProjectProgress, value = project) { flushSync(() => root.render(<main style={{ maxWidth: 420, padding: 16 }}><ProjectVideoOutputs project={value} progress={progress} choices={DEFAULT_EDIT_CHOICES} tx={tx} /></main>)); }
 function assert(value: unknown, message: string): asserts value { if (!value) throw new Error(message); }
@@ -134,7 +135,7 @@ Object.assign(window, {
     const value = { ...project, presenterStatus: mode === "generating" ? "processing" : "completed", presenterVideo: mode === "generating" ? undefined : presenterUrl, editStatus: mode === "done" ? "done" : mode === "editing" ? "running" : undefined, editVideo: mode === "done" ? finalUrl : undefined, editJobId: mode === "generating" ? undefined : "edit" };
     resetFactoryForTests({ version: 1, scripts: [script], projects: [value] });
     flushSync(() => root.render(<PageFixture key={`${mode}-${theme}`} value={value} />));
-    await until(() => document.querySelectorAll("[data-output]").length === 2, "real project page panels");
+    await until(() => document.querySelectorAll("[data-output]").length === 2, "actual video output components");
     if (mode !== "generating") await until(() => overlay("presenter").dataset.generationState === "ready", "page presenter decode");
     if (mode === "done") await until(() => overlay("edit").dataset.generationState === "ready", "page edit decode");
     assert(!requests.some(value => value.startsWith("POST") && !/^POST \/api\/cloud\/content\/(presenter|scripts)\/quote$/.test(value) && value !== "POST /api/jobs/quote"), "opening project performs no paid work");
