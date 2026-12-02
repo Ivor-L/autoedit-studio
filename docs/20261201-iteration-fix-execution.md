@@ -896,3 +896,19 @@ Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed 
 - Engine338distinctpass0fail after separately exercising two loopback API contracts.
   One real-edit receipt remains unavailable; backend5PostgreSQL gates need a live local
   PostgreSQL environment. No fabricated receipt/paid-provider result or production deploy.
+
+### One-pass desktop aggregate closeout
+- Raw unified run:108suitefiles,793testnodes,767pass/16fail/10cancel/0skip;
+  final-content-factory.log records the unmodified original result. Do not relabel it green.
+- Every raw failure/cancel now has targeted passing evidence: calendar1,cloud19,
+  source/media6,stop1,plugin1,materials1,reporting12,video1,authorized-source1,
+  existing-Work1,style-panel15,corrected-recovery3,work-panel30. These overlap and include
+  parent nodes; do not sum them into a fabricated aggregate count.
+- The last source-shape fixtures now reflect factory-specific discussion routing while
+  preserving fixed toggle/exit lifecycle checks. Corrected recovery keeps first-Douyin
+  compatibility title plus the entire two-title publishing group and visible count warning.
+- Affected desktop typecheck passed after the media/pure-model changes; affected renderer
+  and internal-update-disabled Main rebuilds passed. No new Main synchronous file I/O.
+- Unified screenshots were retained and actually reviewed in final-ui-gallery.html.
+  Only failed suites were rerun; no second full aggregation. Remaining final gates are
+  release Host/package verification, backend completion and installed full-chain/lifecycle.
