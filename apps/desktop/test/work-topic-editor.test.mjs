@@ -9,11 +9,12 @@ async function setup(t) {
  const f=await contentFactorySsr(t);await f.setupProfile();await f.store.ensureFactoryLoaded();
  f.store.resetFactoryForTests({version:1,projects:[{id:"p",accountId:"owner",profileId:"default",title:"Work",topicBrief:brief(),scriptId:"draft",createdAt:at}],scripts:[{id:"draft",title:"Draft",body:"Preserve this user draft",updatedAt:at,projectId:"p"}]});return f;
 }
-test("structured topic exposes all editable evidence fields and complete output",async t=>{
+test("topic input is one sentence while structured evidence remains in output",async t=>{
  const f=await setup(t);const {WorkTopicStep}=await f.load("/src/features/content-factory/WorkTopicStep.tsx");const {WorkTopicOutput}=await f.load("/src/features/content-factory/WorkTopicOutput.tsx");
  const p=f.store.currentFactory().projects[0];const html=f.render(createElement(WorkTopicStep,{project:p,inspirations:[reference()]}),"en");
- for(const key of ["title","angle","audience","reason","outline","missingEvidence","anchor"])assert.ok(html.includes(`data-topic-field="${key}"`),key+" is editable");
- assert.match(html,/data-topic-source-field="summary"/);assert.match(html,/data-action="add-work-reference"/);
+ assert.equal((html.match(/<textarea\b/g)??[]).length,1);assert.match(html,/data-topic-field="title"/);assert.match(html,/data-topic-sentence/);
+ for(const key of ["angle","audience","reason","outline","missingEvidence","anchor"])assert.ok(!html.includes(`data-topic-field="${key}"`),key+" is not an input");
+ assert.doesNotMatch(html,/<input\b|<select\b|<details\b|<p\b|<small\b|data-topic-source-field|add-work-reference|data-topic-history/);
  const output=f.render(createElement(WorkTopicOutput,{project:p,onInspect(){}}),"en");for(const value of [brief().reason,...brief().missingEvidence,brief().anchor])assert.ok(output.includes(value),value);
 });
 test("topic edits retain original snapshots, ignore no-op and angle selection never rewrites",async t=>{
