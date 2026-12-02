@@ -3,6 +3,28 @@
 > Part of the [E2E test plan](../04-e2e-test-plan.md). Packaging, boot, hardening, storage, configuration sync, power, and platform integration.
 > Scenario template, gates, and traceability live in the plan.
 
+## E2E-PACKAGE-nexcut-windows-private-kit
+
+- **Preconditions:** Native Windows x64 clean runner, protected build environment,
+  explicit private kit HTTPS secret plus independently approved SHA256, reviewed
+  NexCut naming and source candidate. No user profile or real provider credentials.
+- **Steps:** Validate kit ZIP paths/digest and provenance, assemble using the native
+  v2 stager, run Python 3.11/RapidOCR/MODNet inference and MediaInfo/FFmpeg probes,
+  then build MSVC Host plus NSIS/ZIP/portable and inspect unpacked native addons.
+  Boot unpacked, silently installed NSIS, extracted ZIP and portable with isolated
+  profile/environment. Verify sandbox bridge, Host/session responsiveness and exit.
+- **Expected:** Foreign/linked/incomplete runtime inputs fail before packaging;
+  inventory remains immutable. No credential inheritance, automatic Release/feed,
+  raw runtime/source/log/cache upload or default public installer upload. Explicit
+  installer upload additionally requires a matching public-distribution digest.
+- **Coverage:** `scripts/test_prepare_nexcut_windows_kit.py` and
+  `scripts/nexcut-windows-package.test.mjs` cover security/contract failures;
+  `.github/workflows/nexcut-windows-package.yml` runs native assembly/package boot.
+- **Qualification:** Native Windows execution is pending approved runtime inputs.
+  Boot/import/inference is not full editing acceptance: engine lifecycle, synthetic
+  Hypit render, Jianying export, clean-machine/upgrade and signing review remain
+  mandatory before public delivery. See [preparation and blockers](../../../20261202-windows-packaging.md).
+
 ## E2E-UPDATE-nexcut-no-release-feed
 
 - **Preconditions**: NexCut candidate with an isolated profile on macOS, Windows
