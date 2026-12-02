@@ -104,6 +104,7 @@ test('packaged boot probe rejects wrong branding, broken preload/Host and slow/m
 test('boot environment has isolated profile and no inherited provider/injection variables', () => {
   const env = probeEnvironment('C:/isolated');
   assert.equal(env.PI_DESKTOP_DATA_DIR.replaceAll('\\', '/'), 'C:/isolated/desktop');
+  assert.equal(env.PI_DESKTOP_CAPTURE, '1');
   for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'NODE_OPTIONS', 'PYTHONPATH', 'GH_TOKEN', 'ELECTRON_RUN_AS_NODE', 'HTTP_PROXY']) {
     assert.equal(key in env, false);
   }

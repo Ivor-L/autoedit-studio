@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 
 export function assertPackagedState(state) {
   const app=state?.version, update=state?.update, project=state?.project, engine=state?.engine;
@@ -36,12 +37,15 @@ export async function probeDesktop(executable,home,env) {
     const evaluate=async expression=>{const r=await connection.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error('Packaged renderer evaluation failed');return r.result.value;};
     while(!await evaluate('Boolean(window.piDesktop&&document.body?.textContent)')){if(Date.now()>end)throw new Error('Packaged preload bridge timed out');await new Promise(r=>setTimeout(r,100));}
     const state=await evaluate(`(async()=>{const a=window.piDesktop,c=a.channels.invoke;return {version:await a.invoke(c.appGetVersion),update:await a.invoke(c.updatesGetState),project:await a.invoke(c.projectRemove,{path:'nexcut-windows-probe-unknown-project'}),engine:await a.invoke(c.nexcutEngineRequest,{id:'windows-probe-health',path:'/api/health',method:'GET'})};})()`);
+    writeFileSync(join(home, 'package-state.json'), JSON.stringify(state, null, 2));
     assertPackagedState(state);
     const errors=connection.events.filter(e=>e.method==='Runtime.exceptionThrown'||(e.method==='Runtime.consoleAPICalled'&&e.params.type==='error'));
     if(errors.length)throw new Error('Packaged renderer console/exception errors');
     console.log('PASS packaged NexCut Host/preload/update-disabled/engine IPC and clean renderer');
     return {version:state.version.data.version,hostVersion:state.version.data.hostVersion,protocol:11,engineReady:true,updateMode:'disabled',consoleErrors:0};
+  } catch(error) { console.error('Native packaged probe:',error.message,'process output:',output); throw error;
   } finally {
+    writeFileSync(join(home,'process-output.log'),output);
     if(connection){try{await connection.send('Browser.close')}catch{}connection.close();}
     if(child.exitCode===null){await Promise.race([new Promise(r=>child.once('exit',r)),new Promise(r=>setTimeout(r,6000))]);}
     if(child.exitCode===null||!launched){

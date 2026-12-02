@@ -1,6 +1,6 @@
 // Native packaged boot only. No provider calls or user's profile/environment.
 import { probeDesktop } from './nexcut-packaged-cdp.mjs';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,7 @@ export function probeEnvironment(home) {
     PATH: join(system, 'System32'), PATHEXT: '.COM;.EXE;.BAT;.CMD', HOME: home, USERPROFILE: home,
     APPDATA: join(home, 'Roaming'), LOCALAPPDATA: join(home, 'Local'), TEMP: home, TMP: home,
     PI_DESKTOP_DATA_DIR: join(home, 'desktop'),
-    PI_DESKTOP_START_MAXIMIZED: '1', ELECTRON_RENDERER_URL: '' };
+    PI_DESKTOP_START_MAXIMIZED: '1', PI_DESKTOP_CAPTURE: '1', ELECTRON_RENDERER_URL: '' };
 }
 
 export async function verifyPackage(app, executable = join(app, 'NexCut.exe')) {
@@ -66,8 +66,13 @@ export async function verifyPackage(app, executable = join(app, 'NexCut.exe')) {
     await verifyBundle(join(app, 'resources/nexcut-engine'), 'win32', 'x64');
     console.log(JSON.stringify(result));
     console.log('PASS NexCut native Windows packaged boot (isolated profile; no provider credentials)');
+  } catch(error) {
+    const evidence = join(process.env.PI_SCRATCH_DIR ?? tmpdir(), 'diagnostics', 'probe-' + Date.now());
+    cpSync(home, evidence, { recursive: true, filter: path => !path.includes('chromium') && !path.includes('secrets') });
+    throw error;
   } finally {
-    rmSync(home, { recursive: true, force: true });
+    try { rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); }
+    catch { console.error('Owned Windows probe cleanup deferred to job cleanup'); }
   }
 }
 
