@@ -19,7 +19,8 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { api } from "./apps/desktop/src/lib/api";
-import { cloud } from "./apps/desktop/src/features/content-factory/cloud";
+import { baselineProfile } from "./apps/desktop/src/features/content-factory/profiles";
+import { loadProfiles } from "./apps/desktop/src/features/content-factory/profileStore";
 import { saveIdeaMedia, forgetIdeaMedia, useIdeaMedia } from "./apps/desktop/src/features/content-factory/ideaMedia";
 import { InspirationDetail } from "./apps/desktop/src/features/content-factory/InspirationDetail";
 import { InspirationPage } from "./apps/desktop/src/features/content-factory/InspirationPage";
@@ -100,10 +101,22 @@ window.probe = async () => {
 
   // User path: list card shows cached cover, recovers from error, opens cached detail.
   const card = { ...item, id: "card", sourceType: "keyword", sourceLabel: "video" };
-  cloud.listInspirations = async () => [card];
-  primePolledCache("inspirations", [card]);
+  api.nexcutAccountStatus = async () => ({ loggedIn: true, user: { id: "media-owner" }, billing: true });
+  globalThis.fetch = async (input, init = {}) => {
+    check(!init.method || init.method === "GET", "media inspection must not mutate cloud state");
+    const path = new URL(String(input)).pathname;
+    const reply = data => new Response(JSON.stringify({ ok: true, data }));
+    if (path === "/api/cloud/content/profiles") return reply({ profiles: [{ ...baselineProfile("Media fixture", "Useful content"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 });
+    if (path === "/api/cloud/content/inspirations") return reply({ items: [card], nextCursor: null });
+    if (path === "/api/cloud/content/inspirations/card") return reply({ inspiration: card });
+    if (path === "/api/cloud/content/topics/library") return reply({ items: [], nextCursor: null });
+    if (path === "/api/cloud/content/calendar") return reply({ items: [], workerAvailable: false });
+    if (path === "/api/jobs") return new Response("[]");
+    throw new Error("Unexpected fixture HTTP: " + path);
+  };
   resetFactoryForTests();
-  cloud.radar = async () => ({ config: { keywords: [], creators: [], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: false, nextRunAt: null });
+  await act(async () => { await loadProfiles(); });
+  primePolledCache("inspirations", [card]);
   await render(<InspirationPage />);
   await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Find material").click());
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === local("card"), "list card prefers disk");

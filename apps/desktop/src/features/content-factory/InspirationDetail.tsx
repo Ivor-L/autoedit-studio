@@ -39,7 +39,10 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
     </div>
     <div className="cf-idea-detail-body"><aside className="cf-idea-detail-media">
       {isVideo && media.video ? <video ref={video} className="cf-step-video" src={media.video} poster={media.cover ?? undefined} controls playsInline preload="metadata" onMouseEnter={() => void video.current?.play().catch(() => {})} onMouseLeave={() => video.current?.pause()} onError={() => media.onError("video", media.video)} />
-        : (value.mediaUrls?.length ? value.mediaUrls : media.cover ? [media.cover] : []).map((url, i) => <img key={i} className="cf-step-video" src={url} alt="" loading="lazy" />)}
+        : (value.mediaUrls?.length ? value.mediaUrls : media.cover ? [media.cover] : []).map((url, i) => {
+          const src = i === 0 ? media.cover ?? url : url;
+          return <img key={i} className="cf-step-video" src={src} alt="" loading="lazy" onError={i === 0 ? () => media.onError("cover", src) : undefined} />;
+        })}
       <SourceMeta item={value} tx={tx} />
     </aside><div className="cf-idea-detail-text"><h2>{value.title || tx.untitled}</h2>
       {!manual ? <BreakdownInspector item={value} readOnly={readOnly} onSeek={seconds => { if (video.current) { video.current.currentTime = seconds; video.current.focus(); } }} onChanged={next => { setValue(next); onChanged?.(next); }} onSaved={onSaved} /> : null}

@@ -99,7 +99,7 @@ window.uiProbe = async () => {
   const scenarios = [];
   await loadProfiles(); await render(<ContentFactoryPage page="inspiration" />); await wait(() => document.querySelector('[data-topic-card="inspiration:idea"]'), "board idea");
   const before = currentFactory().projects.length;
-  await click('[data-topic-card="inspiration:idea"]');
+  await click('[data-topic-card="inspiration:idea"] [data-action="open-topic-card"]');
   check(currentFactory().projects.length === before && document.querySelector('[data-idea-detail="idea"]'), "Inspecting never creates a project");
   await click('[data-action="idea-back"]'); scenarios.push("inspect-before-create");
   const saved = await cloud.createTextInspiration("My deliberate saved idea"); check(currentFactory().projects.length === before, "Saving does not create");
