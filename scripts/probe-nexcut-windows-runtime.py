@@ -10,6 +10,8 @@ def deny_network(*args, **kwargs):
     raise RuntimeError("Network forbidden in Windows runtime probe")
 
 
+original_connect = socket.socket.connect
+original_getaddrinfo = socket.getaddrinfo
 socket.socket.connect = deny_network
 socket.socket.connect_ex = deny_network
 socket.create_connection = deny_network
@@ -59,3 +61,48 @@ decoded = subprocess.run([str(root / "runtime" / config["ffmpeg"]), "-v", "error
                          check=True, capture_output=True, timeout=30)
 assert len(decoded.stdout) == 64 * 64 * 3
 print("PASS native Windows Python/OCR/MODNet/media imports and inference")
+
+# Exercise actual engine import/startup before spending time compiling installers.
+import os
+import secrets
+import time
+import urllib.request
+owner = secrets.token_hex(32)
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+engine_log = home / "engine-startup-private.log"
+bootstrap = "import runpy,socket,sys; original=socket.socket.connect; socket.socket.connect=lambda s,a: original(s,a) if isinstance(a,tuple) and a[0] in ('127.0.0.1','::1','localhost') else (_ for _ in ()).throw(RuntimeError('offline')); entry=sys.argv[1];sys.argv=sys.argv[1:];runpy.run_path(entry,run_name='__main__')"
+with engine_log.open("w", encoding="utf-8") as log:
+    child = subprocess.Popen([sys.executable, "-I", "-B", "-c", bootstrap, str(root / "tools/engine.py"), "--port", str(port), "--data-root", str(home), "--owner-token-stdin"], cwd=home, env=dict(os.environ), stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+    child.stdin.write(owner + "\n")
+    child.stdin.close()
+    socket.socket.connect = original_connect
+    socket.getaddrinfo = original_getaddrinfo
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    end = time.monotonic() + 30
+    try:
+        while True:
+            if child.poll() is not None:
+                log.flush()
+                raise RuntimeError("Native engine startup exited: " + engine_log.read_text("utf-8", errors="replace")[-12000:])
+            try:
+                with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=1) as response:
+                    health = json.load(response)
+                if health.get("ready"):
+                    break
+            except OSError:
+                pass
+            if time.monotonic() > end:
+                raise RuntimeError("Native engine health timeout: " + engine_log.read_text("utf-8", errors="replace")[-12000:])
+            time.sleep(.1)
+        assert health["root"] == str(home) and health["service"] == "nexcut-editing-engine" and health["pid"] == child.pid
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/api/runtime/shutdown", data=b"{}", headers={"Content-Type": "application/json", "X-NexCut-Engine-Owner": owner}, method="POST")
+        with opener.open(request, timeout=3) as response:
+            assert response.status == 200
+        assert child.wait(timeout=10) == 0
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=10)
+print("PASS native Windows engine offline startup/health/authorized shutdown")

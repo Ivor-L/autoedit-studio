@@ -78,7 +78,7 @@ export async function assemble({ kit, output }) {
         join(process.env.SYSTEMROOT ?? 'C:\\Windows', 'System32')].join(';') };
     const probe = spawnSync(join(output, bundle.data.python), ['-I', '-B', join(here, 'probe-nexcut-windows-runtime.py'), output, home, input.metadata.pythonVersion],
       { cwd: home, env, timeout: 180000, encoding: 'utf8', maxBuffer: 65536 });
-    if (probe.status !== 0) throw new Error('Windows Python/OCR/MODNet/MediaInfo offline qualification failed (inspect privately)');
+    if (probe.status !== 0) { console.error(probe.stderr.slice(-16000)); throw new Error('Windows Python/OCR/MODNet/media/engine offline qualification failed (inspect privately)'); }
     const node = spawnSync(join(output, bundle.data.node), ['--version'], { cwd: home, env, timeout: 15000, encoding: 'utf8' });
     if (node.status !== 0 || node.stdout.trim() !== `v${input.metadata.nodeVersion}`) throw new Error('Windows Node version differs from pinned kit');
     await verifyBundle(output, 'win32', 'x64'); // Imports must not mutate installed inputs.
