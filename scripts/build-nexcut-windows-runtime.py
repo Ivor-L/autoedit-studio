@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-ENGINE_COMMIT = "75b9b749b6f820f3590415c9710b1145445c2532"
+ENGINE_COMMIT = "6f1cd78688cfc5857cb664e7c44f54f74bb20f45"
 LICENSES = ("ASR.txt", "PYTHON.txt", "FFMPEG.txt", "NODE.txt", "HYPIT.txt", "CHROMIUM.txt", "RESOURCES.txt")
 RELEASE_PATHS = ("tools", "assets", "library", "styles", "packages", "requirements", "models", "licenses", "LICENSE", "package.json", "package-lock.json", "hypit.runtime.json")
 ARTIFACTS = {"python", "node", "chromium", "ffmpeg", "pip", "model", "modelLicense", "chromiumLicense"}

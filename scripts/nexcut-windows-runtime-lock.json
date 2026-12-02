@@ -2,7 +2,7 @@
   "version": 1,
   "platform": "win32",
   "arch": "x64",
-  "engineCommit": "75b9b749b6f820f3590415c9710b1145445c2532",
+  "engineCommit": "6f1cd78688cfc5857cb664e7c44f54f74bb20f45",
   "pythonVersion": "3.11.9",
   "nodeVersion": "24.20.0",
   "hypitVersion": "0.3.2",
