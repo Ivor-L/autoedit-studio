@@ -86,7 +86,7 @@ test("smart edit and factory share text-only rough-cut and material options with
   }
 });
 
-test("a legacy reference project opens topic review within the six-stage workspace", async (t) => {
+test("a legacy reference project opens topic review within the four-stage workspace", async (t) => {
   const ssr = await contentFactorySsr(t);
   await ssr.setupProfile();
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
@@ -101,7 +101,7 @@ test("a legacy reference project opens topic review within the six-stage workspa
   assert.ok(!html.includes('id="nexcut-hub-tab-'), "a project page has no hub tabs");
   assert.ok(html.includes('data-action="project-back"') && html.includes('value="爆款开头"'), "back and the editable project name");
   const steps = [...html.matchAll(/data-work-stage="(\w+)"/g)].map(match => match[1]);
-  assert.deepEqual(steps, ["topic", "script", "presenter", "edit", "cover", "publish"]);
+  assert.deepEqual(steps, ["topic", "script", "presenter", "edit"]);
   assert.match(html, /data-active-work-stage="topic"/, "legacy foreign title is not silently accepted as our topic");
   assert.match(html, /data-project-agent="p1"/, "one docked project discussion remains mounted");
   assert.doesNotMatch(html, /data-step="script"|data-script-step="choose"/, "legacy simultaneous columns are replaced by real stages");

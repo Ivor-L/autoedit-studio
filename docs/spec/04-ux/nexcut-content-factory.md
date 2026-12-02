@@ -772,6 +772,14 @@ reduced motion removes flow/pulse/reveal animation. No autoplay, upload or model
 from mounting or viewing; user explicitly starts playback. Both plates fit desktop column
 or remain independently reachable by scroll; narrow layout follows natural page order.
 
+The step-based Work workspace uses the same shared overlay in each presenter's/edit's
+right output plate, not only in the legacy combined output column. Presenter submission,
+queued/running tasks and edit handoff/rendering show the bounded flow surface; the
+presenter preview remains playable while only editing is pending. Current authoritative
+presenter state/media drive both the regular step and quoted confirmation form. Idle
+stays minimal, failed jobs/handoffs stop motion and expose the failure, and completed
+media keeps the same loadeddata/reduced-motion lifecycle. Viewing never admits work.
+
 
 ### One Idea / Creative brief input
 

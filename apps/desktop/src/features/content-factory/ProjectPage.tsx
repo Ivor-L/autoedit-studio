@@ -131,7 +131,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
   </div>;
   return <div className="work-workspace" data-workspace={project.id}>
     {paidReview && reviewLive ? <Modal title={wtx.stages[paidReview.proposal.action]} tx={tx} onClose={() => setPaidReview(null)} wide footer={<Button onClick={() => setPaidReview(null)}>{tx.close}</Button>}>
-      {paidReview.proposal.action === "presenter" ? <WorkPresenterStep key={`${paidReview.scopeKey}:presenter`} project={project} script={script} choices={edit.choices} tx={tx} />
+      {paidReview.proposal.action === "presenter" ? <WorkPresenterStep key={`${paidReview.scopeKey}:presenter`} project={project} script={script} choices={edit.choices} progress={progress} tx={tx} />
         : <WorkEditStep key={`${paidReview.scopeKey}:edit`} project={project} edit={edit} progress={progress} tx={tx} />}
     </Modal> : null}
     <WorkRecordingObserver project={project} />
@@ -159,7 +159,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
           </details> : null}
         </> : null}
         {stage === "presenter" && !(reviewLive && paidReview?.proposal.action === "presenter") ? project.calendarEntryId ? <Button onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{wtx.stages.presenter} · {wtx.save}</Button>
-          : <WorkPresenterStep project={project} script={script} choices={edit.choices} tx={tx} actions={actions} /> : null}
+          : <WorkPresenterStep project={project} script={script} choices={edit.choices} progress={progress} tx={tx} actions={actions} /> : null}
         {stage === "edit" && !(reviewLive && paidReview?.proposal.action === "edit") ? <WorkEditStep project={project} edit={edit} progress={progress} tx={tx} actions={actions} /> : null}
       </div>
 

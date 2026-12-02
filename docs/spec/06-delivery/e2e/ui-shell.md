@@ -4260,6 +4260,13 @@ account/page changes. Successful owned linking remains covered.
 - Real local play/pause for both sources, no autoplay or model/network writes. Light/dark
   1280/390px CDP screenshots, two non-overlapping plates, desktop fit, reduced-motion
   animation:none/instant reveal and empty Console. Full factory/page/flow regressions.
+- Step-based Work: confirm presenter/edit, observe queued/running right-side flow,
+  switch steps and remount, complete with synthetic media, and verify real decode,
+  no autoplay and preserved presenter output while editing. Failed job/handoff stops
+  flow; idle has none. Both standard and confirmation forms use the same output.
+  Desktop/390px light/dark geometry and reduced motion remain covered by
+  `work-generation-animation-user-path.test.mjs`; render regressions by
+  `work-generation-animation.test.mjs`.
 - Automated project-video-outputs test and fixture; spec 04-ux/nexcut-content-factory.md.
   MIT attribution kept, no new dependency, schema/backend/price/deployment change.
 

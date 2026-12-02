@@ -18,14 +18,16 @@ import { useWorkText } from "./workText";
 import { RecordingTranscriptionCard } from "./RecordingTranscriptionCard";
 import type { FactoryText } from "./text";
 import { WorkStageLayout } from "./WorkStageLayout";
-import { useWorkEditorText } from "./workEditorText";
+import { WorkVideoOutput } from "./WorkVideoOutput";
+import type { ProjectProgress } from "./projectProgress";
+import { jobState } from "./contentModel";
 import { WorkAvatarPicker } from "./WorkAvatarPicker";
 import { useWorkPresenterText } from "./workPresenterText";
 import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
 import { PROFILE_EVENT, profileScope, profileScopeKey, scopeIsCurrent } from "./profileScope";
 import "./work-presenter.css";
 
-type PresenterProps = { project: ContentProject; script?: ScriptDraft; choices: EditChoices; tx: FactoryText; actions?: ReactNode };
+type PresenterProps = { project: ContentProject; script?: ScriptDraft; choices: EditChoices; tx: FactoryText; actions?: ReactNode; progress?: ProjectProgress };
 
 export function WorkPresenterStep(props: PresenterProps) {
   const accountId = useCreatorAccount(), [ownerRevision, setOwnerRevision] = useState(0);
@@ -51,8 +53,8 @@ function hasPendingJob(project: ContentProject): boolean {
   return active(project.presenterStatus) || active(project.editStatus) || ["queued", "running"].includes(project.recordedVideo?.transcriptionStatus ?? "");
 }
 
-function WorkPresenterForm({ project, script, choices, tx, actions, accountId, requestKey: key }: PresenterProps & { accountId: string | null; requestKey: RefObject<string> }) {
-  const wtx = useWorkText(), text = useWorkEditorText(), ptx = useWorkPresenterText(), { i18n } = useTranslation();
+function WorkPresenterForm({ project, script, choices, tx, actions, progress: jobProgress, accountId, requestKey: key }: PresenterProps & { accountId: string | null; requestKey: RefObject<string> }) {
+  const wtx = useWorkText(), ptx = useWorkPresenterText(), { i18n } = useTranslation();
   const avatars = usePolled(() => cloud.listAvatars(), 0, "avatars");
   const [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null), [progress, setProgress] = useState(0);
   const [validation, setValidation] = useState(false), [dragging, setDragging] = useState(false), [uploadName, setUploadName] = useState("");
@@ -108,7 +110,10 @@ function WorkPresenterForm({ project, script, choices, tx, actions, accountId, r
     finally { locked.current = false; if (scope.current && scopeIsCurrent(owner)) { setBusy(false); setUploadName(""); } }
   };
   const mode = project.presenterMode ?? "avatar";
-  const video = mode === "recorded" && project.recordedVideo ? engineUrl(`/files/${project.recordedVideo.upload}`) : mode === "avatar" ? project.presenterVideo : undefined;
+  const presenterState = jobProgress?.stages.presenter ?? (project.presenterJobId ? jobState(project.presenterStatus) : "missing");
+  const presenterPending = mode === "avatar" && (busy || ["queued", "running"].includes(presenterState));
+  const presenterFailure = mode === "avatar" && !busy && presenterState === "failed" ? jobProgress?.presenterError || tx.states.failed : undefined;
+  const video = mode === "recorded" && project.recordedVideo ? engineUrl(`/files/${project.recordedVideo.upload}`) : mode === "avatar" ? jobProgress ? jobProgress.presenterVideo : project.presenterVideo : undefined;
   return <div className="work-presenter"><WorkStageLayout form={<>
     <SegmentedControl className="work-presenter-mode" label={wtx.stages.presenter} value={mode} options={[{ value: "avatar", label: ptx.avatar }, { value: "recorded", label: ptx.recorded }]}
       onChange={presenterMode => { if (canChange()) patchProject(project.id, { presenterMode }); }} disabled={disabled} />
@@ -141,6 +146,11 @@ function WorkPresenterForm({ project, script, choices, tx, actions, accountId, r
       </div>
     </>}
     <ErrorNote error={error} tx={tx} />
-    </>} actions={actions} output={<>{pending ? <p role="status">{wtx.states.running}</p> : null}{video ? <video controls preload="metadata" src={video} /> : <p className="work-output-empty">{text.noOutput}</p>}</>} />
+    </>} actions={actions} output={<>
+      <WorkVideoOutput seed={`${project.id}:presenter:${mode === "recorded" ? project.recordedVideo?.upload ?? "idle" : project.presenterJobId ?? "idle"}`}
+        pending={presenterPending} mediaSrc={video} poster={jobProgress ? jobProgress.presenterCover : project.presenterCover}
+        label={tx.makingPresenter} failure={presenterFailure} tx={tx} />
+      <ErrorNote error={jobProgress?.error} tx={tx} />
+    </>} />
   </div>;
 }
