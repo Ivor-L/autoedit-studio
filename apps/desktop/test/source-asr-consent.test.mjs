@@ -118,12 +118,13 @@ test("already authorized quote is observation only; read-only detail has no cons
   f.state.quote.authorized = true; const flow = f.make(); await flow.review(); await flow.confirm();
   assert.equal(flow.snapshot().status, "authorized"); assert.ok(f.calls.every(c => c.method === "GET"));
   for (const language of ["en", "zh-CN"]) {
-    const tx = f.factoryText(language), item = { id: quote.sourceId, title: "Source", body: "Caption", mediaType: "video", sourceType: "keyword", transcriptExecution: "cloud", transcriptStatus: "local_pending" };
+    const tx = f.factoryText(language), item = { id: quote.sourceId, title: "Source", body: "Caption", mediaType: "video", sourceType: "keyword", transcriptExecution: "cloud", transcriptStatus: "local_pending", breakdownStatus: "transcribing" };
     const html = f.render(createElement(InspirationDetail, { item, tx, hasProject: false, readOnly: true, onBack() {} }), language);
-    assert.ok(html.includes(tx.cloudTranscriptReadOnly) && html.includes(tx.cloudTranscriptPending));
+    assert.ok(html.includes('data-breakdown="source/one"') && html.includes('aria-busy="true"') && html.includes("Caption"));
+    assert.ok(!html.includes('data-action="start-breakdown"') && !html.includes('data-action="visual-breakdown"'));
     assert.ok(!html.includes("quote-source-asr") && !html.includes("authorize-source-asr"));
     const editable = f.render(createElement(InspirationDetail, { item, tx, hasProject: false, onBack() {} }), language);
-    assert.ok(editable.includes("quote-source-asr") && !editable.includes("authorize-source-asr"));
+    assert.ok(editable.includes('data-breakdown="source/one"') && !editable.includes("authorize-source-asr"), "current breakdown inspector never reauthorizes a source merely on render");
   }
 });
 
