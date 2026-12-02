@@ -178,18 +178,20 @@ test("lost authorization response is never retried and a fresh authorized quote 
   assert.equal(f.calls.filter(c => c.method === "POST").length, 1);
 });
 
-test("Work reference offers the same explicit source quote while preserving the script/model choices", async t => {
+test("existing Work rendering preserves script/model choices without reauthorizing its legacy source", async t => {
   const f = await fixture(t), { ContentFactoryPage } = await f.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  await f.setupProfile("account-a", "profile");
   const shared = await f.load("/src/features/content-factory/shared.ts"); t.after(() => shared.clearPolledCache());
   const at = "2026-11-28T00:00:00Z";
   f.store.resetFactoryForTests({ version: 1, scripts: [{ id: "script", title: "", body: "Untouched script", mode: "ai", projectId: "work", updatedAt: at }],
-    projects: [{ id: "work", title: "Work", inspirationId: quote.sourceId, scriptId: "script", createdAt: at }] });
+    projects: [{ id: "work", title: "Work", accountId: "account-a", profileId: "profile", activeStage: "script", inspirationId: quote.sourceId, scriptId: "script", createdAt: at }] });
   shared.primePolledCache("inspirations", [{ id: quote.sourceId, title: "Source", body: "Caption", sourceType: "link", mediaType: "video", transcriptExecution: "local", transcriptCloudAuthorization: false }]);
   f.store.setFactoryFocus({ projectId: "work" });
   const before = structuredClone(f.snapshot().state);
   for (const language of ["en", "zh-CN"]) {
     const html = f.render(createElement(ContentFactoryPage, { page: "projects" }), language);
-    assert.ok(html.includes("quote-source-asr") && !html.includes("authorize-source-asr"));
+    assert.ok(html.includes('data-workspace="work"') && html.includes("Untouched script"), "real owned Work and original script remain visible");
+    assert.ok(!html.includes("authorize-source-asr") && !html.includes("quote-source-asr"), "legacy source observation cannot reopen the retired paid consent strip");
     assert.ok(!html.includes(f.factoryText(language).editCloudDisclosure), "removed standing edit disclaimer");
     assert.doesNotMatch(html, /cf-presenter-foot[\s\S]*<small class="cf-note">/);
   }
