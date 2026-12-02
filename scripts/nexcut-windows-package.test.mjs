@@ -117,5 +117,7 @@ test('internal native workflow has no public artifact/release/feed upload and re
   assert.match(workflow, /NEXCUT_WINDOWS_TRANSFER/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(workflow, /run-nexcut-windows-internal.ps1/);
+  const jobEnv = workflow.split("    env:\n")[1].split("    steps:")[0];
+  assert.doesNotMatch(jobEnv, /runner\.temp/);
   assert.doesNotMatch(workflow, /pull_request:|push:|actions\/cache|rust-cache|gh release|contents: write|upload-artifact|secrets\.GH_TOKEN/);
 });

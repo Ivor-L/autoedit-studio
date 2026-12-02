@@ -20,7 +20,6 @@ jobs:
       run:
         shell: pwsh
     env:
-      PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows-${{ github.run_id }}
       NEXCUT_INTERNAL_INSTALLER: '1'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
@@ -48,9 +47,12 @@ jobs:
       - name: Build, qualify and privately return internal installers
         env:
           NEXCUT_WINDOWS_TRANSFER: ${{ secrets.NEXCUT_WINDOWS_TRANSFER }}
+          PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows-${{ github.run_id }}
         run: ./scripts/run-nexcut-windows-internal.ps1
       - name: Remove only job-owned private staging
         if: always()
+        env:
+          PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows-${{ github.run_id }}
         run: |
           Remove-Item -LiteralPath "$env:GITHUB_WORKSPACE/apps/desktop/resources/nexcut-engine" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item -LiteralPath $env:PI_SCRATCH_DIR -Recurse -Force -ErrorAction SilentlyContinue
