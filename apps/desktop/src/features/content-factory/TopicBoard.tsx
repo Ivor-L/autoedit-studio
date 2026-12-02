@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Badge, Button, SegmentedControl } from "../../components/ui";
+import { Badge, Button } from "../../components/ui";
 import type { Inspiration } from "./cloud";
 import { discovery, type TopicCandidate } from "./discovery";
 import { calendar, type CalendarItem } from "./calendar";
@@ -14,15 +14,11 @@ import { useFactoryText } from "./text";
 import { useFactoryBoardText } from "./factoryBoardText";
 import { ErrorNote, Modal } from "./FactoryParts";
 import { SourceCardActions } from "./SourceCardActions";
-import { SmartEditBoard, SmartEditBoardError, useSmartEditBoardJobs } from "./SmartEditBoard.tsx";
-import { buildSmartEditBoard, type SmartEditBoardOptions } from "./smartEditBoard.ts";
 import "./iteration.css";
 
 export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSource }: { sources: Inspiration[]; onOpenSource: (source: Inspiration) => void; onChanged: () => void; children?: ReactNode; focusSource?: { id: string; sequence: number } }) {
   const tx = useIterationText(), common = useFactoryText(), board = useFactoryBoardText(), { state } = useFactory(), scope = useProfileScope();
   const boardRoot = useRef<HTMLElement>(null);
-  const [filter, setFilter] = useState<SmartEditBoardOptions["filter"]>("all");
-  const edits = useSmartEditBoardJobs(scope);
   const focusedCapture = useRef("");
   const dragging = useRef<{ key: string; scope: ProfileScope } | null>(null);
   const [inspected, setInspected] = useState<TopicBoardCard | null>(null);
@@ -42,27 +38,23 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
     const to = new Date(); to.setDate(to.getDate() + 60);
     return (await calendar.list(from.toISOString().slice(0, 10), to.toISOString().slice(0, 10), signal)).items;
   }, 0, "topic-board:calendar");
-  // Factory Works (including recordings), sources, candidates and calendar are the creator lane.
-  // Only independently owned engine cuts enter the edit lane; every project link still wins.
-  const factoryCards = buildTopicBoard({ projects: state.projects, scripts: state.scripts, sources, candidates: library.data ?? [], calendar: schedule.data ?? [] }, scope)
+  // Inspiration owns creator Works and saved sources only. Independent engine cuts stay in Smart edit.
+  const cards = buildTopicBoard({ projects: state.projects, scripts: state.scripts, sources, candidates: library.data ?? [], calendar: schedule.data ?? [] }, scope)
     .filter(card => !card.archived);
-  const cards = filter === "edit" ? [] : factoryCards;
-  const editCards = buildSmartEditBoard(edits.jobs, state.projects, scope, { filter, search: "", archived: false });
   useEffect(() => {
     if (!focusSource || !scopeIsCurrent(scope)) return;
     const token = JSON.stringify([scope.epoch, focusSource.id, focusSource.sequence]);
     if (focusedCapture.current === token) return;
-    const card = factoryCards.find(card => card.source?.id === focusSource.id || card.project?.reference?.inspirationId === focusSource.id);
+    const card = cards.find(card => card.source?.id === focusSource.id || card.project?.reference?.inspirationId === focusSource.id);
     if (!card) return;
-    if (filter === "edit") { setFilter("all"); return; }
     const nodes = boardRoot.current?.querySelectorAll<HTMLElement>("[data-topic-card]");
     const node = Array.from(nodes ?? []).find(node => node.dataset.topicCard === card?.key);
     if (!node) return;
     focusedCapture.current = token;
     node.scrollIntoView({ block: "nearest", behavior: "auto" });
     node.querySelector<HTMLButtonElement>("[data-action=open-topic-card]")?.focus({ preventScroll: true });
-    // A deliberate capture reveals its source once; later filter changes stay local.
-  }, [focusSource, scope, filter, factoryCards]);
+    // A deliberate capture reveals its source once, without fetching independent editing tasks.
+  }, [focusSource, scope, cards]);
   const open = (card: TopicBoardCard) => {
     if (!scopeIsCurrent(scope)) return;
     if (card.project) openProject(card.project.id, "inspiration");
@@ -92,10 +84,6 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
     finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
   };
   return <section ref={boardRoot} data-topic-board aria-label={common.projectsTitle}>
-    <div className="iteration-board-filter"><SegmentedControl value={filter} onChange={setFilter} label={board.filter}
-      options={[{ value: "all", label: tx.all }, { value: "avatar", label: tx.avatar }, { value: "edit", label: tx.smartEdit }]} /></div>
-    {filter !== "avatar" ? edits.error ? <SmartEditBoardError reload={edits.reload} />
-      : edits.loading ? <p className="iteration-status" role="status" data-smart-edit-board-loading>{common.loadingContent}</p> : null : null}
     <ErrorNote error={error || library.error || schedule.error} tx={common} />
     {library.error || schedule.error ? <Button size="sm" onClick={() => { void library.reload(); void schedule.reload(); }}>{tx.retry}</Button> : null}
     <div className="iteration-board">{(["todo", "doing", "done"] as BoardColumn[]).map(column => <section key={column} className="iteration-column" data-board-column={column}
@@ -108,8 +96,8 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
         if (!card) return;
         event.preventDefault(); void complete(card, true);
       }}>
-      <h2 className="iteration-column-heading">{tx[column]} <Badge>{cards.filter(c => c.column === column).length + editCards.filter(c => c.column === column).length}</Badge></h2>
-      {column === "todo" && filter !== "edit" ? children : null}
+      <h2 className="iteration-column-heading">{tx[column]} <Badge>{cards.filter(c => c.column === column).length}</Badge></h2>
+      {column === "todo" ? children : null}
       {cards.filter(c => c.column === column).map(card => {
         const title = card.title || common.untitled;
         const stageLabel = !card.project && card.source?.breakdownStatus ? tx[card.source.breakdownStatus] : board.stage(card.stage, card.stageStatus);
@@ -139,8 +127,7 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
           </div> : null}
         </article>;
       })}
-      {editCards.filter(card => card.column === column).map(card => <SmartEditBoard key={card.key} card={card} />)}
-      {!cards.some(c => c.column === column) && !editCards.some(c => c.column === column) ? <p className="iteration-status iteration-column-empty">{tx.empty}</p> : null}
+      {!cards.some(c => c.column === column) ? <p className="iteration-status iteration-column-empty">{tx.empty}</p> : null}
     </section>)}</div>
     {inspected?.candidate ? <Modal title={inspected.title} tx={common} onClose={() => setInspected(null)} footer={<><Button onClick={() => setInspected(null)}>{common.close}</Button><Button variant="primary" disabled={busy} onClick={() => void create(inspected)}>{board.create}</Button></>}>
       <ErrorNote error={error} tx={common} />

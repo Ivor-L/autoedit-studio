@@ -6,10 +6,10 @@ import { dirname, join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
-const root = repositoryRoot(), baseline = "535e1d6";
+const root = repositoryRoot(), baseline = "b1203cd";
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const scenarios = ["controls", "standalone", "partition", "ownership", "statuses", "bounded", "route", "poll", "402", "503", "timeout", "malformed", "json", "deadline", "poll-error", "late-profile", "late-owner", "unmount", "visual"];
-test("P2.12 public Factory type filter and independent edits: red/green, scopes, reads, route and full CSS CDP", { timeout: 180000 }, async t => {
+const scenarios = ["standalone", "creator-records", "ownership", "source-open", "402", "503", "timeout", "malformed", "json", "hold", "unmount", "smart-destination"];
+test("Inspiration keeps creator records separate from independent Smart edit tasks", { timeout: 180000 }, async t => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "factory-board-filter-"));
   const source = await readFile(join(root, "apps/desktop/test/factory-board-filter-fixture.tsx"), "utf8");
   const oldSources = new Map(["TopicBoard.tsx", "SmartEditBoard.tsx"].map(name => { const path = "apps/desktop/src/features/content-factory/" + name; return [path, execFileSync("git", ["show", baseline + ":" + path], { cwd: root, encoding: "utf8" })]; }));
@@ -37,31 +37,7 @@ app.whenReady().then(async()=>{
  try{
   await win.loadFile(path.join(__dirname,candidate,"index.html"));await run('new Promise((resolve,reject)=>{const end=performance.now()+7000;const ready=()=>window.factoryFilterProbe?resolve():performance.now()>end?reject(Error("Fixture missing")):setTimeout(ready,10);ready()})');
   let result;
-  if(scenario==="visual"){
-   win.webContents.debugger.attach("1.3");const cdp=(method,params)=>win.webContents.debugger.sendCommand(method,params),geometry=[];
-   await cdp("Runtime.enable");win.webContents.debugger.on("message",(_e,method,params)=>{if(method==="Runtime.exceptionThrown")errors.push(JSON.stringify(params.exceptionDetails));});
-   for(const language of ["en","zh-CN"])for(const theme of ["light","dark"])for(const width of [1280,390]){
-    await cdp("Emulation.setDeviceMetricsOverride",{width,height:1000,deviceScaleFactor:1,mobile:width===390});await cdp("Emulation.setTouchEmulationEnabled",{enabled:width===390});
-    await run('document.documentElement.dataset.theme='+JSON.stringify(theme));await run('window.factoryFilterVisual('+JSON.stringify(language)+')');
-    for(const index of [1,2,0]){
-     const label=language+"-"+theme+"-"+width+"-"+index;
-     await run('window.factoryFilterGeometry('+index+')');await run('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-     const p=await run('window.factoryFilterGeometry('+index+')');
-     if(p.width>width||p.rect.x<0||p.rect.right>width||p.rect.y<46||p.rect.bottom>1000||p.rect.height<28||p.rect.width<28||!p.hit||p.bounds.some(b=>b.x<0||b.right>width||b.overflow))throw Error("Filter/card clipping or hit target "+label+" "+JSON.stringify(p));
-     const expected=language==="en"?["All","Avatar","Smart edit"]:["全部","数字人","智能剪辑"];if(p.label!==expected[index])throw Error("Localized filter "+label);
-     await cdp("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...p.target});await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...p.target});
-     await run('window.factoryFilterAfter('+index+')');const after=await run('window.factoryFilterGeometry('+index+')');geometry.push({label,...after});
-     const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(output,label+".png"),Buffer.from(shot.data,"base64"));
-    }
-   }
-   await run('document.querySelectorAll("[data-topic-board] [role=radio]")[1].focus()');
-   await cdp("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,text:"\\r"});await cdp("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});await run('window.factoryFilterAfter(1)');
-   await run('document.querySelectorAll("[data-topic-board] [role=radio]")[2].focus()');
-   await cdp("Input.dispatchKeyEvent",{type:"keyDown",key:" ",code:"Space",windowsVirtualKeyCode:32,text:" "});await cdp("Input.dispatchKeyEvent",{type:"keyUp",key:" ",code:"Space",windowsVirtualKeyCode:32});await run('window.factoryFilterAfter(2)');
-   const cut=await run('window.factoryFilterCutTarget()');await cdp("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...cut});await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...cut});await run('window.factoryFilterCutOpened()');
-   fs.writeFileSync(path.join(output,"geometry.json"),JSON.stringify(geometry,null,2));
-   const images=fs.readdirSync(output).filter(name=>name.endsWith(".png")).sort();fs.writeFileSync(path.join(output,"index.html"),'<!doctype html><meta charset="utf-8"><title>P2.12 offline CDP evidence</title><style>body{font:14px system-ui;background:#202124;color:white}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}figure{margin:0}img{max-width:100%;border:1px solid #777}a{color:inherit}</style><h1>P2.12: en/zh · light/dark · 1280/390 · actual filter clicks</h1><main>'+images.map(name=>'<figure><figcaption>'+name+'</figcaption><a href="'+name+'"><img loading="lazy" src="'+name+'"></a></figure>').join('')+'</main>');result={scenario,variants:geometry.length,keyboard:true};
-  }else result=await run('window.factoryFilterProbe('+JSON.stringify(scenario)+')');
+  result=await run('window.factoryFilterProbe('+JSON.stringify(scenario)+')');
   if(errors.length||network.length)throw Error(JSON.stringify({errors,network}));
   fs.writeFileSync(path.join(output,"result.json"),JSON.stringify({...result,errors,network},null,2));console.log("FACTORY_FILTER_PROBE "+JSON.stringify(result));app.exit(0);
  }catch(e){fs.writeFileSync(path.join(output,"failure.json"),JSON.stringify({message:e.message,errors,network},null,2));console.error(e.stack||e);app.exit(1);}
@@ -75,15 +51,15 @@ app.whenReady().then(async()=>{
     try { code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); }); } finally { clearTimeout(timer); }
     await writeFile(join(outputDir, "process.log"), output); return { code, output, outputDir };
   };
-  for (const scenario of ["controls", "standalone"]) await t.test("535e1d6 behavioral red: " + scenario, async () => {
-    const r = await run("baseline", scenario); assert.notEqual(r.code, 0);
-    assert.match(r.output, scenario === "controls" ? /P2\.12: missing All \/ Avatar \/ Smart edit filter/ : /P2\.12: standalone jobs missing from production board/, r.output);
+  await t.test("old-code red: independent editing tasks leak into Inspiration", async () => {
+    const r = await run("baseline", "standalone"); assert.notEqual(r.code, 0);
+    assert.match(r.output, /independent Smart edit task leaked into Inspiration|retired type filter returned to Inspiration/, r.output);
     const failure = JSON.parse(await readFile(join(r.outputDir, "failure.json"), "utf8")); assert.deepEqual(failure.errors, []); assert.deepEqual(failure.network, []);
   });
-  for (const scenario of scenarios) await t.test(scenario, async () => {
+  const selected = process.env.NEXCUT_TEST_SCENARIOS?.split(",");
+  for (const scenario of scenarios.filter(value => !selected || selected.includes(value))) await t.test(scenario, async () => {
     const r = await run("current", scenario); assert.equal(r.code, 0, r.output.slice(-10000));
     const data = JSON.parse(await readFile(join(r.outputDir, "result.json"), "utf8")); assert.deepEqual(data.errors, []); assert.deepEqual(data.network, []);
-    if (scenario === "visual") assert.equal(data.variants, 24);
   });
   console.log("P2.12 old overlays, logs and CDP gallery: " + temp);
 });

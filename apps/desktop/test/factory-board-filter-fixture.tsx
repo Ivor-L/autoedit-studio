@@ -59,6 +59,7 @@ window.fetch = (async (input, init = {}) => {
   if (path === "/profiles") return response({ profiles: [profile("default"), profile("other")], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 });
   const scoped = url.searchParams.get("profileId") === "default" && owner === "owner";
   if (path === "/inspirations") return response({ items: scoped ? [{ id: "source", title: "Saved source", body: "Actual evidence", sourceType: "text", profileId: "default", accountId: "owner" }, { id: "hidden-source", title: "Other source", body: "Foreign", profileId: "other" }] : [], nextCursor: null });
+  if (path === "/inspirations/source") return response({ inspiration: { id: "source", title: "Saved source", body: "Actual evidence", sourceType: "text", profileId: "default", accountId: "owner" } });
   if (path === "/topics/library") return response({ items: scoped ? [{ id: "candidate", brief, feedback: "saved" }] : [], nextCursor: null });
   if (path === "/calendar") return response({ items: scoped ? [{ id: "calendar", title: "Calendar topic", date: "2026-12-01", status: "planned", notes: "Evidence" }] : [], workerAvailable: false });
   unexpected.push(method + " " + path); throw Error("Unexpected cloud endpoint " + path);
@@ -96,110 +97,60 @@ let initial = "", visible = true;
 const stable = () => JSON.stringify({ projects: currentFactory().projects, scripts: currentFactory().scripts });
 function App() {
   const page = useAppStore(state => state.page);
-  return <I18nextProvider i18n={i18n}><main className="main-pane" style={{ "--ds-main-pane-min-width": "0px" } as React.CSSProperties}><div className="main-titlebar">NexCut · Offline filter verification</div><div className="route-surface route-page">{visible ? page === "edit" ? <EditPage /> : <ContentFactoryPage page="inspiration" /> : null}</div></main></I18nextProvider>;
+  return <I18nextProvider i18n={i18n}><main className="main-pane" style={{ "--ds-main-pane-min-width": "0px" } as React.CSSProperties}><div className="main-titlebar">NexCut · Library isolation verification</div><div className="route-surface route-page">{visible ? page === "edit" ? <EditPage /> : <ContentFactoryPage page="inspiration" /> : null}</div></main></I18nextProvider>;
 }
 const render = () => root.render(<App />);
-const edits = () => [...document.querySelectorAll<HTMLElement>("[data-smart-edit-card]")].map(node => node.dataset.smartEditCard).join();
-const factoryCards = () => document.querySelectorAll("[data-topic-card]").length;
-const filters = () => [...document.querySelectorAll<HTMLButtonElement>('[data-topic-board] [role="radio"]')];
+const edits = () => document.querySelectorAll('[data-smart-edit-card]').length;
+const cards = () => [...document.querySelectorAll<HTMLElement>('[data-topic-card]')].map(n => n.dataset.topicCard);
 const reads = () => requests.filter(r => r.path === "/api/jobs").length;
 const counts = () => [...document.querySelectorAll(".iteration-column-heading .badge")].map(n => Number(n.textContent));
-const expectCounts = (expected: number[]) => check(JSON.stringify(counts()) === JSON.stringify(expected), "filtered column counts " + JSON.stringify(counts()));
-const choose = async (index: number) => { check(filters().length === 3, "missing All / Avatar / Smart edit filter"); filters()[index].click(); await frame(); check(filters()[index].getAttribute("aria-checked") === "true", "selected filter state"); };
-const boardReady = async () => { await wait(() => factoryCards() === 5, "factory source/candidate/calendar/Work data"); };
-const readyEdits = async () => { await wait(() => edits() === "queued,failed,done,tagged", "standalone jobs integrated into production board"); };
+const expectCounts = (expected: number[]) => check(JSON.stringify(counts()) === JSON.stringify(expected), "creator-only column counts " + JSON.stringify(counts()));
 const mount = async (readMode = "ok") => {
   visible = false; render(); await frame(); timers.clear(); clearPolledCache(); clearCreatorRoute();
   mode = readMode; owner = "owner"; release = undefined; returned = false;
   setProfileScope("owner", "default", "default"); resetFactoryForTests(documentData); initial = stable();
   useAppStore.setState({ page: "inspiration", navStack: [{ page: "inspiration" }], navIndex: 0 });
-  visible = true; render(); await boardReady();
+  visible = true; render(); await wait(() => cards().length === 5, "factory source/candidate/calendar/Work data");
 };
 const invariant = () => {
-  check(stable() === initial && !saves && !prompts, "filter/inspect never mutates Works or submits models");
+  check(stable() === initial && !saves && !prompts, "library inspection never mutates Works or submits models");
   check(!unexpected.length && requests.every(r => r.method === "GET"), "only legitimate reads " + unexpected.join());
   check(!creatorNotices("owner").length && !creatorNotices("foreign").length, "no notice creation");
 };
+const isolated = () => {
+  check(edits() === 0, "independent Smart edit task leaked into Inspiration");
+  check(!document.querySelector('[data-topic-board] .iteration-board-filter,[data-topic-board] [role=radio]'), "retired type filter returned to Inspiration");
+  check(reads() === 0, "Inspiration must not fetch independent Smart edit tasks");
+  check(!document.querySelector('[data-smart-edit-board-error],[data-smart-edit-board-loading]'), "editing transport state must not occupy Inspiration");
+};
 async function probe(scenario: string) {
-  await mount();
-  if (scenario === "controls") {
-    check(filters().length === 3, "missing All / Avatar / Smart edit filter");
-    check(filters().map(n => n.textContent).join() === "All,Avatar,Smart edit" && filters()[0].getAttribute("aria-checked") === "true", "localized default All");
-  } else if (scenario === "standalone") {
-    // Wait only for independent factory reads; old code has no edit reader and must fail behaviorally.
-    await frame(); check(edits() === "queued,failed,done,tagged", "standalone jobs missing from production board");
-  } else if (scenario === "partition") {
-    await readyEdits(); expectCounts([4, 2, 3]);
-    check(document.querySelector('[data-board-column="doing"] [data-smart-edit-card="failed"]')?.textContent?.includes("Failed"), "failed stays inspectable in Doing");
-    await choose(1); check(factoryCards() === 5 && !edits(), "Avatar keeps all creator records including recorded Work"); expectCounts([4, 0, 1]);
-    await choose(2); check(factoryCards() === 0 && edits() === "queued,failed,done,tagged", "Smart edit includes only proven independent edits"); expectCounts([0, 2, 2]);
-    await choose(0); check(factoryCards() === 5 && edits().split(",").length === 4 && document.querySelectorAll(".iteration-board").length === 1, "All is one deduplicated union"); expectCounts([4, 2, 3]);
-    const before = reads(); await choose(1); await choose(2); await choose(0); check(reads() === before, "filter clicks cause no network admission or refresh");
+  if (["402", "503", "timeout", "malformed", "json", "hold"].includes(scenario)) await mount(scenario); else await mount();
+  if (scenario === "standalone" || scenario === "controls") { isolated(); expectCounts([4,0,1]); }
+  else if (scenario === "creator-records") {
+    isolated(); expectCounts([4,0,1]);
+    for (const key of ['project:todo','project:recorded','inspiration:source','recommendation:candidate','calendar:calendar']) check(cards().includes(key), "creator entry retained " + key);
+    for (const key of ['project:archived','project:foreign','project:other']) check(!cards().includes(key), "scope/archive hidden " + key);
+    check(document.querySelector('[data-board-column=done] [data-topic-card="project:recorded"]'), "a real Factory Work keeps its finished linked edit");
   } else if (scenario === "ownership") {
-    await readyEdits();
-    const stale = document.querySelector<HTMLButtonElement>('[data-smart-edit-card="done"] button')!;
-    setProfileScope("owner", "other", "default"); stale.click(); check(useAppStore.getState().page === "inspiration", "stale scope click blocked");
-    await wait(() => edits() === "other-profile", "tagged nondefault only; all links still win"); check(!document.querySelector('[data-smart-edit-card="profile-linked"]'), "other-profile link never duplicated");
-    owner = "foreign"; setProfileScope(owner, "default", "default"); await wait(() => edits() === "foreign", "actual foreign owner only");
-    owner = "owner"; setProfileScope(owner, "default", "default"); await readyEdits();
-    for (const id of ["unknown", "foreign", "bad-profile", "bad-status", "linked", "archived-linked", "profile-linked", "account-linked"]) check(!document.querySelector('[data-smart-edit-card="' + id + '"]'), "unsafe/deduplicated job hidden " + id);
-  } else if (scenario === "statuses") {
-    for (const status of ["review", "planned", "draft", "running"]) jobs.push(job("status-" + status, status));
-    await mount(); await wait(() => edits().split(",").length === 8, "all valid status cards"); expectCounts([4, 6, 3]);
-    for (const status of ["review", "planned", "draft", "running"]) check(document.querySelector('[data-board-column="doing"] [data-smart-edit-card="status-' + status + '"]'), "non-done status stays Doing " + status);
-  } else if (scenario === "bounded") {
-    jobs.splice(0, jobs.length, ...Array.from({ length: 600 }, (_, index) => job("bounded-" + index)));
-    await mount(); await wait(() => edits().split(",").length === 500, "bounded public projection"); expectCounts([4, 0, 501]);
-    await choose(2); expectCounts([0, 0, 500]); check(!document.querySelector('[data-smart-edit-card="bounded-500"]'), "never exceeds 500 input jobs");
-  } else if (scenario === "route") {
-    await readyEdits(); await choose(2); document.querySelector<HTMLButtonElement>('[data-smart-edit-card="done"] button')!.click();
-    await wait(() => useAppStore.getState().page === "edit" && requests.some(r => r.path === "/api/jobs/done") && document.querySelector("h1")?.textContent?.startsWith("Existing cut done"), "real existing Smart edit detail route");
-    check(requests.filter(r => /^\/api\/jobs\//.test(r.path)).every(r => r.path === "/api/jobs/done"), "exact job detail not another task");
-  } else if (scenario === "poll") {
-    await readyEdits(); jobs[0].status = "done"; await step(4000);
-    await wait(() => document.querySelector('[data-board-column="done"] [data-smart-edit-card="queued"]'), "active read moves job to Done"); expectCounts([4, 1, 4]);
-    const before = reads(); await step(30000); check(reads() === before, "terminal-only response stops polling including failed jobs");
-  } else if (["402", "503", "timeout", "malformed", "json", "deadline"].includes(scenario)) {
-    await mount(scenario === "deadline" ? "hold" : scenario);
-    if (scenario === "deadline") { await wait(() => release, "held request"); check(document.querySelector('[data-smart-edit-board-loading]') && factoryCards() === 5, "loading never hides available Factory data"); await step(15000); }
-    await wait(() => document.querySelector('[data-smart-edit-board-error]'), "read failure shown"); check(factoryCards() === 5, "failed read preserves available Factory data");
-    await choose(2); expectCounts([0, 0, 0]); check(document.querySelector('[data-smart-edit-board-error]'), "failure/retry visible inside edit filter");
-    const before = reads(); await step(300000); check(reads() === before, "failed reads stop automatic polling");
-    if (release) { release(); await wait(() => returned, "late deadline response"); check(!edits(), "late timed-out response not applied"); }
-    mode = "ok"; document.querySelector<HTMLButtonElement>('[data-smart-edit-board-error] button')!.click(); await readyEdits();
-    check(reads() === before + 1 && factoryCards() === 0, "only explicit GET retry, retained edit selection"); expectCounts([0, 2, 2]);
-  } else if (scenario === "poll-error") {
-    await readyEdits(); mode = "503"; await step(4000); await wait(() => document.querySelector('[data-smart-edit-board-error]'), "active poll fails visibly");
-    const before = reads(); await step(300000); check(reads() === before && factoryCards() === 5, "poll error stops without hiding creator data");
-  } else if (scenario === "late-profile" || scenario === "late-owner") {
-    await mount("hold"); await wait(() => release, "held old owner read"); const resolve = release!; mode = "ok";
-    if (scenario === "late-profile") setProfileScope("owner", "other", "default"); else { owner = "foreign"; setProfileScope(owner, "default", "default"); }
-    const expected = scenario === "late-profile" ? "other-profile" : "foreign";
-    await wait(() => edits() === expected, "new scoped response"); resolve(); await wait(() => returned, "old owner response released"); check(edits() === expected, "late old owner result discarded");
+    isolated(); setProfileScope("owner", "other", "default");
+    await wait(() => cards().length === 1 && cards()[0] === 'project:other', "profile-specific Factory data"); isolated();
+    owner = "foreign"; setProfileScope(owner, "default", "default");
+    await wait(() => cards().length === 1 && cards()[0] === 'project:foreign', "account-specific Factory data"); isolated();
+  } else if (scenario === "source-open") {
+    isolated(); document.querySelector<HTMLButtonElement>('[data-topic-card="inspiration:source"] [data-action=open-topic-card]')!.click();
+    await wait(() => document.querySelector('[data-idea-detail=source]'), "saved source opens through its actual card"); isolated();
+    document.querySelector<HTMLButtonElement>('[data-action=idea-back]')!.click();
+    await wait(() => cards().length === 5, "source returns to creator-only board"); isolated();
   } else if (scenario === "unmount") {
-    await mount("hold"); await wait(() => release, "held unmount request"); const resolve = release!; visible = false; render(); await frame();
-    const before = reads(); resolve(); await wait(() => returned, "unmounted reply returns"); await step(300000); check(!edits() && reads() === before, "unmount cancels reads/timers and discards late data");
-    await mount(); await readyEdits(); const stale = document.querySelector<HTMLButtonElement>('[data-smart-edit-card="done"] button')!; visible = false; render(); await frame(); stale.click(); check(useAppStore.getState().page === "inspiration", "unmounted card cannot navigate");
+    isolated(); const before = requests.length; visible = false; render(); await frame(); await step(300000);
+    check(!cards().length && !edits() && reads() === 0 && requests.length === before, "unmount cannot leave a background Smart edit reader");
+  } else if (["402", "503", "timeout", "malformed", "json", "hold"].includes(scenario)) {
+    isolated(); await step(300000); isolated(); expectCounts([4,0,1]);
+  } else if (scenario === "smart-destination") {
+    isolated(); useAppStore.getState().setPage("edit");
+    await wait(() => reads() > 0 && document.querySelector('.autoedit-edit-route'), "independent Smart edit destination reads its own jobs");
+    check(!document.querySelector('[data-topic-board]'), "Smart edit destination remains separate from Inspiration");
   }
-  invariant(); return { scenario, counts: counts(), requests, saves, prompts, notices: creatorNotices("owner").length };
+  invariant(); return { scenario, counts: counts(), cards: cards(), editCards: edits(), requests, saves, prompts };
 }
-function geometry(index: number) {
-  const node = filters()[index]; check(node, "filter exists"); node.scrollIntoView({ block: "center" });
-  const r = node.getBoundingClientRect(), target = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  const bounds = [...document.querySelectorAll<HTMLElement>("[data-topic-card],[data-smart-edit-card]")].map(n => { const b = n.getBoundingClientRect(); return { x: b.x, right: b.right, overflow: n.scrollWidth > n.clientWidth }; });
-  return { target, label: node.textContent, rect: r.toJSON(), hit: document.elementFromPoint(target.x, target.y) === node, bounds, width: document.documentElement.scrollWidth, selected: filters().findIndex(n => n.getAttribute("aria-checked") === "true"), counts: counts(), factory: factoryCards(), edits: edits() };
-}
-Object.assign(window, { factoryFilterProbe: probe, factoryFilterGeometry: geometry,
-  async factoryFilterVisual(language: string) { await i18n.changeLanguage(language); await mount(); await readyEdits(); await frame(); },
-  async factoryFilterCutTarget() {
-    const node = document.querySelector<HTMLButtonElement>('[data-smart-edit-card="done"] button')!;
-    check(node, "existing cut target"); node.scrollIntoView({ block: "center" }); await frame();
-    const r = node.getBoundingClientRect(), target = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    check(r.left >= 0 && r.right <= innerWidth && r.top >= 46 && r.bottom <= innerHeight && r.height >= 44 && node.contains(document.elementFromPoint(target.x, target.y)), "cut bounds, clipping and hit area");
-    return target;
-  },
-  async factoryFilterCutOpened() {
-    await wait(() => useAppStore.getState().page === "edit" && requests.some(r => r.path === "/api/jobs/done") && document.querySelector("h1")?.textContent?.startsWith("Existing cut done"), "coordinate cut opens exact existing detail"); invariant();
-  },
-  async factoryFilterAfter(index: number) { await frame(); check(filters()[index].getAttribute("aria-checked") === "true", "coordinate or keyboard selects filter"); const expected = index === 0 ? [4, 2, 3] : index === 1 ? [4, 0, 1] : [0, 2, 2]; expectCounts(expected); invariant(); },
-});
+Object.assign(window, { factoryFilterProbe: probe });

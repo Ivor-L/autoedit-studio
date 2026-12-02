@@ -90,15 +90,12 @@ async function probe(scenario: string) {
     check(button("failed", "retry-source") && button("no_content", "supplement-source"), "explicit retry/supplement");
   } else if (scenario === "capture-filter" || scenario === "new-filter") {
     await render(scenario === "capture-filter" ? [source("new", "fetching")] : []);
-    await click(document.querySelectorAll<HTMLButtonElement>('[data-topic-board] [role="radio"]')[2]);
-    check(cards().length === 0, "Smart edit hides creator sources");
+    check(!document.querySelector('[data-topic-board] [role="radio"]'), "independent editing type filter stays absent");
     const before = mutations().length; await add();
-    await wait(() => !!card("new"), "explicit link capture reveals source through type filter");
-    check(document.querySelectorAll('[data-topic-board] [role="radio"]')[0]?.getAttribute("aria-checked") === "true", "capture resets type to All");
+    await wait(() => !!card("new"), "explicit link capture reveals authoritative source directly");
     check(mutations().length === before + (scenario === "capture-filter" ? 0 : 1), "capture retains authoritative admission count");
-    check(document.activeElement?.closest("[data-topic-card]") === card("new"), "captured source focused after filter reset");
-    await click(document.querySelectorAll<HTMLButtonElement>('[data-topic-board] [role="radio"]')[2]);
-    check(!card("new") && document.querySelectorAll('[data-topic-board] [role="radio"]')[2]?.getAttribute("aria-checked") === "true", "handled capture cannot override later manual filter");
+    check(document.activeElement?.closest("[data-topic-card]") === card("new"), "captured source focused without restoring type filters");
+    check(!document.querySelector('[data-smart-edit-card]') && !document.querySelector('[data-topic-board] [role="radio"]'), "capture never mixes independent editing tasks back into Inspiration");
   } else if (scenario === "capture") {
     await render([]); await add(); await wait(() => !!card("new"), "link immediately inserts authoritative source");
     check(!document.querySelector("[data-link-job]"), "no duplicate pending job card");

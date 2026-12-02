@@ -111,7 +111,7 @@ function layout() {
   if (dr.bottom > innerHeight + 1 || sr.height < 200 || (sr.bottom > dr.top + 1 && reserved < dr.height + 20)) violations.push("footer lacks reserved content space");
   if (scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1) for (const node of document.querySelectorAll("[data-topic-card]")) if (node.getBoundingClientRect().bottom > dr.top) violations.push("last card hidden under footer");
   if (document.querySelector('.iteration-board-controls, [data-local-video-intake], input[type="file"], [data-topic-board] input, [data-topic-board] [role="group"]')) violations.push("removed UI returned");
-  if (document.querySelectorAll("[data-smart-edit-card]").length !== (empty ? 0 : 1)) violations.push("owned standalone edit integration");
+  if (document.querySelector('[data-smart-edit-card],.iteration-board-filter') || requests.some(request => request.path === "/api/jobs")) violations.push("independent editing tasks or controls leaked into Inspiration");
   for (const key of ["project:archived", "project:foreign", "project:other-profile", "inspiration:linked-source", "recommendation:linked", "calendar:linked-calendar"]) if (card(key)) violations.push("scope/dedup: " + key);
   for (const node of document.querySelectorAll<HTMLElement>("[data-topic-card]")) {
     const r = node.getBoundingClientRect();

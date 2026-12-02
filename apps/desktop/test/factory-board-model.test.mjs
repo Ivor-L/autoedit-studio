@@ -100,8 +100,7 @@ test("Factory renders localized stages, separate accessible card actions and saf
       assert.match(html, /draggable="true"/, "Owned project cards can be dragged");
       assert.equal((html.match(/iteration-topic-meta[^>]*><span class="badge/g) ?? []).length, 1, "Stage badge, no type badge");
       assert.doesNotMatch(html, /Archive|Restore|归档|恢复/);
-      assert.equal((html.match(/role="radio"/g) ?? []).length, 3, "P2.12 type filter uses shared accessible segments");
-      assert.match(html, /Smart edit|智能剪辑/);
+      assert.doesNotMatch(html, /role="radio"|iteration-board-filter|data-smart-edit-card/, "Inspiration never mixes the independent editing lane");
       if (extra.manualStatus === "done") assert.match(html, /data-action="move-back-topic"/);
       else if (extra.editStatus !== "done" && !extra.publishRecords) assert.match(html, /data-action="complete-topic"/);
       assert.match(html, /<article [^>]*data-topic-card="project:work"/);
