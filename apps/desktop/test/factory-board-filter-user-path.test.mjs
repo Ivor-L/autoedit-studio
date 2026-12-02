@@ -8,7 +8,7 @@ import test from "node:test";
 import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot.mjs";
 const root = repositoryRoot(), baseline = "b1203cd";
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const scenarios = ["standalone", "creator-records", "ownership", "source-open", "402", "503", "timeout", "malformed", "json", "hold", "unmount", "smart-destination"];
+const scenarios = ["automatic-state", "standalone", "creator-records", "ownership", "source-open", "402", "503", "timeout", "malformed", "json", "hold", "unmount", "smart-destination"];
 test("Inspiration keeps creator records separate from independent Smart edit tasks", { timeout: 180000 }, async t => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "factory-board-filter-"));
   const source = await readFile(join(root, "apps/desktop/test/factory-board-filter-fixture.tsx"), "utf8");

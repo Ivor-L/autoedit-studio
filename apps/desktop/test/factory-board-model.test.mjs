@@ -9,11 +9,11 @@ const script = { id: "draft", title: "Our draft", body: "Actual owned script", u
 const recording = { upload: "recording", name: "Own video", accountId: "owner" };
 const publication = { id: "published", platform: "douyin", publishedAt: "2026-12-01" };
 
-test("Factory derives completion from finished editing or explicit manual completion", async t => {
+test("Factory derives completion from actual work state, not legacy manual flags", async t => {
   const f = await contentFactorySsr(t), { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
   const cases = [
     [{ topic: "", title: "" }, [], "topic", "idle", "todo"],
-    [{ activeStage: "publish", manualStatus: "done" }, [], "completed", "done", "done"],
+    [{ activeStage: "publish", manualStatus: "done" }, [], "script", "idle", "todo"],
     [{ writeRequest: { id: "write", status: "running" } }, [], "script", "running", "doing"],
     [{ writeRequest: { id: "write", status: "waiting", question: "Clarify" } }, [], "topic", "waiting", "doing"],
     [{ activeStage: "topic" }, [script], "presenter", "idle", "doing"],
@@ -41,6 +41,8 @@ test("Factory exposes actual failed production stages and running cover, without
   const f = await contentFactorySsr(t), { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
   const cases = [
     [{ steps: [{ stage: "topic", status: "failed" }] }, "topic"],
+    [{ manualStatus: "done", presenterStatus: "failed" }, "presenter"],
+    [{ manualStatus: "done", editStatus: "failed" }, "edit"],
     [{ writeRequest: { id: "write", status: "failed" } }, "script"],
     [{ presenterStatus: "failed" }, "presenter"],
     [{ presenterStatus: "cancelled" }, "presenter"],
@@ -62,7 +64,7 @@ test("Factory preserves origin/profile dedup, archived records and distinct brea
   const input = { projects: [project({ inspirationId: "source", recommendationId: "rec", calendarEntryId: "cal", archived: true, manualStatus: "done" }), project({ id: "duplicate", recommendationId: "rec" }), project({ id: "other-profile", profileId: "other" }), project({ id: "foreign", accountId: "foreign" }), project({ id: "legacy", accountId: undefined, profileId: undefined }), project({ id: "angle-1", origin: { kind: "breakdown", id: "source:1" }, inspirationId: "source" }), project({ id: "angle-2", origin: { kind: "breakdown", id: "source:2" }, inspirationId: "source" })], scripts: [], sources: [{ id: "source", title: "Source", body: "Evidence", profileId: "default" }, { id: "foreign-source", body: "Private", profileId: "other" }], candidates: [{ id: "rec", feedback: "saved", brief: { title: "Same origin" } }], calendar: [{ id: "cal", title: "Calendar", notes: "", status: "planned" }, { id: "linked", projectId: "work" }] };
   const original = JSON.stringify(input), cards = buildTopicBoard(input, scope);
   assert.deepEqual(cards.map(c => c.id), ["work", "legacy", "angle-1", "angle-2"]);
-  assert.equal(cards[0].archived, true); assert.equal(cards[0].column, "done");
+  assert.equal(cards[0].archived, true); assert.equal(cards[0].column, "todo", "Legacy manual flags do not override real unfinished work");
   assert.equal(JSON.stringify(input), original);
   assert.deepEqual(buildTopicBoard(input, { ...scope, profileId: "other" }).map(c => c.id), ["other-profile", "rec", "foreign-source", "cal"]);
   assert.deepEqual(buildTopicBoard(input, { ...scope, accountId: null }), []);
@@ -80,11 +82,11 @@ test("Factory labels source preparation and calendar production, never as a fini
 });
 
 
-test("Factory renders localized stages, separate accessible card actions and safe project dragging", async t => {
+test("Factory cards show automatic stages without manual completion controls", async t => {
   const f = await contentFactorySsr(t); await f.setupProfile();
   const { TopicBoard } = await f.load("/src/features/content-factory/TopicBoard.tsx");
   const cases = [
-    [{ manualStatus: "done", activeStage: "publish" }, [], "Completed", "已完成"],
+    [{ manualStatus: "done", activeStage: "publish" }, [], "Awaiting script", "待生产文案"],
     [{ writeRequest: { id: "write", status: "running" } }, [], "Writing", "文案创作中"],
     [{ presenterStatus: "done", editStatus: "failed" }, [script], "Editing failed", "剪辑失败"],
     [{ recordedVideo: recording, editStatus: "done" }, [script], "Completed", "已完成"],
@@ -97,12 +99,10 @@ test("Factory renders localized stages, separate accessible card actions and saf
       const html = f.render(createElement(TopicBoard, { sources: [], onOpenSource: () => {}, onChanged: () => {} }), language);
       assert.ok(html.includes(label), `${language}: ${label}`);
       assert.match(html, /data-action="open-topic-card"/, "Native main action remains keyboard accessible");
-      assert.match(html, /draggable="true"/, "Owned project cards can be dragged");
+      assert.doesNotMatch(html, /draggable="true"|data-action="(?:complete-topic|move-back-topic)"/, "Cards cannot override automatic completion by button or drag");
       assert.equal((html.match(/iteration-topic-meta[^>]*><span class="badge/g) ?? []).length, 1, "Stage badge, no type badge");
       assert.doesNotMatch(html, /Archive|Restore|归档|恢复/);
       assert.doesNotMatch(html, /role="radio"|iteration-board-filter|data-smart-edit-card/, "Inspiration never mixes the independent editing lane");
-      if (extra.manualStatus === "done") assert.match(html, /data-action="move-back-topic"/);
-      else if (extra.editStatus !== "done" && !extra.publishRecords) assert.match(html, /data-action="complete-topic"/);
       assert.match(html, /<article [^>]*data-topic-card="project:work"/);
       assert.match(html, /<button [^>]*aria-label=/);
     }
@@ -128,7 +128,7 @@ test("P1.5 renamed topic retains derived topic completion and finished edit", as
 });
 
 
-test("P1.5 manual completion survives persistence; moving back preserves a finished edit timestamp", async t => {
+test("legacy manual metadata survives persistence without deciding the board column", async t => {
   const f = await contentFactorySsr(t); await f.setupProfile();
   const { setTopicProjectState } = await f.load("/src/features/content-factory/flows.ts");
   const { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
@@ -137,7 +137,7 @@ test("P1.5 manual completion survives persistence; moving back preserves a finis
   const complete = f.store.normalizeFactory(JSON.parse(JSON.stringify(f.store.currentFactory())));
   assert.equal(complete.projects[0].manualStatus, "done");
   assert.ok(Number.isFinite(Date.parse(complete.projects[0].completedAt)));
-  assert.equal(buildTopicBoard({ ...complete, sources: [] }, scope)[0].column, "done");
+  assert.equal(buildTopicBoard({ ...complete, sources: [] }, scope)[0].column, "doing", "Stored manual metadata never marks unfinished work complete");
   f.store.resetFactoryForTests(complete);
   await setTopicProjectState("work", { manualStatus: undefined });
   assert.equal(f.store.currentFactory().projects[0].completedAt, undefined);

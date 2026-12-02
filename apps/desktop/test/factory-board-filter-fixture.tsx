@@ -9,7 +9,7 @@ import { ContentFactoryPage } from "../src/features/content-factory/ContentFacto
 import { EditPage } from "../src/features/autoedit/AutoeditPages";
 import { api } from "../src/lib/api";
 import { useAppStore } from "../src/stores/app-store";
-import { currentFactory, ensureFactoryLoaded, resetFactoryForTests } from "../src/features/content-factory/store";
+import { currentFactory, ensureFactoryLoaded, patchProject, resetFactoryForTests } from "../src/features/content-factory/store";
 import { baselineProfile } from "../src/features/content-factory/profiles";
 import { loadProfiles } from "../src/features/content-factory/profileStore";
 import { setProfileScope } from "../src/features/content-factory/profileScope";
@@ -125,7 +125,26 @@ const isolated = () => {
 };
 async function probe(scenario: string) {
   if (["402", "503", "timeout", "malformed", "json", "hold"].includes(scenario)) await mount(scenario); else await mount();
-  if (scenario === "standalone" || scenario === "controls") { isolated(); expectCounts([4,0,1]); }
+  if (scenario === "automatic-state") {
+    isolated();
+    check(!document.querySelector('[data-action="complete-topic"],[data-action="move-back-topic"],[data-topic-card][draggable="true"]'), "manual completion control returned to Factory cards");
+    const before = stable(), node = document.querySelector<HTMLElement>('[data-topic-card="project:todo"]')!, transfer = new DataTransfer();
+    transfer.setData("application/x-nexcut-topic", "project:todo");
+    node.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    document.querySelector('[data-board-column=done]')!.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    await frame(); check(stable() === before && !saves, "dragging cannot change task state or persist manual completion");
+    for (const [patch, column, status] of [
+      [{ manualStatus: "done", presenterStatus: "processing" }, "doing", "running"],
+      [{ presenterStatus: "failed" }, "doing", "failed"],
+      [{ presenterStatus: "completed", editStatus: "running" }, "doing", "running"],
+      [{ editStatus: "completed" }, "done", "done"],
+    ] as const) {
+      patchProject("todo", patch);
+      await wait(() => { const c = document.querySelector('[data-topic-card="project:todo"]'); return c?.closest('[data-board-column]')?.getAttribute('data-board-column') === column && c.querySelector('[data-stage-status="' + status + '"]'); }, "automatic job state " + column + ":" + status);
+    }
+    check(currentFactory().projects.find(p => p.id === "todo")?.manualStatus === "done", "Legacy metadata is preserved, never deleted for display");
+    return { scenario, automatic: true, noManualControls: true, noDragMutation: true, prompts };
+  } else if (scenario === "standalone" || scenario === "controls") { isolated(); expectCounts([4,0,1]); }
   else if (scenario === "creator-records") {
     isolated(); expectCounts([4,0,1]);
     for (const key of ['project:todo','project:recorded','inspiration:source','recommendation:candidate','calendar:calendar']) check(cards().includes(key), "creator entry retained " + key);

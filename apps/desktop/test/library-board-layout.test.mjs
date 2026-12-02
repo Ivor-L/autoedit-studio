@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-test("Factory board: edit/manual completion, owned drag, safe native navigation and en/zh light/dark 1280/390 layout", { timeout: 90000 }, async () => {
+test("Factory board: automatic status, inert drag, safe native navigation and en/zh light/dark 1280/390 layout", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "library-board-layout-"));
   await mkdir(join(temp, "home"));
   await build({
@@ -40,14 +40,15 @@ app.whenReady().then(async () => {
   try {
     await win.loadFile(path.join(__dirname,"index.html")); await cdp("Runtime.enable");
     await run('new Promise((resolve,reject)=>{const end=performance.now()+7000;const check=()=>window.factoryBoardProbe?resolve():performance.now()>end?reject(Error("Fixture missing")):setTimeout(check,10);check();})');
-    for(const language of ["en","zh-CN"]) for(const theme of ["dark","light"]) for(const width of [1280,390]) {
+    const targeted=process.env.NEXCUT_TARGETED_ONLY==="1";
+    for(const language of targeted?["en"]:["en","zh-CN"]) for(const theme of targeted?["dark"]:["dark","light"]) for(const width of [1280,390]) {
       await cdp("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width===390});
       await cdp("Emulation.setTouchEmulationEnabled",{enabled:width===390});
       const initial=await run("window.factoryBoardProbe.setup("+JSON.stringify(language)+","+JSON.stringify(theme)+")");
       evidence.layouts.push({language,theme,width,stage:"initial",...initial}); if(initial.violations.length)throw Error(JSON.stringify(initial));
-      const firstName="library-board-"+language+"-"+theme+"-"+width+"-top.png"; const firstShot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,firstName),Buffer.from(firstShot.data,"base64"));evidence.screenshots.push(firstName);
+      if(!targeted){const firstName="library-board-"+language+"-"+theme+"-"+width+"-top.png"; const firstShot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,firstName),Buffer.from(firstShot.data,"base64"));evidence.screenshots.push(firstName);}
       const expanded=await layout("expand"); if(expanded.dockHeight <= initial.dockHeight + 60)throw Error("Composer did not grow"); await layout("bottom");
-      const name="library-board-"+language+"-"+theme+"-"+width+".png"; const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,name),Buffer.from(shot.data,"base64"));evidence.screenshots.push(name);
+      if(!targeted){const name="library-board-"+language+"-"+theme+"-"+width+".png"; const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,name),Buffer.from(shot.data,"base64"));evidence.screenshots.push(name);}
     }
     await cdp("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
     await cdp("Emulation.setTouchEmulationEnabled",{enabled:false});
@@ -92,32 +93,9 @@ app.whenReady().then(async () => {
     await setup();await pointer("calendar:scheduled");await run('window.factoryBoardProbe.expectCalendar()');
     await setup();evidence.guards=await run('window.factoryBoardProbe.guards()');
     evidence.progression=await run('window.factoryBoardProbe.progression()');
-    const completeAction=async(id,name,screenshot)=>{
-      const p=await run("window.factoryBoardProbe.actionTarget("+JSON.stringify("project:"+id)+","+JSON.stringify(name)+")");
-      await cdp("Input.dispatchMouseEvent",{type:"mouseMoved",...p});
-      await run('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-      await run("window.factoryBoardProbe.actionVisible("+JSON.stringify("project:"+id)+","+JSON.stringify(name)+")");
-      if(screenshot){const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,screenshot),Buffer.from(shot.data,"base64"));evidence.screenshots.push(screenshot);}
-      await cdp("Input.dispatchMouseEvent",{type:"mousePressed",button:"left",clickCount:1,...p});
-      await cdp("Input.dispatchMouseEvent",{type:"mouseReleased",button:"left",clickCount:1,...p});
-    };
-    evidence.manual=[];
-    for(const [id,derived] of [["pending","todo"],["writing","doing"]]) {
-      await setup();
-      await completeAction(id,"complete-topic",id==="pending"?"library-board-hover-complete.png":null);
-      evidence.manual.push(await run("window.factoryBoardProbe.expectManual("+JSON.stringify(id)+",true,"+JSON.stringify("done")+")"));
-      await completeAction(id,"move-back-topic",id==="pending"?"library-board-hover-move-back.png":null);
-      evidence.manual.push(await run("window.factoryBoardProbe.expectManual("+JSON.stringify(id)+",false,"+JSON.stringify(derived)+")"));
-    }
-    await setup();await completeAction("manual-edit-completed","move-back-topic");
-    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("manual-edit-completed",false,"done")'));
-    await setup();evidence.dragMime=await run('window.factoryBoardProbe.ownedDrag("pending")');
-    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("pending",true,"done")'));
-    await completeAction("pending","move-back-topic");
-    evidence.manual.push(await run('window.factoryBoardProbe.expectManual("pending",false,"todo")'));
+    await setup();evidence.automaticState=await run('window.factoryBoardProbe.automaticState()');
     evidence.accountGuards=[];
-    for(const mode of ["foreign","signed-out","failure"]) { await setup();evidence.accountGuards.push(await run("window.factoryBoardProbe.rejectCompletion("+JSON.stringify(mode)+")")); }
-    await setup();evidence.accountGuards.push(await run('window.factoryBoardProbe.rejectCompletion("foreign",true)'));
+    for(const mode of ["foreign","signed-out","failure"]) { await setup();evidence.accountGuards.push(await run("window.factoryBoardProbe.inertAccountDrag("+JSON.stringify(mode)+")")); }
     await setup();await run('window.factoryBoardProbe.topicEditor("cover")');
     await run('(()=>{const n=document.querySelector("[data-topic-sentence]");n.focus();n.select()})()');
     await cdp("Input.insertText",{text:"Our revised completed topic"});
@@ -140,28 +118,20 @@ app.whenReady().then(async () => {
   console.log("Library board CDP evidence: " + temp);
   assert.equal(code, 0, output.slice(-10000));
   const evidence = JSON.parse(await readFile(join(temp,"evidence.json"),"utf8"));
-  assert.equal(evidence.screenshots.length,18); assert.equal(evidence.layouts.length,24);
+  assert.equal(evidence.screenshots.length,process.env.NEXCUT_TARGETED_ONLY === "1" ? 0 : 16); assert.equal(evidence.layouts.length,process.env.NEXCUT_TARGETED_ONLY === "1" ? 6 : 24);
   assert.deepEqual(evidence.consoleErrors,[]); assert.deepEqual(evidence.network,[]);
   assert.deepEqual(evidence.entry,{pointer:true,enter:true,space:true,sourceInspector:true,candidateInspector:true,calendarFocus:true,noAutoWrite:true});
   assert.deepEqual(evidence.progression, [
-    {stage:"script",status:"running",column:"doing"}, {stage:"presenter",status:"idle",column:"doing"},
+    {stage:"topic",status:"waiting",column:"doing"}, {stage:"script",status:"running",column:"doing"}, {stage:"presenter",status:"idle",column:"doing"},
     {stage:"presenter",status:"failed",column:"doing"}, {stage:"edit",status:"idle",column:"doing"},
     {stage:"edit",status:"failed",column:"doing"}, ...Array.from({length:3},()=>({stage:"completed",status:"done",column:"done"})),
   ]);
-  assert.deepEqual(evidence.guards,{staleClickBlocked:true,staleActionBlocked:true,forgedDropBlocked:true,endedDragBlocked:true,staleDragBlocked:true,mismatchedDragBlocked:true,nonDoneDropBlocked:true});
-  assert.deepEqual(evidence.manual.map(({id,done,column,persisted})=>({id,done,column,persisted})), [
-    {id:"pending",done:true,column:"done",persisted:true}, {id:"pending",done:false,column:"todo",persisted:true},
-    {id:"writing",done:true,column:"done",persisted:true}, {id:"writing",done:false,column:"doing",persisted:true},
-    {id:"manual-edit-completed",done:false,column:"done",persisted:true},
-    {id:"pending",done:true,column:"done",persisted:true}, {id:"pending",done:false,column:"todo",persisted:true},
-  ]);
-  for (const row of evidence.manual) assert.ok(row.column === "done" ? Number.isFinite(Date.parse(row.completedAt)) : row.completedAt === null, "Durable manual completion timestamp");
-  assert.equal(evidence.dragMime,"project:pending");
-  assert.deepEqual(evidence.accountGuards,[...(["foreign","signed-out","failure"].map(mode=>({mode,viaDrag:false,unchanged:true}))),{mode:"foreign",viaDrag:true,unchanged:true}]);
+  assert.deepEqual(evidence.guards,{staleClickBlocked:true,noManualAction:true,forgedDropBlocked:true,endedDragBlocked:true,staleDragBlocked:true,mismatchedDragBlocked:true,nonDoneDropBlocked:true});
+  assert.deepEqual(evidence.automaticState,{noManualControls:true,noDragMutation:true,legacyMetadataPreserved:true});
+  assert.deepEqual(evidence.accountGuards,["foreign","signed-out","failure"].map(mode=>({mode,unchanged:true,noAccountCheck:true})));
   assert.deepEqual(evidence.titleEdit,{id:"cover",topic:"done",editStatus:"done",column:"done"});
   assert.equal(evidence.boundaries.prompts,0); assert.deepEqual(evidence.boundaries.unexpected,[]);
-  assert.ok(evidence.boundaries.requests.some(row => row.path === "/api/jobs" && row.method === "GET"), "P2.12 reads owned standalone jobs without admission");
-  assert.ok(evidence.boundaries.requests.filter(row => row.path.startsWith("/api/jobs")).every(row => row.path === "/api/jobs" && row.method === "GET"), "No task detail, mutation or paid engine path during board inspection");
+  assert.ok(evidence.boundaries.requests.every(row => !row.path.startsWith("/api/jobs")), "Creator-only Inspiration never reads independent Smart edit jobs");
   assert.deepEqual(evidence.selectionRetries,["402","timeout","malformed"]);
   assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),Array.from({length:7},()=>({path:"/topics/candidate/feedback",method:"PUT"})), "Only deliberate detail CTA/retry writes feedback; no paid admission");
 });

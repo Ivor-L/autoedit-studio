@@ -4,11 +4,11 @@ import type { Inspiration } from "./cloud";
 import { discovery, type TopicCandidate } from "./discovery";
 import { calendar, type CalendarItem } from "./calendar";
 import { buildTopicBoard, type BoardColumn, type TopicBoardCard } from "./topicBoardModel";
-import { openProject, openTopicProject, projectForRecommendation, setTopicProjectState } from "./flows";
+import { openProject, openTopicProject, projectForRecommendation } from "./flows";
 import { setFactoryFocus, useFactory } from "./store";
 import { usePolled } from "./shared";
 import { useProfileScope } from "./profileStore";
-import { scopeIsCurrent, type ProfileScope } from "./profileScope";
+import { scopeIsCurrent } from "./profileScope";
 import { useIterationText } from "./iterationText";
 import { useFactoryText } from "./text";
 import { useFactoryBoardText } from "./factoryBoardText";
@@ -20,11 +20,10 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
   const tx = useIterationText(), common = useFactoryText(), board = useFactoryBoardText(), { state } = useFactory(), scope = useProfileScope();
   const boardRoot = useRef<HTMLElement>(null);
   const focusedCapture = useRef("");
-  const dragging = useRef<{ key: string; scope: ProfileScope } | null>(null);
   const [inspected, setInspected] = useState<TopicBoardCard | null>(null);
   const [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), locked = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { dragging.current = null; setInspected(null); setError(null); setBusy(false); }, [scope.epoch]);
+  useEffect(() => { setInspected(null); setError(null); setBusy(false); }, [scope.epoch]);
   const library = usePolled<TopicCandidate[]>(async signal => {
     const result: TopicCandidate[] = []; let cursor: string | undefined;
     for (let page = 0; page < 25; page++) {
@@ -76,38 +75,17 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
     } catch (err) { if (alive.current && scopeIsCurrent(scope)) setError(err); }
     finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
   };
-  const complete = async (card: TopicBoardCard, done: boolean) => {
-    if (locked.current || !scopeIsCurrent(scope) || !card.project) return;
-    locked.current = true; setBusy(true); setError(null);
-    try { await setTopicProjectState(card.project.id, { manualStatus: done ? "done" : undefined }); }
-    catch (err) { if (alive.current && scopeIsCurrent(scope)) setError(err); }
-    finally { locked.current = false; if (alive.current && scopeIsCurrent(scope)) setBusy(false); }
-  };
   return <section ref={boardRoot} data-topic-board aria-label={common.projectsTitle}>
     <ErrorNote error={error || library.error || schedule.error} tx={common} />
     {library.error || schedule.error ? <Button size="sm" onClick={() => { void library.reload(); void schedule.reload(); }}>{tx.retry}</Button> : null}
-    <div className="iteration-board">{(["todo", "doing", "done"] as BoardColumn[]).map(column => <section key={column} className="iteration-column" data-board-column={column}
-      onDragOver={event => { if (column === "done" && dragging.current && scopeIsCurrent(dragging.current.scope)) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }}
-      onDrop={event => {
-        const active = dragging.current; dragging.current = null;
-        if (column !== "done" || !active || !scopeIsCurrent(active.scope) || !scopeIsCurrent(scope)
-          || event.dataTransfer.getData("application/x-nexcut-topic") !== active.key) return;
-        const card = cards.find(card => card.key === active.key && card.project);
-        if (!card) return;
-        event.preventDefault(); void complete(card, true);
-      }}>
+    <div className="iteration-board">{(["todo", "doing", "done"] as BoardColumn[]).map(column => <section key={column} className="iteration-column" data-board-column={column}>
       <h2 className="iteration-column-heading">{tx[column]} <Badge>{cards.filter(c => c.column === column).length}</Badge></h2>
       {column === "todo" ? children : null}
       {cards.filter(c => c.column === column).map(card => {
         const title = card.title || common.untitled;
         const stageLabel = !card.project && card.source?.breakdownStatus ? tx[card.source.breakdownStatus] : board.stage(card.stage, card.stageStatus);
         const brief = card.project?.topicBrief || card.candidate?.brief || card.calendar?.topicBrief || card.source?.topicBrief;
-        return <article key={card.key} className="iteration-topic" data-topic-card={card.key} data-source-status={!card.project ? card.source?.breakdownStatus : undefined} draggable={!!card.project}
-          onDragStart={event => {
-            if (!card.project || busy || !scopeIsCurrent(scope)) { event.preventDefault(); return; }
-            dragging.current = { key: card.key, scope };
-            event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("application/x-nexcut-topic", card.key);
-          }} onDragEnd={() => { dragging.current = null; }}>
+        return <article key={card.key} className="iteration-topic" data-topic-card={card.key} data-source-status={!card.project ? card.source?.breakdownStatus : undefined}>
           <Button variant="ghost" className="iteration-topic-open" data-action="open-topic-card"
           type="button" aria-label={`${board.open(title)} · ${stageLabel}`} title={title} onClick={() => open(card)}>
           <span className="iteration-topic-title">{title}</span>
@@ -121,10 +99,6 @@ export function TopicBoard({ sources, onOpenSource, onChanged, children, focusSo
           </Button>
           {!card.project && card.source?.breakdownError ? <p className="iteration-status" data-source-error>{card.source.breakdownError}</p> : null}
           {!card.project && card.source?.breakdownStatus ? <SourceCardActions source={card.source} onChanged={onChanged} /> : null}
-          {card.project && (card.column !== "done" || card.project.manualStatus === "done") ? <div className="iteration-topic-actions">
-            <Button size="sm" disabled={busy} data-action={card.project.manualStatus === "done" ? "move-back-topic" : "complete-topic"}
-              onClick={() => void complete(card, card.project?.manualStatus !== "done")}>{card.project.manualStatus === "done" ? board.moveBack : board.complete}</Button>
-          </div> : null}
         </article>;
       })}
       {!cards.some(c => c.column === column) ? <p className="iteration-status iteration-column-empty">{tx.empty}</p> : null}
