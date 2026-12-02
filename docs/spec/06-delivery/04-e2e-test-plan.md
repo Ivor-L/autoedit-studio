@@ -868,3 +868,15 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   overlay remains a separate regression, no import/compile/setup failure counted.
 - Full global/scoped CSS8locale/theme/viewport comparison views, actual statistics bounds/
   overflow checks, screenshots inspected, Console0/network0; final results in ledger.
+
+
+### E2E-NEXCUT-analytics-failed-retry (P3.7)
+- Actual public metrics/OCR/paid review buttons: terminal failed receipt→visible error→
+  explicit retry gets a new operation; exact completed replay keeps its operation.
+-400/402/422 rejection releases identity. Timeout/malformed/5xx/conflict and unknown/
+  accepted states keep it; no automatic dispatch. Late failure cannot delete newer key.
+- Oldf311a3e compiled AnalyticsWorkspace overlay fails actual new-operation assertion,
+  not an import/fixture failure. Old attribution/comparison red overlays remain intact.
+- Real clients/stores, externalHTTP only; paid public/OCR/review402/timeout/malformed
+  manual retry and operation identity, local model and adjacent publication/cohort/scale
+  paths, lint/types/build/docs; no backend change or paid-provider calls.

@@ -779,3 +779,20 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   pass (fix-p3.6-parent-backend.log), unique20261202pubrepeathead/AST/diff pass. Rawderived/
   threshold/attribution/weeklystrongest/source/schema/pricing unchanged. Parent viewed
   latestmissingviewscomparison screenshot1796171468925; final Desktop50/staticgates pass.
+
+
+## P3.7 new operations for explicit confirmed-failure retries
+- Root cause: cached operations always returned old terminal failure. New small
+  runAnalyticsOperation retains accepted/unknown/completed identity, releases only
+  jobID-proven failed/cancelled or400/402/422reject; next explicit click gets newUUID.
+  Noautomaticretry, timeout/malformed/5xx/conflict preserveidentity to avoiddoublecharge.
+  Paidreview terminalfailure now visibleerror, not failedreceipt treatedascompletedreview.
+- Oldf311a3e actualpublicbutton fails operationchange assertion (fix-p3.7-red.log);
+  permanent compilevalidAnalyticsWorkspaceoverlay samebehaviorred. Actualpublic/OCR/
+  review failure→explicitretry3cases and402/timeout/malformed each validate newvsretained
+  identity, withnoautodispatch. Pure helper additionally400/422cancelledmissingID/conflict/
+  latefailurecannotdeleteanewerkey. Account/profile/Workreset clearslocalcache.
+- Public/model2pass (fix-p3.7-public-final.log) includesexistingattribution/comparisonold
+  overlays and actual8variantfullCSSCDP,Console0/network0. Finaladjacent/static evidence
+  final51pass/0skip (fix-p3.7-final-tests.log), lint/types/fullbuild/docs586pass before
+  commit. NoMain/backend/schema/pricing/production changes.

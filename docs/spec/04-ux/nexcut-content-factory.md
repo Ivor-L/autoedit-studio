@@ -1597,3 +1597,16 @@ is not views, an engagement rate or causal proof and must never be used to inven
 Desktop displays localized Interactions relative to profile median / 互动量相对本画像中位数
 with × units rather than an internal field name or percentage. Sample/consent gates do
 not change. No new price, model, task, schema or Main I/O.
+
+
+### Explicit analytics failure retry identity (P3.7)
+Public metrics, OCR and paid review release their operation identity only after a proven
+terminal failed/cancelled receipt with a real job ID, or an explicit400/402/422 admission
+rejection. The next deliberate click gets a new operation and can proceed beyond the old
+failed receipt. No timer, render, mount or error automatically dispatches another request.
+Transport timeout, malformed acknowledgement, HTTP5xx/conflict and accepted/uncertain states
+retain identity because payment/result may already exist; explicit observation/retry of
+that operation does not blindly grant a second charge. Completed replays retain identity.
+Account/profile/Work scope changes clear the local cache; a late old failure cannot revoke
+a newer operation. Raw manual snapshot idempotency is unchanged. Explicit failure is shown
+visibly for paid review rather than rendering a failed receipt as a completed conclusion.

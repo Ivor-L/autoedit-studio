@@ -11,6 +11,7 @@ import { PROFILE_EVENT } from "./profileScope";
 import { workProductionSeconds } from "./reviewActions";
 import { reviewMemoryEligible } from "./reviewEvidence";
 import { publicationAttribution } from "./publicationAttribution";
+import { runAnalyticsOperation } from "./analyticsOperations";
 import "./publish-analytics.css";
 
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -40,8 +41,8 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
   const [image, setImage] = useState<File | null>(null);
   const epoch = useRef(0), alive = useRef(true), lock = useRef(false), operations = useRef(new Map<string, string>());
   useEffect(() => {
-    alive.current = true;
-    const changed = () => { epoch.current++; setSelected(""); setValues({}); setReview(null); setOcr(null); setImage(null); };
+    alive.current = true; operations.current.clear();
+    const changed = () => { epoch.current++; operations.current.clear(); setSelected(""); setValues({}); setReview(null); setOcr(null); setImage(null); };
     globalThis.window.addEventListener(ACCOUNT_EVENT, changed);
     globalThis.window.addEventListener(PROFILE_EVENT, changed);
     return () => { alive.current = false; epoch.current++; globalThis.window.removeEventListener(ACCOUNT_EVENT, changed); globalThis.window.removeEventListener(PROFILE_EVENT, changed); };
@@ -89,7 +90,7 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
       <div className="cf-metrics-inputs">{METRIC_FIELDS.map(field => <label key={field}><span>{tx.fields[field]}</span><Input inputMode="decimal" type="number" min={0} max={field === "completion" ? 100 : undefined} step={field === "completion" ? "any" : 1} value={values[field] ?? ""} onChange={event => { const value = event.currentTarget.value; setValues(prev => ({ ...prev, [field]: value })); }} /></label>)}</div>
       <div className="cf-analytics-actions"><Button disabled={busy || !Object.values(values).some(Boolean)} onClick={() => void saveSnapshot()}>{ocr ? tx.confirm : tx.saveMetrics}</Button>
         <Button disabled={busy || !fetchQuote.quote || fetchQuote.quote.sufficient === false} onClick={() => void run(async current => {
-          const result = await analyticsClient.fetchPublic(record.id, window, operation(`public:${record.id}:${window}`), profileId);
+          const result = await runAnalyticsOperation(operations.current, `public:${record.id}:${window}`, id => analyticsClient.fetchPublic(record.id, window, id, profileId));
           if (!current()) return;
           if (result.status !== "completed" || !result.result) throw new Error(result.error || result.status);
           setValues({}); setOcr(null); await snapshots.reload(); await reminders.reload();
@@ -97,14 +98,15 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
         <Input aria-label={tx.screenshot} type="file" accept="image/png,image/jpeg" onChange={event => setImage(event.currentTarget.files?.[0] ?? null)} />
         <Button disabled={busy || !image || !ocrQuote.quote || ocrQuote.quote.sufficient === false} onClick={() => void run(async current => {
           if (!image) return;
-          const result = await analyticsClient.ocr(image, operation(`ocr:${image.name}:${image.size}:${image.lastModified}`), profileId);
+          const submittedImage = image;
+          const result = await runAnalyticsOperation(operations.current, `ocr:${image.name}:${image.size}:${image.lastModified}`, id => analyticsClient.ocr(submittedImage, id, profileId));
           if (!current()) return;
           if (result.status !== "completed" || !result.result) throw new Error(result.error || result.status);
           setValues(metricInputs(result.result.metrics)); setOcr(result.jobId);
         })}>{quotedLabel(tx.screenshot, ocrQuote.quote, i18n.language)}</Button>
       </div>
       <div className="cf-metric-history">{snapshots.data?.items.filter(item => item.recordId === record.id).map(item => <article key={item.id}><strong>{item.window}</strong><span>{new Date(item.capturedAt).toLocaleString(i18n.language)} · {item.source === "public" ? tx.publicSource : item.source === "screenshot" ? tx.screenshotSource : tx.manual}</span><p>{METRIC_FIELDS.filter(key => item.metrics[key] !== undefined).map(key => `${tx.fields[key]}: ${key === "completion" ? (item.metrics[key]! * 100).toFixed(1) : item.metrics[key]}`).join(" · ")}</p></article>)}</div>
-      <div className="cf-analytics-actions"><Button disabled={busy} onClick={() => void run(async current => { const value = await analyticsClient.review(project.id, window, operation(`preview:${window}`), false, profileId); if (current()) setReview(value); })}>{tx.baseline}</Button><Button disabled={busy || !reviewQuote.quote || reviewQuote.quote.sufficient === false} onClick={() => void run(async current => { const value = await analyticsClient.review(project.id, window, operation(`review:${window}`), true, profileId); if (current()) setReview(value); })}>{quotedLabel(tx.review, reviewQuote.quote, i18n.language)}</Button></div>
+      <div className="cf-analytics-actions"><Button disabled={busy} onClick={() => void run(async current => { const value = await analyticsClient.review(project.id, window, operation(`preview:${window}`), false, profileId); if (current()) setReview(value); })}>{tx.baseline}</Button><Button disabled={busy || !reviewQuote.quote || reviewQuote.quote.sufficient === false} onClick={() => void run(async current => { const value = await runAnalyticsOperation(operations.current, `review:${project.id}:${window}`, id => analyticsClient.review(project.id, window, id, true, profileId)); if (current()) setReview(value); })}>{quotedLabel(tx.review, reviewQuote.quote, i18n.language)}</Button></div>
       {review && <section className="cf-review-result">{review.conclusion && <h4>{tx.conclusions[review.conclusion]}</h4>}{review.summary && <p>{review.summary}</p>}{review.uncertain && <p role="note">{tx.uncertain}</p>}{review.conclusion === "insufficient_samples" && <p>{tx.insufficient}</p>}
         {review.cohorts.map((cohort, i) => <article key={i}><strong>{cohort.platform} · {cohort.sampleCount} {tx.samples}</strong><div className="cf-cohort-stats">{Object.entries(cohort.stats).filter(([, value]) => value.n > 0).map(([key, value]) => <p key={key} data-stat-field={key}>{tx.fields[key as MetricField] ?? key}: {tx.median} {value.median === null ? "—" : key === "interactionsRelativeToProfileMedian" ? `${value.median}×` : value.median} · {tx.p75} {value.p75 === null ? "—" : key === "interactionsRelativeToProfileMedian" ? `${value.p75}×` : value.p75}</p>)}</div></article>)}
         {review.experiment && <div><h4>{tx.experiment}: {review.experiment.variable}</h4><p>{tx.hypothesis}: {review.experiment.hypothesis}</p><p>{tx.criterion}: {review.experiment.successCriterion} · {review.experiment.window}</p></div>}

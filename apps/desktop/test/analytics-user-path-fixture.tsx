@@ -31,11 +31,20 @@ await ensureFactoryLoaded();
 resetFactoryForTests({ version: 1, projects: [project], scripts: [{ id: "selected-script", title: "Selected publication title", body: "Actual first paragraph.\nStill the opening.\n\nSecond paragraph is not the opening.", updatedAt: "2026-12-01" }] });
 let holdPublic: (() => void) | undefined, paused = false;
 let publicationMode = "ok", publicationCalls = 0;
+let paidMode = "ok"; const paidBodies: Array<{ path: string; operationId: string }> = [];
 window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   const url = new URL(String(input)), path = url.pathname.replace("/api/cloud/content", "");
   check(url.searchParams.get("profileId") === "profile", "Every analytics call carries profile query");
   const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
   let data: unknown;
+  if (["/metrics/public", "/metrics/ocr", "/reviews"].includes(path)) {
+    const operationId = init.body instanceof FormData ? String(init.body.get("operationId")) : body.operationId;
+    paidBodies.push({ path, operationId });
+    if (paidMode === "402") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Controlled paid402" } }), { status: 402 });
+    if (paidMode === "timeout") throw new DOMException("Controlled paid timeout", "TimeoutError");
+    if (paidMode === "malformed") return new Response("{");
+    if (paidMode === "failed") return new Response(JSON.stringify({ ok: true, data: { status: "failed", jobId: "failed-job", result: {}, credits: 2, error: "Controlled terminal failure" } }));
+  }
   if (path.endsWith("/quote")) data = { totalCredits: 2, sufficient: true, estimateOnly: true };
   else if (path === "/publish-records" && init.method === "POST") { publicationCalls++;
     if (publicationMode === "402") return new Response(JSON.stringify({ ok: false, error: { code: "INSUFFICIENT_CREDITS", message: "Controlled402" } }), { status: 402 });
@@ -128,4 +137,31 @@ const click = async (text: string) => { await wait(() => button(text) && !button
     await wait(() => document.querySelector<HTMLInputElement>('[aria-label="Published URL"]')!.value === "" && !document.querySelector('[role="alert"]'));
   }
   return { retries: 3, records: records.length };
+};
+
+(window as unknown as { paidRetryProbe: () => Promise<unknown> }).paidRetryProbe = async () => {
+  const actions = [["/metrics/public", "Fetch public metrics"], ["/metrics/ocr", "Read dashboard screenshot"], ["/reviews", "AI review"]];
+  for (const [path, action] of actions) {
+    const before = paidBodies.filter(row => row.path === path).length;
+    paidMode = "failed"; await click(action);
+    await wait(() => paidBodies.filter(row => row.path === path).length === before + 1 && !button(action)!.disabled);
+    const first = paidBodies.filter(row => row.path === path).at(-1)!.operationId;
+    paidMode = "ok"; await click(action);
+    await wait(() => paidBodies.filter(row => row.path === path).length === before + 2 && !button(action)!.disabled);
+    const second = paidBodies.filter(row => row.path === path).at(-1)!.operationId;
+    check(first !== second, "P3.7 explicit retry after terminal failure uses new operation: " + path);
+    for (const failure of ["402", "timeout", "malformed"]) {
+      const start = paidBodies.filter(row => row.path === path).length;
+      paidMode = failure; await click(action);
+      await wait(() => paidBodies.filter(row => row.path === path).length === start + 1 && !button(action)!.disabled);
+      const rejected = paidBodies.filter(row => row.path === path).at(-1)!.operationId;
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      check(paidBodies.filter(row => row.path === path).length === start + 1, "No automatic retry after error");
+      paidMode = "ok"; await click(action);
+      await wait(() => paidBodies.filter(row => row.path === path).length === start + 2 && !button(action)!.disabled);
+      const retried = paidBodies.filter(row => row.path === path).at(-1)!.operationId;
+      check(failure === "402" ? rejected !== retried : rejected === retried, "P3.7 known rejection renews but unknown retains paid identity: " + path + failure);
+    }
+  }
+  return { retries: 3 };
 };
