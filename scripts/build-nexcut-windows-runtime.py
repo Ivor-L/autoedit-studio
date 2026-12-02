@@ -144,6 +144,16 @@ def download(row, directory):
             time.sleep(attempt + 1)
 
 
+def build_input(row, directory, cache=None):
+    if cache and (cache / row["filename"]).exists():
+        local = source(str(cache / row["filename"]), False)
+        checked_file(local, row)
+        target = directory / row["filename"]
+        shutil.copyfile(local, target)
+        return target
+    return download(row, directory)
+
+
 class Budget:
     def __init__(self):
         self.files = self.bytes = 0
@@ -403,10 +413,11 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def build(engine, licenses, output, model=None):
+def build(engine, licenses, output, model=None, cache=None):
     require_native()  # Must run before any download, mkdir or subprocess.
     lock = validate_lock(json.loads(Path(__file__).with_name("nexcut-windows-runtime-lock.json").read_text("utf-8")))
     engine, licenses = source(engine), source(licenses)
+    cache = source(cache) if cache else None
     for name in LICENSES:
         if source(str(licenses / name), False).stat().st_size == 0:
             raise BuildError("Principal license notices must not be empty")
@@ -418,12 +429,12 @@ def build(engine, licenses, output, model=None):
         work = Path(scratch)
         downloads = work / "downloads"
         downloads.mkdir()
-        paths = {key: download(row, downloads) for key, row in lock["artifacts"].items() if key != "model" or not model}
+        paths = {key: build_input(row, downloads, cache) for key, row in lock["artifacts"].items() if key != "model" or not model}
         model = model or paths["model"]
         wheels = work / "wheels"
         wheels.mkdir()
         for row in lock["wheels"]:
-            wheel = download(row, wheels)
+            wheel = build_input(row, wheels, cache)
             # Preflight all wheel paths/expansion before giving them to pip.
             check = work / "wheel-check"
             extract_zip(wheel, check)
@@ -478,6 +489,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("engine", "licenses", "output"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--cache", help="Optional verified build input cache; every byte still checked against lock")
     parser.add_argument("--model", help="Optional local MODNet file; must match the locked upstream digest")
     args = parser.parse_args()
     try:

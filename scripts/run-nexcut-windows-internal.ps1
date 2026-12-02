@@ -20,7 +20,7 @@ try {
   Remove-Item Env:NEXCUT_WINDOWS_TRANSFER
   Run-Native 'extract' { python -B scripts/prepare-nexcut-windows-kit.py --archive "$base/source.zip" --sha256 $transfer.sourceSha256 --output "$base/source" }
   Run-Native 'producer-tests' { python -B scripts/test_build_nexcut_windows_runtime.py }
-  Run-Native 'runtime' { python -B scripts/build-nexcut-windows-runtime.py --engine "$base/source/engine" --licenses "$base/source/licenses" --output "$base/kit" }
+  Run-Native 'runtime' { python -B scripts/build-nexcut-windows-runtime.py --engine "$base/source/engine" --licenses "$base/source/licenses" --output "$base/kit" --cache "$base/source/runtime/cache" }
   $status.phase = 'crt-signatures'
   foreach ($dll in (Get-ChildItem "$base/kit/runtime/python" -File -Filter '*140*.dll')) {
     $signature = Get-AuthenticodeSignature -LiteralPath $dll.FullName

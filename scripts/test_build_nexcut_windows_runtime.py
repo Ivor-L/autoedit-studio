@@ -48,6 +48,20 @@ class ProducerTests(unittest.TestCase):
         self.assertEqual((output / "pkg/a.py").read_text(), "source")
         self.assertEqual(outside.read_bytes(), b"preserve")
 
+    def test_verified_cache_does_not_download_and_rejects_drift(self):
+        cache = self.root / "cache"
+        cache.mkdir()
+        out = self.root / "downloads"
+        out.mkdir()
+        payload = cache / "known"
+        payload.write_bytes(b"fixed")
+        row = dict(filename="known", bytes=5, sha256=hashlib.sha256(b"fixed").hexdigest())
+        with mock.patch.object(builder, "download", side_effect=AssertionError("network")):
+            self.assertEqual(builder.build_input(row, out, cache).read_bytes(), b"fixed")
+            payload.write_bytes(b"drift")
+            with self.assertRaises(builder.BuildError):
+                builder.build_input(row, out, cache)
+
     def test_exact_lock_and_dependency_inventory(self):
         self.assertIs(builder.validate_lock(self.lock), self.lock)
         wheels = {r["name"].lower().replace("_", "-"): r for r in self.lock["wheels"]}
