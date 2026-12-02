@@ -134,7 +134,7 @@ test("new Work discussion inherits the active user's selection before unrelated 
 test("quick polish requests and nexcut-publish blocks: explicit, strict and saved only on click", async t => {
   const f = await contentFactorySsr(t);
   const agent = await f.load("/src/features/content-factory/projectAgent.ts");
-  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["write", "angle", "speak", "review", "publish"]);
+  assert.deepEqual([...agent.PROJECT_QUICK_ACTIONS], ["write", "topic", "angle", "speak", "review", "publish"]);
   assert.match(agent.quickActionRequest("write", true), /nexcut-write-script[\s\S]*nexcut-script[\s\S]*nexcut-publish/);
   assert.match(agent.quickActionRequest("speak", true), /dbs-speak-human/);
   assert.match(agent.quickActionRequest("review", true), /dbs-script-flow[\s\S]*dbs-ai-check[\s\S]*只出报告/);
@@ -163,7 +163,7 @@ test("quick polish requests and nexcut-publish blocks: explicit, strict and save
   assert.notEqual(agent.projectAgentPublishKey(scope, parsed), agent.projectAgentRevisionKey(scope, { ...parsed, title: "x", script: "y" }));
 });
 
-test("the script workspace renders shared local-agent actions and saved publishing text", async t => {
+test("the script workspace renders current local-agent actions while retaining hidden publishing data", async t => {
   const f = await contentFactorySsr(t);
   const { ProjectPage } = await f.load("/src/features/content-factory/ProjectPage.tsx");
   const { factoryText } = await f.load("/src/features/content-factory/text.ts");
@@ -173,9 +173,10 @@ test("the script workspace renders shared local-agent actions and saved publishi
     publishCopy: { platforms: [{ platform: "抖音", titles: ["保存的标题"], covers: [], openings: ["保存的开头"] }] } };
   f.store.resetFactoryForTests({ version: 1, scripts: [script], projects: [project] });
   const html = f.render((await import("react")).createElement(ProjectPage, { project, script, tx: factoryText("zh-CN"), onBack() {} }));
-  for (const action of ["speak", "review", "publish"]) assert.match(html, new RegExp(`data-action="project-quick-${action}"`));
-  assert.ok(html.includes("data-publish-copy") && html.includes("保存的标题") && html.includes("保存的开头"));
-  assert.equal((html.match(/data-work-stage=/g) ?? []).length, 6);
+  for (const action of ["speak", "review"]) assert.match(html, new RegExp(`data-action="project-quick-${action}"`));
+  assert.ok(!html.includes("data-publish-copy") && !html.includes("project-quick-publish"));
+  assert.equal(f.store.currentFactory().projects[0].publishCopy.platforms[0].titles[0],"保存的标题");
+  assert.equal((html.match(/data-work-stage=/g) ?? []).length, 4);
 });
 
 test("Work discussion bubbles show only the user's request; the model still gets the whole prompt", async t => {
@@ -213,7 +214,7 @@ test("Assistant bubbles hide the app-only data blocks that cards stand in for", 
 
 test("Work chat quick actions follow the current stage, without duplicate writing admission", async t => {
   const f = await contentFactorySsr(t), { projectStageQuickActions } = await f.load("/src/features/content-factory/projectAgent.ts");
-  assert.deepEqual(projectStageQuickActions("topic"), ["angle"]);
+  assert.deepEqual(projectStageQuickActions("topic"), []);
   assert.deepEqual(projectStageQuickActions("script"), ["speak", "review"]);
   assert.deepEqual(projectStageQuickActions("presenter"), []);
   assert.deepEqual(projectStageQuickActions("edit"), []);

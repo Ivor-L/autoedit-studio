@@ -7,7 +7,7 @@ import { ProfilesPage } from "../src/features/content-factory/ProfilesPage";
 import { ProfileGenerationObserver } from "../src/features/content-factory/ProfileGenerationObserver";
 import { TopicBoardWorkspace } from "../src/features/content-factory/TopicBoardWorkspace";
 import { baselineProfile } from "../src/features/content-factory/profiles";
-import { activeCreatorProfile, loadProfiles, profileGenerationJob } from "../src/features/content-factory/profileStore";
+import { activeCreatorProfile, loadProfiles, profileGenerationJob, resetProfilesForTests } from "../src/features/content-factory/profileStore";
 import { profileScope } from "../src/features/content-factory/profileScope";
 import { profileEditorText } from "../src/features/content-factory/profileEditorText";
 import "../src/features/autoedit/autoedit.css";
@@ -36,7 +36,7 @@ const sourced = (text, source = "inferred") => ({ text, source });
 const requests = [], external = [], ipc = [], unexpected = [];
 let account = "owner", mode = "ok", rows = [make("default", "Default creator")], sequence = 0;
 const jobs = new Map(), admissions = new Map(), retryReceipts = new Map(), pendingReads = [];
-let releaseAdmission;
+let releaseAdmission, failDelete = false;
 const response = (data, status = 200) => new Response(JSON.stringify({ ok: status < 400, data, ...(status === 402 ? { error: { code: "ERR_BAL_INSUFFICIENT", message: "Insufficient credits" } } : {}) }), { status });
 const current = () => rows.find(p => p.id === "created");
 const replace = profile => { rows = rows.map(p => p.id === profile.id ? profile : p); };
@@ -57,6 +57,10 @@ window.fetch = async (url, init = {}) => {
     check(!("memory" in body) && !("generation" in body), "Generic create excludes readonly generation and memory");
     const profile = { ...body, memory: [], id: "created", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" };
     rows.push(profile); return response({ profile });
+  }
+  if (path === "/profiles/created" && method === "DELETE") {
+    if (failDelete) return new Response(JSON.stringify({ ok: false, error: { code: "ERR_DELETE_FAILED", message: "Controlled delete failure" } }), { status: 500 });
+    rows = rows.filter(p => p.id !== "created"); return response({});
   }
   if (path === "/profiles/created" && method === "PATCH") {
     const previous = current(); check(body.expectedRevision === previous.revision, "PATCH revision fence");
@@ -143,6 +147,11 @@ function complete(status = "completed", unknownStage = false) {
   job.status = status; job.result.stages = { plan: { status: "completed", credits: 3 }, suggest: { status: unknownStage ? "uncertain" : status === "failed" ? "failed" : "completed", credits: 0 }, collect: { status: status === "completed" ? "completed" : "pending", credits: 0 } };
   jobs.set(job.jobId, job);
 }
+const completePortrait = () => {
+  complete();
+  const portrait = { version: 1, ...Object.fromEntries(["identity", "style", "audience", "platforms", "preferences", "memory"].map(key => [key, [{ title: key, paragraphs: [{ text: "Real completed " + key + " portrait", source: "inferred", evidenceRefs: [] }] }]])) };
+  replace({ ...current(), portrait });
+};
 const verifyEdges = () => {
   check(!unexpected.length, "No unexpected HTTP requests");
   check(!requests.some(r => /quote|\/enhance$/.test(r.path)), "No generation quote UI or compatibility execute endpoint");
@@ -153,28 +162,45 @@ window.profileGenerationProbe = async scenario => {
   if (scenario === "lost" || scenario === "malformed") mode = scenario === "lost" ? "lost" : "malformedAdmission";
   if (scenario === "timeout") mode = "timeoutRead";
   await create(scenario === "homepage");
-  if (scenario === "success") {
+  if (scenario === "loading-result") {
+    await open();
+    const detail=node('[data-profile-detail]');
+    check(detail.querySelector('[data-profile-generation-loading] .cf-profile-generation-spinner'), "Real pending job shows loading animation");
+    check(!detail.querySelector('.cf-profile-generation-stages,[data-action="refresh-profile-generation"],[data-profile-original-inputs],[data-profile-portrait]'), "Loading has no internals, raw inputs or stale result");
+    const spinner=detail.querySelector('.cf-profile-generation-spinner');
+    check(getComputedStyle(spinner).animationName==="cf-profile-loading-spin", "Loading uses actual CSS animation");
+    completePortrait();
+    await wait(()=>document.querySelectorAll('[data-profile-dimension]').length===6,"Automatic observation replaces loading with six-dimension result");
+    check(!document.querySelector('[data-profile-generation-loading],[data-profile-original-inputs],.cf-profile-generation-stages,[data-action="refresh-profile-generation"],[data-action="regenerate-profile"]'),"Completed result stays quiet");
+    check(generates().length===1&&mutations().length===2,"Open and automatic completion never re-admit or charge");
+  } else if (scenario === "success") {
     check(["queued", "processing"].includes(activeCreatorProfile().generation.status), "Generation status is listed before completion");
     await page(true); await wait(() => document.querySelector('[data-profile-generating]'), "Generating recommendation gate");
     check(!requests.some(r => r.path === "/topics/batches/latest"), "No recommendation read before collection");
+    replace({ ...current(), creativePreferences: "PRIVATE original preferences", boundaries: [sourced("PRIVATE boundary", "user")], styleId: "PRIVATE style", defaults: { avatarId: "hidden-avatar", charsPerSecond: 4.2 }, sources: { ...current().sources, schedule: "private-schedule" }, automation: { ...current().automation, maxCreditsPerRun: 17 } });
     complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Observer terminal reload");
     await wait(() => document.body.textContent.includes("A practical experiment from collected material"), "Recommendations available after collection");
+    const beforeOpen = mutations().length;
     await open(); const detail = node('[data-profile-detail]');
+    check(mutations().length === beforeOpen, "Opening a completed result is read-only");
     check(detail.textContent.includes("Inferred") && !detail.textContent.includes("From homepage"), "New-account generated fields are inferred, not fabricated homepage evidence");
-    for (const text of ["A hands-on science explainer", "Real experiments, not unverified claims", "Daily experiments", "What happens if we test this?", "Show the result before the explanation", "Do not present experiments as medical advice", "daily science", "hands-on science educators"]) check(detail.textContent.includes(text), "Generated detail field present");
-    for (const label of ["Content pillars 1", "Keywords 1", "Creator search terms 1"]) check(document.querySelector('[data-sourced-field="' + label + '"]')?.textContent.includes("Inferred"), "Generated legacy array provenance: " + label);
+    for (const text of ["A hands-on science explainer", "Real experiments, not unverified claims", "Daily experiments", "What happens if we test this?", "Show the result before the explanation", "Do not present experiments as medical advice"]) check(detail.textContent.includes(text), "Generated detail field present: " + text);
+    check(!/PRIVATE|daily science|hands-on science educators/.test(detail.textContent), "Original inputs and discovery configuration stay hidden");
+    const hidden = structuredClone({ direction: current().direction, creativePreferences: current().creativePreferences, boundaries: current().boundaries, styleId: current().styleId, defaults: current().defaults, sources: current().sources, automation: current().automation });
+    check(!document.querySelector('[data-profile-original-inputs]'), "Legacy generated result is not raw configuration");
     const audience = '[data-sourced-field="Audience"]';
     await click(audience + ' [data-action="edit-generated-field"]'); await input("Audience", "My explicitly chosen audience");
     await click(audience + ' [data-action="save-generated-field"]');
     await wait(() => current().positioning.audience.source === "user", "Audience PATCH provenance");
     const patch = requests.filter(r => r.method === "PATCH").at(-1); check(patch.body.input.positioning.audience.text === "My explicitly chosen audience" && patch.body.input.positioning.audience.source === "user", "Explicit sourced field edit persists as user");
-    const oldScope = profileScope(); await click('[data-profile-detail] [data-action="regenerate-profile"]');
-    check(generates().length === 2 && generates()[0].body.idempotencyKey !== generates()[1].body.idempotencyKey, "Regenerate is a new direct server operation, not a quote");
-    complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Regeneration completed");
-    check(current().positioning.audience.text === "My explicitly chosen audience" && node(audience).textContent.includes("My explicitly chosen audience"), "Server-preserved user edit survives renderer reload");
-    check(profileScope().accountId === oldScope.accountId && profileScope().profileId === oldScope.profileId, "Edit/regenerate never switch scope");
+    check(!detail.querySelector('[data-action="regenerate-profile"]'), "Completed detail shows only the result, not generation controls");
+    check(current().positioning.audience.text === "My explicitly chosen audience", "Explicit result edit retained");
     await click('[data-sourced-field="Audience pains 1"] [data-action="remove-generated-field"]');
     check(current().audiencePains[0].text === "" && current().audiencePains[0].source === "user", "Explicit inferred removal persists user provenance");
+    await click('[data-sourced-field="Content pillars 1"] [data-action="edit-generated-field"]'); await input("Content pillars 1", "My result pillar");
+    await click('[data-sourced-field="Content pillars 1"] [data-action="save-generated-field"]');
+    check(current().positioning.pillars[0] === "My result pillar", "Legacy generated content pillars remain editable");
+    for (const patch of requests.filter(r => r.method === "PATCH")) for (const [key, value] of Object.entries(hidden)) check(JSON.stringify(patch.body.input[key]) === JSON.stringify(value), "Result editing preserves hidden " + key);
   } else if (scenario === "homepage") {
     complete();
     const job = jobs.get(current().generation.jobId);
@@ -185,14 +211,13 @@ window.profileGenerationProbe = async scenario => {
     await wait(() => activeCreatorProfile().generation.status === "completed", "Homepage generation completed"); await open();
     const detail = node('[data-profile-detail]');
     check(detail.textContent.includes("From homepage") && detail.textContent.includes("Inferred"), "Verified homepage and inferred provenance are distinct");
-    check(detail.querySelector('[data-stage="homepage"][data-state="completed"]') && detail.querySelector('[data-stage="asr"][data-state="completed"]'), "Homepage collection and transcription progress are shown");
-    check(detail.querySelector('[data-action="adopt-homepage-style"]'), "Verified owned corpus offers explicit local distillation, never automatic Agent execution");
+    check(!detail.querySelector('.cf-profile-generation-stages,[data-action="adopt-homepage-style"],[data-action="refresh-profile-generation"]'), "Completed portrait hides internal pipeline and style adoption controls");
   } else if (scenario === "blocks") {
     complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Completed profile"); await open();
     const headings = [...node('[data-profile-detail]').querySelectorAll('section > h3')].map(n => n.textContent);
-    for (const heading of ["Identity", "Audience", "Writing style", "Platforms", tx.boundaries, "Content pillars", "Discovery sources"]) check(headings.includes(heading), "Required grouped block: " + heading);
+    for (const heading of ["Identity", "Audience", "Writing style", "Platforms", tx.boundaries]) check(headings.includes(heading), "Readable legacy result block: " + heading);
     check(headings.some(text => /memory/i.test(text)), "Eighth profile block must display empty experience memory, not replace it with goals");
-    check(headings.length === 8 && current().memory.length === 0, "Exactly eight profile blocks; new experience memory is empty");
+    check(headings.length === 6 && current().memory.length === 0, "Six readable legacy result blocks; new experience memory is empty");
   } else if (scenario === "credits") {
     check(activeCreatorProfile().generation.status === "credits", "402 retains created profile");
     await click('[data-profile-card="created"] [data-action="recharge-profile"]'); check(external.length === 1 && external[0] === "https://billing.invalid/top-up", "Recharge opens only controlled billing URL");
@@ -238,16 +263,49 @@ window.profileGenerationProbe = async scenario => {
     for (const pending of pendingReads) pending.resolve(response(terminal)); await frame();
     check(activeCreatorProfile().id === "other" && !document.body.textContent.includes("Everyday science") && generates().length === 1, "Late old-account response discarded without generation replay");
   } else if (scenario === "staleAdmission") {
-    complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Ready to regenerate"); await open(); mode = "pendingAdmission";
+    complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Completed prior job"); replace({...make("created", "Everyday science"),generation:undefined}); await loadProfiles(true); await open(); mode = "pendingAdmission";
     const button = node('[data-profile-detail] [data-action="regenerate-profile"]'); button.click(); await wait(() => releaseAdmission, "Pending paid acknowledgement");
     account = "other-owner"; rows = [make("other", "Other account creator")]; window.dispatchEvent(new Event("nexcut-account-changed"));
     await wait(() => profileScope().accountId === "other-owner", "New owner ready"); releaseAdmission(); await frame();
     check(activeCreatorProfile().id === "other" && !document.querySelector('[data-profile-detail]') && generates().length === 2, "Late old-owner paid acknowledgement cannot leak or switch scope");
+  } else if (scenario === "delete") {
+    completePortrait(); await wait(() => activeCreatorProfile().generation.status === "completed", "Completed deletable result"); await open();
+    const remove = '[role="dialog"] .autoedit-dialog-foot .autoedit-act.danger';
+    const before = mutations().length;
+    await click(remove); check(mutations().length === before, "Delete requires a second confirmation");
+    failDelete = true; await click(remove);
+    check(document.querySelector('[data-profile-detail]') && current(), "Failed deletion retains result");
+    await wait(() => document.querySelector('[data-profile-detail] .cf-error'), "Delete failure is actionable");
+    failDelete = false; await click(remove); await click(remove);
+    await wait(() => !document.querySelector('[data-profile-card="created"]') && !document.querySelector('[data-profile-detail]'), "Confirmed removal closes result and removes card");
+    check(activeCreatorProfile().id === "default" && generates().length === 1, "Delete returns to default without paid work");
+    await click('[data-profile-card="default"] [data-action="open-profile-detail"]');
+    check(!document.querySelector(remove), "Default profile cannot be deleted");
   } else if (scenario === "unknown") {
-    complete("failed", true); await wait(() => activeCreatorProfile().generation.status === "failed", "Uncertain stage observed"); await open();
-    check(!document.querySelector('[data-profile-detail] [data-action="retry-profile-generation"], [data-profile-detail] [data-action="regenerate-profile"]'), "Unknown stage requires manual reconciliation, not paid retry or regeneration");
+    complete("failed", true); await wait(() => activeCreatorProfile().generation.status === "failed", "Uncertain stage observed");
+    await render(<div />); resetProfilesForTests(); mode = "holdRead"; await loadProfiles(true); await page(); await open();
+    check(!document.querySelector('[data-action="retry-profile-generation"],[data-action="regenerate-profile"]'), "No paid retry before restoring the failed job recovery fence");
+    const job = jobs.get(current().generation.jobId);
+    await wait(() => pendingReads.length, "Restoring terminal job is a GET");
+    for (const pending of pendingReads) pending.resolve(response(job));
+    await wait(() => profileGenerationJob("created"), "Restored terminal recovery fence");
+    check(!document.querySelector('[data-action="retry-profile-generation"],[data-action="regenerate-profile"]'), "Unknown stage requires reconciliation, not paid retry or regeneration");
+    check(mutations().length === 2, "Restoring unknown-stage result never repeats paid work");
   }
   verifyEdges(); return { scenario, requests: requests.length, mutations: mutations().length, noRealNetwork: true, noAgent: true };
+};
+window.profileGenerationAnimation = async phase => {
+  if (phase === "loading") { await create(); await open(); }
+  if (phase === "completed") {
+    completePortrait();
+    await wait(() => document.querySelectorAll('[data-profile-dimension]').length === 6, "Observer automatically replaces loading with six dimensions");
+    check(!document.querySelector('[data-profile-generation-loading]'), "Completed result removes both loaders");
+  }
+  const detail = node('[data-profile-detail]'), spinner = detail.querySelector('.cf-profile-generation-spinner');
+  check(!detail.querySelector('[data-profile-original-inputs],.cf-profile-generation-stages,[data-action="refresh-profile-generation"],[data-action="adopt-homepage-style"],[data-action="regenerate-profile"]'), "Animation and result never disclose internals or generation controls");
+  check(mutations().length === 2 && generates().length === 1, "Opening and observing never POST paid work");
+  verifyEdges();
+  return { phase, dimensions: detail.querySelectorAll('[data-profile-dimension]').length, loading: Boolean(spinner), busy: detail.querySelector('[data-profile-generation-loading]')?.getAttribute("aria-busy"), animation: spinner ? getComputedStyle(spinner).animationName : null, transform: spinner ? getComputedStyle(spinner).transform : null, animationTime: spinner?.getAnimations()[0]?.currentTime ?? null, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, mutations: mutations().length };
 };
 window.profileGenerationVisual = async (language, view) => {
   if (!current()) { await create(true); complete(); await wait(() => activeCreatorProfile().generation.status === "completed", "Visual fixture generated"); }

@@ -11,6 +11,7 @@ import { normalizeProjectMaterials, type ProjectMaterial } from "./projectMateri
 import { normalizeStyleFinals } from "./styleFinalModel";
 import type { EditChoices } from "../autoedit/EditOptions";
 import { api } from "../../lib/api";
+import { isWorkTopicCandidates, type WorkTopicCandidates } from "./workTopicCandidates";
 
 export type ScriptMode = "ai" | "own";
 
@@ -64,6 +65,8 @@ export interface ContentProject {
   recommendationId?: string;
   topicBrief?: WorkTopicBrief;
   topicHistory?: WorkTopicBrief[];
+  /** Unselected model options; selecting never rewrites the script or starts writing. */
+  topicCandidates?: WorkTopicCandidates;
   topicChanged?: boolean;
   reference?: WorkReference;
   /** Explicit hand-off marker. Merely opening historical work never starts a model call. */
@@ -492,6 +495,7 @@ function normalizeWorkMetadata(project: ContentProject): ContentProject {
   }
   if (value.archived !== undefined && typeof value.archived !== "boolean") delete value.archived;
   if (value.styleFinals !== undefined) value.styleFinals = normalizeStyleFinals(value.styleFinals, value.id);
+  if (value.topicCandidates !== undefined && !isWorkTopicCandidates(value.topicCandidates)) delete value.topicCandidates;
   if (value.topicHistory !== undefined) value.topicHistory = Array.isArray(value.topicHistory) ? value.topicHistory.filter(isWorkTopicBrief).slice(-12) : [];
   if (value.coverSetup && (!Number.isInteger(value.coverSetup.frame) || value.coverSetup.frame < 0 || !["3x4", "9x16"].includes(value.coverSetup.size)
     || typeof value.coverSetup.words !== "string" || value.coverSetup.words.length > 2000)) delete value.coverSetup;

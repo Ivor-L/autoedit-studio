@@ -137,6 +137,6 @@ test("Script workspace keeps optional settings discoverable, body primary, and e
     assert.match(html, /data-action="project-quick-speak"[^>]*disabled=""/);
     assert.doesNotMatch(html, /data-action="project-quick-publish"/, "Cover/publication tools are temporarily hidden");
     assert.ok(html.indexOf("work-script-sheet") < html.indexOf("project-quick-review"), "Text tools follow the editor, never lead it");
-    assert.ok(html.includes(locale === "en" ? "Output" : "产出"));
+    assert.doesNotMatch(html, /<h3>(?:Input|Output|设置|产出)<\/h3>/, "Redundant panel headings are absent");
   }
 });

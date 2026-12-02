@@ -89,19 +89,22 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(quick.previousElementSibling === pane && quick.nextElementSibling === composer && quick.querySelectorAll('button svg').length === 2, "Stage-specific icon quick actions are directly above input");
   check(document.querySelectorAll("[data-work-stage]").length === 4 && !document.querySelector('[data-work-stage="cover"],[data-work-stage="publish"]'), "Four navigable stages; cover/publication hidden");
   await click('[data-work-stage="topic"]');
-  check(document.querySelectorAll('.cf-work-discussion-quick button').length === 1 && document.querySelector('.cf-work-discussion-quick [data-action=project-quick-angle]'), "Topic offers only angle assistance");
+  check(!document.querySelector('.cf-work-discussion-quick'), "Topic no longer exposes Change angle shortcut");
   check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] [data-topic-field]').length === 1, "Only sentence input remains");
-  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] [data-topic-field]')].filter(n => n.checkVisibility()).length === 1, "Exactly one visible topic field");
+  check(!document.querySelector('.work-input-panel > h3,.work-output-panel > h3,.work-relay-summary'), "No redundant Input/Output or relay summary");
   await input('[data-topic-sentence]', "What should we check on the bill?");
-  check(!document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!.disabled, "One sentence is enough to continue");
-  await click('[data-action="project-quick-angle"]');
-  check(prompts.length === 1, "Generate topic sends one explicit Agent request: " + document.body.innerText);
-  useAppStore.setState({ runningSessions: {}, messages: [...useAppStore.getState().messages, { id: "topic-result", role: "assistant", status: "complete", createdAt: "now", content: block("nexcut-topic", { title: "What should we check on the bill?", angle: "Show the actual cost", audience: "Renters", anchor: "", summary: "Compare verified costs" }) }] as never });
+  const generate=document.querySelector<HTMLButtonElement>('[data-action="generate-work-topics"]')!;generate.click();generate.click();await wait(300);
+  check(prompts.length === 1 && prompts[0].includes("Generate 2–3 distinct") && !document.querySelector('.session-pane')?.textContent?.includes("nexcut-topics"), "Generate topic has its own clean visible request");
+  check(document.querySelector('[data-action="generate-work-topics"]')?.hasAttribute('disabled'), "Generating blocks duplicate request");
+  const options=[{title:"What should we check on the bill?",angle:"Show the actual cost",audience:"Renters",anchor:"",summary:"Compare verified costs"},{title:"Which recurring fee can we avoid?",angle:"Compare alternatives",audience:"Renters",anchor:"",summary:"One practical decision"},{title:"What does the monthly total hide?",angle:"Explain the annual cost",audience:"New renters",anchor:"",summary:"Use the dated bill"}];
+  useAppStore.setState({ runningSessions: {}, messages: [...useAppStore.getState().messages, { id: "topic-result", role: "assistant", status: "complete", createdAt: "now", content: "Your topic choices are ready on the left.\n\n" + block("nexcut-topics", { candidates:options }) }] as never });
   await wait();
-  check(currentFactory().projects[0].topicBrief?.angle === "Show the actual cost" && document.querySelector('[data-topic-output]')?.textContent?.includes("Show the actual cost"), "Agent topic becomes a visible output card");
-  check(!document.querySelector('[data-topic-output] input,[data-topic-output] textarea'), "Output is not another form");
-  check(!document.querySelector("[data-topic-output] .badge"), "No repeated completion badge on output");
-  await click('[data-action="work-next"]');
+  check(document.querySelectorAll('[data-topic-candidate]').length === 3 && currentFactory().projects[0].topicBrief?.angle !== "Show the actual cost", "All candidates shown on left; none adopted automatically");
+  check(!document.querySelector('[data-action="work-next"]'), "Choose a candidate instead of bypassing the choice");
+  check(!document.querySelector('.session-pane')?.textContent?.includes('"candidates"'), "Raw topic JSON hidden from conversation: " + document.querySelector('.session-pane')?.textContent);
+  const selected=document.querySelector<HTMLButtonElement>('[data-topic-candidate="0"] [data-action="select-work-topic"]')!;selected.click();selected.click();await wait();
+  check(currentFactory().projects[0].topicBrief?.angle === "Show the actual cost" && document.querySelector('[data-active-work-stage="script"]'), "Explicit choice adopts once and enters script");
+  check(!currentFactory().projects[0].writeRequest && !currentFactory().projects[0].startWriting && prompts.length===1, "Choosing never starts writing");
   check(document.querySelector<HTMLTextAreaElement>("[data-script-requirement]")!.value === "", "Requirements default empty, not topic");
   check(document.querySelector('.work-input-panel [data-writing-settings]') && document.querySelector('.work-output-panel .work-script-sheet'), "Writing form and editable output are separate plates");
   await click('.work-settings-content button[aria-label="Writing style"]');
@@ -208,3 +211,14 @@ Object.assign(window, { topicScene: async (language: string) => {
   check(header.top >= 0 && header.height <= 47 && document.documentElement.scrollWidth <= innerWidth, "Compact topic layout fits");
   return { visibleFields: fields.length, continuationEnabled: !next.disabled, defaultDiscussionOpen: true, headerHeight: header.height };
 } });
+
+Object.assign(window,{topicCandidatesScene:async(language:string)=>{
+  await i18n.changeLanguage(language);document.documentElement.lang=language;
+  document.querySelector<HTMLButtonElement>('[data-work-stage="topic"]')!.click();await wait();
+  const {workTopic}=await import("../src/features/content-factory/WorkModel");
+  const {saveWorkTopicCandidates}=await import("../src/features/content-factory/workTopicEditing");
+  const p=currentFactory().projects[0];
+  const options=language.startsWith("zh")?[{title:"AI接手的是剪辑里的哪一半？",angle:"把照做和需要判断的工作拆开，给出可操作的判断标准。",audience:"内容创作者",anchor:"",summary:"从已有实践出发，不编造外部数据。"},{title:"一条视频的剪辑成本花在哪里？",angle:"比较重复劳动和创作判断，把成本讲清楚。",audience:"自媒体人和小团队",anchor:"",summary:"给观众一个能用在自己工作流里的选择标准。"},{title:"工具都一样，视频为什么还不一样？",angle:"从节奏和信息选择讨论创作者的价值。",audience:"视频剪辑入门者",anchor:"",summary:"聚焦真实可说明的差别，不做夸张承诺。"}]:[1,2,3].map(n=>({title:"Practical topic "+n,angle:"A concrete decision grounded in the supplied idea.",audience:"Creators",anchor:"",summary:"Explain a useful distinction without invented evidence."}));
+  saveWorkTopicCandidates(p.id,options,JSON.stringify(workTopic(p)));await wait();
+  return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,candidates:document.querySelectorAll('[data-topic-candidate]').length,headers:document.querySelectorAll('.work-input-panel > h3,.work-output-panel > h3,.work-relay-summary').length,prompts:prompts.length};
+}});

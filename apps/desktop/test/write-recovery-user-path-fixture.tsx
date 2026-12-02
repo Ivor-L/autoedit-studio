@@ -142,6 +142,20 @@ window.writeRecoveryProbe = async scenario => {
     const retry = find('.work-run-card button'); retry.click(); retry.click();
     await wait(() => prompts.length === 3 && project().writeRequest?.id !== id, "Explicit Retry starts one new requestId");
     check(!project().writeRequest.formatRetried && prompts[2].content.includes(project().writeRequest.id), "Explicit retry has a fresh format budget and matching prompt");
+  } else if (scenario === "writing-phases" || scenario === "recover-rejected-phases") {
+    const id = await begin();
+    const value={requestId:id,title:titles[0],titles,script:body,steps:["topic","script","flow","tone","packaging","check"].map(stage=>({stage,status:"done",summary:"Actual "+stage+" work"}))};
+    const content=block("nexcut-script",value)+"\n"+block("nexcut-publish",{platforms:[{platform:"抖音",titles,covers:[],openings:[]}]});
+    if(scenario === "writing-phases") await reply(content);
+    else {
+      const prior=project().writeRequest, stamp=new Date().toISOString();
+      const row={id:"already-complete",role:"assistant",status:"complete",content,createdAt:stamp};sessions[0].messages.push(row);
+      patchProject("work",{writeRequest:{...prior,status:"failed",formatRetried:true},steps:[{stage:"script",status:"failed",summary:"Old parser rejected writing metadata",at:stamp}]});
+      useAppStore.setState({messages:[...useAppStore.getState().messages,row],runningSessions:{}});
+    }
+    await wait(()=>!project().writeRequest&&draft().body===body,"Actual six writing phases deliver or recover body on left");
+    check(find('.work-script-body').value===body&&prompts.length===1,"Body appears without format repair or paid replay");
+    check(!project().steps.some(step=>["presenter","edit","cover","publish"].includes(step.stage)&&step.status==="done"),"Writing substeps never claim media completion");
   } else if (scenario === "corrected") {
     const id = await repair("question"); await reply(valid(id));
     await wait(() => !project().writeRequest && draft().body === body, "Corrected usable prose adopted");

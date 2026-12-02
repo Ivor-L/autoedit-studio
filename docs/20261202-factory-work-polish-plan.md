@@ -85,3 +85,58 @@ They are intentionally hidden, not removed by a data migration in this UI correc
   successful BrowserPreview/CDP and targeted Electron tests provide the stated evidence.
 - No full lint/type/build/docs or screenshot matrix, paid model, backend deployment or
   lifecycle loop. Only affected renderer types/build/style and targeted tests were run.
+
+## Result-only profile follow-up
+Latest user feedback: profile inspection shows only the actual result, or a quiet animated
+Generating state. Remove internal stage list/status-query/style-adoption controls and raw
+input disclosure. Existing app-owned GET observer updates terminal results automatically;
+never generate/charge on open. Keep actionable failure/credits/unknown recovery, confirmed
+memory separation, explicit input editing, owner/revision fences and rich paragraph edits.
+Respect reduced-motion. Old compact generated profiles keep a readable result fallback,
+not operational setup. No backend/DDL/provider changes; targeted tests/types/renderer and
+focused loading/result CDP only. Roll back renderer; preserve all stored fields/receipts.
+
+## Topic candidate selection follow-up
+The screenshot confirms Generate topic incorrectly reused Change angle, displaying internal
+JSON instructions and auto-adopting one recommendation. Add a distinct topic command with
+2–3validated candidate options, rendered inside the left authoring surface. Explicitly
+select one to update the owned topic, preserve history/body and enter Script without writing.
+Keep normal Agent/model/permission/billing path; no cloud production call. Source request
+identity is local actual user-message/session ownership, not model-provided requestID alone.
+Persist bounded candidate options and frozen topic signature, reject malformed/duplicates,
+stale source topic/owner/session, ordinary chat/tool/streaming results and double selection.
+Hide raw nexcut-topic(s) data in chat via the existing presentation filter only; canonical
+messages remain intact. Remove relay summary and Input/Output headings from the Work layout.
+No new dependencies, schema/IPC/backend or paid execution path. Validate targeted old-red,
+model/real ProjectPage user path, body/history/reopen and no hidden headers/JSON, then types,
+renderer and focused CDP. Roll back renderer, retaining bounded additive metadata.
+
+## Follow-up acceptance evidence
+- Topic candidates: actual Generate topic was wired to angle, with protocol text in chat.
+  Distincttopic command,2–3typed candidates and explicit select->Script now implemented.
+  Canonical user-message/session plus frozen topic signature guard result acceptance.
+  Raw topic/progressJSON hidden in final-answer rendering, not just MessageRow. No input/
+  output headings or relay-summary repetition. Body/history preserved, no implicit write.
+- Topic group21testnodes pass; new candidate3cases cover parsing, selection, duplicate/
+  stale/owner/write fences and bounded persistence. Full public Work path passes double
+  click ->3left candidates ->explicit selection ->Script, no auto-write/rawJSON.
+- Profile result-only6SSR tests pass;17targeted scenarios+wrapper18pass include moving
+  loading spinner1280/390, reducedmotion, automatic six-dimension completion and no extra
+  POSTs. Rich paragraph edit/failure/retry/reopen+wizard1pass. Original generation9pass
+  after removing obsolete discovery-control assertions; hidden wire fields remain lossless.
+- Actual user write failure inspected read-only: complete284-character script rejected
+  twice because steps includedflow/tone/packaging/check. No provider rerun. Synthetic
+  equivalent old-red confirmed. Phase/parser/recovery12pass; full public write paths
+  6scenarios+wrapper7pass include freshphaseoutput and oldrejectedphasebody recovery,
+  no additional modelprompt, owner/session guards and known malformed failure retained.
+- Recovery accepts only an empty failedformat/buttonowned same-session/request answer
+  completed before the failuretimestamp; current owner/body rechecked after async boundary.
+- Final affected types/style-token/diff checks pass; renderer build30.11seconds passed
+  before final presentation-only topic-invalid-block filter (follow-up build recorded below).
+- Reviewed screenshots: profile-generation-ui-6QnOaG/animation1280/390 running/completed,
+  browser-screenshot-1796202099305.jpg; work-workspace-ui-baT8BM topic1280/390,
+  browser-screenshot-1796202399481.jpg. No real model output claimed by synthetic screenshots.
+- Earlier signed renderer updatee4efeb9 was installed/verified and ZIPf94b00e4 produced;
+  it is historical once the final follow-up ZIP replaces it. No backend deployment during
+  client work. TikHub issue separately diagnosed: firstvideoendpoint400aborted planned
+  imagefallback, rootcost0/noASR/analysis; backend fix requires its own authorized rollout.

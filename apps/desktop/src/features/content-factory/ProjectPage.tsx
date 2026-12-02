@@ -35,7 +35,7 @@ import type { FactoryText } from "./text";
 import { useWorkEditorText } from "./workEditorText";
 import { WorkStageLayout } from "./WorkStageLayout";
 import { WorkTopicOutput } from "./WorkTopicOutput";
-import { chooseWorkAngle, checkedWorkInspirations } from "./workTopicEditing";
+import { chooseWorkAngle, checkedWorkInspirations, selectWorkTopicCandidate } from "./workTopicEditing";
 import { WorkBreakdownSummary } from "./WorkBreakdownSummary";
 import { belongsToProfile } from "./profileScope";
 import { useProfileScope } from "./profileStore";
@@ -53,6 +53,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
   const styles = usePolled(() => api.listNexcutStyles(), 0, "local-styles");
   const styleNames = (styles.data ?? []).filter(item => item.distilled).map(item => item.name);
   const [inspect, setInspect] = useState<string | null>(null);
+  const [topicState, setTopicState] = useState<"idle" | "running" | "failed">("idle");
   useEffect(() => { if (takeTopicStart(project.id)) requestWorkWriting(project.id); }, [project.id]);
   const [stage, setStage] = useState<WorkStage>(() => nextWorkStage(project, script));
   const [command, setCommand] = useState<{ id: number; action: ProjectQuickAction; projectId: string }>();
@@ -84,7 +85,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, setupKey]);
   const select = (value: WorkStage) => { const next = visibleWorkStage(value); setStage(next); patchProject(project.id, { activeStage: next }); };
-  useEffect(() => { setStage(nextWorkStage(project, script)); }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setStage(nextWorkStage(project, script)); setTopicState("idle"); }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (project.autoEdit === false && project.editChoices) patchProject(project.id, { editChoices: undefined });
   }, [project.id, project.autoEdit, project.editChoices]);
@@ -120,13 +121,13 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
     select(stages[Math.min(stages.indexOf(stage) + 1, stages.length - 1)]);
   };
   const actions = <div className="work-stage-footer">
-        {stage === "topic" && <Button variant="primary" data-action="project-quick-angle" disabled={!topic.title.trim() || writing} onClick={() => action("angle")}>{etx.topicGenerate}</Button>}
+        {stage === "topic" && <Button variant="primary" data-action="generate-work-topics" disabled={!topic.title.trim() || writing || topicState === "running"} onClick={() => { setTopicState("running"); action("topic"); }}>{etx.topicGenerate}</Button>}
         {stage === "script" ? <>
           <Button variant="ghost" className="work-skip-script" onClick={() => { patchProject(project.id, { scriptSkipped: true, presenterMode: "recorded" }); select("presenter"); }}>{wtx.noScript}</Button>
           <Button variant="primary" data-action="work-write-script" disabled={!script || !topic.title.trim() || writing} aria-busy={writing} onClick={() => action("write")}>{writing ? etx.writing : script?.body.trim() ? etx.rewrite : wtx.start}</Button>
         </> : null}
         {stage === "edit" ? <Button variant="ghost" disabled={progress.stages.edit === "running"} onClick={() => { patchProject(project.id, { editSkipped: true, autoEdit: false, editChoices: undefined }); recordWorkStep(project.id, "edit", "done", wtx.noEdit); onBack(); }}>{wtx.noEdit}</Button> : null}
-        {stage !== "edit" ? <Button data-action="work-next" disabled={stage === "topic" && !topic.title.trim() || stage === "script" && !script?.body.trim() && !project.scriptSkipped} onClick={next}>{wtx.next}</Button> : null}
+        {stage !== "edit" && !(stage === "topic" && project.topicCandidates && JSON.stringify(workTopic(project)) === project.topicCandidates.signature) ? <Button data-action="work-next" disabled={stage === "topic" && (!topic.title.trim() || topicState === "running") || stage === "script" && !script?.body.trim() && !project.scriptSkipped} onClick={next}>{wtx.next}</Button> : null}
   </div>;
   return <div className="work-workspace" data-workspace={project.id}>
     {paidReview && reviewLive ? <Modal title={wtx.stages[paidReview.proposal.action]} tx={tx} onClose={() => setPaidReview(null)} wide footer={<Button onClick={() => setPaidReview(null)}>{tx.close}</Button>}>
@@ -145,8 +146,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
       <div className="work-stage-scroll" data-active-work-stage={stage}>
         <ErrorNote error={deleteError} tx={tx} />
         <h2 className="work-stage-title">{wtx.stages[stage]}</h2>
-        {project.stepNotes?.[stage]?.summary ? <p className="work-relay-summary">{project.stepNotes[stage]?.summary}</p> : null}
-        {stage === "topic" ? <WorkStageLayout form={<WorkTopicStep key={project.id} project={project} inspirations={inspirations.data ?? []} referenceError={inspirations.error} referenceLoading={inspirations.loading} onReloadReferences={() => void inspirations.reload()} onInspect={setInspect} />} output={<WorkTopicOutput project={project} onInspect={setInspect} />} actions={actions} /> : null}
+        {stage === "topic" ? <WorkStageLayout form={<WorkTopicStep key={project.id} project={project} inspirations={inspirations.data ?? []} referenceError={inspirations.error} referenceLoading={inspirations.loading} onReloadReferences={() => void inspirations.reload()} onInspect={setInspect} />} output={<WorkTopicOutput project={project} onInspect={setInspect} state={topicState} onSelect={index => { if (selectWorkTopicCandidate(project.id, index)) select("script"); }} />} actions={actions} /> : null}
         {stage === "script" ? <>
           {project.topicChanged ? <p role="status">{wtx.changed}</p> : null}
           {reference && belongsToProfile(project, scope) ? <WorkBreakdownSummary key={`${scope.epoch}:${project.id}:${reference.id}`} item={reference} mode={project.reference!.mode} /> : null}
@@ -164,7 +164,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
       </div>
 
     </main>
-    <ProjectAgent onPaidAction={value => { if (value.projectId === project.id && value.isCurrent()) setPaidReview(value); }} stage={stage} project={project} script={script} command={command?.projectId === project.id ? command : undefined} onCommandDone={id => setCommand(value => value?.id === id ? undefined : value)}
+    <ProjectAgent onTopicState={setTopicState} onPaidAction={value => { if (value.projectId === project.id && value.isCurrent()) setPaidReview(value); }} stage={stage} project={project} script={script} command={command?.projectId === project.id ? command : undefined} onCommandDone={id => setCommand(value => value?.id === id ? undefined : value)}
       context={JSON.stringify({ topicBrief: topic, requirements: script?.creationBrief ?? "", styleName: script?.styleName, materials: buildMaterialContext(project),
         reference: reference ? { mode: project.reference?.mode, title: reference.title, transcript: reference.transcript, analysis: reference.analysis, breakdown: (reference as { breakdown?: unknown }).breakdown } : undefined,
         steps: project.steps })}

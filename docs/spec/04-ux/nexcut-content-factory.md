@@ -1683,3 +1683,33 @@ Acceptance: double-click manual card produces one Work/no auto-write; source ins
 remains inert; four steps and legacy hidden-stage reopen map safely; visual avatar
 More/select beyond6; compact switch; recording file/drop/retry/pending/stale-owner
 guards; desktop/narrow layout, clean hover and keyboard focus without console errors.
+
+
+## Result-only profile and deliberate topic candidates — 2026-12-02
+This explicit user correction supersedes earlier raw-input disclosure, generation-stage
+query controls and automatic Change angle adoption in the Topic workspace.
+
+Profile inspection shows one animated Generating state (queued/processing), then only
+its actual rich portrait. No stage list, manual status-query, style-adoption or raw-input
+configuration disclosure. The app-owned GET observer switches to results automatically.
+Reduced-motion keeps a static indicator; failed/credits states retain clear recovery,
+unknown stages remain fenced against paid repeat. Older generated sourced output remains
+readable/editable without exposing discovery configuration; old fields remain stored.
+Normal Edit/Switch/protected Delete and paragraph revision/owner safeguards remain.
+
+Work Topic removes relay-summary repetition and generic Input/Output panel headings.
+Generate topic is a separate action, not Change angle: deliver2–3distinct candidates to
+the left workspace, with no automatic selection, script rewriting or writing admission.
+Each candidate has an explicit Choose and continue action; it updates only the selected
+topic, preserves history/body and enters Script. Pending choices cannot be bypassed with
+Next. Actual button-send user row/session owns the result, not echoed model IDs alone.
+Stale input/owner/session, ordinary chat/tool/partial/malformed results cannot overwrite.
+Bounded unselected options survive reopen. Topic/progress JSON is hidden in both message
+and final-answer display (including streaming); canonical messages remain unchanged.
+
+Writing reply steps topic/script/flow/tone/packaging/check are writing metadata, not video
+production. Known writing-only phases cannot invalidate an otherwise complete body;
+unknown/malformed steps still reject. Only topic/script summaries reach the Work relay.
+An empty failed-format draft may recover an already completed, same-request/session answer
+that existed before failure. Recheck ownership and empty body after async account validation;
+never resend, overwrite user prose, accept late/foreign answers or claim media completion.

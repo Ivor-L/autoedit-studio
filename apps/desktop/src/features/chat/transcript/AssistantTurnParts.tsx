@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { hideWorkDataBlocks } from "../../../lib/work-discussion-prompt";
 import { ChatEditProposal } from "../../creator/ChatEditProposal";
 import { WorkArtifactCards } from "../../creator/WorkArtifactCards";
 import { useTranslation } from "react-i18next";
@@ -28,7 +29,7 @@ const SmoothMessageBubble = memo(function SmoothMessageBubble({ message, streami
   const prefersReducedMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const enabled = smoothStreaming && !prefersReducedMotion;
-  const displayContent = useSmoothText(message.content || "", streaming, enabled);
+  const displayContent = useSmoothText(hideWorkDataBlocks(message.content || ""), streaming, enabled);
   const showCursor = streaming && enabled && Boolean(displayContent);
   const genUi = useGenUiSplit(displayContent, streaming, inlineVisualizations);
   // Cards load the pane session's own copy, never the session a path names.

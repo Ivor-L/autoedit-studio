@@ -176,3 +176,15 @@
 .work-reference > div { min-width: 0; }
 .work-reference strong, .work-reference p, .work-reference-timeline span, .work-topic-step li, .work-topic-output { overflow-wrap: anywhere; }
 .work-topic-output dd, .work-topic-output p, .work-topic-step details p { white-space: pre-wrap; }
+
+.work-topic-candidates { display: grid; gap: 12px; min-width: 0; }
+.work-topic-candidate { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--ds-border-subtle); border-radius: var(--radius-md); background: var(--ds-bg-primary); overflow-wrap: anywhere; }
+.work-topic-candidate h3, .work-topic-candidate p { margin: 0; }
+.work-topic-candidate h3 { font-size: var(--text-base); line-height: var(--leading-body); }
+.work-topic-candidate p { font-size: var(--text-sm); line-height: var(--leading-relaxed); }
+.work-topic-candidate-audience { color: var(--ds-text-secondary); }
+.work-topic-candidate > .btn { justify-self: start; }
+.work-topic-loading { display: flex; align-items: center; gap: 10px; min-height: 120px; color: var(--ds-text-secondary); }
+.work-topic-spinner { width: 18px; height: 18px; border: 2px solid var(--ds-border-subtle); border-block-start-color: var(--ds-text-secondary); border-radius: 50%; animation: work-topic-spin .9s linear infinite; }
+@keyframes work-topic-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .work-topic-spinner { animation: none; } }

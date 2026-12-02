@@ -40,6 +40,17 @@ app.whenReady().then(async () => {
   try {
     if (process.env.NEXCUT_TARGETED_ONLY === "1") {
       await win.loadFile(path.join(__dirname, "index.html"));
+      if (process.env.NEXCUT_TOPIC_VISUAL === "1") {
+        win.webContents.debugger.attach("1.3");const layouts=[];
+        for(const width of [1280,390]){
+          await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width===390});
+          const layout=await win.webContents.executeJavaScript('window.topicCandidatesScene("zh-CN")');
+          if(layout.overflow||layout.candidates!==3||layout.headers||layout.prompts)throw Error(JSON.stringify(layout));layouts.push(layout);
+          const shot=await win.webContents.debugger.sendCommand("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(__dirname,'topic-candidates-'+width+'.png'),Buffer.from(shot.data,'base64'));
+        }
+        fs.writeFileSync(path.join(__dirname,'topic-candidates-layout.json'),JSON.stringify(layouts,null,2));
+        if(errors.length)throw Error(JSON.stringify(errors));console.log("WORK_WORKSPACE_PROBE "+JSON.stringify({layouts,paidTaskSubmitted:false}));app.exit(0);return;
+      }
       const result = await win.webContents.executeJavaScript("window.probe()");
       if (errors.length) throw Error(JSON.stringify(errors));
       console.log("WORK_WORKSPACE_PROBE " + JSON.stringify(result)); app.exit(0); return;

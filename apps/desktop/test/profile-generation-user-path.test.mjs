@@ -9,7 +9,7 @@ import test from "node:test";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const scenarios = ["success", "homepage", "blocks", "credits", "lost", "malformed", "malformedRead", "malformedJobRead", "staleJobRead", "timeout", "failed", "stale", "staleAdmission", "unknown", "visual"];
+const scenarios = ["loading-result", "success", "homepage", "blocks", "credits", "lost", "malformed", "malformedRead", "malformedJobRead", "staleJobRead", "timeout", "failed", "stale", "staleAdmission", "unknown", "delete", "animation", "visual"];
 
 test("profile generation: real guided creation, app observation, sourced editing and explicit recovery", { timeout: 240000 }, async t => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "profile-generation-ui-"));
@@ -42,7 +42,35 @@ app.whenReady().then(async () => {
   try {
     await win.loadFile(path.join(__dirname, "index.html"));
     let result;
-    if (scenario === "visual") {
+    if (scenario === "animation") {
+      win.webContents.debugger.attach("1.3");
+      const samples = []; let screenshots = 0;
+      const probe = phase => win.webContents.executeJavaScript("window.profileGenerationAnimation(" + JSON.stringify(phase) + ")");
+      const snapshot = async (width, phase) => {
+        const sample = await probe(phase), geometry = await win.webContents.executeJavaScript("window.profileGenerationLayout()");
+        if (geometry.documentWidth > width || geometry.scrollWidth > geometry.clientWidth + 1 || geometry.container.x < -1 || geometry.container.right > width + 1) throw Error("Result-only layout overflow: " + width + "/" + phase);
+        for (const button of geometry.buttons) if (button.x < -1 || button.right > width + 1 || button.width < 1 || button.height < 1) throw Error("Result-only action overflow: " + width + "/" + phase);
+        samples.push({ width, ...sample, geometry });
+        const shot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(path.join(output, width + "-" + phase + ".png"), Buffer.from(shot.data, "base64")); screenshots++;
+        return sample;
+      };
+      for (const width of [1280, 390]) {
+        await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+        await win.webContents.debugger.sendCommand("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+        await win.loadFile(path.join(__dirname, "index.html"));
+        const initial = await probe("loading");
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const loading = await snapshot(width, "running");
+        if (!loading.loading || loading.dimensions !== 0 || loading.busy !== "true" || loading.animation !== "cf-profile-loading-spin" || loading.reducedMotion || loading.animationTime <= initial.animationTime || loading.transform === initial.transform) throw Error("Loader does not actually animate: " + width);
+        await win.webContents.debugger.sendCommand("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+        const reduced = await snapshot(width, "reduced");
+        if (!reduced.loading || !reduced.reducedMotion || reduced.animation !== "none" || reduced.animationTime !== null) throw Error("Reduced motion must retain status without animation: " + width);
+        const completed = await snapshot(width, "completed");
+        if (completed.loading || completed.dimensions !== 6 || completed.mutations !== 2) throw Error("Observation failed to replace loader with six dimensions: " + width);
+      }
+      win.webContents.debugger.detach(); result = { scenario, screenshots, samples, noRealNetwork: true, noAgent: true };
+    } else if (scenario === "visual") {
       win.webContents.debugger.attach("1.3");
       let screenshots = 0;
       for (const language of ["en", "zh-CN"]) for (const theme of ["light", "dark"]) for (const width of [1280, 390]) {
@@ -83,6 +111,7 @@ app.whenReady().then(async () => {
     const result = JSON.parse(line.slice("PROFILE_GENERATION_PROBE ".length));
     assert.equal(result.noRealNetwork, true); assert.equal(result.noAgent, true); assert.equal(result.realNetwork, 0); assert.equal(result.consoleErrors, 0);
     if (scenario === "visual") assert.equal(result.screenshots, 24);
+    if (scenario === "animation") { assert.equal(result.screenshots, 6); assert.equal(result.samples.length, 6); }
   });
   console.log("Profile generation CDP evidence: " + temp);
 });

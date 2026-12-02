@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot(), baseline = "1c41fb6082091ff05ba3db752be5c9caa4638d5a";
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const scenarios = ["question", "missing-id", "bad-json", "two-blocks", "corrected", "admission-error", "admission-false", "timeout", "fresh-output", "owner-send", "session-send", "owner-adopt", "session-adopt", "visual"];
+const scenarios = ["writing-phases", "recover-rejected-phases", "question", "missing-id", "bad-json", "two-blocks", "corrected", "admission-error", "admission-false", "timeout", "fresh-output", "owner-send", "session-send", "owner-adopt", "session-adopt", "visual"];
 
 test("Write recovery: real public Write → shared Composer/store → one repair, failure/retry or corrected adoption", { timeout: 180000 }, async t => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "write-recovery-ui-"));
@@ -18,7 +18,7 @@ test("Write recovery: real public Write → shared Composer/store → one repair
     const path = "apps/desktop/src/features/content-factory/" + name;
     return [path, execFileSync("git", ["show", baseline + ":" + path], { cwd: root, encoding: "utf8" })];
   }));
-  for (const candidate of ["baseline", "current"]) {
+  for (const candidate of process.env.NEXCUT_TEST_SCENARIOS ? ["current"] : ["baseline", "current"]) {
     const output = join(temp, candidate); await mkdir(output);
     if (candidate === "baseline") for (const [path, content] of oldSources) { const target = join(output, "source-overlay", path); await mkdir(dirname(target), { recursive: true }); await writeFile(target, content); }
     await build({ stdin: { contents: source, resolveDir: join(root, "apps/desktop/test"), sourcefile: "write-recovery-user-path-fixture.tsx", loader: "tsx" }, outfile: join(output, "renderer.js"), bundle: true, platform: "browser", format: "esm", jsx: "automatic",
@@ -87,7 +87,7 @@ app.whenReady().then(async () => {
     try { code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); }); } finally { clearTimeout(timer); }
     await writeFile(join(outputDir, "process.log"), output); return { code, output, outputDir };
   };
-  await t.test("old-code red: 1c41fb6 lacks automatic completed-turn format recovery", async () => {
+  if (!process.env.NEXCUT_TEST_SCENARIOS) await t.test("old-code red: 1c41fb6 lacks automatic completed-turn format recovery", async () => {
     const result = await run("baseline", "question");
     assert.notEqual(result.code, 0, "Old renderer must fail the same public user path");
     assert.match(result.output, /Timed out: one automatic format follow-up/, result.output.slice(-6000));

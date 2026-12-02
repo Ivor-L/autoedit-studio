@@ -146,7 +146,9 @@ test("generated legacy arrays retain sourced editing without changing their wire
     sources: { ...f.model.baselineProfile().sources, keywords: ["everyday science"], creators: [{ name: "Practical science teachers", platform: "抖音", enabled: false }] },
     generatedFields: { "positioning.pillars": [{ text: "Repeatable experiments", source: "link" }], "sources.keywords": [{ text: "everyday science", source: "inferred" }], "sources.creators": [{ text: "Practical science teachers", source: "inferred" }] } };
   const html = f.render(createElement(ProfileDetail, { profile, onClose() {}, onEdit() {}, onSwitch() {} }), "en");
-  for (const label of ["Content pillars 1", "Keywords 1", "Creator search terms 1"]) assert.ok(html.includes(`data-sourced-field="${label}"`), label + " must be editable with provenance");
-  assert.match(html, /From homepage/); assert.match(html, /Inferred/);
+  assert.ok(html.includes('data-sourced-field="Content pillars 1"'), "Generated pillars remain editable with provenance");
+  for (const label of ["Keywords 1", "Creator search terms 1"]) assert.ok(!html.includes(`data-sourced-field="${label}"`), "Discovery configuration is not profile output");
+  assert.match(html, /From homepage/);
+  assert.deepEqual(f.model.profileWireInput(profile).sources, profile.sources, "Hidden discovery configuration stays lossless");
   assert.equal(f.model.profileWireInput(profile).generatedFields, undefined, "Server provenance is read-only");
 });

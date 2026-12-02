@@ -2,7 +2,8 @@ import type { Inspiration } from "./cloud";
 import { usableBreakdown } from "./breakdown";
 import { belongsToProfile, profileScope, profileScopeManaged } from "./profileScope";
 import { currentFactory, patchProject, type ContentProject, type WorkReference, type WorkTopicBrief } from "./store";
-import { updateWorkTopic, workTopic } from "./WorkModel";
+import { checkedTopicOptions, type WorkTopicCandidate } from "./workTopicCandidates";
+import { recordWorkStep, updateWorkTopic, workTopic } from "./WorkModel";
 
 export function safeTopicUrl(value: string): boolean {
   if (!value) return true;
@@ -49,4 +50,22 @@ export function setWorkReferenceMode(id: string, mode: string): boolean {
 }
 export function removeWorkReference(id: string): void {
   if (ownedWork(id)) patchProject(id, { reference: undefined });
+}
+
+/** The frozen baseline prevents a late generated batch from replacing a user's newer topic. */
+export function saveWorkTopicCandidates(id: string, options: WorkTopicCandidate[], signature?: string): boolean {
+  const project = ownedWork(id), valid = checkedTopicOptions(options);
+  if (!project || !valid || !signature || signature.length > 100000 || JSON.stringify(workTopic(project)) !== signature) return false;
+  patchProject(id, { topicCandidates: { signature, options: valid } });
+  return true;
+}
+export function selectWorkTopicCandidate(id: string, index: number): boolean {
+  const project = ownedWork(id), batch = project?.topicCandidates;
+  if (!project || !batch || !Number.isInteger(index) || project.writeRequest && project.writeRequest.status !== "failed" || JSON.stringify(workTopic(project)) !== batch.signature) return false;
+  const candidate = checkedTopicOptions(batch.options)?.[index];
+  if (!candidate) return false;
+  updateWorkTopic(id, { title: candidate.title, angle: candidate.angle, audience: candidate.audience, anchor: candidate.anchor, reason: candidate.summary });
+  recordWorkStep(id, "topic", "done", candidate.title);
+  patchProject(id, { title: candidate.title, activeStage: "script", startWriting: undefined, ...(project.writeRequest ? { writeRequest: undefined } : {}) });
+  return true;
 }
