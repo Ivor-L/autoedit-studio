@@ -33,7 +33,7 @@ test("the NexCut writing manifest passes SDK validation with a skill and a tool 
   const result = validateManifest(manifest);
   assert.equal(result.ok, true, result.error);
   assert.deepEqual(manifest.permissions, ["agent.prompt.inject", "agent.tool.register"]);
-  assert.deepEqual(manifest.contributes.skills.map((entry) => entry.id), ["nexcut-write-script"]);
+  assert.deepEqual(manifest.contributes.skills.map((entry) => entry.id), ["nexcut-write-script", "nexcut-topics"]);
   assert.equal(manifest.net, undefined);
 });
 
@@ -51,6 +51,26 @@ test("the write skill only names skills that the bundled plugins ship and return
   assert.match(skill, /nexcut-publish/);
   assert.match(skill, /requestId/);
   assert.match(skill, /不编造/);
+});
+
+test("the topic skill separates topics from titles, names shipped skills and returns one data block", () => {
+  const topics = readFileSync(join(pluginDir, "skills/nexcut-topics.md"), "utf8");
+  const dbskill = JSON.parse(readFileSync(fileURLToPath(new URL("../resources/plugins/nexcut.dbskill/manifest.json", import.meta.url)), "utf8"));
+  const shipped = new Set(dbskill.contributes.skills.map((entry) => `${dbskill.id}/${entry.id}`));
+  const named = [...new Set(topics.match(/`(nexcut\.[a-z-]+\/[a-z-]+)`/g).map((value) => value.slice(1, -1)))];
+  assert.deepEqual(named, ["nexcut.dbskill/dbs-title-cover-intro"]);
+  for (const id of named) assert.ok(shipped.has(id), `${id} is not shipped`);
+  for (const reference of ["topic-ladder.md", "angle-discovery-fast.md"]) {
+    assert.match(topics, new RegExp(reference.replace(".", "\\.")));
+    readFileSync(fileURLToPath(new URL(`../resources/plugins/nexcut.dbskill/skills/dbskill/dbs-title-cover-intro/references/${reference}`, import.meta.url)), "utf8");
+  }
+  for (const field of ["title", "angle", "audience", "goal", "reason", "anchor", "outline", "missingEvidence", "titleExample", "sourceIds"]) {
+    assert.match(topics, new RegExp("`" + field + "`"), field);
+  }
+  assert.match(topics, /选题不是标题/);
+  assert.match(topics, /nexcut-topics/);
+  assert.match(topics, /requestId/);
+  assert.match(topics, /不停下来提问/);
 });
 
 test("the renderer and the plugin run the same checks on the same rules", async () => {
@@ -110,8 +130,11 @@ test("the bundled plugin registers the local check tool and it answers in plain 
   });
   await runtime.loadFromPath(pluginDir);
   const skills = runtime.getSkills().filter((entry) => entry.pluginId === manifest.id);
-  assert.deepEqual(skills.map((entry) => entry.skillId), ["nexcut-write-script"]);
-  assert.ok(runtime.loadSkillBody(skills[0].id).body.includes("nexcut_script_check"));
+  assert.deepEqual(skills.map((entry) => entry.skillId).sort(), ["nexcut-topics", "nexcut-write-script"]);
+  const write = skills.find((entry) => entry.skillId === "nexcut-write-script");
+  assert.ok(runtime.loadSkillBody(write.id).body.includes("nexcut_script_check"));
+  const topics = skills.find((entry) => entry.skillId === "nexcut-topics");
+  assert.ok(runtime.loadSkillBody(topics.id).body.includes("nexcut-topics"));
   const tool = runtime.getTools().find((entry) => entry.pluginId === manifest.id);
   assert.equal(tool?.name, "nexcut_script_check");
   const result = await tool.execute({ script: "说白了就这样。", durationSeconds: 60 }, {});
