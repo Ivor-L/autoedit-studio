@@ -114,7 +114,8 @@ export async function stage(options) {
     }
     if (cloud) {
       for (const key of ['node', 'chromium']) {
-        const result = spawnSync(join(temporary, manifest[key]), ['--version'], { cwd: temporary, env: smokeEnv, timeout: 15000, maxBuffer: 65536 });
+        const args = key === 'chromium' && platform === 'win32' ? ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(smokeHome, 'chrome-probe')}`, '--dump-dom', 'about:blank'] : ['--version'];
+        const result = spawnSync(join(temporary, manifest[key]), args, { cwd: temporary, env: smokeEnv, timeout: 30000, maxBuffer: 65536 });
         if (result.status !== 0) throw new Error(`Staged ${key} cannot run independently`);
       }
       const result = spawnSync(join(temporary, manifest.node), [join(temporary, manifest.hypit), '--help'], { cwd: temporary, env: smokeEnv, timeout: 30000, maxBuffer: 65536 });

@@ -121,3 +121,11 @@ test('internal native workflow has no public artifact/release/feed upload and re
   assert.doesNotMatch(jobEnv, /runner\.temp/);
   assert.doesNotMatch(workflow, /pull_request:|push:|actions\/cache|rust-cache|gh release|contents: write|upload-artifact|secrets\.GH_TOKEN/);
 });
+
+test('Windows browser qualification uses a real isolated headless run rather than GUI --version', () => {
+  const stage = readFileSync(join(root, 'scripts/stage-nexcut-engine.mjs'), 'utf8');
+  const producer = readFileSync(join(root, 'scripts/build-nexcut-windows-runtime.py'), 'utf8');
+  for (const source of [stage, producer]) {
+    assert.match(source, /--headless/); assert.match(source, /--user-data-dir=/); assert.match(source, /--dump-dom/);
+  }
+});
