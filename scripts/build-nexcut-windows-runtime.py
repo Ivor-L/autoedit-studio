@@ -359,6 +359,11 @@ def install_node(node, engine, work, env):
             shutil.rmtree(path)
     for name in ("npm", "npm.cmd", "npm.ps1", "npx", "npx.cmd", "npx.ps1", "corepack", "corepack.cmd", "corepack.ps1", "install_tools.bat", "nodevars.bat"):
         (node / name).unlink(missing_ok=True)
+    # Upstream TypeScript build configs embed publisher checkout paths but are
+    # not runtime inputs. Do not ship them or relax the relocatability validator.
+    for config in (node / "node_modules").rglob("*tsconfig*.json"):
+        if config.is_file() and not linked(config):
+            config.unlink()
     run([node / "node.exe", "-e", "if(require('./node_modules/@hypit/hypit/package.json').version!=='0.3.2')process.exit(1); require('esbuild').transformSync('const a=1'); require('koffi')"], node, env, "Native Node dependency load")
 
 

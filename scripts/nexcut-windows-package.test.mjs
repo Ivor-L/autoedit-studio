@@ -130,3 +130,10 @@ test('Windows browser qualification uses sandboxed CDP execution and actual rend
   assert.match(probe, /Page.captureScreenshot/); assert.match(probe, /Runtime.evaluate/);
   assert.doesNotMatch(probe, /--no-sandbox/);
 });
+
+test('Windows runtime removes upstream build-only tsconfig files rather than relaxing path gates', () => {
+  const producer = readFileSync(join(root, 'scripts/build-nexcut-windows-runtime.py'), 'utf8');
+  assert.match(producer, /rglob\("\*tsconfig\*\.json"\)/);
+  const contract = readFileSync(join(root, 'scripts/nexcut-cloud-contract.mjs'), 'utf8');
+  assert.match(contract, /Non-relocatable developer path in manifest/);
+});
