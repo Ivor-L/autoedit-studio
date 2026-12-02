@@ -17,6 +17,7 @@ export interface MetricSnapshot {
 export interface MetricCohort {
   platform: string; contentType: string; series?: string | null; isSponsored: boolean; window: MetricWindow; sampleCount: number;
   evidenceLevel: "data_only" | "preliminary" | "eligible_for_confirmation"; memoryEligible: boolean;
+  interactionBaseline?: { n: number; median: number | null; scope: "profile_comparable_cohort" };
   stats: Record<string, { n: number; median: number | null; p75: number | null }>;
   members: Array<{ recordId: string; projectId: string; publishedAt?: string | null; attribution?: Record<string, unknown>; metrics: Metrics; uncertain: boolean }>;
 }

@@ -1580,3 +1580,20 @@ including the account preflight. Exact owned review identity, valid title/brief/
 real creation timestamp are required in the response.402/timeout/malformed or lost created
 responses retain input; explicit retry uses the same review origin, never automatic paid
 replay. Duplicates coalesce; stale/changed/unmounted results cannot navigate or create.
+
+
+### Missing-view interaction comparison (P3.6)
+When views is absent/null and all four interaction counts are observed, cohort comparison
+provides interactionsRelativeToProfileMedian: total interactions divided by the same
+profile comparable-cohort interaction median. Platform/content type/series/sponsorship/
+window boundaries stay intact; every merged publication votes once, including complete
+interaction observations with known views. interactionBaseline reports n/median/scope.
+Missing any interaction count is unknown, not zero. A positive median with a true zero
+interaction total yields0×; unknown/zero median yields unknown. Actual observed views=0
+is not missing and does not activate fallback. Available-view rates remain unchanged.
+Raw source snapshots do not claim a contextual profile ratio. Review/model/weekly consumers
+share the deterministic cohort projection and completed receipts remain frozen. The value
+is not views, an engagement rate or causal proof and must never be used to invent views.
+Desktop displays localized Interactions relative to profile median / 互动量相对本画像中位数
+with × units rather than an internal field name or percentage. Sample/consent gates do
+not change. No new price, model, task, schema or Main I/O.

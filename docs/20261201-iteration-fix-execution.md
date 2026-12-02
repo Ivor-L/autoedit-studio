@@ -761,3 +761,21 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   array-order fixture mismatch and optionalaccountIdTypeScriptfield fixed, no waivedgate.
   Parent directly completed after delegate5edc784b returnednoedits for lack of image tool.
   No Main I/O, backend/schema/pricing/production change.
+
+
+## P3.6 interaction totals relative to profile-comparable median
+- Missing/null views use complete observed likes/comments/saves/shares total divided by
+  same-profile comparable-cohort median. Each merged publication votes once; no cross
+  platform/type/series/sponsor/window, observedzero views is not missing. Positive median
+  andzero numerator gives0×; zero/unknown median or missingcount is unknown, noInfinity.
+- Desktop labels localized relativeinteraction statistic with×, not rawfield or rate.
+  Old1d4dd4a compiled AnalyticsWorkspace overlay fails real label/multiplier assertion;
+  old6500675 attribution overlay remains separately tested. Real appclient/store path
+  and en/zh theme/viewport screenshot bounds/overflow/Console0/network0 retained.
+- Desktop finaladjacent50pass/0skip (fix-p3.6-desktop-final-tests.log), lint/types/buildJS/
+  docs586pass before finaldocs. Language render synchronization fixture corrected, not
+  business red. Backendnew38/focused316/full1476pass5PGskips346.95s (p36-full-final.log),
+  old09d1ef7 exact analytics overlay38behavioral failures, no setup/syntax errors. Parent38
+  pass (fix-p3.6-parent-backend.log), unique20261202pubrepeathead/AST/diff pass. Rawderived/
+  threshold/attribution/weeklystrongest/source/schema/pricing unchanged. Parent viewed
+  latestmissingviewscomparison screenshot1796171468925; final Desktop50/staticgates pass.

@@ -51,7 +51,7 @@ window.fetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
   else if (path === "/reviews/weekly") data = { profileId: "profile", weekStart: "2026-11-30", publishedCount: records.length, completedCount: null, productionSeconds: null, strongestContent: null, cohorts: [], experiment: null };
   else if (path === "/metrics/ocr") { check(init.body instanceof FormData && init.body.get("file") instanceof File, "Actual screenshot form"); data = { status: "completed", jobId: "ocr-job", result: { metrics: { views: 800, completion: .6 } }, credits: 2 }; }
   else if (path === "/metrics/public") { if (paused) await new Promise<void>(resolve => { holdPublic = resolve; }); snapshots.push({ id: "public-snapshot", recordId: "record", projectId: "work", profileId: "profile", platform: "抖音", window: body.window, source: "public", metrics: { likes: 5 }, capturedAt: "2026-12-01T00:00:00Z", derived: {} }); data = { status: "completed", jobId: "fetch-job", result: { metrics: { likes: 5 } }, credits: 2 }; }
-  else if (path === "/reviews/preview" || path === "/reviews") data = { id: path === "/reviews" ? "review" : undefined, profileId: "profile", projectId: "work", cohorts: [{ platform: "抖音", contentType: "presenter", isSponsored: false, window: "72h", sampleCount: mode === "scale" ? 4 : 1, stats: { likes: { n: 1, median: 5, p75: 5 }, views: { n: mode === "scale" ? 4 : 1, median: 100, p75: 150 } }, members: [{ recordId: "record", projectId: "work", metrics: { views: 100 }, uncertain: false }], memoryEligible: mode === "scale" }], conclusion: mode, summary: mode === "scale" ? "Continue this evidence-backed series" : "Data only", memoryEligible: mode === "scale", uncertain: false, experiment: mode === "scale" ? { variable: "opening", hypothesis: "Lead with the result", successCriterion: "Exceed the median", window: "72h" } : null };
+  else if (path === "/reviews/preview" || path === "/reviews") data = { id: path === "/reviews" ? "review" : undefined, profileId: "profile", projectId: "work", cohorts: [{ platform: "抖音", contentType: "presenter", isSponsored: false, window: "72h", sampleCount: mode === "scale" ? 4 : 1, stats: { likes: { n: 1, median: 5, p75: 5 }, views: { n: 0, median: null, p75: null }, interactions: { n: mode === "scale" ? 4 : 1, median: 20, p75: 30 }, interactionsRelativeToProfileMedian: { n: mode === "scale" ? 4 : 0, median: mode === "scale" ? 1.5 : null, p75: mode === "scale" ? 2 : null } }, members: [{ recordId: "record", projectId: "work", metrics: { views: 100 }, uncertain: false }], memoryEligible: mode === "scale" }], conclusion: mode, summary: mode === "scale" ? "Continue this evidence-backed series" : "Data only", memoryEligible: mode === "scale", uncertain: false, experiment: mode === "scale" ? { variable: "opening", hypothesis: "Lead with the result", successCriterion: "Exceed the median", window: "72h" } : null };
   else if (path.endsWith("/memory/actions")) { check(body.confirmed === true && body.refId === "review", "Memory is explicit and evidence-linked"); writes.push({ path, body }); data = { memory: [] }; }
   else throw new Error("Unexpected fixture request: " + path);
   return new Response(JSON.stringify({ ok: true, data }), { status: 200 });
@@ -83,7 +83,9 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   check(snapshots.length === 3 && snapshots[2].source === "public", "Public result stays public, no manual duplicate");
   await click("Comparable baseline"); await wait(() => document.body.textContent?.includes("Insufficient samples; data only"));
   check(!button("Apply suggestion"), "No action with insufficient data");
-  mode = "scale"; await click("AI review"); await wait(() => button("Apply suggestion")); await click("Apply suggestion"); check(actions[0].action === "new-series", "Executable outcome passed to Work");
+  mode = "scale"; await click("AI review"); await wait(() => button("Apply suggestion"));
+  check(document.querySelector(".cf-cohort-stats")?.textContent?.includes("Interactions relative to profile median") && document.querySelector(".cf-cohort-stats")?.textContent?.includes("1.5×"), "P3.6 missing-view comparison has localized relative-interaction label and multiplier");
+  await click("Apply suggestion"); check(actions[0].action === "new-series", "Executable outcome passed to Work");
   await click("Confirm profile memory"); await wait(() => writes.some(item => item.path.endsWith("/memory/actions")));
   await click("Save as a lasting style preference"); await wait(() => styleWrites.length === 2);
   check(styleWrites[0].action === "propose-adjustment" && styleWrites[1].confirmed && style.adjustments[0].stage === "kept", "Explicit preference confirmation activates rule");
@@ -103,7 +105,12 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   check(new Set([...document.querySelectorAll<HTMLAnchorElement>(".cf-publish-record a")].map(node => node.href)).size === 3, "All publication links remain independently inspectable");
   return { records: records.length, snapshots: snapshots.length, scenarios: 10, realNetwork: false };
 };
-(window as unknown as { language: (value: string) => Promise<void> }).language = async (language: string) => { await i18n.changeLanguage(language); };
+(window as unknown as { language: (value: string) => Promise<void> }).language = async (language: string) => {
+  await i18n.changeLanguage(language);
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  const ratio = document.querySelector('[data-stat-field="interactionsRelativeToProfileMedian"]');
+  check(ratio?.textContent?.includes(language.startsWith("zh") ? "互动量相对本画像中位数" : "Interactions relative to profile median") && ratio?.textContent?.includes("1.5×"), "P3.6 localized multiplier remains truthful");
+};
 
 (window as unknown as { publicationFailureProbe: () => Promise<unknown> }).publicationFailureProbe = async () => {
   // Stay on the real mounted form; failed submission retains identical frozen attribution.

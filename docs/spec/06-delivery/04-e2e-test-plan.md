@@ -855,3 +855,16 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   actual coordinate and Enter confirmation, bounded controls and Console0/network0.
 - Existing backend owned review-source origin save/list/replay/profileaccount fences and
   zerojob/charge verified with isolated realHTTP; no backend change is needed.
+
+
+### E2E-NEXCUT-interaction-median-fallback (P3.6)
+- Missing/null views with complete observed interactions uses same-profile comparable
+  median; true0 numerator,0/unknown denominator, incomplete counts and actual0views stay
+  distinct. No invented views/rates, raw snapshots unchanged, one publication one vote.
+- Compare owner/profile/platform/type/series/sponsor/window and merged multi-source data;
+  preview/model/weekly/frozen replay and provider exception/refund/retry preserve evidence.
+- Old1d4dd4a AnalyticsWorkspace compiled overlay fails localized multiplier display;
+  current actual analytics path renders en/zh label and × units. Fixed old attribution
+  overlay remains a separate regression, no import/compile/setup failure counted.
+- Full global/scoped CSS8locale/theme/viewport comparison views, actual statistics bounds/
+  overflow checks, screenshots inspected, Console0/network0; final results in ledger.
