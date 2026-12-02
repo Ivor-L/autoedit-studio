@@ -18,6 +18,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 import zipfile
@@ -118,25 +119,29 @@ def runtime_manifest():
 
 def download(row, directory):
     target = directory / row["filename"]
-    try:
-        with urllib.request.urlopen(urllib.request.Request(row["url"], headers={"User-Agent": "NexCut-private-runtime-builder/1"}), timeout=60) as response, target.open("xb") as f:
-            if urllib.parse.urlsplit(response.geturl()).scheme != "https":
-                raise BuildError("Non-HTTPS artifact redirect")
-            size = 0
-            while True:
-                chunk = response.read(1024**2)
-                if not chunk:
-                    break
-                size += len(chunk)
-                if size > row["bytes"]:
-                    raise BuildError("Artifact exceeds locked size")
-                f.write(chunk)
-        checked_file(target, row)
-    except BuildError:
-        raise
-    except Exception:
-        raise BuildError("Locked download failed; check private build connectivity") from None
-    return target
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(row["url"], headers={"User-Agent": "NexCut-private-runtime-builder/1"}), timeout=120) as response, target.open("xb") as f:
+                if urllib.parse.urlsplit(response.geturl()).scheme != "https":
+                    raise BuildError("Non-HTTPS artifact redirect")
+                size = 0
+                while True:
+                    chunk = response.read(1024**2)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > row["bytes"]:
+                        raise BuildError("Artifact exceeds locked size")
+                    f.write(chunk)
+            checked_file(target, row)
+            return target
+        except BuildError:
+            raise
+        except Exception:
+            target.unlink(missing_ok=True)
+            if attempt == 2:
+                raise BuildError("Locked download failed: " + row["filename"]) from None
+            time.sleep(attempt + 1)
 
 
 class Budget:

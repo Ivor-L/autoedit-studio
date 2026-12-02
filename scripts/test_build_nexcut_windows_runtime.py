@@ -143,7 +143,7 @@ class ProducerTests(unittest.TestCase):
         with mock.patch.object(builder.urllib.request, "urlopen", return_value=response), self.assertRaisesRegex(builder.BuildError, "locked size"):
             builder.download(row, self.root)
         path.unlink()
-        with mock.patch.object(builder.urllib.request, "urlopen", side_effect=urllib.error.URLError("https://signed.example/?secret=PRIVATE")):
+        with mock.patch.object(builder.time, "sleep"), mock.patch.object(builder.urllib.request, "urlopen", side_effect=urllib.error.URLError("https://signed.example/?secret=PRIVATE")):
             with self.assertRaises(builder.BuildError) as result:
                 builder.download(row, self.root)
         self.assertNotIn("PRIVATE", str(result.exception))
