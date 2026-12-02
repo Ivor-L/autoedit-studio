@@ -145,7 +145,9 @@ window.writeRecoveryProbe = async scenario => {
   } else if (scenario === "corrected") {
     const id = await repair("question"); await reply(valid(id));
     await wait(() => !project().writeRequest && draft().body === body, "Corrected usable prose adopted");
-    check(JSON.stringify(draft().titles) === JSON.stringify(titles) && draft().versions.length === 1 && JSON.stringify(draft().versions[0].titles) === JSON.stringify(titles), "Exactly two actual titles retained in selected draft and version, never padded");
+    const compatibility = [titles[0]];
+    check(JSON.stringify(draft().titles) === JSON.stringify(compatibility) && draft().versions.length === 1 && JSON.stringify(draft().versions[0].titles) === JSON.stringify(compatibility), "Compatibility draft/version retain first Douyin title without padding");
+    check(JSON.stringify(project().publishCopy.platforms[0].titles) === JSON.stringify(titles), "All actual publishing titles remain in their platform group");
     const issue = project().scriptCheck.issues.find(issue => issue.code === "title-count");
     check(issue?.count === 2 && issue.expected === 5 && !project().scriptCheck.ok, "Actual title count is a retained review issue");
     await click('.work-script-check summary');

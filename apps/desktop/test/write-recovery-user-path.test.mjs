@@ -92,7 +92,8 @@ app.whenReady().then(async () => {
     assert.notEqual(result.code, 0, "Old renderer must fail the same public user path");
     assert.match(result.output, /Timed out: one automatic format follow-up/, result.output.slice(-6000));
   });
-  for (const scenario of scenarios) await t.test(scenario, { timeout: 45000 }, async () => {
+  const selected = process.env.NEXCUT_TEST_SCENARIOS?.split(",");
+  for (const scenario of scenarios.filter(value => !selected || selected.includes(value))) await t.test(scenario, { timeout: 45000 }, async () => {
     const result = await run("current", scenario); assert.equal(result.code, 0, result.output.slice(-9000));
     const data = JSON.parse(await readFile(join(result.outputDir, "result.json"), "utf8"));
     assert.equal(data.consoleErrors, 0); assert.equal(data.realNetwork, 0);
