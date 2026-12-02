@@ -912,3 +912,35 @@ Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed 
 - Unified screenshots were retained and actually reviewed in final-ui-gallery.html.
   Only failed suites were rerun; no second full aggregation. Remaining final gates are
   release Host/package verification, backend completion and installed full-chain/lifecycle.
+
+### Internal package and user-cancelled lifecycle qualification
+- Backend final once-only NexCut suite1578pass/5isolated-PostgreSQLskips/0fail at
+  7ebaceb; unique Alembic head20261202weeklynotice; nine changed P4Pythonfiles compile.
+- Release Host built offline/locked from current source; unsigned buildSHA256
+  b6d4bfd5e20686c5596265a2f324ffa27850283aab1dc7f6ad6d68fe7e94a43d.
+- Final internal.10 App assembled from current desktop output and Agent bundle, release
+  Host and current engine source. Only audited native/cloud runtime and public resources
+  reused; personal presets/offline ASR configuration excluded. Official DingTalk font
+  added after the verifier correctly rejected its absence. Runtime/source scene package
+  copies match; post-native-signing inventory protects final bytes.
+- Package verification passes:240desktopbuiltfiles,13nativeunpackedfiles,
+  10519engineinventoryfiles,120enginesourcefiles, nativearchitecture/linkage,
+  zeroPythonbytecode, asarheaderintegrity and deep/strict ad-hoc signature.
+- Installed /Applications/NexCut.app internal.10. One read-only installed inspection:
+  Hostversioninternal.10/protocol11,managedengineready,managed~/.nexcut,
+  existingloginretained,nooverflow,noRuntimeexceptions. Original content-factory JSON
+  unchanged; SQLiteinodeandfilesize preserved with normal startup writes. Before-data
+  copies and hashes retained in session scratch; no accounts/caches deleted.
+- ZIP: apps/desktop/release/iteration-internal/NexCut-0.23.1-internal.10-arm64.zip,
+  534089079bytes, compressed-data test passes; SHA256
+  aff0a761dbaad66fb326d67e3abee44b14c25e29bc727edf2bb51a74e9743637.
+- User cancelled the20start/20quit requirement. Do not run it again or claim20/20.
+  Raw observations before cancellation:2normalstarts/1fullquit; second Main exited but
+  its owned engine remained after45seconds. Preserve failure evidence. A later SIGTERM
+  cleaned that exact orphan only, not counted as a passing quit; no SIGKILL used.
+- Installed paid end-to-end profile/recommendation/write/presenter/edit/cover/publication/
+  analytics/review and pasted-link journeys remain unverified against this round's backend.
+  No production deployment, migration or live paid-provider run performed to bypass this.
+  Further live acceptance needs the user's separate deployment/test-environment approval.
+- PRs stay Draft and unmerged. PostgreSQL-specific row-lock tests and one real edit receipt
+  remain unavailable. Windows/Linux distribution and model/media quality are not proven.
