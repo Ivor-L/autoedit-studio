@@ -64,6 +64,10 @@ export interface TopicBrief {
   series?: string;
   expiresAt?: string;
   sensitive?: boolean;
+  /** Topic card: the experience or number that makes viewers trust the creator (may be a placeholder). */
+  anchor?: string;
+  /** Topic card: one example title. The topic itself is `title`. */
+  titleExample?: string;
   createdAt: string;
 }
 export type TopicFeedback = "none" | "saved" | "dismissed" | "selected";

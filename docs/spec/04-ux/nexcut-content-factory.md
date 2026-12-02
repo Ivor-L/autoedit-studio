@@ -179,7 +179,8 @@ The direction has a stable id and immutable revisions, separate from account dis
 For you reads a persisted batch for free, showing the chosen angle, rationale and source
 evidence. The batch source-count/generation-time/revision row is not displayed. The
 refresh button includes a refresh icon and the full label “Generate new recommendations”
-(“生成新推荐”), with no ellipsis or truncation. Quoted confirmation remains mandatory.
+(“生成新推荐”), with no ellipsis or truncation. Since 2026-12-02 topics are chosen by the
+local agent (see “Local topic generation”); there is no quote dialog for recommendations.
 Individual card times render in local YYYY-MM-DD HH:mm.
 Cards use an explicit title/angle hierarchy, a subtle themed-background rationale block,
 indexed original-note titles and exactly three footer actions:
@@ -189,9 +190,8 @@ note read-only by ID with existing media, body and transcript; it cannot create/
 project or source. Missing/deleted notes retain the frozen summary and safe original URL.
 Cards omit outline, production needs and acquisition-gap sections. Full planning/evidence
 remains preserved in the immutable snapshot and the project's full-brief disclosure.
-Refresh is an independently quoted job.
-The server freezes direction/style/source/model context; only an accepted quote plus an
-idempotency key can reserve credits and dispatch a one-shot provider job. Page reopening
+Refresh starts one local topic run. The server freezes direction/style/source context in a
+zero-cost context and validates the imported result; it runs no model and charges nothing. Page reopening
 observes existing handles rather than automatically creating another job. Cache and feedback
 are account-scoped; saved/dismissed/selected feedback does not invoke the model.
 
@@ -230,11 +230,10 @@ reasons stay readable; restore is explicit. Preference feedback is not proof of 
 truth, production success or a permanent content boundary. Resource/stance/difficulty
 feedback must not exhaust a source for every future angle.
 
-Get another angle quotes `nexcut_topic_reangle` independently, using only an owned parent
+Get another angle starts a local topic run in reangle mode, using only an owned parent
 brief and its frozen evidence plus the current compatible direction. A stale parent asks
-for direction/recommendation review instead of silently changing its context. Confirmation
-uses the existing admission/lease/refund machinery and a candidate-scoped observation
-handle. Alternatives have new recommendation identities; they never overwrite the original
+for direction/recommendation review instead of silently changing its context. The imported
+batch is read back through its cloud job id, cached per candidate. Alternatives have new recommendation identities; they never overwrite the original
 brief or project. Reopening stored results does not run the model or collect evidence again.
 
 Saving an existing direction first displays a before/after review of changed fields,
@@ -478,8 +477,8 @@ and pending dispatch disables the cards to prevent duplicate submission.
 
 First visits never auto-open direction setup. Content preferences is the only compact
 top-right settings action, with the shared settings icon and full visible label.
-The Automatic topics entry is removed; the workspace does not mount its management
-panel or load/poll its state. Recommendation generation is manual and quote-confirmed.
+The server Automatic topics panel stays unmounted. Automatic topics now run locally:
+For you has an “Auto topics” dialog (see “Local topic generation”).
 Existing backend schedules/history and separate radar collection are not mutated by
 removing this entry. Preference management opens in a dialog,
 not footer rows or inline expanded panels. My content / For you / Calendar /
@@ -1742,3 +1741,33 @@ unknown/malformed steps still reject. Only topic/script summaries reach the Work
 An empty failed-format draft may recover an already completed, same-request/session answer
 that existed before failure. Recheck ownership and empty body after async account validation;
 never resend, overwrite user prose, accept late/foreign answers or claim media completion.
+
+
+## Local topic generation (2026-12-02)
+
+A topic is a judgement, not a headline: what the work says, for whom, what viewers take
+away and why they should trust the creator. Titles, openings and covers are packaging
+written after the topic is fixed. All topic generation runs on the local agent with the
+bundled skill `nexcut.creator/nexcut-topics`, which uses the dbskill topic ladder
+(`dbs-title-cover-intro/references/topic-ladder.md`) internally and never asks questions.
+
+- Recommend and re-angle: the renderer requests `POST /topics/{recommend,angles}/context`
+  (server freezes direction, radar evidence, exclusions, feedback and profile memory),
+  starts an agent session with purpose `nexcut-work-discussion` (read-only Work tools) on the
+  inherited chat model, and persists the job (`nexcut.localTopics.v1.<account>`) before the
+  prompt is sent. `LocalTopicObserver` (AppShell) collects idle sessions, parses exactly one
+  `nexcut-topics` block whose `requestId` matches, keeps only topics citing real material and
+  imports them once with `POST /topics/{recommend,angles}/import` (idempotency key = job id).
+  A job of another profile waits until that profile is selected. Restarts never resend.
+- Breakdown: the cloud breakdown no longer contains topics. A fresh breakdown of the current
+  profile gets its topics once, automatically, when its detail is shown; another profile's
+  breakdown or a failed run shows a button. Topics are stored with
+  `PUT /inspirations/{id}/breakdown/topics` (max 3, never the source title).
+- Topic cards add optional `audience`, `goal`, `anchor` and `titleExample`; `title` is the
+  one-sentence topic.
+- Auto topics: For you → “Auto topics” stores a per-account, per-profile local schedule
+  (daily/weekly, time, 1–8 topics). It runs only while NexCut is open; a slot missed while the
+  app was closed runs once on next launch; saving never runs a slot that already passed.
+- Writing: when the Work topic already has an angle, `nexcut-write-script` keeps it and only
+  finds credibility; cloud script versions keep the chosen topic and angle.
+- Cost: no topic credits. Local agent model usage is billed as normal agent usage.

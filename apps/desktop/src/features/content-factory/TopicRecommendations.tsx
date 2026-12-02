@@ -4,7 +4,6 @@ import { api } from "../../lib/api";
 import { IconRefresh } from "../../components/icons";
 import { boundedStyle } from "./contentModel";
 import { discovery, type ContentDirection, type TopicBatch, type TopicBrief, type TopicCandidate, type TopicFeedback } from "./discovery";
-import { DiscoveryQuoteDialog } from "./DirectionEditor";
 import { useDiscoveryText } from "./discoveryText";
 import { useDiscoveryPhase2Text } from "./discoveryPhase2Text";
 import { ErrorNote } from "./FactoryParts";
@@ -14,7 +13,10 @@ import { TopicFeedbackDialog } from "./TopicFeedbackDialog";
 import { TopicLibraryPanel, type LibraryState } from "./TopicLibraryPanel";
 import { boundedTopicExclusions, TopicReangle } from "./TopicReangle";
 import { useFactoryText } from "./text";
-import { discoveryError, useDiscoveryJob } from "./useDiscoveryJob";
+import { discoveryError } from "./useDiscoveryJob";
+import { useLocalTopicJob } from "./useLocalTopicJob";
+import { useLocalTopicsText } from "./localTopicsText";
+import { LocalTopicScheduleDialog } from "./LocalTopicScheduleDialog";
 import "./discovery-phase2.css";
 
 type Props = {
@@ -24,7 +26,7 @@ type Props = {
 // The public component also protects standalone consumers from cross-account async state.
 export function TopicRecommendations(props: Props) { return <AccountTopics key={props.accountId ?? "signed-out"} {...props} />; }
 function AccountTopics({ direction, accountId, onOpenRadar, onEditDirection, onCreateTopic, existingTopics }: Props) {
-  const tx = useDiscoveryText(), phase = useDiscoveryPhase2Text(), factoryTx = useFactoryText();
+  const tx = useDiscoveryText(), phase = useDiscoveryPhase2Text(), factoryTx = useFactoryText(), lt = useLocalTopicsText();
   const [batch, setBatch] = useState<TopicBatch | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState<unknown>(null), [readAttempt, setReadAttempt] = useState(0);
   const [initialRead, setInitialRead] = useState(true);
@@ -32,10 +34,16 @@ function AccountTopics({ direction, accountId, onOpenRadar, onEditDirection, onC
   const [feedbackError, setFeedbackError] = useState<unknown>(null), [working, setWorking] = useState<string | null>(null);
   const [view, setView] = useState<"latest" | LibraryState>("latest"), [visited, setVisited] = useState<LibraryState[]>([]);
   const [updates, setUpdates] = useState<Record<string, TopicCandidate>>({});
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [angleParents, setAngleParents] = useState<TopicCandidate[]>([]), [angleOpen, setAngleOpen] = useState<string | null>(null);
   const alive = useRef(true), locked = useRef(false), version = useRef(0);
-  const recommendation = useDiscoveryJob("topic_recommend", accountId, tx, (job) => {
-    if (job.result.batch) { version.current += 1; setBatch(job.result.batch); setLoading(false); setError(null); }
+  // Topics come from the local agent; the imported batch is read back from the cloud library.
+  const recommendation = useLocalTopicJob(accountId, "topic_recommend", "", (job) => {
+    if (!job.resultJobId) return;
+    void discovery.job(job.resultJobId).then((value) => {
+      if (!alive.current || !value.result.batch) return;
+      version.current += 1; setBatch(value.result.batch); setLoading(false); setError(null);
+    }).catch((err) => { if (alive.current) setError(discoveryError(err, tx)); });
   });
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -49,14 +57,14 @@ function AccountTopics({ direction, accountId, onOpenRadar, onEditDirection, onC
     // Cache reads only on entry or explicit retry. Feedback never reruns/refetches a batch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readAttempt]);
-  const quote = () => {
-    if (!direction || locked.current || recommendation.busy || recommendation.quote) return;
+  const generate = () => {
+    if (!direction || locked.current || recommendation.running) return;
     locked.current = true;
-    void recommendation.requestQuote(async () => {
+    void (async () => {
       const style = direction.styleName ? boundedStyle((await api.readNexcutStyle(direction.styleName)).profile) : undefined;
-      if (!alive.current) throw new Error(tx.jobFailed);
-      return discovery.quoteRecommendations({ limit: 8, ...(style ? { style } : {}), ...(direction.styleName ? { styleName: direction.styleName } : {}), excludeTopics: boundedTopicExclusions(existingTopics) });
-    }).finally(() => { locked.current = false; });
+      if (!alive.current) return;
+      await recommendation.start({ kind: "topic_recommend", input: { limit: 8, ...(style ? { style } : {}), ...(direction.styleName ? { styleName: direction.styleName } : {}), excludeTopics: boundedTopicExclusions(existingTopics) } });
+    })().catch((err) => { if (alive.current) setError(err); }).finally(() => { locked.current = false; });
   };
   const update = (item: TopicCandidate) => {
     setUpdates((old) => ({ ...old, [item.id]: item }));
@@ -101,15 +109,15 @@ function AccountTopics({ direction, accountId, onOpenRadar, onEditDirection, onC
     <div className="cf-discovery-row">
       <SegmentedControl label={phase.library} className="cf-topic-segments settings-segment-contrast" value={view} onChange={selectView}
         options={(["latest", "saved", "dismissed", "selected"] as const).map((value) => ({ value, label: phase[value] }))} />
-      <Button className="ml-auto cf-topic-refresh" data-action="quote-recommendations" aria-busy={recommendation.preparing}
-        disabled={!direction || recommendation.busy || Boolean(recommendation.quote)} onClick={quote}>
+      <Button className="ml-auto" variant="ghost" data-action="local-topic-schedule" disabled={!accountId} onClick={() => setScheduleOpen(true)}>{lt.auto}</Button>
+      <Button className="cf-topic-refresh" data-action="generate-recommendations" aria-busy={recommendation.running}
+        disabled={!direction || recommendation.running} onClick={generate}>
         <IconRefresh size={16} aria-hidden /><span>{tx.refresh}</span>
       </Button>
     </div>
-    {recommendation.observing ? <p role="status">{tx.running}</p> : null}
-    {recommendation.jobId && !recommendation.observing && recommendation.job?.status !== "completed" ? <Button onClick={recommendation.resume}>{tx.resume}</Button> : null}
-    {recommendation.job?.stale ? <Badge tone="warning">{tx.staleJob}</Badge> : null}
-    <ErrorNote error={error || recommendation.error} tx={factoryTx} />
+    {recommendation.running ? <p role="status" className="cf-discovery-row">{lt.running}
+      {recommendation.job ? <Button size="sm" variant="ghost" data-action="open-topic-session" onClick={recommendation.openSession}>{lt.openSession}</Button> : null}</p> : null}
+    <ErrorNote error={error || discoveryError(recommendation.error, tx)} tx={factoryTx} />
     {recommendation.error ? <Button onClick={onOpenRadar}>{tx.openRadar}</Button> : null}
     <div hidden={view !== "latest"} data-topic-latest>
       {showInitialSkeleton(loading && initialRead, Boolean(batch), error || recommendation.error) ? <FactorySkeleton variant="topics" /> : null}
@@ -123,12 +131,10 @@ function AccountTopics({ direction, accountId, onOpenRadar, onEditDirection, onC
       <TopicCards items={batch?.items.map((item) => updates[item.id] ?? item) ?? []} actions={actions} direction={direction} />
     </div>
     {visited.map((state) => <TopicLibraryPanel key={state} state={state} active={view === state} actions={actions} direction={direction} updates={updates} />)}
+    {scheduleOpen && accountId ? <LocalTopicScheduleDialog accountId={accountId} onClose={() => setScheduleOpen(false)} /> : null}
     {dismiss ? <TopicFeedbackDialog key={dismiss.id} item={dismiss} busy={Boolean(working)} error={feedbackError}
       onSubmit={(reason) => void feedback(dismiss, "dismissed", reason)} onClose={() => { if (!working) setDismiss(null); }} /> : null}
     {angleParents.map((parent) => <TopicReangle key={parent.id} parent={updates[parent.id] ?? parent} accountId={accountId} direction={direction}
-      open={angleOpen === parent.id && !recommendation.quote} onClose={() => setAngleOpen(null)} actions={actions} updates={updates} />)}
-    {recommendation.quote ? <DiscoveryQuoteDialog title={tx.quoteTopics} quote={recommendation.quote} tx={tx} busy={recommendation.submitting} canCancel={recommendation.canCancel}
-      disclosure={<><p>{tx.styleDisclosure}</p><p>{tx.excludeDisclosure}</p></>}
-      error={recommendation.error} onConfirm={() => void recommendation.confirm()} onCancel={recommendation.cancel} /> : null}
+      open={angleOpen === parent.id} onClose={() => setAngleOpen(null)} actions={actions} updates={updates} />)}
   </section>;
 }

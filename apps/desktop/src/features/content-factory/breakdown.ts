@@ -8,7 +8,8 @@ export interface InspirationBreakdown {
   segments: Array<{ start?: number | null; end?: number | null; role: string; summary: string }>;
   whyViral: { reusable: string[]; notReusable: string[] };
   commentNeeds?: string[]; template: string;
-  topics: Array<{ title: string; angle: string; why: string }>;
+  /** Chosen on the desktop by the local topic skill; empty until then. */
+  topics: Array<{ title: string; angle: string; why: string; audience?: string; goal?: string; anchor?: string; titleExample?: string }>;
   visual?: { cuts: number; avgShotSec: number; subtitleStyle: string; notes: string[] };
   sourceQuality: "text" | "transcript";
   profileId: string; profileRevision: number; model: string; createdAt: string;
@@ -49,8 +50,8 @@ export function topicFromBreakdown(item: Inspiration, index: number, mode: Topic
   const origin: TopicOrigin = { kind: "breakdown", id: `${item.id}:${index}` };
   const topicBrief: StructuredTopic = {
     version: 1, recommendationId: `breakdown:${origin.id}`, batchId: `breakdown:${item.id}`, directionId: source.profileId,
-    directionRevision: Math.max(1, source.profileRevision), title: topic.title, angle: topic.angle, audience: "—", goal: "", platform: item.platform || "—", format: "",
-    reason: topic.why, outline: [], missingEvidence: [], sources: [{ id: item.id, title: item.title, platform: item.platform || "—", summary: source.oneLiner,
+    directionRevision: Math.max(1, source.profileRevision), title: topic.title, angle: topic.angle, audience: topic.audience || "—", goal: topic.goal || "", platform: item.platform || "—", format: "",
+    reason: topic.why, outline: [], missingEvidence: [], ...(topic.anchor ? { anchor: topic.anchor } : {}), ...(topic.titleExample ? { titleExample: topic.titleExample } : {}), sources: [{ id: item.id, title: item.title, platform: item.platform || "—", summary: source.oneLiner,
       evidence: "text", ...(item.sourceUrl ? { sourceUrl: item.sourceUrl } : {}) }], createdAt: source.createdAt, origin,
   };
   return { topicBrief, origin, reference: { inspirationId: item.id, mode, pickedTopicIndex: index } };

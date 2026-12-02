@@ -41,6 +41,7 @@ import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
 import { ProfileGenerationObserver } from "../content-factory/ProfileGenerationObserver";
 import { StyleFeedbackObserver } from "../content-factory/StyleFeedbackObserver";
 import { StyleRedistillationObserver } from "../content-factory/StyleRedistillationObserver";
+import { LocalTopicObserver } from "../content-factory/LocalTopicObserver";
 import { registerWorkVideoHandoff } from "../content-factory/WorkVideoHandoff";
 
 const ScheduledPage = lazy(() =>
@@ -393,6 +394,7 @@ export function AppShell() {
         <ProfileGenerationObserver />
         <StyleFeedbackObserver accountId={creatorAccountId} />
         <StyleRedistillationObserver accountId={creatorAccountId} />
+        <LocalTopicObserver accountId={creatorAccountId} />
       </>
     );
   }

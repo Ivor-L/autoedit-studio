@@ -3,6 +3,7 @@ import { Badge, Button, Panel } from "../../components/ui";
 import type { ContentDirection, TopicCandidate } from "./discovery";
 import { useDiscoveryText } from "./discoveryText";
 import { useDiscoveryPhase2Text } from "./discoveryPhase2Text";
+import { useLocalTopicsText } from "./localTopicsText";
 import { feedbackReasonText } from "./TopicFeedbackDialog";
 import { TopicSourceLink } from "./TopicSourceLink";
 import { topicDateTime } from "./topicPresentation";
@@ -14,7 +15,7 @@ export type TopicActions = {
 };
 export const topicIsStale = (item: TopicCandidate, direction: ContentDirection | null) => !direction || item.brief.directionId !== direction.id || item.brief.directionRevision !== direction.revision;
 export function TopicCards({ items, actions, direction }: { items: TopicCandidate[]; actions: TopicActions; direction: ContentDirection | null }) {
-  const tx = useDiscoveryText(), phase = useDiscoveryPhase2Text();
+  const tx = useDiscoveryText(), phase = useDiscoveryPhase2Text(), lt = useLocalTopicsText();
   return <div className="cf-discovery-grid">{items.map((item) => {
     const brief = item.brief;
     const existing = actions.existingTopics.some((topic) => topic.title.trim() === brief.title.trim() && topic.angle.trim() === brief.angle.trim());
@@ -27,8 +28,14 @@ export function TopicCards({ items, actions, direction }: { items: TopicCandidat
         </div>
         <h3 className="cf-topic-title">{brief.title}</h3>
         <p className="cf-topic-angle">{brief.angle}</p>
+        {brief.titleExample ? <p className="cf-topic-meta" data-topic-title-example>{lt.titleExample}：{brief.titleExample}</p> : null}
       </header>
       <div className="cf-topic-content">
+        {brief.anchor || brief.titleExample ? <section className="cf-topic-section" data-topic-card>
+          <p><strong>{lt.audience}</strong> {brief.audience}</p>
+          {brief.goal ? <p><strong>{lt.goal}</strong> {brief.goal}</p> : null}
+          {brief.anchor ? <p><strong>{lt.anchor}</strong> {brief.anchor}</p> : null}
+        </section> : null}
         <section className="cf-topic-section cf-topic-reason"><h4>{tx.reason}</h4><p>{brief.reason}</p></section>
         <section className="cf-topic-section cf-topic-source-list"><h4>{tx.sources}</h4>
           {brief.sources.map((source, index) => <div key={source.id}>

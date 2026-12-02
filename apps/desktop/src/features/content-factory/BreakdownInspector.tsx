@@ -11,13 +11,15 @@ import { useFactoryText } from "./text";
 import { openTopicProject, projectForBreakdown } from "./flows";
 import { BREAKDOWN_IDEA_SAVE_AVAILABLE, saveBreakdownIdea } from "./topicBoardIdeas";
 import { MotionPresetRequest } from "./MotionPresetRequest";
+import { useLocalTopicJob } from "./useLocalTopicJob";
+import { useLocalTopicsText } from "./localTopicsText";
 import "./iteration.css";
 export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, onSaved, onStart, mode: initialMode = "structure", onModeChange }: {
   item: Inspiration; readOnly?: boolean; onSeek?: (seconds: number) => void; onChanged?: (item: Inspiration) => void;
   onSaved?: (item: Inspiration) => void; onStart?: (item: Inspiration, index: number, mode: TopicReference["mode"]) => Promise<void>;
   mode?: TopicReference["mode"]; onModeChange?: (mode: TopicReference["mode"]) => void;
 }) {
-  const tx = useIterationText(), common = useFactoryText(), scope = useProfileScope();
+  const tx = useIterationText(), common = useFactoryText(), scope = useProfileScope(), lt = useLocalTopicsText();
   const [value, setValue] = useState(item), [error, setError] = useState<unknown>(null), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false);
   const [mode, setMode] = useState(initialMode), [supplement, setSupplement] = useState("");
   const [visualQuote, setVisualQuote] = useState<{ totalCredits: number; balance: number } | null>(null);
@@ -67,6 +69,19 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
   };
   const ready = usableBreakdown(value), data = ready ? value.breakdown : null;
   const currentTopics = belongsToProfile(value, scope) && data?.profileId === scope.profileId;
+  // Topics are chosen by the local agent for the current profile; the cloud breakdown carries none.
+  const topicsJob = useLocalTopicJob(scope.accountId, "breakdown", item.id, () => {
+    const owner = profileScope();
+    void cloud.getInspiration(item.id).then(next => { if (alive.current && next && scopeIsCurrent(owner)) accept(next); }).catch(err => { if (alive.current) setError(err); });
+  });
+  // A fresh breakdown of the current profile gets its topics once, automatically. Anything else
+  // (another profile's breakdown, a failed run) waits for the explicit button.
+  const freshWithoutTopics = !readOnly && ready && currentTopics && !data?.topics.length;
+  const canGenerateTopics = !readOnly && ready && (!currentTopics || !data?.topics.length) && !topicsJob.running;
+  useEffect(() => {
+    if (freshWithoutTopics && !topicsJob.job && !topicsJob.running) void topicsJob.start({ kind: "breakdown", inspiration: value, trigger: "auto" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshWithoutTopics, topicsJob.job, item.id, scope.epoch]);
   const [presetOpen, setPresetOpen] = useState(false);
   useEffect(() => { setPresetOpen(false); }, [item.id, scope.epoch]);
   return <div className="iteration-breakdown" data-breakdown={item.id} aria-busy={busy || running}>
@@ -94,10 +109,15 @@ export function BreakdownInspector({ item, readOnly = false, onSeek, onChanged, 
       {data.commentNeeds?.length ? <section><h3>{tx.commentNeeds}</h3><ul>{data.commentNeeds.map((text, i) => <li key={i}>{text}</li>)}</ul></section> : null}
       <section><h3>{tx.template}</h3><pre>{data.template}</pre><Button size="sm" onClick={() => void navigator.clipboard.writeText(data.template).then(() => setCopied(true)).catch(setError)}>{copied ? tx.copied : tx.copy}</Button></section>
       <FieldMode />
-      {!readOnly && !currentTopics ? <Button data-action="regenerate-breakdown-topics" disabled={busy} onClick={() => void action("topics", async key => { const owner = profileScope(); const next = await breakdownClient.topics(value.id, key); if (!alive.current || !scopeIsCurrent(owner)) return; if (next.status === "completed" && next.inspiration) accept(next.inspiration); else throw new Error(next.error || tx.operationPending); })}>{tx.regenerate}</Button> : null}
+      {topicsJob.running ? <p role="status" className="iteration-status">{lt.breakdownRunning} <Button size="sm" variant="ghost" data-action="open-topic-session" onClick={topicsJob.openSession}>{lt.openSession}</Button></p> : null}
+      {topicsJob.error && !topicsJob.running ? <ErrorNote error={topicsJob.error} tx={common} /> : null}
+      {canGenerateTopics && (!currentTopics || topicsJob.job?.status === "failed") ? <Button data-action="regenerate-breakdown-topics" disabled={busy} onClick={() => void topicsJob.start({ kind: "breakdown", inspiration: value })}>{currentTopics ? lt.generate : tx.regenerate}</Button> : null}
       {!readOnly && !BREAKDOWN_IDEA_SAVE_AVAILABLE ? <p className="iteration-status">{tx.ideaSaveUnavailable}</p> : null}
       <section className="iteration-breakdown-topics" data-breakdown-topic-choices tabIndex={-1} aria-label={tx.chooseTopic}><h3>{tx.chooseTopic}</h3>{data.topics.map((topic, index) => <Panel key={index} className="iteration-breakdown-topic" data-breakdown-topic={index}>
-        <strong>{topic.title}</strong><p>{topic.angle}</p><p className="iteration-status">{topic.why}</p>
+        <strong>{topic.title}</strong><p>{topic.angle}</p>
+        {topic.audience ? <p className="iteration-status">{lt.audience}：{topic.audience}</p> : null}
+        <p className="iteration-status">{topic.why}</p>
+        {topic.titleExample ? <p className="iteration-status">{lt.titleExample}：{topic.titleExample}</p> : null}
         {!readOnly ? <div className="iteration-topic-actions" style={{ opacity: 1 }}>
           <Button size="sm" disabled={busy || !currentTopics || !BREAKDOWN_IDEA_SAVE_AVAILABLE} title={BREAKDOWN_IDEA_SAVE_AVAILABLE ? undefined : tx.ideaSaveUnavailable} data-action="save-breakdown-topic" onClick={() => void action(`save:${index}`, async () => { const owner = profileScope(); const saved = await saveBreakdownIdea(value, index, mode); if (alive.current && scopeIsCurrent(owner)) onSaved?.(saved); })}>{tx.saveIdea}</Button>
           <Button size="sm" variant="primary" disabled={busy || !currentTopics} data-action="start-breakdown-topic" onClick={() => void action(`start:${index}`, async () => { topicFromBreakdown(value, index, mode); if (onStart) await onStart(value, index, mode); else { const owner = profileScope(); const id = await projectForBreakdown(value, index, mode); if (alive.current && scopeIsCurrent(owner)) openTopicProject(id); } })}>{tx.start}</Button>

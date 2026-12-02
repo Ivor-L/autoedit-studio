@@ -9,6 +9,9 @@ import { DirectionCompatibilityFixture as DiscoveryWorkspace, type DiscoveryView
 import { discovery, type ContentDirectionInput, type DirectionState, type DiscoveryJob, type TopicBatch, type TopicBrief } from "../../apps/desktop/src/features/content-factory/discovery";
 import { discoveryJobKey } from "../../apps/desktop/src/features/content-factory/useDiscoveryJob";
 import { discoveryText } from "../../apps/desktop/src/features/content-factory/discoveryText";
+import { collectLocalTopics, latestLocalTopicJob } from "../../apps/desktop/src/features/content-factory/localTopics";
+import { localTopicsText } from "../../apps/desktop/src/features/content-factory/localTopicsText";
+import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 import "../../apps/desktop/src/features/content-factory/content-factory.css";
 
 type Json = Record<string, any>;
@@ -17,12 +20,15 @@ const radar = { keywords: ["existing keyword"], creators: [{ id: "keep", name: "
 const brief: TopicBrief = { version: 1, recommendationId: "rec-1", batchId: "batch-1", directionId: "dir-1", directionRevision: 1, title: "Why regulars return", angle: "Compare two real loyalty offers", audience: base.audience, goal: base.goal, format: base.format, platform: base.platform, reason: "Uses your shop experience for a concrete owner decision", outline: ["Show the decision", "Compare actual offers"], missingEvidence: ["Your own repeat-customer records"], sources: [{ id: "source-1", title: "Original shop report", platform: "抖音", author: "A real synthetic author", summary: "Only the source title is available", evidence: "title_only", sourceUrl: "https://example.invalid/source" }], createdAt: "2026-11-25T08:00:00Z" };
 const initialBatch: TopicBatch = { id: "batch-1", directionId: "dir-1", directionRevision: 1, createdAt: brief.createdAt, sourceCount: 3, stale: false, items: [{ id: "rec-1", brief, feedback: "none" }] };
 let directionState: DirectionState, batch: TopicBatch | null, accountId = "account-a", status = 0, quoteStatus = 0, saveStatus = 0, jobHold = false, runStatus = 0;
-let interruptAcceptance = false;
+let interruptAcceptance = false, contextStatus = 0;
+let prompts: Json[] = [], createdSessions: Json[] = [], sessionMessages: Record<string, Json[]> = {};
 const admitted = new Map<string, string>();
 let requests: { path: string; method: string; body?: Json }[] = [], created: TopicBrief[] = [], jobs: Record<string, DiscoveryJob> = {}, mounted = 0, createCalls = 0, manualClicks = 0;
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 function reset(confirmed = false, cached = false) {
   localStorage.clear(); admitted.clear(); interruptAcceptance = false; requests = []; created = []; jobs = {}; createCalls = 0; manualClicks = 0;
+  contextStatus = 0; prompts = []; createdSessions = []; sessionMessages = {};
+  useAppStore.setState({ workspace: { path: "/fixture-work" } as never, runningSessions: {}, activeSessionId: null, sessions: [], providers: [], providerModels: {}, recentModels: [] });
   status = quoteStatus = saveStatus = runStatus = 0; jobHold = false; accountId = "account-a";
   directionState = { direction: confirmed ? { ...clone(base), id: "dir-1", revision: 2, updatedAt: "2026-11-25" } : null, suggestedProfile: clone(base), radarConfig: clone(radar) };
   batch = cached ? clone(initialBatch) : null;
@@ -30,7 +36,10 @@ function reset(confirmed = false, cached = false) {
 reset();
 window.piDesktop = {
   platform: "darwin", on() { return () => {}; },
-  async invoke(channel: string) {
+  async invoke(channel: string, payload?: unknown) {
+    if (channel === "pi-desktop/session/create") { const session = { id: `topic-session-${createdSessions.length + 1}`, projectPath: "/fixture-work" }; createdSessions.push(payload as Json); return { ok: true, data: { session } }; }
+    if (channel === "pi-desktop/agent/prompt") { prompts.push(payload as Json); return { ok: true, data: { accepted: true } }; }
+    if (channel === "pi-desktop/session/get") { const id = (payload as Json).id; return { ok: true, data: { session: { id, projectPath: "/fixture-work", messages: sessionMessages[id] ?? [] } } }; }
     if (channel === "pi-desktop/nexcut/account/status") return { ok: true, data: { loggedIn: true, billing: true, user: { id: accountId, name: "Fixture" }, balance: 50 } };
     if (channel === "pi-desktop/nexcut/styles/list") return { ok: true, data: [{ name: "Distilled", distilled: true }, { name: "Raw samples", distilled: false }] };
     if (channel === "pi-desktop/nexcut/styles/read") return { ok: true, data: { name: "Distilled", profile: { cognitiveFramework: "x".repeat(3000), writingDna: "Concise rules", rawCorpus: "DO NOT SEND" } } };
@@ -54,6 +63,16 @@ window.fetch = (async (url: RequestInfo | URL, init: RequestInit = {}) => {
         radarConfig: body!.applyRadarKeywords ? { ...directionState.radarConfig, keywords: [...new Set([...directionState.radarConfig.keywords, ...input.keywords])] } : directionState.radarConfig };
     }
     return reply(200, directionState);
+  }
+  if (path === "/topics/recommend/context") {
+    if (contextStatus) return reply(contextStatus, null);
+    return reply(200, { contextId: `ctx-${requests.length}`, kind: "topic_recommend", expiresAt: "2099-11-25T08:00:00Z", directionId: "dir-1", directionRevision: 2, limit: body!.limit, direction: clone(base), sources: clone(brief.sources), excludeTopics: [], feedbackGuidance: [], profileContext: null, publishedSeries: [] });
+  }
+  if (path === "/topics/recommend/import") {
+    const jobId = `local-import-${requests.length}`;
+    jobs[jobId] = { jobId, kind: "topic_recommend", status: "completed", credits: 0, stale: false, result: { batch: clone(initialBatch) } };
+    batch = clone(initialBatch);
+    return reply(200, jobs[jobId]);
   }
   if (path.endsWith("/quote")) {
     if (quoteStatus) return reply(quoteStatus, null);
@@ -124,7 +143,7 @@ function type(field: string, value: string) {
 }
 const count = (path: string) => requests.filter((item) => item.path === path).length;
 const runs = () => requests.filter((item) => item.path.endsWith("/run")).length;
-const tx = discoveryText("en");
+const tx = discoveryText("en"), lt = localTopicsText("en");
 const reports: string[] = [];
 (window as unknown as { discoveryProbe: () => Promise<unknown> }).discoveryProbe = async () => {
   directionState.suggestedProfile = {};
@@ -211,7 +230,7 @@ const reports: string[] = [];
   batch = clone(initialBatch); click(button(tx.recommendations)); await until(() => find('[data-topic="rec-1"]'), "cached recommendations");
   assert(runs() === 1 && text().includes(tx.stale), "cached free and stale still visible");
   assert(!find('[data-topic-batch]') && !text().includes("Sources considered:") && !text().includes("Revision:"), "batch metadata stays absent");
-  const refresh = find('[data-action="quote-recommendations"]')!;
+  const refresh = find('[data-action="generate-recommendations"]')!;
   assert(refresh.querySelector('svg') && refresh.textContent?.trim() === tx.refresh && !/[….]/.test(refresh.textContent ?? ""), "full refresh label and icon");
   click(find('[data-topic-source-link="source-1"]')!);
   await until(() => find('[data-idea-detail="source-1"]'), "exact source note");
@@ -231,47 +250,39 @@ const reports: string[] = [];
   assert(!requests.some((item) => /script|presenter/.test(item.path)), "no script/presenter call");
   reports.push("cached-stale-sources-feedback-create-once");
 
-  quoteStatus = 402; action("quote-recommendations"); await until(() => text().includes(tx.creditsError), "402");
-  quoteStatus = 503; action("quote-recommendations"); await until(() => text().includes(tx.serviceError), "503");
-  quoteStatus = 422; action("quote-recommendations"); await until(() => text().includes(tx.noSources), "no sources");
-  assert(find('[data-topic="rec-1"]') && runs() === 1, "failure keeps cached work");
-  reports.push("402-503-422-preserve-cache");
+  contextStatus = 503; action("generate-recommendations"); await until(() => text().includes(tx.serviceError), "503");
+  contextStatus = 422; action("generate-recommendations"); await until(() => text().includes(tx.noSources), "no sources");
+  assert(find('[data-topic="rec-1"]') && runs() === 1 && prompts.length === 0 && createdSessions.length === 0, "failure keeps cached work and starts no agent");
+  reports.push("503-422-preserve-cache-no-agent");
 
-  quoteStatus = 0; directionState.direction!.styleName = "Distilled";
+  contextStatus = 0; directionState.direction!.styleName = "Distilled";
   mount(); await until(() => find('[data-action="edit-direction"]:not(:disabled)'), "remount confirmed direction");
   click(button(tx.recommendations)); await until(() => find('[data-topic="rec-1"]'), "cache reread free");
-  action("quote-recommendations"); await until(() => find('[data-quote-total]'), "recommendation quote");
-  assert(runs() === 1, "recommendation quote precedes run");
-  const requestDetails = find("[data-request-details]") as HTMLDetailsElement;
-  assert(requestDetails && !requestDetails.open && requestDetails.textContent?.includes(tx.excludeDisclosure), "data scope is available on demand in quote");
-  const quoted = requests.filter((item) => item.path === "/topics/recommend/quote").at(-1)!.body!;
-  assert(quoted.styleName === "Distilled" && quoted.style.cognitiveFramework.length === 1200 && !quoted.style.rawCorpus, "bounded local rules only");
-  runStatus = 402; action("confirm-discovery"); await until(() => find('[role="dialog"]')!.textContent?.includes(tx.creditsError), "run 402");
-  click(button(tx.cancel, find('[role="dialog"]')!)); runStatus = 0;
-  action("quote-recommendations"); await until(() => find('[data-quote-total]'), "retry quote");
-  jobHold = true; action("confirm-discovery"); await until(() => localStorage.getItem(discoveryJobKey(accountId, "topic_recommend")), "durable job handle");
-  assert((find('[data-action="quote-recommendations"]') as HTMLButtonElement).disabled, "accepted job locks repeat quotes");
-  const acceptedRuns = runs(); const savedJob = localStorage.getItem(discoveryJobKey(accountId, "topic_recommend"))!;
-  mount(); await until(() => find('[data-action="edit-direction"]:not(:disabled)'), "restart direction");
-  click(button(tx.recommendations)); await until(() => count(`/discovery/jobs/${savedJob}`) >= 2, "restart observes stored job");
-  assert(runs() === acceptedRuns, "no resubmit on restart");
-  jobHold = false; await until(() => localStorage.getItem(discoveryJobKey(accountId, "topic_recommend")) === null, "completed batch clears observation id");
-  assert(runs() === acceptedRuns && find('[data-topic="rec-1"]'), "resume result without charge");
-  reports.push("quoted-bounded-style-run-rejection-durable-resume");
-  action("quote-recommendations"); await until(() => find('[data-quote-total]'), "interrupted admission quote");
-  interruptAcceptance = true; action("confirm-discovery");
-  await until(() => text().includes(tx.interrupted), "interrupted acceptance is recoverable");
-  const interruptedBody = requests.filter(item => item.path === "/topics/recommend/run").at(-1)!.body!;
-  const beforeRestart = admitted.size;
-  const quoteRequests = count("/topics/recommend/quote");
-  mount(); await until(() => find('[data-action="edit-direction"]:not(:disabled)'), "interrupted page reopened");
-  click(button(tx.recommendations)); await until(() => find('[data-quote-total]'), "original admission request restored");
-  assert(count("/topics/recommend/quote") === quoteRequests, "reopen does not create a replacement quote");
-  action("confirm-discovery"); await until(() => !find('[role="dialog"]'), "original request accepted by replay");
-  assert(admitted.size === beforeRestart, "replay did not create a new charged job");
-  assert(JSON.stringify(requests.filter(item => item.path === "/topics/recommend/run").at(-1)!.body) === JSON.stringify(interruptedBody), "reopen preserves quote and idempotency key exactly");
-  await until(() => localStorage.getItem(discoveryJobKey(accountId, "topic_recommend")) === null, "replayed job observed to completion");
-  reports.push("interrupted-admission-restored-without-new-quote-or-job");
+  action("generate-recommendations"); await until(() => prompts.length === 1, "local agent prompt");
+  const contextBody = requests.filter((item) => item.path === "/topics/recommend/context").at(-1)!.body!;
+  assert(contextBody.styleName === "Distilled" && contextBody.style.cognitiveFramework.length === 1200 && !contextBody.style.rawCorpus, "bounded local rules only");
+  assert(String(prompts[0].content).includes("nexcut.creator/nexcut-topics") && !String(prompts[0].content).includes("ctx-"), "skill prompt without internal ids");
+  assert(createdSessions[0].purpose === "nexcut-work-discussion", "topic session keeps the read-only Work tool policy");
+  await until(() => (find('[data-action="generate-recommendations"]') as HTMLButtonElement).disabled && text().includes(lt.running), "running locks repeat");
+  assert(!requests.some((item) => item.path.startsWith("/topics/recommend/") && /\/(quote|run)$/.test(item.path)), "no cloud model run or charge");
+  const localJob = latestLocalTopicJob(accountId, "topic_recommend")!;
+  assert(localJob?.status === "running" && localJob.sessionId === "topic-session-1", "job persisted before the prompt");
+  mount(); await until(() => find('[data-action="edit-direction"]:not(:disabled)'), "restart while running");
+  click(button(tx.recommendations)); await until(() => text().includes(lt.running), "restart keeps the running job");
+  assert(prompts.length === 1 && createdSessions.length === 1, "restart never resends the prompt");
+  reports.push("local-agent-bounded-style-durable-restart");
+
+  sessionMessages[localJob.sessionId] = [{ id: "answer", role: "assistant", status: "complete", content: "Done.\n\n```nexcut-topics\n" + JSON.stringify({ requestId: localJob.id, items: [
+    { title: "Repeat customers follow records, not discounts", angle: "For owners opening a second shop", reason: "Uses real shop records", audience: "Second-shop owners", outline: ["Show the record"], sourceIds: ["source-1"] },
+    { title: "Invented source topic", angle: "No real material", reason: "x", outline: ["x"], sourceIds: [] },
+  ] }) + "\n```" }];
+  await collectLocalTopics(accountId);
+  await until(() => count("/topics/recommend/import") === 1 && find('[data-topic="rec-1"]') && !text().includes(lt.running), "imported batch shown");
+  const imported = requests.find((item) => item.path === "/topics/recommend/import")!.body!;
+  assert(String(imported.contextId).startsWith("ctx-") && imported.idempotencyKey === localJob.id && imported.items.length === 1 && imported.items[0].audience === "Second-shop owners", "exact import of topics citing real material");
+  await collectLocalTopics(accountId);
+  assert(count("/topics/recommend/import") === 1 && latestLocalTopicJob(accountId, "topic_recommend")!.status === "completed", "collected once");
+  reports.push("collect-import-once");
 
 
   click(button(tx.projects)); action("edit-direction"); action("quote-direction-plan");

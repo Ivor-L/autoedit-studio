@@ -11,7 +11,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
 
-test("phase two: isolated Electron library, reasoned feedback, reangle quote, replay and account paths", { timeout: 90000 }, async () => {
+test("phase two: isolated Electron library, reasoned feedback, local reangle, restart and account paths", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "content-discovery-phase2-ui-"));
   await mkdir(join(temp, "home"));
   await build({
@@ -111,7 +111,7 @@ test("phase-two first frame is localized, latest by default and performs no sync
     assert.doesNotMatch(html, /data-topic-library=/);
     const { discoveryText } = await ssr.load("/src/features/content-factory/discoveryText.ts");
     const common = discoveryText(language);
-    const refresh = html.match(/<button[^>]*data-action="quote-recommendations"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
+    const refresh = html.match(/<button[^>]*data-action="generate-recommendations"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
     assert.match(refresh, /<svg[^>]*aria-hidden="true"/);
     assert.ok(refresh.includes(language === "zh-CN" ? "生成新推荐" : "Generate new recommendations"));
     assert.doesNotMatch(refresh, /…|\.\.\./);
