@@ -143,3 +143,10 @@ test('native installer builds explicit workspace outputs before bundling', () =>
   assert.match(source, /packages\/shared\/dist\/index\.js/);
   assert.ok(source.indexOf("Run-Native 'workspace'") < source.indexOf("Run-Native 'desktop'"));
 });
+
+test('internal Windows delivery builds setup and ZIP in one pass without optional portable recompression', () => {
+  const source = readFileSync(join(root, 'scripts/run-nexcut-windows-internal.ps1'), 'utf8');
+  assert.match(source, /electron-builder --win nsis zip/);
+  assert.doesNotMatch(source, /run dist:win|Run-Native 'portable'/);
+  assert.match(source, /Run-Native 'installed'/); assert.match(source, /Run-Native 'zip'/);
+});

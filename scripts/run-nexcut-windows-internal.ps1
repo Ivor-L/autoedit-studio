@@ -38,26 +38,26 @@ try {
   Run-Native 'host' { cargo build --release --locked -p host-core }
   # The npm tarball ships both architectures; the x64 lane must not ship arm64 DLLs.
   Remove-Item 'apps/desktop/node_modules/@picovoice/pvrecorder-node/lib/windows/arm64' -Recurse -Force -ErrorAction SilentlyContinue
-  Run-Native 'desktop' { pnpm --filter @pi-desktop/desktop run dist:win --x64 --config.nsis.runAfterFinish=false }
+  Run-Native 'agent-bundle' { pnpm -C packages/agent-runtime run bundle }
+  Run-Native 'renderer' { pnpm --filter @pi-desktop/desktop run build }
+  Run-Native 'desktop' { pnpm --filter @pi-desktop/desktop exec electron-builder --win nsis zip --x64 --publish never --config.compression=store --config.nsis.runAfterFinish=false }
   $release = "$env:GITHUB_WORKSPACE/apps/desktop/release"
   Run-Native 'unpacked' { node scripts/verify-nexcut-windows-package.mjs "$release/win-unpacked" }
   $setups = @(Get-ChildItem $release -File -Filter 'NexCut-Setup-*.exe')
-  $portables = @(Get-ChildItem $release -File -Filter 'NexCut-Portable-*.exe')
   $zips = @(Get-ChildItem $release -File -Filter 'NexCut-*.zip')
-  if ($setups.Count -ne 1 -or $portables.Count -ne 1 -or $zips.Count -ne 1) { throw 'Expected exactly one setup, portable and ZIP.' }
+  if ($setups.Count -ne 1 -or $zips.Count -ne 1) { throw 'Expected exactly one setup and ZIP.' }
   $install = "$base/Installed NexCut"
   $status.phase = 'install'
   $process = Start-Process -FilePath $setups[0].FullName -ArgumentList @('/S', '/currentuser', "/D=$install") -Wait -PassThru
   if ($process.ExitCode -ne 0) { throw 'NSIS silent install failed.' }
   Run-Native 'installed' { node scripts/verify-nexcut-windows-package.mjs $install }
-  Run-Native 'portable' { node scripts/verify-nexcut-windows-package.mjs "$release/win-unpacked" $portables[0].FullName }
   $zipApp = "$base/ZIP NexCut"
   Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $zipApp
   Run-Native 'zip' { node scripts/verify-nexcut-windows-package.mjs $zipApp }
   $status.qualified = $true
   $status.phase = 'complete'
   New-Item -ItemType Directory -Path "$base/delivery" | Out-Null
-  foreach ($file in @($setups[0], $portables[0], $zips[0])) {
+  foreach ($file in @($setups[0], $zips[0])) {
     Copy-Item -LiteralPath $file.FullName -Destination "$base/delivery"
     $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $($file.Name)" | Add-Content "$base/delivery/SHA256SUMS.txt"
@@ -80,4 +80,4 @@ try {
   if (-not $sent) { throw 'Private result delivery failed; no public fallback is allowed.' }
 }
 if (-not $status.qualified) { throw "Windows qualification failed in phase $($status.phase); inspect encrypted diagnostics privately." }
-Write-Host 'PASS Windows x64 NSIS/portable/ZIP native qualification and private delivery.'
+Write-Host 'PASS Windows x64 NSIS/ZIP native qualification and private delivery.'
