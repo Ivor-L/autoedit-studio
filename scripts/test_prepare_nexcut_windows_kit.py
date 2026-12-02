@@ -29,6 +29,12 @@ class KitTests(unittest.TestCase):
         with zipfile.ZipFile(self.archive, "w") as archive:
             for path, data in [("windows-kit.json", "{}"), ("engine/tools/engine.py", "# reviewed"),
                                ("runtime/runtime.json", "{}"), ("licenses/PYTHON.txt", "notice"), *extra]:
+                if isinstance(path, str):
+                    entry = zipfile.ZipInfo(path)
+                    # Windows ZipInfo normalizes backslashes; retain hostile test bytes.
+                    entry.filename = path
+                    entry.orig_filename = path
+                    path = entry
                 archive.writestr(path, data)
         return hashlib.sha256(self.archive.read_bytes()).hexdigest()
 
