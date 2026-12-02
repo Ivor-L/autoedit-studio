@@ -164,3 +164,8 @@ test('internal artifacts survive installer failures and installer process has a 
   assert.match(source, /if \(Test-Path "\$base\/delivery"\)/);
   assert.doesNotMatch(source, /Start-Process .*Uninstall/);
 });
+
+test('private result packaging streams large installer files without PowerShell archive buffering', () => {
+  const source = readFileSync(join(root, 'scripts/run-nexcut-windows-internal.ps1'), 'utf8');
+  assert.match(source, /archive-nexcut-windows-result.py/); assert.doesNotMatch(source, /Compress-Archive/);
+});

@@ -78,7 +78,10 @@ try {
   $status | ConvertTo-Json | Set-Content "$logs/status.json"
   $paths = @($logs)
   if (Test-Path "$base/delivery") { $paths += "$base/delivery" }
-  Compress-Archive -LiteralPath $paths -DestinationPath "$base/result.zip" -CompressionLevel Fastest
+  Write-Host 'All native checks finished; streaming private result archive.'
+  & python -B scripts/archive-nexcut-windows-result.py $base "$base/result.zip" *> "$base/archive-private.log"
+  if ($LASTEXITCODE -ne 0) { throw 'Private streaming archive failed.' }
+  Write-Host 'Private result archive ready; encrypting and uploading.'
   $env:NEXCUT_WINDOWS_TRANSFER = $transferJson
   & node scripts/nexcut-private-build-transfer.mjs send "$base/result.zip" "$base/result.enc" *> "$base/transfer-private.log"
   $sent = $LASTEXITCODE -eq 0
