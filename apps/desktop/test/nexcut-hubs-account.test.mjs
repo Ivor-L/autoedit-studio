@@ -27,7 +27,7 @@ test("hub helpers map pages to hubs and remember the last tab per hub", async (t
   assert.equal(hubs.lastHubPage("factory"), "inspiration", "a tab from another hub is ignored");
 });
 
-test("the sidebar account row shows avatar, name and live credits before the card opens", async (t) => {
+test("the sidebar account row shows avatar and name, leaving credits inside its card", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { AccountBadge } = await ssr.load("/src/features/autoedit/AutoeditAccount.tsx");
   const { useAutoeditText } = await ssr.load("/src/features/autoedit/text.ts");
@@ -39,7 +39,7 @@ test("the sidebar account row shows avatar, name and live credits before the car
   assert.match(row, /autoedit-account-chip is-sidebar/);
   assert.match(row, /<img src="https:\/\/oss.atomx.top\/a.png" alt=""\/>/);
   assert.match(row, /autoedit-account-chip-name">剪辑师小林</);
-  assert.ok(row.includes("1,234") && row.includes("autoedit-account-balance"), "the row shows live credits without hover");
+  assert.doesNotMatch(row, /1,234|autoedit-account-balance/, "Sidebar credits appear only inside the opened card");
   assert.ok(!row.includes('role="dialog"'), "the card opens only on hover or click");
   const title = ssr.render(createElement(AccountBadge, { account, tx, onLogin() {}, onChanged() {} }));
   assert.match(title, /autoedit-account-balance/, "the title-bar badge keeps showing credits");

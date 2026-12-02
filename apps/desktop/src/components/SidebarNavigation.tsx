@@ -140,7 +140,7 @@ export function SidebarFooter() {
 
   return (
     <div className="sidebar-footer no-drag">
-      {/* NexCut：一行——左边头像 + 积分（悬停出账号卡片：充值、退出登录），右边设置；版本号只在有更新时出现 */}
+      {/* Identity opens the existing balance/top-up card; Settings stays on the right. */}
       <AccountSidebarRow />
 
       {showBuildVersion && updateReady && (

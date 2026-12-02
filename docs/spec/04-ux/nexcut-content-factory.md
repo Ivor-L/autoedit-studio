@@ -29,8 +29,8 @@ Plugins are not in the sidebar: Settings → 插件市场 (`plugins`) lists enab
 that have a panel (for example the WeChat BOT) with an Open button and links to the full
 plugin marketplace page (`NEXCUT_PLUGINS_IN_SETTINGS`).
 
-The sidebar footer's account row shows the avatar and name. Its card holds the credit
-balance, top-up, sign-out, and profile editing (name 1-24 characters; avatar PNG/JPEG/WebP
+The sidebar footer's account row shows only the avatar and name, without a duplicate
+balance outside the menu. Its existing card holds the credit balance, top-up, sign-out, and profile editing (name 1-24 characters; avatar PNG/JPEG/WebP
 up to 5 MB, uploaded first). Main calls `PATCH /api/nexcut/content/profile` and
 `POST /api/nexcut/content/uploads` with the device-login token; the renderer never holds it.
 

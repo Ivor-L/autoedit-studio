@@ -53,7 +53,7 @@ export function useAccount() {
   return { data, error, reload };
 }
 
-/** Bottom-left of the sidebar once signed in: balance; hover opens the account card (top up, sign out) upward. */
+/** Sidebar identity; hover opens the existing balance, top-up and sign-out card upward. */
 export function AccountSidebarRow() {
   const tx = useAutoeditText();
   const account = useAccount();
@@ -225,13 +225,13 @@ export function AccountBadge({ account, tx, onLogin, onChanged, variant = "title
         onClick={() => setOpen((v) => !v)}
         aria-expanded={shown}
         aria-haspopup="dialog"
-        aria-label={variant === "sidebar" ? `${name} · ${formatCredits(account.balance)} ${tx.credits}` : `${formatCredits(account.balance)} ${tx.credits}`}
+        aria-label={variant === "sidebar" ? name : `${formatCredits(account.balance)} ${tx.credits}`}
       >
         <span className="autoedit-account-avatar" aria-hidden>
           {account.user?.avatar ? <img src={account.user.avatar} alt="" /> : (name.slice(0, 1) || "N").toUpperCase()}
         </span>
         {variant === "sidebar" ? (
-          <><span className="autoedit-account-chip-name">{name}</span><span className="autoedit-account-balance" aria-label={tx.credits}><CreditIcon />{formatCredits(account.balance)}</span></>
+          <span className="autoedit-account-chip-name">{name}</span>
         ) : (
           <span className="autoedit-account-balance">
             <CreditIcon />

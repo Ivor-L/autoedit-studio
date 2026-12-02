@@ -156,10 +156,8 @@ async function electronProbe() {
       await scenario("retained", async () => {
         await click('[data-fixture-panel="retained"]');
         await wait("document.querySelectorAll('[data-calendar-date]').length === 7", "Calendar defaults to a week");
-        assert.ok(await evaluate("document.querySelector('.autoedit-account-chip').textContent.includes('1,234')"), "Sidebar credits are visible before hover");
-        assert.ok(!await evaluate("Boolean(document.querySelector('.autoedit-account-card'))"), "No account card is needed for balance");
-        const accountLayout = await evaluate("(()=>{const n=document.querySelector('.autoedit-account-chip-name').getBoundingClientRect(),c=document.querySelector('.autoedit-account-chip > .autoedit-account-balance').getBoundingClientRect();return {nameLeft:n.left,nameBottom:n.bottom,creditsLeft:c.left,creditsTop:c.top}})()");
-        assert.ok(Math.abs(accountLayout.nameLeft-accountLayout.creditsLeft)<1 && accountLayout.creditsTop>=accountLayout.nameBottom, "Credits below and left-aligned with name: "+JSON.stringify(accountLayout));
+        assert.ok(await evaluate("!document.querySelector('.autoedit-account-chip > .autoedit-account-balance') && !document.querySelector('.autoedit-account-chip').textContent.includes('1,234')"), "Sidebar shows identity only; credits remain inside its card");
+        assert.ok(!await evaluate("Boolean(document.querySelector('.autoedit-account-card'))"), "Account card remains closed until requested");
         await click(".cf-calendar-toolbar button", zh ? "下周" : "Next week");
         await wait("document.querySelectorAll('[data-calendar-date]').length === 7", "Next week retains a week");
         await click(".cf-calendar-toolbar button", zh ? "月" : "Month");

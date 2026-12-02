@@ -80,7 +80,10 @@ function checkAccount() {
 }
 Object.assign(window, {
   async accountSurfaceProbe() {
+    const chip = document.querySelector<HTMLElement>(".autoedit-account-chip")!;
+    assert(!chip.querySelector(".autoedit-account-balance") && !chip.textContent?.includes(account.balance!.toLocaleString()), "Closed sidebar shows identity only, never duplicate credits");
     open(); checkAccount();
+    assert(document.querySelector(".autoedit-account-big")?.textContent?.includes(account.balance!.toLocaleString()), "Existing account card retains the current credit balance");
     click("[data-action=edit-profile] img"); assert(document.querySelector(".autoedit-profile-editor"), "Avatar opens edit");
     click(".autoedit-profile-editor .autoedit-account-actions button:first-child");
     click("[data-action=edit-profile] strong"); assert(document.querySelector(".autoedit-profile-editor"), "Name opens edit");

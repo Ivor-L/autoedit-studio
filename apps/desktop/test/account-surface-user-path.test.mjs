@@ -44,7 +44,12 @@ app.whenReady().then(async () => {
     await win.webContents.debugger.sendCommand("Runtime.enable");
     win.webContents.debugger.on("message", (_event, method, params) => { if (method === "Runtime.exceptionThrown") errors.push(JSON.stringify(params.exceptionDetails)); });
     await win.webContents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });
-    for (const theme of ["dark", "light"]) {
+    if (process.env.NEXCUT_TARGETED_ONLY) {
+      await win.webContents.executeJavaScript('window.accountSurfaceScreenshot("account")');
+      const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(path.join(__dirname, "account-targeted.png"), Buffer.from(screenshot.data, "base64"));
+    }
+    if (!process.env.NEXCUT_TARGETED_ONLY) for (const theme of ["dark", "light"]) {
     await win.webContents.executeJavaScript('document.documentElement.dataset.theme = ' + JSON.stringify(theme));
     for (const sidebarWidth of [240, 275, 360]) {
       await win.webContents.executeJavaScript('window.accountSurfaceLayout(' + sidebarWidth + ')');
