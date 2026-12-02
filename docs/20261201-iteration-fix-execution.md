@@ -849,3 +849,50 @@ acceptance remains mandatory. No production deployment.
   Desktop existing OCR confirmation/client consumer4pass, no runtime change required.
 - Prior full rerun1562pass5PGskips was completed before the cadence change; no additional
   full run is required for this item. AST/diff and unchanged20261202weeklynotice head pass.
+
+
+## P4 targeted completion
+- P4.1 future phased migration documentation only, no deployed upgrade edit (ee90f95).
+- P4.2 default analytics/current+historical memory/weekly evidence refuses destructive
+  downgrade;8oldfail→9targetedpass, upgrade AST unchanged (6486743).
+- P4.3 owned default initialization before direct profile entry;2oldfail→4pass, no jobs
+  or charges (0ef44a8). P4.4 stable tikhub-public pricing;oldfailure→7pass (9f85c4d).
+- P4.5 returned topic/script summaries, answered wait and consumed publish action fixes;
+ 3oldfail→9targetedpass, no screenshot matrix (5d26fa0).
+- P4.6 actual safe calendar run receipt in Work discussion; backend3oldfail→3pass,
+  Desktopoldmissingcard→5targetedpass (2a55716/7ebaceb). No production replay.
+- P4.7 XHS3+Douyin1 compatibility titles, actual short/legacy groups;oldfailure→7pass
+  (9b44acb). Test fixture indexing corrected without weakening history coverage.
+
+## Final aggregation
+All numbered fixes committed; aggregate tests/static/build/screenshots now run once.
+Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed chain and
+20normalstarts/20normalquits remain unverified until actually measured. No deployment.
+
+### Aggregate repairs and evidence
+- Initial unified lint, desktop typecheck, JavaScript build and documentation587 pass.
+  Host unit suite1339pass/1ignored; formal source-built Host smoke23pass/2live-provider
+  skips after real session.configure(ask) and explicit revision initialization.
+- Cloud19/calendar1/stop-rule1/material-normalization1 targeted passes. Pure review-idea
+  hydration extraction removes a service import cycle; calendar week no-op does not
+  require a redundant GET. Cohort fixture supplies owned evidence; historical data
+  comparison is structural, not an incidental object-reference contract (d34e215).
+- Cold renderer fixture imports exceeded reporting15-second caps. Keep all assertions,
+  budget120seconds; reporting12pass0skip. No product timeout changes (a427563).
+- Real media regression: first note image lost local-cache preference/error fallback.
+  Exact old source fails that assertion; current media1/local-client4/public-path1
+  (13scenarios)pass. Fixtures use server-owned link admission, capability-gated legacy
+  radar and actual nested board button (1d6e26c).
+- Video component real decode/play/independent-source/failure/reduced-motion path passes;
+  retired dual-output ProjectPage layout replaced by actual progress+output component
+  fixture. Current six-stage workspace remains covered separately (a865fa7).
+- Authorized source observation/read-only inspector targeted1pass; test current breakdown
+  state rather than removed optional-ASR strip (51db46c). Plugin isolated rerun1pass;
+  original aggregate failure was timeout under host load, assertions unchanged.
+- Candidate version0.23.1-internal.10 anchors committed (7e63345). Source-built Agent,
+  affected renderer and internal-update-disabled Main completed. Release Host and final
+  backend/content-factory aggregation are still running; do not interpret this paragraph
+  as package/sign/install/full-chain/lifecycle acceptance.
+- Engine338distinctpass0fail after separately exercising two loopback API contracts.
+  One real-edit receipt remains unavailable; backend5PostgreSQL gates need a live local
+  PostgreSQL environment. No fabricated receipt/paid-provider result or production deploy.
