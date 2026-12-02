@@ -1,5 +1,23 @@
 # Native NexCut Windows x64 packaging preparation
 
+## Active internal completion (supersedes preparation handoff below)
+
+The manual lane now builds a pinned portable runtime natively rather than
+waiting for an external prebuilt kit. It receives reviewed code over
+AES-256-GCM-authenticated private transfer, and returns only an encrypted
+result to a private expiring single-object PUT capability. There is no public
+Actions artifact or Release/feed upload option. Original account credentials
+remain server-side. The protected environment only permits the reviewed
+release branch; one-time capabilities are deleted after retrieval.
+
+See [execution plan](20261202-windows-internal-build-plan.md). Preparation
+contracts below remain relevant to native inputs, but the historical
+public-artifact approval/upload instructions are not used by this internal lane.
+The package verifier now checks real sandbox bridge/Host/version/disabled-update
+and engine-health IPC; the separate upstream empty-provider 800-session stress
+probe is not an installer precondition and is not claimed as passing.
+
+
 ## Scope and decisions
 
 This lane is **preparation, not a qualified Windows release**. It does not change

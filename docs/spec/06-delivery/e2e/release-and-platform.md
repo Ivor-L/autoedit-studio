@@ -23,6 +23,24 @@
   and the hidden-creator Electron user-path tests. Clean install/upgrade and
   authenticated paid workflows are not proved by offline qualification.
 
+## E2E-PACKAGE-nexcut-windows-internal-native
+
+- **Preconditions:** Windows x64, branch-restricted private build environment,
+  expiring single-object HTTPS capabilities and one-time AES-GCM key. Reviewed
+  engine input, public dependency hash lock, no provider credentials.
+- **Steps:** Authenticate/decrypt inputs; produce portable Python/native wheels,
+  Node/Hypit, Chromium, FFmpeg, real OCR/MODNet and media DLLs; preserve notices.
+  Run strict immutable native staging, compile MSVC Host, build/install NSIS,
+  unpack ZIP and launch portable. Check sandbox Host/version/disabled-update
+  and engine-health IPC. Encrypt all returned installers/private diagnostics.
+- **Expected:** No plaintext engine/runtime/installer/log in public Actions
+  artifacts, no public update feed or tag; tampering/wrong keys fail closed.
+  Foreign/incomplete payloads fail native/digest gates. Existing outputs/data
+  are preserved. Qualified installers return privately with SHA256.
+- **Coverage:** `nexcut-private-build-transfer.test.mjs`, native runtime producer
+  tests, existing Windows kit contracts and actual Windows runner acceptance.
+  The upstream 800-session empty-provider stress probe remains independent.
+
 ## E2E-PACKAGE-nexcut-windows-private-kit
 
 - **Preconditions:** Native Windows x64 clean runner, protected build environment,

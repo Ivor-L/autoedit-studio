@@ -109,17 +109,13 @@ test('boot environment has isolated profile and no inherited provider/injection 
   }
 });
 
-test('manual workflow has no release/cache/raw-runtime upload and requires independent public digest approval', () => {
+test('internal native workflow has no public artifact/release/feed upload and restricts private capabilities', () => {
   const workflow = readFileSync(join(root, '.github/workflows/nexcut-windows-package.yml'), 'utf8');
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /default: false/);
   assert.match(workflow, /environment: nexcut-windows-build/);
   assert.match(workflow, /runs-on: windows-2025/);
-  assert.match(workflow, /NEXCUT_WINDOWS_PUBLIC_KIT_SHA256/);
-  assert.match(workflow, /if: inputs.upload_reviewed_installers/);
+  assert.match(workflow, /NEXCUT_WINDOWS_TRANSFER/);
   assert.match(workflow, /persist-credentials: false/);
-  assert.doesNotMatch(workflow, /pull_request:|push:|actions\/cache|rust-cache|gh release|contents: write|secrets\.GH_TOKEN/);
-  const upload = workflow.split('uses: actions/upload-artifact@v6')[1].split('- name:')[0];
-  assert.doesNotMatch(upload, /nexcut-engine|inputs|\.log|\.\*|\*\*/);
-  assert.match(upload, /NexCut-\*\.exe/);
+  assert.match(workflow, /run-nexcut-windows-internal.ps1/);
+  assert.doesNotMatch(workflow, /pull_request:|push:|actions\/cache|rust-cache|gh release|contents: write|upload-artifact|secrets\.GH_TOKEN/);
 });

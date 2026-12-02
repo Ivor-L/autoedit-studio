@@ -1,5 +1,5 @@
 // Native packaged boot only. No provider calls or user's profile/environment.
-import { spawn } from 'node:child_process';
+import { probeDesktop } from './nexcut-packaged-cdp.mjs';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -28,7 +28,7 @@ export function probeEnvironment(home) {
   return { SYSTEMROOT: system, WINDIR: system, COMSPEC: join(system, 'System32/cmd.exe'),
     PATH: join(system, 'System32'), PATHEXT: '.COM;.EXE;.BAT;.CMD', HOME: home, USERPROFILE: home,
     APPDATA: join(home, 'Roaming'), LOCALAPPDATA: join(home, 'Local'), TEMP: home, TMP: home,
-    PI_DESKTOP_DATA_DIR: join(home, 'desktop'), PI_DESKTOP_BOOT_PROBE: '1',
+    PI_DESKTOP_DATA_DIR: join(home, 'desktop'),
     PI_DESKTOP_START_MAXIMIZED: '1', ELECTRON_RENDERER_URL: '' };
 }
 
@@ -62,33 +62,9 @@ export async function verifyPackage(app, executable = join(app, 'NexCut.exe')) {
   }
   const home = mkdtempSync(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), 'nexcut-package-boot-'));
   try {
-    await new Promise((accept, reject) => {
-      const child = spawn(executable, [], { cwd: home, env: probeEnvironment(home), stdio: ['ignore', 'pipe', 'pipe'] });
-      const partial = new Map();
-      let probe, timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        // Kill only this probe's process tree, never another desktop/engine.
-        const killer = spawn(join(process.env.SYSTEMROOT ?? 'C:\\Windows', 'System32/taskkill.exe'),
-          ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-        killer.on('error', () => child.kill());
-      }, 90000);
-      for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => {
-        const lines = `${partial.get(stream) ?? ''}${chunk}`.split(/\r?\n/);
-        partial.set(stream, lines.pop().slice(-65536));
-        for (const line of lines) if (line.startsWith('BOOT_PROBE ')) {
-          try { probe = JSON.parse(line.slice(11)); } catch { /* Invalid probe fails below. */ }
-        }
-      });
-      child.on('error', error => { clearTimeout(timer); reject(error); });
-      child.on('close', code => {
-        clearTimeout(timer);
-        try {
-          if (timedOut) throw new Error('Packaged Windows boot timed out');
-          assertBootProbe(probe, code); accept();
-        } catch (error) { reject(error); }
-      });
-    });
+    const result = await probeDesktop(executable, home, probeEnvironment(home));
+    await verifyBundle(join(app, 'resources/nexcut-engine'), 'win32', 'x64');
+    console.log(JSON.stringify(result));
     console.log('PASS NexCut native Windows packaged boot (isolated profile; no provider credentials)');
   } finally {
     rmSync(home, { recursive: true, force: true });

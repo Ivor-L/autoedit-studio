@@ -202,3 +202,14 @@ without reading user conversations or dispatching real mutations.
 
 `node --test scripts/nexcut-installer-config.test.mjs` verifies NexCut installer
 naming and the app-local strict beforePack delegate, including missing-engine rejection.
+
+## Windows internal completion
+
+`nexcut-windows-package.yml` is manual-only, branch-restricted and creates no
+public artifacts/feed/tag. `run-nexcut-windows-internal.ps1` receives authenticated
+encrypted reviewed inputs, builds a hash-pinned portable runtime natively,
+assembles/qualifies it, builds NSIS/portable/ZIP and exercises actual packaged
+Host/preload/update/engine IPC through `nexcut-packaged-cdp.mjs`. Failed/private
+diagnostics are encrypted with the result via `nexcut-private-build-transfer.mjs`;
+no OSS account credential is given to the runner. One-time capabilities are
+scoped to input/output objects. See the [completion plan](../docs/20261202-windows-internal-build-plan.md).
