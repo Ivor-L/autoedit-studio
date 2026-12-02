@@ -31,6 +31,7 @@ import { WorkPaidActionCards } from "./WorkPaidActionCards";
 import type { WorkPaidReview } from "./workPaidActions";
 import { applyWriteProgress } from "./writeProgress";
 import { useDiscussionUnread } from "./discussionUnread";
+import { CalendarWorkRunCard } from "./CalendarWorkRunCard";
 import { ownsWriteReply, consumeWriteTurn, revokeWriteTurn } from "./writeTurn";
 import { applyWorkTopicProposal } from "./workTopicEditing";
 import { decideWriteRecovery, writeFormatFeedback, WRITE_INACTIVITY_MS } from "./writeRecovery";
@@ -468,6 +469,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
         aria-valuemin={300} aria-valuemax={720} aria-valuenow={width} onPointerDown={resize}
         onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setWidth(dockWidth(width + (event.key === "ArrowLeft" ? 24 : -24))); } }} />
       <aside id={`${titleId}-panel`} className="cf-project-agent-panel cf-work-discussion" aria-label={tx.title} tabIndex={-1} ref={panel}>
+        {project.calendarEntryId ? <CalendarWorkRunCard key={`${key}:${project.calendarEntryId}`} project={project} /> : null}
         {error && <p className="cf-project-agent-notice" role="alert">{error}</p>}
         {live && runtimeError && <p className="cf-project-agent-notice" role="alert">{runtimeError}</p>}
         {project.writeRequest ? <div className="work-run-card" role="status"><ol>{wtx.progress.map((label, index) => <li key={label} data-active={index + 1 === (project.writeRequest?.progress ?? 1)}>{index + 1}. {label}</li>)}</ol>

@@ -43,6 +43,8 @@ export interface CalendarItem extends CalendarInput {
   videoUrl?: string;
   reason?: string;
   activeRunId?: string;
+  profileId?: string;
+  productionRun?: { id: string; status: "queued" | "processing" | "completed" | "failed" | "cancelled" | "uncertain"; startedAt: string; credits: number; scriptStatus?: string; videoStatus?: string };
 }
 export interface CalendarState { items: CalendarItem[]; workerAvailable: boolean; productionAvailable?: boolean; unavailableCode?: string; reason?: string }
 export interface CalendarPreview {

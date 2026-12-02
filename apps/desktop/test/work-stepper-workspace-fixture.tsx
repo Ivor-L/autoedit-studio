@@ -39,6 +39,7 @@ Object.assign(api, {
 window.fetch = async (input, init) => {
   const url = String(input);
   const path = new URL(url).pathname;
+  if (path.endsWith("/calendar/calendar-history")) return new Response(JSON.stringify({ ok: true, data: { item: { id: "calendar-history", profileId: "default", productionRun: { id: "actual-calendar-run", status: "completed", startedAt: "2026-12-01T00:00:00Z", credits: 7, scriptStatus: "completed", videoStatus: "completed" } } } }));
   if (path.endsWith("/publish-records")) {
     if (init?.method === "POST") { const record = { ...JSON.parse(String(init.body)), id: "publication", profileId: "default" }; publications.push(record); return new Response(JSON.stringify({ ok: true, data: { record } })); }
     return new Response(JSON.stringify({ ok: true, data: { items: publications } }));
@@ -168,6 +169,8 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(prompts.length === 3 && currentFactory().projects[0].writingStartedAt && !currentFactory().projects[0].startWriting, "Do-this marker automatically starts once");
   patchProject("auto", { title: "Reopened work" }); await wait(200);
   check(prompts.length === 3, "Rerender/reopen of consumed marker cannot send twice");
+  patchProject("auto", { profileId: "default", accountId: "account", calendarEntryId: "calendar-history", calendarAccountId: "account" }); await wait(150);
+  check(document.querySelector('[data-calendar-run="actual-calendar-run"]')?.textContent?.includes("7"), "P4.6 calendar Work discussion shows its actual historical run");
   return { sixSteps: true, oneWrite: true, nonblockingQuestion: true, nonOverlayDock: true, resize: true, collapsedAdoption: true, suggestionConsent: true, ownRecording: true, skips: true, publication: true };
 };
 
