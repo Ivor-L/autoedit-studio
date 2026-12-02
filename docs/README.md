@@ -1,5 +1,6 @@
 # PI-Desktop Docs
 
+- [Native Windows packaging preparation](20261202-windows-packaging.md): private pinned kit handoff, native Windows-only assembly/NSIS/portable checks, opt-in public artifacts and unresolved runtime/license qualification.
 - [Creator Work UI correction](20261202-factory-work-polish-plan.md): direct manual-topic card handoff, four visible steps, restored visual avatar selection, polished recording intake and clean hover.
 
 - [Rich creator profile correction](20261202-rich-profile-plan.md): local Easel source findings, four-step input to six-dimension detailed generation, evidence labels, lossless editing, stage context, installed delivery and authorized API-only production rollout evidence.

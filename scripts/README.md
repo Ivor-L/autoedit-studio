@@ -36,6 +36,9 @@ and hashes; a stale, missing or extra runtime component blocks packaging.
 
 | Script | Alias | Purpose |
 |---|---|---|
+| `prepare-nexcut-windows-kit.py` | `python -B scripts/prepare-nexcut-windows-kit.py --archive <zip> --sha256 <approved-digest> --output <new-absolute-directory>` | Safely extract a pinned, privately prepared Windows kit; HTTPS secret download is optional and never logged |
+| `assemble-nexcut-windows-engine.mjs` | `node scripts/assemble-nexcut-windows-engine.mjs --kit <absolute-directory> --output <new-absolute-directory>` | Native win32/x64-only assembly through the unchanged strict stager, plus portable Python 3.11, RapidOCR, MODNet inference, media DLL and PE checks; invokes `probe-nexcut-windows-runtime.py` |
+| `verify-nexcut-windows-package.mjs` | `node scripts/verify-nexcut-windows-package.mjs <app-directory> [portable-executable]` | Check packaged engine/Host/native addons and isolated NexCut boot without inherited provider credentials; does not prove full engine editing acceptance |
 | `notarize-and-staple-macos-release-dmg.sh` | `scripts/notarize-and-staple-macos-release-dmg.sh [release-dir]` | Submit the single DMG a native macOS job produced to Apple's notary service (`xcrun notarytool submit --wait`), require `status: Accepted`, then attach and validate the ticket (`xcrun stapler staple` / `validate`); run by the Release workflow when `sign_macos` is set. electron-builder only notarizes the `.app`, so the DMG needs this separate submission |
 | `macos-stapler-retry-shim.sh` | injected by `macos-signing-watchdog.mjs` when `PI_STAPLER_MAX_ATTEMPTS` is set; also called by the DMG notarization and release verification scripts | Retry `xcrun stapler staple` and `xcrun stapler validate` up to the configured bound; all other `xcrun` commands pass through unchanged |
 | `verify-macos-release.sh` | `scripts/verify-macos-release.sh [release-dir]` | Fail unless the one `PI-Desktop.app` and DMG under the release directory are Developer ID-signed, notarized, and stapled; run by the Release workflow after stapling |
@@ -49,6 +52,14 @@ and hashes; a stale, missing or extra runtime component blocks packaging.
 | `make-icon.py` | `python3 scripts/make-icon.py` | Derive the package PNG, the macOS tray template, and the iconset/ICNS from the canonical PNG |
 | `publish-screenshots.py` | `python3 scripts/publish-screenshots.py` | Publish documentation screenshots |
 
+
+The manual-only `.github/workflows/nexcut-windows-package.yml` uses a protected
+environment and approved private Windows input ZIP, not a private Git checkout.
+No raw runtime/source/cache/log is uploaded. Installer upload defaults off and
+requires a separate public-distribution digest approval. See [Windows preparation,
+input contract and remaining blockers](../docs/20261202-windows-packaging.md).
+Contract tests: `python -B scripts/test_prepare_nexcut_windows_kit.py` (Python 3.11+)
+and `node --test scripts/nexcut-windows-package.test.mjs`.
 ## Development
 
 | Script | Alias | Purpose |

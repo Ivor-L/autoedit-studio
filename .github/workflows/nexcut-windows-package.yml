@@ -1,0 +1,153 @@
+name: NexCut Windows package (reviewed inputs)
+
+# Manual only. Never triggered by a PR or tag. Never creates a Release/feed.
+on:
+  workflow_dispatch:
+    inputs:
+      upload_reviewed_installers:
+        description: 'PUBLIC distribution: upload installers only after native/privacy/license review'
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexcut-windows-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    # Configure required reviewers and trusted branch restrictions before secrets.
+    environment: nexcut-windows-build
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows
+      NEXCUT_INTERNAL_INSTALLER: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          architecture: x64
+
+      - name: Fail closed before private input download
+        env:
+          KIT_URL: ${{ secrets.NEXCUT_WINDOWS_KIT_URL }}
+          KIT_SHA: ${{ secrets.NEXCUT_WINDOWS_KIT_SHA256 }}
+          PUBLIC_SHA: ${{ vars.NEXCUT_WINDOWS_PUBLIC_KIT_SHA256 }}
+          UPLOAD: ${{ inputs.upload_reviewed_installers }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:KIT_URL) -or $env:KIT_SHA -cnotmatch '^[a-f0-9]{64}$') {
+            throw 'Configure the approved private Windows kit URL/SHA256 environment secrets; no fallback is allowed.'
+          }
+          if ($env:UPLOAD -eq 'true' -and $env:PUBLIC_SHA -cne $env:KIT_SHA) {
+            throw 'Public upload requires independent kit digest approval in NEXCUT_WINDOWS_PUBLIC_KIT_SHA256.'
+          }
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('apps/desktop/package.json')); const b=p.build; if(process.platform!=='win32'||process.arch!=='x64'||b.productName!=='NexCut'||b.win.executableName!=='NexCut'||b.nsis.shortcutName!=='NexCut'||[b.win,b.nsis,b.portable].some(v=>!v.artifactName.startsWith('NexCut-'))) throw Error('Native x64 and integrated NexCut package naming required; release owner must set package.json');"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path $env:PI_SCRATCH_DIR -ErrorAction Stop | Out-Null
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Test input contracts (no private inputs)
+        run: |
+          python -B scripts/test_prepare_nexcut_windows_kit.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test scripts/nexcut-windows-package.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install native public desktop dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --locked -p host-core
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # PvRecorder's npm tarball includes BOTH Windows architectures. Keep only
+          # the payload this native job ships; never copy the Mac shared install.
+          Remove-Item 'apps/desktop/node_modules/@picovoice/pvrecorder-node/lib/windows/arm64' -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Download approved private kit (no URL in inputs or logs)
+        env:
+          NEXCUT_WINDOWS_KIT_URL: ${{ secrets.NEXCUT_WINDOWS_KIT_URL }}
+          NEXCUT_WINDOWS_KIT_SHA256: ${{ secrets.NEXCUT_WINDOWS_KIT_SHA256 }}
+        run: |
+          python -B scripts/prepare-nexcut-windows-kit.py --download --output "$env:PI_SCRATCH_DIR/inputs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Assemble and qualify native engine without provider credentials
+        run: |
+          # Keep private diagnostic paths out of public Actions logs/artifacts.
+          node scripts/assemble-nexcut-windows-engine.mjs --kit "$env:PI_SCRATCH_DIR/inputs" --output "$env:GITHUB_WORKSPACE/apps/desktop/resources/nexcut-engine" *> "$env:PI_SCRATCH_DIR/assembly-private.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Native engine qualification failed; review inputs privately. No runtime will be uploaded.' }
+
+      - name: Build NexCut NSIS, ZIP and portable (never publish)
+        run: |
+          pnpm --filter @pi-desktop/desktop run dist:win --x64 -c.nsis.runAfterFinish=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Native unpacked, silent NSIS install and portable boot
+        run: |
+          $release = "$env:GITHUB_WORKSPACE/apps/desktop/release"
+          node scripts/verify-nexcut-windows-package.mjs "$release/win-unpacked"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setups = @(Get-ChildItem $release -File -Filter 'NexCut-Setup-*.exe')
+          $portables = @(Get-ChildItem $release -File -Filter 'NexCut-Portable-*.exe')
+          $zips = @(Get-ChildItem $release -File -Filter 'NexCut-*.zip')
+          if ($setups.Count -ne 1 -or $portables.Count -ne 1 -or $zips.Count -ne 1) { throw 'Expected exactly one NexCut setup, portable and ZIP.' }
+          $install = "$env:PI_SCRATCH_DIR/Installed NexCut"
+          $process = Start-Process -FilePath $setups[0].FullName -ArgumentList @('/S', '/currentuser', "/D=$install") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'NSIS silent install failed.' }
+          node scripts/verify-nexcut-windows-package.mjs $install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-nexcut-windows-package.mjs "$release/win-unpacked" $portables[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zipApp = "$env:PI_SCRATCH_DIR/ZIP NexCut"
+          Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $zipApp
+          node scripts/verify-nexcut-windows-package.mjs $zipApp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem $release -File | Where-Object { $_.Name -match '^NexCut-.*\.(exe|zip)$' } | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)" | Add-Content "$release/SHA256SUMS.txt"
+          }
+
+      - name: Upload explicitly reviewed installers (PUBLIC repository)
+        if: inputs.upload_reviewed_installers
+        uses: actions/upload-artifact@v6
+        with:
+          name: NexCut-Windows-x64-${{ github.sha }}
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/NexCut-*.exe
+            apps/desktop/release/NexCut-*.zip
+            apps/desktop/release/NexCut-*.blockmap
+            apps/desktop/release/latest*.yml
+            apps/desktop/release/SHA256SUMS.txt
+
+      - name: Remove only this job's private inputs/intermediates
+        if: always()
+        run: |
+          $installed = "$env:PI_SCRATCH_DIR/Installed NexCut"
+          $uninstaller = Get-ChildItem $installed -Filter '*Uninstall*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($uninstaller) { Start-Process $uninstaller.FullName -ArgumentList '/S' -Wait -ErrorAction Continue }
+          Remove-Item -LiteralPath "$env:GITHUB_WORKSPACE/apps/desktop/resources/nexcut-engine" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath $env:PI_SCRATCH_DIR -Recurse -Force -ErrorAction SilentlyContinue
