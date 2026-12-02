@@ -151,9 +151,30 @@ renderer and focused CDP. Roll back renderer, retaining bounded additive metadat
   534081320bytes, SHA256
   `707734484da127b38e505ae23f3601d5c67cfa27f8097fc8ddba07533e33bf24`.
   Compression integrity passed; this supersedes f94b00e4/1e07a277 same-version archives.
-- Installation of this follow-up is pending: existing NexCut showed an enabled Stop
-  control during pre-update inspection, so the user's running work was not interrupted.
-  Earlier e4efeb9 update remains installed until a safe normal replacement. Staged signed
-  App may be removed after ZIP verification; latest ZIP is the durable update artifact.
+- Installation initially deferred because existing NexCut had an enabled Stop control.
+  A later read showed no active Stop control; NexCut then quit normally and the verified
+  follow-up App replaced it, followed by one normal launch. No forced termination/loop.
+  `/Applications/NexCut.app` now contains source48fe8d0, verified against current renderer
+  inventory/native linkage/deep-strict signature. User data was not reset or replaced.
 - No real paid model call, provider collection request, automatic retry or backend
   deployment was performed. Read-only user-failure diagnostics recorded shape/length only.
+
+## Final installed evidence and remaining boundaries
+- Existing failed Work recovered its actual284-character complete answer from the same
+  persisted session. Left editor284characters and persisted body284characters,1version,
+  scriptstatusdone, writeRequestcleared; no new model request. Initial immediate disk
+  inspection preceded the normal deferred save; subsequent persisted read confirmed it.
+- Installed profile detail has0internalstages/0querybuttons/0rawinputdisclosures and no
+  overflow/runtimeexceptions. Actual profile task currentlyfailed with no portrait; this
+  is visibly reported, not disguised as loading. Live rich-generation quality/success is
+  NOT accepted by this UI check; no automatic retry/regeneration/debit was performed.
+- Screenshots followup-installed-script.png/profile.png reviewed through gallery. A
+  retained source-failure notice appeared over the Work screenshot; body was also read
+  directly in the editor and persisted store. No source task was retried or recreated.
+- Backend XHS fix remains local/notdeployed:31new+77adjacentpassed,1existingPGskip.
+  Production still7cd3f21d rich-only; controlled firstvideo400->plannedimagefallback and
+  sanitized durable diagnostics require separate deployment authorization. No claim the
+  supplied link now succeeds; provider400responsebody was not retained.
+- Completed scratchpackage and temporary oldApp intermediates cleaned only after final
+  ZIP/signature/installedpersistence verification. LatestZIP and all evidence retained;
+  original Desktop/nexcut-backups and user data untouched.
