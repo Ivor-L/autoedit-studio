@@ -28,10 +28,17 @@ try {
   }
   Run-Native 'assemble' { node scripts/assemble-nexcut-windows-engine.mjs --kit "$base/kit" --output "$env:GITHUB_WORKSPACE/apps/desktop/resources/nexcut-engine" }
   Run-Native 'dependencies' { pnpm install --frozen-lockfile }
+  Run-Native 'workspace' {
+    foreach ($name in @('shared','i18n','plugin-sdk','agent-host','agent-runtime','computer-use','plugin-devkit','voice-runtime','host-runtime','racp')) {
+      pnpm --filter "@pi-desktop/$name" run build
+      if ($LASTEXITCODE -ne 0) { throw "Workspace package build failed: $name" }
+    }
+    if (-not (Test-Path 'packages/shared/dist/index.js')) { throw 'Shared workspace output missing.' }
+  }
   Run-Native 'host' { cargo build --release --locked -p host-core }
   # The npm tarball ships both architectures; the x64 lane must not ship arm64 DLLs.
   Remove-Item 'apps/desktop/node_modules/@picovoice/pvrecorder-node/lib/windows/arm64' -Recurse -Force -ErrorAction SilentlyContinue
-  Run-Native 'desktop' { pnpm --filter @pi-desktop/desktop run dist:win --x64 -c.nsis.runAfterFinish=false }
+  Run-Native 'desktop' { pnpm --filter @pi-desktop/desktop run dist:win --x64 --config.nsis.runAfterFinish=false }
   $release = "$env:GITHUB_WORKSPACE/apps/desktop/release"
   Run-Native 'unpacked' { node scripts/verify-nexcut-windows-package.mjs "$release/win-unpacked" }
   $setups = @(Get-ChildItem $release -File -Filter 'NexCut-Setup-*.exe')

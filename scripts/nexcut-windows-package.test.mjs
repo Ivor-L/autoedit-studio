@@ -137,3 +137,9 @@ test('Windows runtime removes upstream build-only tsconfig files rather than rel
   const contract = readFileSync(join(root, 'scripts/nexcut-cloud-contract.mjs'), 'utf8');
   assert.match(contract, /Non-relocatable developer path in manifest/);
 });
+
+test('native installer builds explicit workspace outputs before bundling', () => {
+  const source = readFileSync(join(root, 'scripts/run-nexcut-windows-internal.ps1'), 'utf8');
+  assert.match(source, /packages\/shared\/dist\/index\.js/);
+  assert.ok(source.indexOf("Run-Native 'workspace'") < source.indexOf("Run-Native 'desktop'"));
+});
