@@ -316,7 +316,7 @@ export function ProjectAgent({ stage = "script", project, script, context, onRev
 
   const publishCandidates = live && activeId ? messages.flatMap((message) => {
     const publish = parseProjectAgentPublish(message, activeId, running);
-    return publish ? [publish] : [];
+    return publish && !project.writeAdoptions?.some(receipt => receipt.sessionId === activeId && receipt.messageId === message.id) ? [publish] : [];
   }) : [];
   const savePublish = async (publish: ProjectAgentPublish) => {
     if (!scope || !live || locked.current) return;

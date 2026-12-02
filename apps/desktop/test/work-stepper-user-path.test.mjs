@@ -38,6 +38,12 @@ app.whenReady().then(async () => {
   const errors = [];
   win.webContents.on("console-message", event => { console.error(event.message); if (event.level === "error") errors.push(event.message); });
   try {
+    if (process.env.NEXCUT_TARGETED_ONLY === "1") {
+      await win.loadFile(path.join(__dirname, "index.html"));
+      const result = await win.webContents.executeJavaScript("window.probe()");
+      if (errors.length) throw Error(JSON.stringify(errors));
+      console.log("WORK_WORKSPACE_PROBE " + JSON.stringify(result)); app.exit(0); return;
+    }
     win.webContents.debugger.attach("1.3");
     const metrics = [];
     const measure = async (label, open) => {

@@ -18,7 +18,7 @@ export function revokeWriteTurn(projectId: string): void {
   const project = currentFactory().projects.find(item => item.id === projectId);
   if (!project?.writeRequest) return;
   const script = currentFactory().scripts.find(item => item.id === project.scriptId);
-  patchProject(projectId, { writeRequest: undefined, steps: project.steps?.map(step => step.stage !== "script" ? step : {
+  patchProject(projectId, { writeRequest: undefined, steps: project.steps?.map(step => step.stage === "topic" && step.status === "waiting" ? { ...step, status: project.topicBrief?.title.trim() || project.topic?.trim() || project.title.trim() ? "done" : "idle", summary: "" } : step.stage !== "script" ? step : {
     ...step, status: script?.body.trim() ? "done" : "idle", summary: "",
   }) });
 }

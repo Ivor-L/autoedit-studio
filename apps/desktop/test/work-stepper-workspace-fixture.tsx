@@ -142,6 +142,7 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(!currentFactory().projects[0].writeRequest && currentFactory().projects[0].steps?.find(step => step.stage === "script")?.status === "done", "Completed run summary persists");
   await click('[data-work-discussion-toggle]');
   check(useAppStore.getState().sessions.find(item => item.id === "work-session")?.modelId === "user-choice", "Collapse/reopen preserves user model");
+  check(!document.querySelector('[data-action="save-publish-copy"]'), "P4.5 automatically adopted publishing block has no duplicate save action");
   const suggestion = { ...answer, id: "suggestion", content: block("nexcut-script", { title: "Optional", script: "Only a suggestion" }) };
   useAppStore.setState({ messages: [answer, suggestion] as never }); await wait();
   check(currentFactory().scripts[0].body === body, "Chat suggestion never auto-applies");
