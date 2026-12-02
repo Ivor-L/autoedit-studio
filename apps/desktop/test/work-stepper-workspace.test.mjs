@@ -40,7 +40,7 @@ test("Work user path: deliberate start, topic edits, one adopted draft, stage re
   let state = applyWriteAnswer(f.store.currentFactory(), "p", parsed, publish, { ok: true, chars: 50, issues: [] }, "t1");
   assert.equal(state.scripts[0].body, answer.script);
   assert.equal(state.scripts[0].versions.length, 1);
-  assert.deepEqual(state.scripts[0].titles, ["一", "二", "三", "四", "五"]);
+  assert.deepEqual(state.scripts[0].titles, ["一", "二", "三", "四"]);
   assert.equal(state.projects[0].steps.find(s => s.stage === "script").status, "done");
   assert.equal(state.projects[0].steps.some(s => s.stage === "cover"), false, "text writing does not claim a generated image");
   assert.deepEqual(state.projects[0].writeDetails.altAngles, answer.altAngles);

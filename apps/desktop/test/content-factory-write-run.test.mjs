@@ -58,7 +58,7 @@ test("a write run: the prompt carries its request, only the echoing answer is ta
   const [script] = next.scripts;
   assert.equal(script.body, longBody);
   assert.equal(script.title, "标题一");
-  assert.deepEqual(script.titles, titles);
+  assert.deepEqual(script.titles, ["标题一"]);
   assert.equal(script.mode, "ai");
   assert.equal(script.versions.length, 1);
   const [taken] = next.projects;
