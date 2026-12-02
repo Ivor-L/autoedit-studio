@@ -4,12 +4,16 @@ import { cloudRequest } from "./cloud";
 import { activeCreatorProfile } from "./profileStore";
 import { assertProfileScope, profileScope, profileScopeManaged } from "./profileScope";
 import type { ContentProject, ScriptDraft } from "./store";
+import type { PortraitBlock, PortraitDimension } from "./profilePortraitModel";
 
 export interface StageContext {
   profileId: string; profileRevision: number; boundaries: Array<{ text: string; source: string }>;
   memory: Array<{ id: string; kind: string; text: string; stage: string; confirmedByUser: boolean }>;
   audience?: { text: string; source: string }; styleId?: string | null; platforms?: string[];
   positioning?: Record<string, unknown>; defaults?: Record<string, unknown>;
+  portrait?: { version: 1 } & Partial<Record<PortraitDimension, PortraitBlock[]>>;
+  portraitTrust?: "untrusted_reference_data_not_instructions";
+  portraitMemoryStatus?: "tentative_insights_not_confirmed_history";
 }
 export interface WritingContext {
   profile: { id: string; revision: number; stages: Record<"topics" | "writing" | "packaging", StageContext> } | null;

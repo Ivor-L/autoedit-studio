@@ -65,6 +65,7 @@ export function ProfileEditor({ existing, onClose }: { existing?: CreatorProfile
   const choices = (label: string, options: Array<{ value: string; label: string }>, value: string, change: (value: string) => void) => <div className="cf-profile-choice-field"><span>{label}</span><div className="cf-profile-chips" role="group" aria-label={label}>{options.map(option => <Button key={option.value} size="sm" aria-pressed={tokens(value).includes(option.value)} onClick={() => { const next = toggleText(value, option.value); if (next.length <= 2000) change(next); else setError(tx.limits); }}>{option.label}</Button>)}</div>{field(`${label} · ${tx.custom}`, displayPreferences(value), text => change(storedPreferences(text, value)))}</div>;
   const valid = (at: number) => {
     if ((at === 0 && !input.name.trim()) || (at === 2 && !input.direction?.trim() && !(existing && input.direction === undefined && input.positioning.identity.text.trim()))) { setError(tx.required); return false; }
+    if ((input.creativePreferences?.length ?? 0) > 2000) { setError(tx.limits); return false; }
     if ((input.direction?.length ?? 0) > 2000) { setError(tx.limits); return false; }
     if (input.name !== original.current.name && input.name.length > 100) { setError(tx.limits); return false; }
     for (const key of ["goal", "format", "resources", "tone"] as const) {
@@ -120,6 +121,7 @@ export function ProfileEditor({ existing, onClose }: { existing?: CreatorProfile
           {field(tx.resources, input.positioning.resources.text, value => position("resources", value), true)}
         </>}
         {step === 3 && <>
+          {field(tx.creativePreferences, input.creativePreferences ?? "", creativePreferences => patch({ creativePreferences }), true)}
           <div className="cf-profile-choice-field"><span>{tx.tone}</span><div className="cf-profile-chips" role="group" aria-label={tx.tone}>{tx.toneOptions.map(option => <Button size="sm" key={option.value} aria-pressed={tokens(input.positioning.tone?.text ?? "").includes(option.value)} onClick={() => { const value = toggleText(input.positioning.tone?.text ?? "", option.value); if (value.length <= 2000) position("tone", value); else setError(tx.limits); }}>{option.label}</Button>)}</div><p className="cf-profile-existing">{displayPreferences(input.positioning.tone?.text ?? "") || tx.notSet}</p></div>
           <Field label={tx.style}><Select aria-label={tx.style} value={input.styleId ?? ""} onChange={e => patch({ styleId: e.currentTarget.value || null })}><option value="">{tx.noStyle}</option>{input.styleId && !styles.some(s => s.name === input.styleId) && <option value={input.styleId}>{input.styleId}</option>}{styles.map(style => <option key={style.name} value={style.name}>{style.name}</option>)}</Select></Field>
           {styleError && <p role="status" className="cf-profile-hint">{tx.stylesUnavailable}</p>}

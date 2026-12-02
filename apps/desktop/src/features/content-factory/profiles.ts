@@ -1,6 +1,7 @@
 import { cloudRead, cloudRequest } from "./cloud";
 import type { RadarCreator } from "./cloud";
 import type { EditChoices } from "../autoedit/EditOptions";
+import type { ProfilePortrait } from "./profilePortraitModel";
 export interface Sourced { text: string; source: "user" | "link" | "inferred" | "review" }
 export interface ProfileMemory {
   id: string; kind: "topic" | "packaging" | "editing" | "avoid"; text: string;
@@ -9,7 +10,7 @@ export interface ProfileMemory {
   confirmedByUser: boolean;
 }
 export interface CreatorProfileInput {
-  name: string; direction?: string | null; platforms: string[]; stage: "new" | "existing"; homepageLinks: Record<string, string>;
+  name: string; direction?: string | null; creativePreferences?: string | null; portrait?: ProfilePortrait | null; platforms: string[]; stage: "new" | "existing"; homepageLinks: Record<string, string>;
   positioning: Record<"identity" | "audience" | "valueProposition" | "goal" | "format" | "resources", Sourced> & { pillars: string[]; differentiation?: Sourced; tone?: Sourced };
   boundaries: Sourced[]; styleId: string | null;
   sources: { keywords: string[]; creators: RadarCreator[]; platforms: string[]; transcriptionMode: "server" | "local"; schedule?: string };
@@ -37,8 +38,8 @@ export function validateProfile(input: CreatorProfileInput): void {
   if (input.name.length > 100 || input.sources.keywords.length > 20 || input.sources.creators.length > 30) throw new Error("Profile limit exceeded / 超出画像字段上限");
 }
 export function profileInput(profile: CreatorProfileInput): CreatorProfileInput {
-  const { name, direction, platforms, stage, homepageLinks, positioning, boundaries, styleId, sources, automation, defaults, memory, audiencePains, audienceInterests, compliance, style, platformNotes } = profile;
-  return structuredClone({ name, ...(direction !== undefined ? { direction } : {}), platforms, stage, homepageLinks, positioning, boundaries, styleId, sources, automation, defaults, memory,
+  const { name, direction, creativePreferences, portrait, platforms, stage, homepageLinks, positioning, boundaries, styleId, sources, automation, defaults, memory, audiencePains, audienceInterests, compliance, style, platformNotes } = profile;
+  return structuredClone({ name, ...(direction !== undefined ? { direction } : {}), ...(creativePreferences !== undefined ? { creativePreferences } : {}), ...(portrait !== undefined ? { portrait } : {}), platforms, stage, homepageLinks, positioning, boundaries, styleId, sources, automation, defaults, memory,
     ...(audiencePains !== undefined ? { audiencePains } : {}), ...(audienceInterests !== undefined ? { audienceInterests } : {}), ...(compliance !== undefined ? { compliance } : {}), ...(style !== undefined ? { style } : {}), ...(platformNotes !== undefined ? { platformNotes } : {}) });
 }
 /** ProfileInput forbids memory: only explicit memory/actions may mutate it. */

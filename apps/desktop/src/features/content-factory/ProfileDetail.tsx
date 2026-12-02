@@ -10,11 +10,14 @@ import { useFactoryText } from "./text";
 import { ProfileSourcedField } from "./ProfileSourcedField";
 import { ProfileGenerationPanel } from "./ProfileGenerationPanel";
 import { useProfileGenerationText } from "./profileGenerationText";
+import { ProfilePortraitView } from "./ProfilePortrait";
+import { isProfilePortrait, useProfilePortraitText, type PortraitDimension, type PortraitParagraph } from "./profilePortraitModel";
 import "./profiles-page.css";
 
 /** Inspection is read-only; only the explicit Switch action changes scope. */
 export function ProfileDetail({ profile, onClose, onEdit, onSwitch }: { profile: CreatorProfile; onClose: () => void; onEdit: () => void; onSwitch: () => void }) {
   const tx = useProfileEditorText(), common = useFactoryText(), state = useProfiles(), generationText = useProfileGenerationText();
+  const portraitText = useProfilePortraitText(), portrait = isProfilePortrait(profile.portrait) ? profile.portrait : null;
   const [busy, setBusy] = useState(false), [error, setError] = useState<unknown>(null);
   const alive = useRef(true), locked = useRef(false), scope = useRef(profileScope()), root = useProfileDialogFocus();
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -51,6 +54,14 @@ export function ProfileDetail({ profile, onClose, onEdit, onSwitch }: { profile:
       return { ...input, sources: { ...input.sources, creators: input.sources.creators.flatMap((item, at) => at !== index ? [item] : next.text ? [{ ...item, name: next.text }] : []) } };
     })}</li>;
   })}</ul>;
+  const changeParagraph = async (dimension: PortraitDimension, block: number, paragraph: number, next: PortraitParagraph) => {
+    const expected = portrait?.[dimension][block]?.paragraphs[paragraph];
+    await update(input => {
+      if (!expected || !isProfilePortrait(input.portrait) || JSON.stringify(input.portrait[dimension][block]?.paragraphs[paragraph]) !== JSON.stringify(expected)) throw new Error(tx.stale);
+      input.portrait[dimension][block].paragraphs[paragraph] = next;
+      return input;
+    });
+  };
   const row = (label: string, text: ReactNode) => <div><dt>{label}</dt><dd>{text}</dd></div>;
   const platform = (key: string) => tx.platformOptions.find(o => o.value === key)?.label ?? key;
   return <Modal title={`${tx.view} · ${profile.name}`} tx={common} onClose={close} footer={<>
@@ -61,6 +72,10 @@ export function ProfileDetail({ profile, onClose, onEdit, onSwitch }: { profile:
     <div ref={root} className="cf-profile-detail selectable" data-profile-detail>
       <ErrorNote error={error} tx={common} />
       <ProfileGenerationPanel profile={profile} />
+      {profile.portrait && !portrait ? <p role="alert">{portraitText.invalid}</p> : null}
+      {portrait ? <ProfilePortraitView portrait={portrait} onChange={changeParagraph} /> : null}
+      <details className="cf-profile-inputs" open={!portrait} data-profile-original-inputs><summary>{portraitText.inputs}</summary><div className="cf-profile-original-body">
+      {profile.creativePreferences ? <section><h3>{tx.creativePreferences}</h3><p>{profile.creativePreferences}</p></section> : null}
       <section><h3>{tx.identity}</h3><dl>{row(tx.name, profile.name)}{row(tx.direction, profile.direction || tx.notSet)}{row(tx.identity, position("identity", tx.identity))}{row(generationText.differentiation, position("differentiation", generationText.differentiation))}{row(tx.resources, position("resources", tx.resources))}{row(tx.stage, profile.stage === "new" ? tx.newAccount : tx.existing)}</dl></section>
       <section><h3>{tx.audience}</h3><dl>{row(tx.audience, position("audience", tx.audience))}</dl>{sourcedList("audiencePains", generationText.pains)}{sourcedList("audienceInterests", generationText.interests)}</section>
       <section><h3>{tx.style}</h3><dl>{row(tx.style, profile.styleId || tx.noStyle)}{row(tx.tone, position("tone", tx.tone))}{profile.style && row(generationText.rhythm, value(generationText.rhythm, profile.style.rhythm, (input, next) => ({ ...input, style: { openings: [], signatures: [], ...input.style, rhythm: next } })))}</dl>{styleList("openings", generationText.openings)}{styleList("signatures", generationText.signatures)}</section>
@@ -69,6 +84,7 @@ export function ProfileDetail({ profile, onClose, onEdit, onSwitch }: { profile:
       <section><h3>{generationText.pillars}</h3>{legacyFields("positioning.pillars", generationText.pillars, profile.positioning.pillars)}</section>
       <section><h3>{generationText.sources}</h3><dl>{row(generationText.keywords, legacyFields("sources.keywords", generationText.keywords, profile.sources.keywords))}{row(generationText.creators, legacyFields("sources.creators", generationText.creators, profile.sources.creators.map(creator => creator.name)))}</dl></section>
       <section><h3>{generationText.memory}</h3>{profile.memory.length ? <ul>{profile.memory.map(item => <li key={item.id}>{item.text}</li>)}</ul> : <p>{tx.notSet}</p>}</section>
+      </div></details>
       {profile.id !== state.defaultProfileId && <section className="cf-profile-delete"><ConfirmDelete tx={common} disabled={busy} onConfirm={() => void remove()} /></section>}
     </div>
   </Modal>;

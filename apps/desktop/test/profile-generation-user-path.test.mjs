@@ -67,7 +67,8 @@ app.whenReady().then(async () => {
   } catch (error) { console.error(error.stack || error); app.exit(1); }
 });
 `);
-  for (const scenario of scenarios) await t.test(scenario, { timeout: 45000 }, async () => {
+  const selected = process.env.NEXCUT_TEST_SCENARIOS?.split(",");
+  for (const scenario of scenarios.filter(value => selected ? selected.includes(value) : !process.env.NEXCUT_TARGETED_ONLY || value !== "visual")) await t.test(scenario, { timeout: 45000 }, async () => {
     const outputDir = join(temp, scenario); await mkdir(join(outputDir, "home"), { recursive: true });
     const env = { ...process.env, HOME: join(outputDir, "home") }; delete env.ELECTRON_RUN_AS_NODE;
     const child = spawn(join(root, "apps/desktop/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"), [join(temp, "main.cjs"), scenario, outputDir], { env, stdio: ["ignore", "pipe", "pipe"] });
