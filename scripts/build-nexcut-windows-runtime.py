@@ -284,8 +284,14 @@ def output_tree(value, inputs):
 def run(command, cwd, env, label, timeout=600):
     try:
         subprocess.run([str(s) for s in command], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=True)
-    except (OSError, subprocess.SubprocessError):
-        raise BuildError(label + " failed (private subprocess diagnostics suppressed)") from None
+    except (OSError, subprocess.SubprocessError) as exc:
+        # Caller redirects this build-only output to encrypted private diagnostics.
+        detail = getattr(exc, "stderr", b"") or b""
+        if isinstance(detail, bytes):
+            detail = detail.decode("utf-8", errors="backslashreplace")
+        print(label + ": " + type(exc).__name__ + " return=" + str(getattr(exc, "returncode", None)), file=sys.stderr)
+        print(detail[-8000:], file=sys.stderr)
+        raise BuildError(label + " failed (see encrypted private diagnostics)") from None
 
 
 def install_python(python, wheels, pip, work, env, lock):
