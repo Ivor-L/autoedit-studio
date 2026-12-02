@@ -447,8 +447,9 @@ def build(engine, licenses, output, model=None):
         install_node(node, kit / "engine", work, env)
         probe = "import sys,socket; socket.socket.connect=lambda *a,**k: (_ for _ in ()).throw(RuntimeError('offline')); import PIL.Image,cv2,pyJianYingDraft,pymediainfo,imageio,fontTools.subset,brotli,onnxruntime; from rapidocr_onnxruntime import RapidOCR; RapidOCR(); assert pymediainfo.MediaInfo.can_parse(); onnxruntime.InferenceSession(sys.argv[1],providers=['CPUExecutionProvider'])"
         run([python / "python.exe", "-I", "-B", "-c", probe, kit / "engine/models/modnet/model.onnx"], home, env, "Portable Python native imports/OCR/MediaInfo/MODNet", 180)
-        for key, args in (("ffmpeg", ["-version"]), ("ffprobe", ["-version"]), ("node", ["--version"]), ("chromium", ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--user-data-dir=" + str(home / "chrome-probe"), "--dump-dom", "about:blank"])):
+        for key, args in (("ffmpeg", ["-version"]), ("ffprobe", ["-version"]), ("node", ["--version"])):
             run([runtime / runtime_manifest()[key], *args], home, env, "Native " + key, 30)
+        run([runtime / runtime_manifest()["node"], Path(__file__).with_name("probe-nexcut-browser.mjs"), runtime / runtime_manifest()["chromium"], home / "chrome-probe"], home, env, "Native chromium CDP", 90)
         write_json(runtime / "runtime.json", runtime_manifest())
         write_json(kit / "windows-kit.json", kit_metadata(lock))
         write_json(kit / "checksums.json", inventory(kit))

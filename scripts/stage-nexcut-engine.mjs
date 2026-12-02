@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { RUNTIME_KEYS, CLOUD_LICENSES, RELEASE_PATHS, runtimeContract, forbiddenName, nativeLinkage } from './nexcut-cloud-contract.mjs';
 import { verifyBundle } from './check-nexcut-engine-bundle.mjs';
+import { probeBrowser } from './probe-nexcut-browser.mjs';
 
 function source(value) {
   if (!value || !isAbsolute(value) || !statSync(value).isDirectory()) throw new Error('Build inputs must be explicit existing absolute directories');
@@ -114,8 +115,8 @@ export async function stage(options) {
     }
     if (cloud) {
       for (const key of ['node', 'chromium']) {
-        const args = key === 'chromium' && platform === 'win32' ? ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${join(smokeHome, 'chrome-probe')}`, '--dump-dom', 'about:blank'] : ['--version'];
-        const result = spawnSync(join(temporary, manifest[key]), args, { cwd: temporary, env: smokeEnv, timeout: 30000, maxBuffer: 65536 });
+        if (key === 'chromium' && platform === 'win32') { await probeBrowser(join(temporary, manifest[key]), join(smokeHome, 'chrome-probe'), smokeEnv); continue; }
+        const result = spawnSync(join(temporary, manifest[key]), ['--version'], { cwd: temporary, env: smokeEnv, timeout: 30000, maxBuffer: 65536 });
         if (result.status !== 0) throw new Error(`Staged ${key} cannot run independently`);
       }
       const result = spawnSync(join(temporary, manifest.node), [join(temporary, manifest.hypit), '--help'], { cwd: temporary, env: smokeEnv, timeout: 30000, maxBuffer: 65536 });
