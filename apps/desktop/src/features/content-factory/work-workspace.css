@@ -108,7 +108,7 @@
 .work-consent-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); }
 .work-consent-card small, .work-relay-summary { color: var(--ds-text-secondary); }
 .work-presenter video, .work-edit video { width: 100%; max-height: 440px; background: var(--ds-bg-secondary); }
-.work-avatar { width: 120px; max-height: 180px; object-fit: cover; border-radius: var(--radius-md); }
+.work-avatar-picker .work-avatar-grid:not(.work-avatar-grid-all) { width: min(100%, 420px); }
 .work-cover-frames { display: flex; gap: 8px; overflow: auto; }
 .work-cover-frames img { width: 72px; height: 96px; object-fit: cover; }
 .work-cover-preview { position: relative; max-width: 280px; margin: 0; }

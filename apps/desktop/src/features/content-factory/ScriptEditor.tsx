@@ -79,7 +79,6 @@ export function ScriptEditor({ draft, styleNames, tx, heading, revision, referen
       }}>{wtx.confirmFinal}</Button>
       <Button size="sm" data-action="project-quick-review" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("review")}>{wtx.check}</Button>
       <Button size="sm" data-action="project-quick-speak" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("speak")}>{i18n.language.startsWith("zh") ? "说人话" : "Speak naturally"}</Button>
-      <Button size="sm" data-action="project-quick-publish" variant="ghost" disabled={!onAction || busy || !draft.body.trim()} onClick={() => onAction?.("publish")}>{wtx.coverText}</Button>
     </div>
     {draft.versions?.length ? <details className="work-script-versions"><summary>{wtx.versions} · {draft.versions.length}</summary>
       {draft.versions.map((version, index) => <article className="work-version" key={`${index}-${version.title}`}>

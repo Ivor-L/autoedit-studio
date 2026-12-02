@@ -21,7 +21,7 @@ test("Factory derives completion from actual work state, not legacy manual flags
     [{ recordedVideo: recording }, [script], "edit", "idle", "doing"],
     [{ presenterStatus: "completed", editStatus: "rendering" }, [script], "edit", "running", "doing"],
     [{ recordedVideo: recording, editStatus: "done" }, [script], "completed", "done", "done"],
-    [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "publish", "idle", "doing"],
+    [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "completed", "done", "done"],
     [{ recordedVideo: recording, editStatus: "done", steps: [{ stage: "cover", status: "done" }] }, [script], "completed", "done", "done"],
     [{ scriptSkipped: true, recordedVideo: recording, editSkipped: true, coverSkipped: true, publishRecords: [publication] }, [], "completed", "done", "done"],
     [{ activeStage: "script", recordedVideo: recording, editStatus: "done", coverSkipped: true, publishRecords: [publication] }, [script], "completed", "done", "done"],
@@ -37,7 +37,7 @@ test("Factory derives completion from actual work state, not legacy manual flags
   }
 });
 
-test("Factory exposes actual failed production stages and running cover, without hiding downstream failures", async t => {
+test("Factory exposes visible production failures while hidden cover state never overrides visible progress", async t => {
   const f = await contentFactorySsr(t), { buildTopicBoard } = await f.load("/src/features/content-factory/topicBoardModel.ts");
   const cases = [
     [{ steps: [{ stage: "topic", status: "failed" }] }, "topic"],
@@ -49,12 +49,13 @@ test("Factory exposes actual failed production stages and running cover, without
     [{ presenterStatus: "done", editStatus: "failed" }, "edit"],
     // A legacy work can lack earlier stages: never conceal a real edit failure behind Topic.
     [{ title: "", topic: "", editStatus: "failed" }, "edit"],
-    [{ steps: [{ stage: "cover", status: "failed" }] }, "cover"],
   ];
   for (const [extra, stage] of cases) {
     const [card] = buildTopicBoard({ projects: [project(extra)], scripts: [script], sources: [] }, scope);
     assert.deepEqual([card.stage, card.stageStatus, card.column, card.failed], [stage, "failed", "doing", true]);
   }
+  const [legacy] = buildTopicBoard({projects:[project({steps:[{stage:"cover",status:"failed"}]})],scripts:[script],sources:[]},scope);
+  assert.deepEqual([legacy.stage,legacy.stageStatus,legacy.failed],["presenter","idle",false],"Hidden cover failure is retained but does not control current workflow");
   const [cover] = buildTopicBoard({ projects: [project({ recordedVideo: recording, editStatus: "done", steps: [{ stage: "cover", status: "running" }] })], scripts: [script], sources: [] }, scope);
   assert.deepEqual([cover.stage, cover.stageStatus, cover.column], ["completed", "done", "done"], "Cover progress cannot undo an actual completed edit");
 });
@@ -90,7 +91,7 @@ test("Factory cards show automatic stages without manual completion controls", a
     [{ writeRequest: { id: "write", status: "running" } }, [], "Writing", "文案创作中"],
     [{ presenterStatus: "done", editStatus: "failed" }, [script], "Editing failed", "剪辑失败"],
     [{ recordedVideo: recording, editStatus: "done" }, [script], "Completed", "已完成"],
-    [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "Awaiting publication", "待发布"],
+    [{ recordedVideo: recording, editSkipped: true, coverSkipped: true }, [script], "Completed", "已完成"],
     [{ recordedVideo: recording, editSkipped: true, coverSkipped: true, publishRecords: [publication] }, [script], "Completed", "已完成"],
   ];
   for (const [extra, scripts, en, zh] of cases) {

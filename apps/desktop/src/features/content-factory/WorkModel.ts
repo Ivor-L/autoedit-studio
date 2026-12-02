@@ -1,4 +1,8 @@
-import { WORK_STAGES, currentFactory, patchProject, type ContentProject, type ScriptDraft, type WorkStage, type WorkStep, type WorkStepStatus, type WorkTopicBrief } from "./store";
+import { currentFactory, patchProject, type ContentProject, type ScriptDraft, type WorkStage, type WorkStep, type WorkStepStatus, type WorkTopicBrief } from "./store";
+
+/** Visible workflow only; persisted cover/publication evidence remains backward compatible. */
+export const VISIBLE_WORK_STAGES = ["topic", "script", "presenter", "edit"] as const satisfies readonly WorkStage[];
+export const visibleWorkStage = (stage: WorkStage): WorkStage => stage === "cover" || stage === "publish" ? "edit" : stage;
 
 /** Legacy works get an editable topic without treating another video's title as ours. */
 export function workTopic(project: ContentProject): WorkTopicBrief {
@@ -38,10 +42,10 @@ export function workStageStatus(project: ContentProject, script?: ScriptDraft): 
 }
 
 export function nextWorkStage(project: ContentProject, script?: ScriptDraft): WorkStage {
-  if (project.activeStage && WORK_STAGES.includes(project.activeStage)) return project.activeStage;
+  if (project.activeStage) return visibleWorkStage(project.activeStage);
   if (project.startWriting || project.writeRequest) return "script";
   const states = workStageStatus(project, script);
-  return WORK_STAGES.find(stage => states[stage] !== "done") ?? "publish";
+  return VISIBLE_WORK_STAGES.find(stage => states[stage] !== "done") ?? "edit";
 }
 
 export function recordWorkStep(projectId: string, stage: WorkStage, status: WorkStepStatus, summary: string, outputRef?: string): void {

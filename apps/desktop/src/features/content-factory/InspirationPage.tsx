@@ -1,4 +1,4 @@
-// Sources are board entries first. Only deliberate topic selection creates a project.
+// Manual topic cards open their deduplicated Work directly; reference sources keep evidence inspection.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "../../components/ui";
 import { IconArrowUp, IconExternal } from "../../components/icons";
@@ -84,8 +84,10 @@ export function InspirationPage() {
     } catch (error) { if (alive.current && scopeIsCurrent(owner)) setActionError(error); }
   };
   const openManual = async (item: Inspiration) => {
+    const owner = profileScope();
+    if (!scopeIsCurrent(owner) || !belongsToProfile(item, owner)) return;
     setActionError(null);
-    try { await openInspiration(item); } catch (error) { if (alive.current) setActionError(error); }
+    try { await openInspiration(item); } catch (error) { if (alive.current && scopeIsCurrent(owner)) setActionError(error); }
   };
   const createRecommended = async (brief: TopicBrief) => {
     const owner = profileScope();
@@ -125,7 +127,7 @@ export function InspirationPage() {
           <ErrorNote error={list.error ?? actionError} tx={tx} />
           {list.error ? <Button size="sm" data-action="retry-inspirations" onClick={() => void list.reload()}>{tx.retry}</Button> : null}
           {!hasProjects && !factoryStatus.error && !list.error && (list.loading || !factoryStatus.ready) ? <FactorySkeleton variant="grid" count={3} /> : null}
-          <TopicBoard sources={list.data ?? []} focusSource={focusSource} onOpenSource={item => setOpenId(item.id)} onChanged={() => void list.reload()} />
+          <TopicBoard sources={list.data ?? []} focusSource={focusSource} onOpenSource={item => { if (inspirationSource(item) === "manual" && !item.asTemplate) void openManual(item); else setOpenId(item.id); }} onChanged={() => void list.reload()} />
         </> : <>
           <RadarRunButton tx={tx} onRan={() => { setRadarTarget(null); void list.reload(); }} />
           <section className="cf-section" aria-label={radarTarget ? tx.radarShowing(radarTarget.label) : tx.radarResults} data-radar-results>

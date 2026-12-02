@@ -12,7 +12,7 @@ import { cloud, type ScriptVersion } from "./cloud";
 import { ConfirmDelete, ErrorNote } from "./FactoryParts";
 import { createScriptDraft, deleteContentProject, takeTopicStart } from "./flows";
 import { ScriptEditor } from "./ScriptEditor";
-import { ProjectAgent, PublishCopyView } from "./ProjectAgent.tsx";
+import { ProjectAgent } from "./ProjectAgent.tsx";
 import type { ProjectQuickAction } from "./projectAgent.ts";
 import { buildMaterialContext } from "./projectMaterials.ts";
 import { adoptWriteAnswer } from "./writeRun";
@@ -24,9 +24,7 @@ import { WorkTopicStep } from "./WorkTopicStep";
 import { WorkPresenterStep } from "./WorkPresenterStep";
 import { WorkEditStep } from "./WorkEditStep";
 import { WorkRecordingObserver } from "./WorkRecordingObserver";
-import { WorkCoverStep } from "./WorkCoverStep";
-import { WorkPublishStep } from "./WorkPublishStep";
-import { nextWorkStage, recordWorkStep, requestWorkWriting, workTopic } from "./WorkModel";
+import { VISIBLE_WORK_STAGES, visibleWorkStage, nextWorkStage, recordWorkStep, requestWorkWriting, workTopic } from "./WorkModel";
 import { BreakdownInspector } from "./BreakdownInspector";
 import { Modal } from "./FactoryParts";
 import { WorkReferenceCorrespondence } from "./WorkReferenceCorrespondence";
@@ -46,7 +44,7 @@ import "./work-workspace.css";
 
 const draftingFor = new Set<string>();
 
-/** Six real workspaces and one always-mounted, non-overlay project conversation. */
+/** Four visible workspaces and one always-mounted, non-overlay project conversation. */
 export function ProjectPage({ project, script, tx, onBack }: { project: ContentProject; script?: ScriptDraft; tx: FactoryText; onBack: () => void }) {
   const wtx = useWorkText(), etx = useWorkEditorText();
   const inspirations = usePolled(async () => checkedWorkInspirations(await cloud.listInspirations()), 0, "inspirations");
@@ -85,7 +83,7 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
     // Setup is unarmed; only the explicit presenter consent records editChoices.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, setupKey]);
-  const select = (value: WorkStage) => { setStage(value); patchProject(project.id, { activeStage: value }); };
+  const select = (value: WorkStage) => { const next = visibleWorkStage(value); setStage(next); patchProject(project.id, { activeStage: next }); };
   useEffect(() => { setStage(nextWorkStage(project, script)); }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (project.autoEdit === false && project.editChoices) patchProject(project.id, { editChoices: undefined });
@@ -112,14 +110,14 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
   const topic = workTopic(project);
   const writing = Boolean(project.writeRequest && project.writeRequest.status !== "failed");
   const next = () => {
-    const stages: WorkStage[] = ["topic", "script", "presenter", "edit", "cover", "publish"];
+    const stages: readonly WorkStage[] = VISIBLE_WORK_STAGES;
     if (stage === "topic") {
       if (!topic.title.trim()) return;
       if (!project.topicBrief) patchProject(project.id, { topicBrief: topic });
       recordWorkStep(project.id, "topic", "done", topic.angle || topic.title);
     }
     if (stage === "script" && script?.body.trim()) recordWorkStep(project.id, "script", "done", script.title, script.id);
-    select(stages[Math.min(stages.indexOf(stage) + 1, 5)]);
+    select(stages[Math.min(stages.indexOf(stage) + 1, stages.length - 1)]);
   };
   const actions = <div className="work-stage-footer">
         {stage === "topic" && <Button variant="primary" data-action="project-quick-angle" disabled={!topic.title.trim() || writing} onClick={() => action("angle")}>{etx.topicGenerate}</Button>}
@@ -127,9 +125,8 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
           <Button variant="ghost" className="work-skip-script" onClick={() => { patchProject(project.id, { scriptSkipped: true, presenterMode: "recorded" }); select("presenter"); }}>{wtx.noScript}</Button>
           <Button variant="primary" data-action="work-write-script" disabled={!script || !topic.title.trim() || writing} aria-busy={writing} onClick={() => action("write")}>{writing ? etx.writing : script?.body.trim() ? etx.rewrite : wtx.start}</Button>
         </> : null}
-        {stage === "edit" ? <Button variant="ghost" disabled={progress.stages.edit === "running"} onClick={() => { patchProject(project.id, { editSkipped: true, autoEdit: false, editChoices: undefined }); recordWorkStep(project.id, "edit", "done", wtx.noEdit); select("cover"); }}>{wtx.noEdit}</Button> : null}
-        {stage === "cover" ? <Button variant="ghost" onClick={() => { patchProject(project.id, { coverSkipped: true }); recordWorkStep(project.id, "cover", "done", wtx.noCover); select("publish"); }}>{wtx.noCover}</Button> : null}
-        {stage !== "publish" ? <Button data-action="work-next" disabled={stage === "topic" && !topic.title.trim() || stage === "script" && !script?.body.trim() && !project.scriptSkipped} onClick={next}>{wtx.next}</Button> : null}
+        {stage === "edit" ? <Button variant="ghost" disabled={progress.stages.edit === "running"} onClick={() => { patchProject(project.id, { editSkipped: true, autoEdit: false, editChoices: undefined }); recordWorkStep(project.id, "edit", "done", wtx.noEdit); onBack(); }}>{wtx.noEdit}</Button> : null}
+        {stage !== "edit" ? <Button data-action="work-next" disabled={stage === "topic" && !topic.title.trim() || stage === "script" && !script?.body.trim() && !project.scriptSkipped} onClick={next}>{wtx.next}</Button> : null}
   </div>;
   return <div className="work-workspace" data-workspace={project.id}>
     {paidReview && reviewLive ? <Modal title={wtx.stages[paidReview.proposal.action]} tx={tx} onClose={() => setPaidReview(null)} wide footer={<Button onClick={() => setPaidReview(null)}>{tx.close}</Button>}>
@@ -156,7 +153,6 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
           {script ? <ScriptEditor draft={script} tx={tx} styleNames={styleNames} revision={revision?.projectId === project.id ? revision : undefined} duration={project.durationSeconds ?? 60}
             onDurationChange={durationSeconds => patchProject(project.id, { durationSeconds })} onAction={action} busy={writing} actions={actions} /> : null}
           {project.writeDetails?.altAngles?.length ? <details><summary>{wtx.changeAngle}</summary>{project.writeDetails.altAngles.map(angle => <p key={angle}><Button variant="ghost" data-action="choose-work-angle" onClick={() => chooseWorkAngle(project.id, angle)}>{angle}</Button></p>)}</details> : null}
-          {project.publishCopy ? <PublishCopyView value={project.publishCopy} projectId={project.id} /> : null}
           {script && reference?.breakdown && project.reference?.mode !== "topic" ? <WorkReferenceCorrespondence script={script.body} referenceId={reference.id} segments={reference.breakdown.segments.map(({ start, end, ...segment }) => ({ ...segment, ...(typeof start === "number" ? { start } : {}), ...(typeof end === "number" ? { end } : {}) }))} output={project.writeDetails?.correspondence} /> : null}
           {project.scriptCheck ? <details className="work-script-check"><summary>{wtx.check} · {project.scriptCheck.ok ? wtx.checkOk : project.scriptCheck.issues.length}</summary>
             <ul>{project.scriptCheck.issues.map((issue, index) => <li key={index}>{describeScriptIssue(issue, wtx.stages.topic === "选题")}</li>)}</ul>
@@ -165,8 +161,6 @@ export function ProjectPage({ project, script, tx, onBack }: { project: ContentP
         {stage === "presenter" && !(reviewLive && paidReview?.proposal.action === "presenter") ? project.calendarEntryId ? <Button onClick={() => { setFactoryFocus({ calendarEntryId: project.calendarEntryId }); goToPage("inspiration"); }}>{wtx.stages.presenter} · {wtx.save}</Button>
           : <WorkPresenterStep project={project} script={script} choices={edit.choices} tx={tx} actions={actions} /> : null}
         {stage === "edit" && !(reviewLive && paidReview?.proposal.action === "edit") ? <WorkEditStep project={project} edit={edit} progress={progress} tx={tx} actions={actions} /> : null}
-        {stage === "cover" ? <WorkCoverStep project={project} job={progress.edit} actions={actions} /> : null}
-        {stage === "publish" ? <WorkPublishStep project={project} onPackaging={() => action("publish")} /> : null}
       </div>
 
     </main>

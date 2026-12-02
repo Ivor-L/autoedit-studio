@@ -51,6 +51,7 @@ window.fetch = (async (input, init = {}) => {
   requests.push({ path, method });
   if (path === "/profiles") return response({ profiles: [{ ...baselineProfile("Offline demo", "Useful lessons"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 });
   if (path === "/inspirations") return response({ items: sources, nextCursor: null });
+  if (path === "/inspirations/source") return response({inspiration:sources.find(item=>item.id==="source")});
   if (path === "/inspirations/reference") return response({ inspiration: null });
   if (path === "/topics/batches/latest") return response({ batch: null });
   if (path === "/topics/library") return response({ items: candidates, nextCursor: null });
@@ -91,12 +92,12 @@ const setup = async (language: string, theme: string, noCards = false) => {
   const projects: ContentProject[] = noCards ? [] : [project("pending", { activeStage: "publish", manualStatus: "done", completedAt: "2026-12-01T00:00:00.000Z", inspirationId: "linked-source", recommendationId: "linked", calendarEntryId: "linked-calendar" }), project("writing", { writeRequest: { id: "write", status: "running", durationSeconds: 60, platforms: [], requestedAt: "2026-12-01" } }), project("presenter"), project("editing", { recordedVideo: recording, editStatus: "rendering", editJobId: "linked-engine" }), project("failed", { presenterStatus: "done", editStatus: "failed" }), project("cover", { recordedVideo: recording, editStatus: "done" }), project("publish", { recordedVideo: recording, editSkipped: true, coverSkipped: true }), project("completed", { recordedVideo: recording, editStatus: "done", coverSkipped: true, publishRecords: [{ id: "pub", platform: "douyin", publishedAt: "2026-12-01" }] }), project("manual-edit-completed", { editStatus: "completed", manualStatus: "done", completedAt: "2026-12-01T00:00:00.000Z" }), project("archived", { archived: true }), project("foreign", { accountId: "foreign" }), project("other-profile", { profileId: "other" })];
   const scripts: ScriptDraft[] = projects.map(p => ({ id: p.scriptId!, title: p.title, body: ["pending", "writing", "archived"].includes(p.id) ? "" : "Our actual script", updatedAt: "2026-12-01" }));
   resetFactoryForTests({ version: 1, projects, scripts });
-  sources = noCards ? [] : [{ id: "source", title: "Demo: saved source", body: "Actual evidence", sourceType: "text", profileId: "default" }, { id: "linked-source", title: "Deduplicated source", body: "Evidence", profileId: "default" }, ...pendingSources.map(breakdownStatus => ({ id: "source-" + breakdownStatus, title: "Demo: " + breakdownStatus, body: "Pending source evidence", sourceType: "link", profileId: "default", breakdownStatus }))];
+  sources = noCards ? [] : [{ id: "source", title: "Demo: saved source", body: "Actual evidence", sourceType: "link", profileId: "default" }, { id: "manual-topic", title: "My manual topic", body: "Original manual content", sourceType: "text", profileId: "default" }, { id: "linked-source", title: "Deduplicated source", body: "Evidence", profileId: "default" }, ...pendingSources.map(breakdownStatus => ({ id: "source-" + breakdownStatus, title: "Demo: " + breakdownStatus, body: "Pending source evidence", sourceType: "link", profileId: "default", breakdownStatus }))];
   candidates = noCards ? [] : [{ id: "candidate", brief, feedback: "saved" }, { id: "linked", brief: { ...brief, recommendationId: "linked" }, feedback: "saved" }];
   const date = new Date().toISOString().slice(0, 10);
   items = noCards ? [] : [{ id: "scheduled", title: "Demo: calendar work", date, time: "12:00", timezone: "UTC", platform: "douyin", notes: "Scheduled evidence", locked: false, autoGenerate: false, leadHours: 24, revision: 1, directionId: "default", directionRevision: 1, createdAt: date, updatedAt: date, productionAt: null, status: "planned" }, { id: "linked-calendar", title: "Linked", projectId: "pending" } as CalendarItem];
   useAppStore.setState({ page: "inspiration", navStack: [{ page: "inspiration" }], navIndex: 0 }); render();
-  await wait(() => count() === (noCards ? 0 : 18) && document.querySelectorAll(".iteration-column-empty").length === (noCards ? 3 : 0), "real Factory board");
+  await wait(() => count() === (noCards ? 0 : 19) && document.querySelectorAll(".iteration-column-empty").length === (noCards ? 3 : 0), "real Factory board");
   await frame(); original = stable(); requestBaseline = requests.length; return layout();
 };
 function layout() {
@@ -166,6 +167,23 @@ Object.assign(window, { factoryBoardProbe: {
     return { id, topic: states.topic, editStatus: project.editStatus, column: column("project:" + id) };
   },
   async expectProject(id: string) { await wait(() => useAppStore.getState().page === "projects", "project safe route"); check(takeFactoryFocus().projectId === id, "Exact Work detail entry"); check(stable() === original, "Opening mutates no data"); check(!takeTopicStart(id), "Opening must never request auto-write"); return useAppStore.getState().page; },
+  async manualCard() {
+    const before = currentFactory().projects.length, node = openButton("inspiration:manual-topic");
+    check(node, "Manual topic card available"); node!.click(); node!.click();
+    await wait(() => useAppStore.getState().page === "projects", "manual card directly opens Work");
+    const created = currentFactory().projects.filter(p => p.inspirationId === "manual-topic");
+    check(created.length === 1 && currentFactory().projects.length === before + 1, "Double click creates exactly one Work");
+    check(!created[0].startWriting && !created[0].writeRequest && !takeTopicStart(created[0].id) && !prompts, "Card opening never starts writing");
+    check(created[0].topicBrief?.title === "Original manual content", "Actual user idea survives handoff");
+    check(!document.querySelector('[data-idea-detail="manual-topic"] [data-action="use-idea"]'), "No redundant second Use gate");
+    check(requests.slice(requestBaseline).every(r => r.method === "GET"), "Manual handoff has no paid admission");
+    const id=created[0].id; useAppStore.setState({page:"inspiration"}); render();
+    await wait(() => !!openButton("project:"+id), "deduplicated Work card replaces source card");
+    check(!card("inspiration:manual-topic"), "Original card is not duplicated");
+    openButton("project:"+id)!.click(); await wait(() => useAppStore.getState().page === "projects", "reopen existing manual Work");
+    check(currentFactory().projects.filter(p=>p.inspirationId==="manual-topic").length===1, "Reopen creates no duplicate");
+    return {direct:true,deduplicated:true,noAutoWrite:true,noPaidAdmission:true};
+  },
   async expectSource() { await wait(() => document.querySelector('[data-idea-detail="source"]'), "actual source inspector"); check(stable() === original, "Source inspection creates no Work"); },
   async expectCandidate() { await wait(() => document.querySelector('[role="dialog"]')?.textContent?.includes("Actual evidence"), "candidate inspector"); check(stable() === original && requests.slice(requestBaseline).every(r => r.method === "GET"), "Candidate inspection is inert"); },
   async expectCalendar() { await wait(() => requests.some(r => r.path === "/calendar/scheduled"), "calendar exact focus"); check(stable() === original, "Calendar inspection creates no Work"); },

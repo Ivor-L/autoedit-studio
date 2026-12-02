@@ -1001,8 +1001,10 @@ or malformed response preserves the source, and only a validated admission refre
 
 ### Work and local writing
 
-Six stages are Topic → Script → Presenter → Edit → Cover → Publish. Steps retain
-status and relay summaries; next-stage selection is derived from real task state.
+The visible workflow is Topic → Script → Presenter → Edit. Cover and Publish are
+temporarily hidden; their historical fields and receipts remain persisted. A retained
+active Cover/Publish opens Edit, and Next never routes to a hidden stage. Steps retain
+status and relay summaries; next-stage selection is derived from real visible task state.
 The discussion docks beside the workspace, resizes and collapses without overlaying
 it; unread responses remain visible. Quick actions and ordinary conversation share
 the Work's real local Agent, selected model and normal permission/approval semantics.
@@ -1023,7 +1025,8 @@ owned text; storyboard `said` is never a transcript. If the user edits while wai
 ASR is retained as a candidate. Edit and transcription retain independent state.
 Only managed, ready engine routes can use Main's private owner capability; renderer
 never sees its credential. Current intake bounds are 300 seconds / 256 MiB for ASR.
-Cover uses real frames, supported ratios and text; export does not publish externally.
+The retained, currently hidden cover implementation uses real frames, supported ratios
+and text; historical exports/publications remain stored and are not regenerated.
 
 ### Learning and calendar snapshot
 
@@ -1182,12 +1185,13 @@ Factory production-status badge is the last card row, not above the title. Topic
 completion badge. Profile create/edit shows step labels once in progress navigation, with no
 duplicate step heading beneath it. Account-stage choices fit their labels, never a full-width bar.
 
-Work chat has no visible discussion heading. Four icon-labelled quick actions (angle, natural
-speech, review, titles/opening) sit between transcript and Composer; no duplicate Write script
+Work chat has no visible discussion heading. Stage-specific icon-labelled quick actions
+(angle, natural speech, review) sit between transcript and Composer; cover/publication tools
+are temporarily hidden, and there is no duplicate Write script
 shortcut. The input-side main Write action remains authoritative.
 
 Quick actions are stage-specific: topic→angle; script→natural speech/review; presenter/edit→none;
-cover→cover text; publish→titles/opening. They remain above Composer and never send on stage
+the temporarily hidden cover/publish stages expose no current workspace. They remain above Composer and never send on stage
 changes. The same shared Agent/permissions and explicit action routing remain authoritative.
 
 ## P1.2 bounded write completion recovery
@@ -1400,7 +1404,9 @@ The source-detail header offers primary Start for usable current-profile breakdo
 Start reveals and focuses the labelled topic choices; it never chooses the first topic or
 uses the original source title. Choosing a genuine topic retains the existing deduplicated
 Work creation/open flow, reference ID, picked index and reference mode. An associated Work
-instead offers Open existing Work. Manual ideas keep their existing explicit use flow.
+instead offers Open existing Work. A manual-topic board card directly opens its unique
+Work with the existing deduplicated handoff, without a second Use this idea gate or
+automatic writing. The source inspector does not expose redundant Use for manual ideas.
 Read-only, unready, malformed and foreign-profile sources cannot create a Work.
 
 Usable owned visual evidence offers Make motion preset. Opening the shared-primitives form
@@ -1547,7 +1553,7 @@ same-series label and bounded user topic remain saved across retries/remounts. A
 saved origin wins without silently overwriting later edits. Template saving is distinct.
 
 The authoritative source appears in Todo. Inspecting its card/detail stays inert. Only
-a later explicit Use creates a deduplicated Work, inheriting the saved series/review
+a later manual-topic card click creates/opens a deduplicated Work, inheriting the saved series/review
 origin and structured topic. Platform adaptation retains its separate deliberate Work
 creation and original-script/version flow. Profile-mutation four-sample guards remain
 unchanged and are not misapplied to saving a preliminary scale topic.
@@ -1657,3 +1663,23 @@ markers; Work prompts must not convert inferred/missing narrative into verified 
 permissions, account performance or first-person experience. No account memory crossover.
 Production generation/model quality is unverified until separately authorized backend rollout
 and live acceptance. Local sample UI tests are not a live model result.
+
+
+## Work presenter and card polish — 2026-12-02
+This explicit correction supersedes older six-step and manual-detail double-use UI.
+Manual cards open one owned Work; reference sources still need a genuine selected topic.
+Opening never starts paid work or a writing turn. The current four-step visible workflow
+ends at editing; legacy cover/publish JSON and receipt data remain backward compatible.
+Card hover changes only its border, not a nested gray button fill/shadow; keyboard focus
+remains visible. Digital avatar/My recording use a compact content-width shared switch.
+Avatar choices show preview thumbnails, up to6actual initial cards and More when needed,
+with an off-page selected avatar represented in the initial set. More opens a visual
+chooser. Names alone are insufficient. Own-recording intake is a video-only drop/pick
+area with clear hint, filename/replace, progress, disabled/pending states and visible
+errors; the browser-native file chrome is hidden but its accessible picker remains.
+Existing quote/consent/account/idempotency/upload/transcription flow is authoritative.
+
+Acceptance: double-click manual card produces one Work/no auto-write; source inspection
+remains inert; four steps and legacy hidden-stage reopen map safely; visual avatar
+More/select beyond6; compact switch; recording file/drop/retry/pending/stale-owner
+guards; desktop/narrow layout, clean hover and keyboard focus without console errors.

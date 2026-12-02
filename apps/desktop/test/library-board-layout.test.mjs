@@ -77,6 +77,12 @@ app.whenReady().then(async () => {
     await key("Enter","Enter",13);await run('window.factoryBoardProbe.expectProject("pending")');
     await setup();await run('window.factoryBoardProbe.focus("project:pending")');await key(" ","Space",32);await run('window.factoryBoardProbe.expectProject("pending")');
     await setup();await pointer("project:pending");await run('window.factoryBoardProbe.expectProject("pending")');
+    await setup();
+    const hoverTarget=await run('window.factoryBoardProbe.target("project:pending")');
+    await cdp("Input.dispatchMouseEvent",{type:"mouseMoved",...hoverTarget});
+    evidence.cleanHover=await run('(()=>{const n=document.querySelector("[data-topic-card] button"), c=n.closest("[data-topic-card]");return{inner:getComputedStyle(n).backgroundColor,shadow:getComputedStyle(n).boxShadow,outer:getComputedStyle(c).backgroundColor}})()');
+    if(evidence.cleanHover.inner!=="rgba(0, 0, 0, 0)"||evidence.cleanHover.shadow!=="none"||evidence.cleanHover.outer!=="rgba(0, 0, 0, 0)")throw Error("Nested hover fill returned "+JSON.stringify(evidence.cleanHover));
+    await setup();evidence.manualCard=await run('window.factoryBoardProbe.manualCard()');
     await setup();await pointer("inspiration:source");await run('window.factoryBoardProbe.expectSource()');
     await setup();await pointer("recommendation:candidate");await run('window.factoryBoardProbe.expectCandidate()');
     evidence.candidateModal=true;
@@ -132,6 +138,7 @@ app.whenReady().then(async () => {
   assert.deepEqual(evidence.titleEdit,{id:"cover",topic:"done",editStatus:"done",column:"done"});
   assert.equal(evidence.boundaries.prompts,0); assert.deepEqual(evidence.boundaries.unexpected,[]);
   assert.ok(evidence.boundaries.requests.every(row => !row.path.startsWith("/api/jobs")), "Creator-only Inspiration never reads independent Smart edit jobs");
+  assert.deepEqual(evidence.manualCard,{direct:true,deduplicated:true,noAutoWrite:true,noPaidAdmission:true});
   assert.deepEqual(evidence.selectionRetries,["402","timeout","malformed"]);
   assert.deepEqual(evidence.boundaries.requests.filter(row => row.method !== "GET"),Array.from({length:7},()=>({path:"/topics/candidate/feedback",method:"PUT"})), "Only deliberate detail CTA/retry writes feedback; no paid admission");
 });

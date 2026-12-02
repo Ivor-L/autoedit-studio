@@ -142,10 +142,10 @@ window.breakdownProbe = async scenario => {
     check(!unexpected.length && !posts().length, "Automatic local writing does not start paid cloud/production tasks");
     return { scenario, realActions: true, prompts: prompts.length };
   } else if (scenario === "manual") {
-    await start([{ ...ready, id: "manual", sourceType: "manual", title: "My own topic", body: "My own topic", breakdownStatus: undefined, breakdown: undefined }]);
-    await click('[data-action="use-idea"]'); await wait(() => currentFactory().projects.length === 1, "Manual explicit use preserved");
-    check(project().inspirationId === "manual" && project().topicBrief.title === "My own topic", "Manual topic is owned text");
-    await click('[data-action="use-idea"]'); check(currentFactory().projects.length === 1, "Manual existing Work opens without duplicate");
+    await start([{ ...ready, id: "manual", sourceType: "manual", title: "My own topic", body: "My own topic", breakdownStatus: undefined, breakdown: undefined }], "detail");
+    check(!document.querySelector('[data-action="use-idea"]'), "Manual inspector has no redundant second Use gate");
+    check(document.querySelector('[data-idea-detail="manual"]')?.textContent?.includes("My own topic"), "Manual source text retained");
+    check(currentFactory().projects.length === 0 && !prompts.length && !posts().length, "Read-only manual inspection creates no Work or paid call");
   } else if (scenario === "header") {
     await start();
     check(document.querySelector('[data-action="use-idea"]'), "Detail header Start must exist");

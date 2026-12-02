@@ -119,6 +119,7 @@ export async function projectForInspiration(item: Inspiration): Promise<string> 
   // A foreign title is never a topic; callers must choose a ready breakdown topic.
   if (item.asTemplate || inspirationSource(item) !== "manual") throw new Error("Choose a breakdown topic first");
   const scope = profileScope();
+  if (scope.profileId && !belongsToProfile(item, scope)) throw new Error("Profile context changed");
   await ensureFactoryLoaded(); assertProfileScope(scope);
   const existing = (currentFactory().projects as IterationProject[]).find(project => (!scope.profileId || belongsToProfile(project, scope))
     && (project.inspirationId === item.id || (item.origin && project.origin?.kind === item.origin.kind && project.origin.id === item.origin.id)));
@@ -136,7 +137,7 @@ export async function projectForInspiration(item: Inspiration): Promise<string> 
   finally { if (pendingIdeaProjects.get(key) === creating) pendingIdeaProjects.delete(key); }
 }
 
-/** Choosing an idea from its detail opens its project, creating it on first use. */
+/** A deliberate manual-topic card click opens its Work, creating it once without writing. */
 export async function openInspiration(item: Inspiration): Promise<string> {
   const id = await projectForInspiration(item);
   openProject(id, "inspiration");

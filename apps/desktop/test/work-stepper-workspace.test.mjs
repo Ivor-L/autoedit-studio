@@ -58,8 +58,8 @@ test("Work user path: deliberate start, topic edits, one adopted draft, stage re
   const states = model.workStageStatus(restored.projects[0], restored.scripts[0]);
   assert.equal(states.presenter, "done"); assert.equal(states.edit, "done"); assert.equal(states.cover, "done"); assert.equal(states.publish, "done");
   const html = f.render(createElement(WorkStepper, { project: restored.projects[0], script: restored.scripts[0], active: "publish", onChange() {} }), "en");
-  assert.equal((html.match(/data-work-stage=/g) ?? []).length, 6);
-  assert.match(html, /aria-current="step"/); assert.ok(html.includes("Publish"));
+  assert.equal((html.match(/data-work-stage=/g) ?? []).length, 4);
+  assert.match(html, /aria-current="step"/); assert.doesNotMatch(html, /data-work-stage="(?:cover|publish)"/);
   for (const bad of ["javascript:alert(1)", "file:///a", "https://user:secret@example.com", "not-a-link"]) assert.equal(validPublicationUrl(bad), false);
   assert.equal(validPublicationUrl(""), true); assert.equal(validPublicationUrl("https://example.com/v"), true);
   assert.equal(model.dockWidth(50), 300); assert.equal(model.dockWidth(2000), 720);
@@ -135,7 +135,7 @@ test("Script workspace keeps optional settings discoverable, body primary, and e
     assert.match(html, /class="work-script-sheet" data-empty="true"/);
     assert.match(html, /data-action="project-quick-review"[^>]*disabled=""/);
     assert.match(html, /data-action="project-quick-speak"[^>]*disabled=""/);
-    assert.match(html, /data-action="project-quick-publish"[^>]*disabled=""/);
+    assert.doesNotMatch(html, /data-action="project-quick-publish"/, "Cover/publication tools are temporarily hidden");
     assert.ok(html.indexOf("work-script-sheet") < html.indexOf("project-quick-review"), "Text tools follow the editor, never lead it");
     assert.ok(html.includes(locale === "en" ? "Output" : "产出"));
   }

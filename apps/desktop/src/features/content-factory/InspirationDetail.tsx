@@ -35,7 +35,7 @@ export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelet
     <div className="cf-project-head cf-idea-detail-toolbar"><Button data-action="idea-back" onClick={onBack}>{tx.back}</Button>
       {value.sourceUrl ? <Button size="sm" onClick={() => openExternal(value.sourceUrl)}>{tx.openSource}</Button> : null}
       {!readOnly && onDelete ? <ConfirmDelete tx={tx} onConfirm={onDelete} /> : null}
-      {!readOnly && belongsToProfile(value, scope) && ((onUse && (manual || hasProject)) || (!manual && canChoose)) ? <Button variant="primary" data-action="use-idea" aria-label={!manual && !hasProject ? `${it.start}: ${it.chooseTopic}` : undefined} onClick={manual || hasProject ? onUse : chooseTopic}>{hasProject ? tx.openIdeaProject : manual ? tx.useIdea : it.start}</Button> : null}
+      {!readOnly && !manual && belongsToProfile(value, scope) && ((onUse && hasProject) || canChoose) ? <Button variant="primary" data-action="use-idea" aria-label={!hasProject ? `${it.start}: ${it.chooseTopic}` : undefined} onClick={hasProject ? onUse : chooseTopic}>{hasProject ? tx.openIdeaProject : it.start}</Button> : null}
     </div>
     <div className="cf-idea-detail-body"><aside className="cf-idea-detail-media">
       {isVideo && media.video ? <video ref={video} className="cf-step-video" src={media.video} poster={media.cover ?? undefined} controls playsInline preload="metadata" onMouseEnter={() => void video.current?.play().catch(() => {})} onMouseLeave={() => video.current?.pause()} onError={() => media.onError("video", media.video)} />

@@ -1,9 +1,9 @@
 import type { Inspiration } from "./cloud";
 import type { TopicCandidate } from "./discovery";
 import type { CalendarItem } from "./calendar";
-import { WORK_STAGES, type ContentProject, type ScriptDraft, type WorkStage, type WorkStepStatus } from "./store";
+import { type ContentProject, type ScriptDraft, type WorkStage, type WorkStepStatus } from "./store";
 import { inspirationSource } from "./contentModel";
-import { workStageStatus } from "./WorkModel";
+import { VISIBLE_WORK_STAGES, workStageStatus } from "./WorkModel";
 import { belongsToProfile, profileScope, type ProfileScope } from "./profileScope";
 import type { IterationProject } from "./iterationProject";
 export type BoardColumn = "todo" | "doing" | "done";
@@ -19,9 +19,9 @@ function projectProgress(project: ContentProject, script?: ScriptDraft): Pick<To
   if (["done", "completed"].includes(project.editStatus || ""))
     return { stage: "completed", stageStatus: "done", column: "done", failed: false };
   // A real failure/running stage must remain visible even on incomplete legacy works.
-  const stage = WORK_STAGES.find(stage => states[stage] === "failed")
-    ?? WORK_STAGES.find(stage => states[stage] === "running" || states[stage] === "waiting")
-    ?? WORK_STAGES.find(stage => states[stage] !== "done");
+  const stage = VISIBLE_WORK_STAGES.find(stage => states[stage] === "failed")
+    ?? VISIBLE_WORK_STAGES.find(stage => states[stage] === "running" || states[stage] === "waiting")
+    ?? VISIBLE_WORK_STAGES.find(stage => states[stage] !== "done");
   if (!stage) return { stage: "completed", stageStatus: "done", column: "done", failed: false };
   const stageStatus = states[stage];
   const unstarted = stageStatus === "idle" && ["topic", "script"].includes(stage)

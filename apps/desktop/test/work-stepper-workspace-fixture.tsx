@@ -87,11 +87,11 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   const quick = document.querySelector('.cf-work-discussion-quick')!, pane = document.querySelector('.session-pane')!, composer = document.querySelector('.composer-dock')!;
   check(!document.querySelector('.cf-work-discussion > header, .cf-work-discussion [data-action="project-quick-write"]'), "No discussion title or duplicate Write action");
   check(quick.previousElementSibling === pane && quick.nextElementSibling === composer && quick.querySelectorAll('button svg').length === 2, "Stage-specific icon quick actions are directly above input");
-  check(document.querySelectorAll("[data-work-stage]").length === 6, "Six navigable steps");
+  check(document.querySelectorAll("[data-work-stage]").length === 4 && !document.querySelector('[data-work-stage="cover"],[data-work-stage="publish"]'), "Four navigable stages; cover/publication hidden");
   await click('[data-work-stage="topic"]');
   check(document.querySelectorAll('.cf-work-discussion-quick button').length === 1 && document.querySelector('.cf-work-discussion-quick [data-action=project-quick-angle]'), "Topic offers only angle assistance");
-  check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] [data-topic-field]').length === 7, "Structured topic fields are directly editable, not hidden");
-  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] [data-topic-field]')].filter(n => n.checkVisibility()).length === 7, "All seven topic fields are visible; only the title is required");
+  check(!document.querySelector('[data-topic-more]') && document.querySelectorAll('[data-work-topic] [data-topic-field]').length === 1, "Only sentence input remains");
+  check([...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>('[data-work-topic] [data-topic-field]')].filter(n => n.checkVisibility()).length === 1, "Exactly one visible topic field");
   await input('[data-topic-sentence]', "What should we check on the bill?");
   check(!document.querySelector<HTMLButtonElement>('[data-action="work-next"]')!.disabled, "One sentence is enough to continue");
   await click('[data-action="project-quick-angle"]');
@@ -152,17 +152,17 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(currentFactory().scripts[0].body === body && currentFactory().scripts[0].versions?.length === 2, "Adopt candidate preserves selected body");
   await click('[data-work-stage="presenter"]');
   check(!document.querySelector('.cf-work-discussion-quick'), "Presenter has no unrelated writing shortcuts");
-  const own = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "My recording")!; own.click(); await wait();
+  const own = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Record myself")!; own.click(); await wait();
   check(document.querySelector('input[type="file"]'), "Own recorded video intake is reachable");
   await click('[data-work-stage="edit"]');
   check(!document.querySelector('.cf-work-discussion-quick'), "Edit has no unrelated writing shortcuts");
   const skipEdit = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Skip editing")!; skipEdit.click(); await wait();
   check(currentFactory().projects[0].editSkipped === true && currentFactory().projects[0].autoEdit === false, "Skip editing disarms auto edit");
-  const skipCover = [...document.querySelectorAll<HTMLButtonElement>("button")].find(node => node.textContent === "Skip cover")!; skipCover.click(); await wait();
-  check(document.querySelector('[data-active-work-stage="publish"]'), "Skip cover leads to real publish workspace");
-  await input('.cf-publish-record-form input[type="url"]', "https://example.com/my-post");
-  await click('.cf-publish-record-form button[type="submit"]');
-  check(currentFactory().projects[0].publishRecords?.[0]?.url === "https://example.com/my-post", "Local publication ledger records explicit input");
+  check(document.querySelector('[data-active-work-stage="edit"]') && !document.querySelector('[data-action="work-next"]'), "Editing is final; no hidden next step");
+  check(!document.querySelector('.work-cover-step,.work-publish-step,.cf-publish-record-form'), "Cover and publication forms are not mounted");
+  const legacyRecords=[{id:"kept-publication",platform:"抖音",url:"https://example.com/my-post",publishedAt:"now"}];
+  patchProject("p",{coverSetup:{frame:2,size:"3x4",words:"Existing cover"},publishRecords:legacyRecords});await wait();
+  check(currentFactory().projects[0].coverSetup?.words === "Existing cover" && currentFactory().projects[0].publishRecords?.[0]?.id === "kept-publication", "Hidden legacy evidence retained");
   check(prompts.length === 2, "Navigation, questions, suggestions and skips send no extra model calls");
   resetFactoryForTests({ version: 1, projects: [{ id: "auto", title: "Deliberate entry", topic: "Explain the bill", scriptId: "auto-script", createdAt: "now", startWriting: true }], scripts: [{ id: "auto-script", title: "Draft", body: "", updatedAt: "now", projectId: "auto" }] });
   await wait(400);
@@ -171,7 +171,7 @@ const block = (tag: string, value: unknown) => "```" + tag + "\n" + JSON.stringi
   check(prompts.length === 3, "Rerender/reopen of consumed marker cannot send twice");
   patchProject("auto", { profileId: "default", accountId: "account", calendarEntryId: "calendar-history", calendarAccountId: "account" }); await wait(150);
   check(document.querySelector('[data-calendar-run="actual-calendar-run"]')?.textContent?.includes("7"), "P4.6 calendar Work discussion shows its actual historical run");
-  return { sixSteps: true, oneWrite: true, nonblockingQuestion: true, nonOverlayDock: true, resize: true, collapsedAdoption: true, suggestionConsent: true, ownRecording: true, skips: true, publication: true };
+  return { fourSteps: true, oneWrite: true, nonblockingQuestion: true, nonOverlayDock: true, resize: true, collapsedAdoption: true, suggestionConsent: true, ownRecording: true, skips: true, hiddenPublicationRetained: true };
 };
 
 (window as unknown as { scene: (language: string, empty: boolean, open: boolean) => Promise<void> }).scene = async (language, empty, open) => {

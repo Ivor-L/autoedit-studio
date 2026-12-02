@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-test("Work workspace user path: six steps, one local write, nonblocking question, dock, suggestions and publication", { timeout: 90000 }, async () => {
+test("Work workspace user path: four steps, one local write, nonblocking question, dock, suggestions and retained legacy publication", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "work-workspace-ui-"));
   await mkdir(join(temp, "home"));
   const source = await readFile(join(root, "apps/desktop/test/work-stepper-workspace-fixture.tsx"), "utf8");
@@ -108,7 +108,7 @@ app.whenReady().then(async () => {
     }
     await scene('en','dark',1280,false);
     // Real CDP keyboard focus moves from the stage list into the form.
-    await win.webContents.executeJavaScript(\`document.querySelector('[data-work-stage="publish"]').focus()\`);
+    await win.webContents.executeJavaScript(\`document.querySelector('[data-work-stage="edit"]').focus()\`);
     await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', {type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', {type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
     const focus = await win.webContents.executeJavaScript(\`(() => {const n=document.activeElement;return {field:n.matches('[data-script-requirement]'),visible:n.matches(':focus-visible'),outline:getComputedStyle(n).outlineStyle}})()\`);
