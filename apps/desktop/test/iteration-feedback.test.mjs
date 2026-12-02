@@ -106,6 +106,6 @@ test("confirmed stop refreshes the profile revision so the next write/save is no
   const f = await setup(t), { stopReviewedPattern } = await f.load("/src/features/content-factory/reviewActions.ts");
   const { activeCreatorProfile } = await f.load("/src/features/content-factory/profileStore.ts");
   const before = activeCreatorProfile().revision;
-  await stopReviewedPattern({ id: "review", profileId: "profile", memoryEligible: true, summary: "Stop unsupported claims", conclusion: "stop" });
+  await stopReviewedPattern({ id: "review", profileId: "profile", projectId: "work", memoryEligible: true, summary: "Stop unsupported claims", conclusion: "stop", cohorts: [{ platform: "抖音", contentType: "video", series: null, isSponsored: false, window: "72h", sampleCount: 4, members: [{ projectId: "work" }], stats: { views: { n: 4 } } }] });
   assert.equal(activeCreatorProfile().revision, before + 1); assert.equal(f.writes[0].body.stage, "stopped"); assert.equal(f.writes[0].body.confirmed, true);
 });

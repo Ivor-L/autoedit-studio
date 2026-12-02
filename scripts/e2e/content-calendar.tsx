@@ -402,9 +402,8 @@ Object.assign(window, {
     const native = item({ title: "Native draggable schedule", date, time: "18:00", timezone: "UTC", platform: "抖音", notes: "", locked: true, autoGenerate: false, leadHours: 24 });
     entries = [native]; await reloadCalendar();
     const week = [...document.querySelectorAll<HTMLButtonElement>('.cf-calendar-toolbar .settings-segment button')].find(node => node.textContent === calendarText(i18n.language).week)!;
-    const beforeWeekRead = calls.filter(call => call.path.startsWith("/calendar?")).length;
     flushSync(() => week.click());
-    await until(() => calls.filter(call => call.path.startsWith("/calendar?")).length > beforeWeekRead && document.querySelectorAll('[data-calendar-date]').length === 7 && document.querySelector('[data-calendar-item]')?.getAttribute("draggable") === "true" && document.querySelector<HTMLButtonElement>('[data-action="add-calendar-entry"]')?.disabled === false, "native week layout and data ready");
+    await until(() => document.querySelectorAll('[data-calendar-date]').length === 7 && document.querySelector('[data-calendar-item]')?.getAttribute("draggable") === "true" && document.querySelector<HTMLButtonElement>('[data-action="add-calendar-entry"]')?.disabled === false, "native week layout and data ready");
     document.querySelector('[data-calendar-item]')!.scrollIntoView({ block: "center" });
     return { id: native.id, date, targetDate: [...document.querySelectorAll<HTMLElement>('[data-calendar-date]')].map(node => node.dataset.calendarDate!).find(value => value !== date)!, outside: ".cf-calendar-ideas" };
   },

@@ -19,7 +19,8 @@ function load(relative, imports) {
 
 const ENGINE = "http://engine.test";
 const scopeModule = load("../src/features/content-factory/profileScope.ts", {});
-const ideasModule = load("../src/features/content-factory/topicBoardIdeas.ts", { "./cloud": { cloudRequest: (...args) => cloudModule.cloudRequest(...args) }, "./breakdown": { topicFromBreakdown: () => { throw Error("Not used by cloud hydration tests"); } } });
+const reviewIdeaModel = load("../src/features/content-factory/reviewIdeaModel.ts", {});
+const ideasModule = load("../src/features/content-factory/topicBoardIdeas.ts", { "./reviewIdeaModel": reviewIdeaModel, "./cloud": { cloudRequest: (...args) => cloudModule.cloudRequest(...args) }, "./breakdown": { topicFromBreakdown: () => { throw Error("Not used by cloud hydration tests"); } } });
 const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE }, "../autoedit/engine-client": { engineFetch: (...args) => fetch(...args) }, "./profileScope": scopeModule, "./topicBoardIdeas": ideasModule, "../../lib/api": { api: { nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: "owner" } }) } } });
 const { CloudError, classifyStatus, cloud, cloudErrorText, cloudRequest, readCloudResponse, CLOUD_BASE } = cloudModule;
 

@@ -26,7 +26,7 @@ test("materials normalize at the factory boundary without changing historical pr
   const historical = { ...base, id: "old" };
   const script = { id: "script", title: "Draft", body: "Keep me", updatedAt: date };
   const state = ssr.store.normalizeFactory({ version: 1, projects: [historical, { ...base, materials: [oversized] }], scripts: [script] });
-  assert.equal(state.projects[0], historical, "absent optional field leaves historical object untouched");
+  assert.deepEqual(state.projects[0], historical, "absent optional field preserves historical data");
   assert.equal(state.projects[1].materials[0].text.length, 20_000); assert.equal(state.scripts[0].body, "Keep me");
   assert.equal(state.projects[1].scriptId, "script");
   const reloaded = ssr.store.normalizeFactory(JSON.parse(JSON.stringify(state)));

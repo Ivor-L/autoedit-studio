@@ -1,7 +1,7 @@
 import { cloudRequest, type Inspiration } from "./cloud";
 import { topicFromBreakdown, type TopicReference, type StructuredTopic } from "./breakdown";
 import type { IterationIdea } from "./iterationProject";
-import { hydrateReviewIdea } from "./reviewIdeas";
+import { hydrateReviewIdea } from "./reviewIdeaModel";
 export const BREAKDOWN_IDEA_SAVE_AVAILABLE = true;
 type IdeaOrigin = { kind: "breakdown"; id: string; topicIndex: number };
 /** Local project origins use composite IDs; backend Origin uses source ID + topicIndex. */
