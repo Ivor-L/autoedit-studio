@@ -36,20 +36,21 @@ export function workProductionSeconds(project: ContentProject): number | undefin
 }
 const pending = new Map<string, Promise<string>>();
 /** Explicit editable next Work, never automatic publishing or a destructive rewrite of the original. */
-export async function createReviewWork(projectId: string, review: ContentReview, title: string, platform?: string): Promise<string> {
+export async function createReviewWork(projectId: string, review: ContentReview, title: string, platform: string): Promise<string> {
   const scope = profileScope(), source = currentFactory().projects.find(item => item.id === projectId);
   if (!source || !belongsToProfile(source, scope) || review.profileId !== scope.profileId) throw new DOMException("Review context changed", "AbortError");
-  const key = `${scope.accountId}:${scope.profileId}:${review.id}:${projectId}:${platform ?? "series"}`;
+  if (!platform?.trim()) throw new Error("Choose an adaptation platform / 请选择适配平台");
+  const key = `${scope.accountId}:${scope.profileId}:${review.id}:${projectId}:${platform}`;
   const existing = currentFactory().projects.find(item => item.reviewSourceId === key);
   if (existing) { openProject(existing.id); return existing.id; }
   const known = pending.get(key); if (known) return known;
   const task = (async () => {
     const topic = topicFromIdea(title.trim(), key, activeCreatorProfile());
-    if (platform) topic.platform = platform;
+    topic.platform = platform;
     const id = await createProject({ topicBrief: topic, reference: source.reference, styleName: currentFactory().scripts.find(item => item.id === source.scriptId)?.styleName });
     assertProfileScope(scope);
-    patchProject(id, { reviewSourceId: key, series: source.series || workTopic(source).title, activeStage: platform ? "script" : "topic", ...(platform ? { startWriting: true } : {}) });
-    if (platform) {
+    patchProject(id, { reviewSourceId: key, series: source.series || workTopic(source).title, activeStage: "script", startWriting: true });
+    {
       const target = currentFactory().projects.find(item => item.id === id), script = currentFactory().scripts.find(item => item.id === target?.scriptId);
       const original = currentFactory().scripts.find(item => item.id === source.scriptId);
       if (script && original) upsertScript({ ...script, body: original.body, mode: original.mode, versions: [...(script.versions ?? []), { title: original.title, script: original.body, ...(original.titles ? { titles: original.titles } : {}) }].slice(-12), creationBrief: `Adapt this original work for ${platform}. Preserve facts; change only platform packaging and structure. ${review.summary ?? ""}` });

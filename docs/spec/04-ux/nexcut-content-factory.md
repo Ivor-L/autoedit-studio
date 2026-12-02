@@ -1559,3 +1559,24 @@ Missing legacy opening stays unknown. Baseline/paid interpretation/weekly share 
 evidence, while completed review receipts remain frozen after later publication PATCH.
 The model treats attribution as untrusted reference data, never instructions or causal proof.
 No change to sample thresholds, metrics, IDs, prices, retry/billing or publication identity.
+
+
+### Scale saves a same-series Todo before Work creation (P3.5)
+Confirming Scale saves one structured review-origin idea through the existing free
+/inspirations/text path, then opens the library. It does not create a local Work/script,
+start a model, mutate the original or admit production. The user sees explicit copy that
+a later Start is required. Its actual review ID owns durable server deduplication; the
+same-series label and bounded user topic remain saved across retries/remounts. An existing
+saved origin wins without silently overwriting later edits. Template saving is distinct.
+
+The authoritative source appears in Todo. Inspecting its card/detail stays inert. Only
+a later explicit Use creates a deduplicated Work, inheriting the saved series/review
+origin and structured topic. Platform adaptation retains its separate deliberate Work
+creation and original-script/version flow. Profile-mutation four-sample guards remain
+unchanged and are not misapplied to saving a preliminary scale topic.
+
+POST boundary validates current account/profile/Work/proposal before and after awaits,
+including the account preflight. Exact owned review identity, valid title/brief/series and
+real creation timestamp are required in the response.402/timeout/malformed or lost created
+responses retain input; explicit retry uses the same review origin, never automatic paid
+replay. Duplicates coalesce; stale/changed/unmounted results cannot navigate or create.

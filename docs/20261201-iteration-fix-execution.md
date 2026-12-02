@@ -737,3 +737,27 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   publication time; excludes arbitrary nested blobs/steps/candidatepackaging, missingold
   fields remain unknown. Preview/model/weekly shareprojection, finishedreviewsstayfrozen.
   AST/diff/unique20261202pubrepeathead pass; no schema/pricing/production changes.
+
+
+## P3.5 scale saves a same-series library Todo
+- Root cause: Scale invoked createReviewWork immediately. NewreviewIdeas service uses
+  existing free structured text idea endpoint, actual review origin/series, strict ack and
+  singleflight; no local Work/script/model/paid task created. Actual source becomes Todo,
+  inspection inert, later explicit Use creates deduplicated Work with series/review origin.
+  Platform adaptation remains the only createReviewWork path, preserving original draft.
+- Existing server contract independently verified via isolatedHTTP: owned review idea
+  series/origin/list/replay sameID, foreignprofile/account404 andzerojobs/charges1pass
+  (fix-p3.5-existing-api-contract.log). Backend code unchanged, no invented old API red.
+- Old4f82453 integration first fails Workcount2instead1 (fix-p3.5-service-red.log); new
+  permanent compile-valid WorkReviewAction/reviewActions overlay fails actual savedTodo
+  handoff with Console0/network0. New public covers402/timeout/malformed/foreignprofile/
+  badbrief/missingseries/time, createdunknown/remountsameoriginretry, duplicate, owner/
+  Work change/unmount and preflightcancellation; laterexplicitUseinheritsseriesnoautowrite.
+- Finaladjacent111pass/0skip before lastmetadata case; lastpublic23pass incl coordinate/
+  Enter8variants16beforeafterscreens; finalcombined112pass/0skip, lint/types/buildJS/docs586
+  pass. Parent screenshot review found blank after-state from missing fixture mainpane
+  height; corrected and added actual saved-card viewport/size/hit assertions. Finalvisual
+ 20pass (fix-p3.5-visual-final.log), CudMej16screens, noConsole/network errors. Initial
+  array-order fixture mismatch and optionalaccountIdTypeScriptfield fixed, no waivedgate.
+  Parent directly completed after delegate5edc784b returnednoedits for lack of image tool.
+  No Main I/O, backend/schema/pricing/production change.

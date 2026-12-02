@@ -104,7 +104,7 @@ export async function createProject(init: {
     inspirationId: init.inspirationId,
     inspirationTitle: init.inspirationTitle,
     topic,
-    ...(brief ? { ...(!init.origin || init.origin.kind === "recommendation" ? { recommendationId: brief.recommendationId } : {}), topicBrief: brief } : {}),
+    ...(brief ? { ...(!init.origin || init.origin.kind === "recommendation" ? { recommendationId: brief.recommendationId } : {}), topicBrief: brief, ...(brief.series ? { series: brief.series } : {}) } : {}),
     ...(profile?.defaults.editChoices ? { editChoices: { ...profile.defaults.editChoices, preset: profile.defaults.presetId || profile.defaults.editChoices.preset } } : {}),
     avatarId: init.avatarId ?? profile?.defaults.avatarId,
     scriptId: draft.id,

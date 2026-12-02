@@ -4590,3 +4590,12 @@ Work profile-change confirmation requires the conclusion's own unambiguous cohor
 Localized explanation and disabled button remain readable in en/zh light/dark1280/390.
 Actual CDP coordinates exercise blocked/eligible actions; real profile PATCH exceptions,
 explicit retry, duplicate guard and late account/disposal fence preserve consent.
+
+
+### P3.5 scale-to-library handoff
+Scale confirmation explains that it saves a same-series Todo, not a Work or automatic
+writing. Real pointer/keyboard confirmation enters the authoritative library/source card;
+read-only inspection is inert and only later deliberate Use creates a Work. En/zh
+light/dark desktop/narrow before/after states preserve card/confirmation hit targets.
+Unknown admission/invalid receipt remains visible and explicit retry reuses review origin;
+account/proposal/disposal fences prevent late navigation. No task/model/paid admission.

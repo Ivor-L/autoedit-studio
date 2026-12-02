@@ -839,3 +839,19 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
   publication/window isolation and frozen completed review replay tested.
 - True provider timeout/402/malformed failure/refund/explicit retry remains; final old/new
   and full results in execution ledger. No extra AI call or current-Work historical lookup.
+
+
+### E2E-NEXCUT-scale-saved-topic (P3.5)
+- Old4f82453 actual scale path creates a Work; compiled public overlay fails saved-Todo
+  behavior. Current Confirm→free structured idea→actual InspirationPage/TopicBoard Todo
+  leaves Work/scripts unchanged and persists real review origin/series.
+- Inspect detail without creation; later explicit Use creates one Work with inherited
+  series/origin and empty draft, no implicit model or production. Platform adaptation
+  preserves existing original-script/version flow and profile guards.
+-402/timeout/malformed/foreign-profile/invalidbrief/missingseries/time→visible error→
+  explicit retry, created-but-response-lost and remount dedup; duplicate/lateowner/Work
+  change/unmount and account-preflight cancellation tested through real clients/stores.
+- Full global/scoped CSS en/zh light/dark1280/390,8variants16before/after screenshots,
+  actual coordinate and Enter confirmation, bounded controls and Console0/network0.
+- Existing backend owned review-source origin save/list/replay/profileaccount fences and
+  zerojob/charge verified with isolated realHTTP; no backend change is needed.

@@ -7,6 +7,8 @@ import type { ContentProject } from "./store";
 import { WorkTemplateButton } from "./WorkTemplateButton";
 import { reviewMemoryEligible } from "./reviewEvidence";
 import { profileScope, scopeIsCurrent } from "./profileScope";
+import { saveReviewIdea } from "./reviewIdeas";
+import { clearPolledCache, goToPage } from "./shared";
 
 export function WorkReviewAction({ project, review, onPackaging, onClose }: { project: ContentProject; review: ContentReview; onPackaging: () => void; onClose: () => void }) {
   const { i18n } = useTranslation(), zh = i18n.language.startsWith("zh");
@@ -24,7 +26,8 @@ export function WorkReviewAction({ project, review, onPackaging, onClose }: { pr
     const scope = profileScope(), current = () => alive.current && latest.current === identity && scopeIsCurrent(scope);
     locked.current = true; setBusy(true); setError("");
     try {
-      if (action === "new-series" || action === "platform") await createReviewWork(project.id, review, text || project.title, action === "platform" ? platform : undefined);
+      if (action === "new-series") { await saveReviewIdea(project.id, review, text, current); if (current()) { clearPolledCache(); goToPage("inspiration"); } }
+      if (action === "platform") await createReviewWork(project.id, review, text || project.title, platform);
       if (action === "profile") await applyPillarSuggestion(project, review, text);
       if (action === "stop") await stopReviewedPattern(review);
       if (action === "packaging") onPackaging();
@@ -36,6 +39,7 @@ export function WorkReviewAction({ project, review, onPackaging, onClose }: { pr
     <p>{review.summary}</p>
     {review.conclusion === "scale" && <WorkTemplateButton projectId={project.id} review={review} />}
     {(action === "new-series" || action === "profile") && <Field label={action === "new-series" ? (zh ? "下一期选题" : "Next topic") : (zh ? "建议新增内容支柱（确认后生效）" : "Suggested pillar (applied on confirmation)")}><Input value={text} maxLength={200} onChange={event => setText(event.currentTarget.value)} /></Field>}
+    {action === "new-series" ? <p data-review-topic-save>{zh ? "保存为同系列待做选题；之后点开始做才创建作品，不会自动写稿。" : "Save as a same-series library topic. A later Start creates the Work; no automatic writing now."}</p> : null}
     {action === "platform" && <Select aria-label={zh ? "目标平台" : "Target platform"} value={platform} onChange={event => setPlatform(event.currentTarget.value)}>{["抖音", "小红书", "视频号", "B站"].map(value => <option key={value}>{value}</option>)}</Select>}
     {action === "packaging" && <p>{zh ? "在当前作品会话中生成标题、封面字和开头候选，不自动发布。" : "Generate title, cover text and opening candidates in this Work discussion; never auto-publish."}</p>}
     {action === "stop" && <p>{zh ? "确认后写入当前画像的避免记忆。" : "Confirm to save this pattern as a profile avoidance memory."}</p>}

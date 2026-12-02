@@ -1,6 +1,7 @@
 import { cloudRequest, type Inspiration } from "./cloud";
 import { topicFromBreakdown, type TopicReference, type StructuredTopic } from "./breakdown";
 import type { IterationIdea } from "./iterationProject";
+import { hydrateReviewIdea } from "./reviewIdeas";
 export const BREAKDOWN_IDEA_SAVE_AVAILABLE = true;
 type IdeaOrigin = { kind: "breakdown"; id: string; topicIndex: number };
 /** Local project origins use composite IDs; backend Origin uses source ID + topicIndex. */
@@ -12,6 +13,7 @@ export function structuredIdeaWire(item: Inspiration, index: number, mode: Topic
 }
 /** Rehydrate server IdeaBrief into the local v1 snapshot without sending v1 metadata over the wire. */
 export function hydrateStructuredIdea(item: Inspiration): Inspiration {
+  if (item.origin?.kind === "review") return hydrateReviewIdea(item);
   const raw = item as Inspiration & { origin?: IdeaOrigin; topicBrief?: Partial<StructuredTopic> };
   if (raw.origin?.kind !== "breakdown" || !Number.isInteger(raw.origin.topicIndex) || !raw.topicBrief) return item;
   const index = raw.origin.topicIndex!, id = `${raw.origin.id}:${index}`, origin = { kind: "breakdown" as const, id };
