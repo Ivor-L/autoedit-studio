@@ -34,6 +34,20 @@ class ProducerTests(unittest.TestCase):
                 z.writestr(name, content)
         return path
 
+    def test_owned_build_cache_cleanup_preserves_source_and_noncache(self):
+        output = self.root / "output"
+        (output / "pkg/__pycache__").mkdir(parents=True)
+        (output / "pkg/__pycache__/a.pyc").write_bytes(b"cache")
+        (output / "pkg/b.pyo").write_bytes(b"cache")
+        (output / "pkg/a.py").write_text("source")
+        outside = self.root / "outside.pyc"
+        outside.write_bytes(b"preserve")
+        builder.remove_build_bytecode(output)
+        self.assertFalse((output / "pkg/__pycache__").exists())
+        self.assertFalse((output / "pkg/b.pyo").exists())
+        self.assertEqual((output / "pkg/a.py").read_text(), "source")
+        self.assertEqual(outside.read_bytes(), b"preserve")
+
     def test_exact_lock_and_dependency_inventory(self):
         self.assertIs(builder.validate_lock(self.lock), self.lock)
         wheels = {r["name"].lower().replace("_", "-"): r for r in self.lock["wheels"]}

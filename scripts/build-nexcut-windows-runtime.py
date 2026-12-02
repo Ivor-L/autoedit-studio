@@ -363,6 +363,23 @@ def native_cpu(path):
     return struct.unpack_from("<H", header, offset + 4)[0]
 
 
+def remove_build_bytecode(root):
+    # Only the exclusively-created kit; never follow links or remove source inputs.
+    for parent, dirs, files in os.walk(root, topdown=False):
+        for name in files:
+            path = Path(parent) / name
+            if path.suffix.lower() in (".pyc", ".pyo"):
+                if linked(path):
+                    raise BuildError("Linked bytecode in build output")
+                path.unlink()
+        for name in dirs:
+            if name == "__pycache__":
+                path = Path(parent) / name
+                if linked(path):
+                    raise BuildError("Linked cache in build output")
+                shutil.rmtree(path)
+
+
 def inventory(root):
     rows, budget = [], Budget()
     for parent, dirs, files in os.walk(root):
@@ -452,6 +469,7 @@ def build(engine, licenses, output, model=None):
         run([runtime / runtime_manifest()["node"], Path(__file__).with_name("probe-nexcut-browser.mjs"), runtime / runtime_manifest()["chromium"], home / "chrome-probe"], home, env, "Native chromium CDP", 90)
         write_json(runtime / "runtime.json", runtime_manifest())
         write_json(kit / "windows-kit.json", kit_metadata(lock))
+        remove_build_bytecode(kit)
         write_json(kit / "checksums.json", inventory(kit))
     return kit_metadata(lock)
 
