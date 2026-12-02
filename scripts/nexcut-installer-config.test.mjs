@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +23,7 @@ test("beforePack entry stays inside the application project and preserves strict
   const entry = resolve(root, "apps/desktop", build.beforePack);
   assert.ok(existsSync(entry));
   const strict = await import("./check-nexcut-engine-bundle.mjs");
-  const wrapper = await import(entry);
+  const wrapper = await import(pathToFileURL(entry).href);
   assert.equal(wrapper.default, strict.default);
   await assert.rejects(wrapper.default({
     packager: { projectDir: resolve(root, "scripts/nonexistent-fixture") },
