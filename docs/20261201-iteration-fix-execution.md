@@ -958,3 +958,42 @@ Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed 
 - This ZIP supersedes the earlier internal.10 artifact above:534089316bytes; SHA256
   fc6065d96a7cd50cfd1239b82d84cbdababa3a51f8310ad40f52fadf96674cb0.
   Path remains apps/desktop/release/iteration-internal/NexCut-0.23.1-internal.10-arm64.zip.
+
+### Restore user-confirmed simplified UI
+- User reported mixed Smart edit tasks in Inspiration and an expanded Work topic form.
+  Installed inspection confirmed three type filters and seven topic inputs with source/
+  reference editors. This was source integration drift: P2.12/P2.1 reconnected older
+  requirements over the accepted final simplification, not an old packaged binary.
+- Latest user instruction restores creator-only Inspiration (no independent jobs reader,
+  cards, loading/errors or type filter) and exactly one sentence input with no advanced
+  disclosure. Typed topic/evidence/reference, full script/history and own-Work editing
+  status remain intact. Independent Smart edit destination is unchanged.
+- Scope review: standalone Profiles/four-step edit, outside-credit removal, Work discussion,
+  script editor and normal-flow input/output actions remain in current source. No unrelated
+  broad rollback, database deletion, pricing/model change or backend deployment.
+- Regression covers old b1203cd behavior, creator-only counts/account/profile/source paths,
+  independent Smart edit route, sentence input, hidden brief/reference/script/history
+  preservation and inert Next/angle/inspection boundaries. Focused evidence appended after
+  the renderer rebuild and installed verification; no second full aggregation or lifecycle loop.
+- Board14pass0skip (ui-restore-board-final.log), sourcecapture10pass0skip
+  (ui-restore-source-final.log), adjacent Work/board13pass0skip. Topic public+helper16pass
+  (ui-restore-topic-green.log): exact old10829b0 seven-input source fails the new sentence
+  contract; b1203cd mixed-board overlay fails independent-task isolation. New source keeps
+  only one input and no independent job reads, while saved brief/reference/body/history
+  and the separate Smart edit route remain covered. Counts include parents/overlap.
+- Headless topic test focus needed the public focusin event; without it intermediate edits
+  had no React focus baseline. Generated-script quoting and stale version fixture shape
+  were corrected; these fixture errors were not counted as business regression evidence.
+- Affected desktop typecheck and renderer rebuild pass; no repeated full suite or multires
+  matrix. Installed initial profile reads were slow, then recovered without clearing data.
+- Actual installed result:18creatorcards,0independenteditcards,0typefilters;
+  topic1textarea(title),noadvanceddisclosure/sourceeditor/referencepicker,
+  outputanddiscussionpresent,nooverflow/noRuntimeexceptions. Existing avatar card balance/
+  recharge/profile/logout kept, outsidebalanceabsent,32pxidentityrow. Parent reviewed
+  ui-restore-gallery.html before/after screenshots. Normal quit confirmed through native
+  sheet before App replacement; no forced termination or lifecycle loop.
+- Source commits32a7a5e(board) andc8d61fb(topic); package matches their rebuilt renderer,
+  deep/strict signature and240desktopfiles/13unpackednative/10519engineinventory pass.
+  Updated ZIP534086173bytes SHA256
+  448e806cbb891b87ffd87ef53ba53ad6a0ecb4a5f97fda986ab9abd4ea6b1fa1
+  supersedes earlier internal.10 ZIP hashes; same release/iteration-internal path.

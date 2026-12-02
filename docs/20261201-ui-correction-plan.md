@@ -249,3 +249,17 @@ This shutdown reliability issue remains; it must not be described as fixed by UI
 No backend deployment, dependency install, paid model evaluation, public release, commit,
 push, PR or merge was performed in this UI follow-up. Desktop/engine source stays uncommitted
 under repository policy; backend production report remains its only uncommitted file.
+
+
+## UI regression correction after ordered fixes
+The user observed two confirmed reversions in installed internal.10. P2.1 rendered seven
+structured topic fields plus source/reference controls, and P2.12 reconnected independent
+editing tasks/type filters to Inspiration. These contradicted the already accepted final
+simplification above. This is integration requirement drift, not an old binary rollback.
+
+Restore creator-only Inspiration with no independent job reader/type filter, and one-sentence
+Work topic input without an advanced disclosure. Preserve all typed topic/reference/evidence,
+script/history, own-Work edit completion and independent Smart edit destination. No schema,
+backend, pricing or data deletion. Regression must fail on b1203cd for mixed-board/expanded
+input behavior, then pass on actual public components and installed UI. Run targeted tests
+and affected renderer/types only; no new full suite, multires matrix or lifecycle loop.

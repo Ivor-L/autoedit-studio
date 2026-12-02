@@ -1111,10 +1111,9 @@ only explicit switch (or the existing deliberate new-profile completion) changes
 Legacy dropdown/manage/plus controls no longer occupy the sidebar header.
 
 Works keeps Todo/Doing/Done and owned exact task/source identities, but removes the
-library search and Archived selectors, and the library video drop zone/button. P2.12
-supersedes the earlier removal of All/Avatar/Smart edit: the top type filter defaults to
-All and includes independent owned cuts. Video intake remains in Smart edit;
-Work-level recording/ASR is retained.
+library search, type/Archived selectors, and the library video drop zone/button.
+Independent Smart edit jobs are not read or displayed in Inspiration. Video intake stays
+in Smart edit; an actual Factory Work retains its linked edit status and recording/ASR.
 Compact type/status chips never stretch like progress bars. The text/link idea composer
 has reserved layout space and cannot cover card actions. No extra paid authorization.
 
@@ -1132,8 +1131,8 @@ apply ordinary-chat revisions, publish or discard unsaved text. Verify en/zh lig
 Latest user feedback supersedes the preceding manual board actions, duplicate discussion
 button, profile-wide giant editing form and full-width input footer.
 
-- P2.12 supersedes the earlier standalone-edit exclusion: Factory reads and displays owned
-  independent cuts alongside creator records under All, with Avatar / Smart edit filters.
+- Inspiration contains Factory Works, saved sources/candidates and calendar entries only.
+  Independent Smart edit tasks and All / Avatar / Smart edit filters stay out of this page.
   Cards retain a native keyboard/pointer detail action and no duplicate start/archive
   controls. P1.5 supersedes the earlier completion restriction: an actual done/completed edit
   or explicit manual done flag places a Work in Done, without cover/publication requirements.
@@ -1162,10 +1161,10 @@ button, profile-wide giant editing form and full-width input footer.
 
 
 ### Final topic/output and copy clarification
-A topic can start from one sentence; optional structured fields remain editable: angle,
-audience, reason, outline, sources, missing evidence and credibility. P2.1 supersedes the
-previous sentence-only simplification. Explicit Agent generation supplements it; a chosen
-breakdown topic directly supplies the output card. Preserve typed provenance, never fabricate
+Topic input is one sentence only, with no expanded or collapsed advanced form. Existing
+angle, audience, reason, outline, sources, missing evidence and credibility stay in typed
+storage and the read-only output. Explicit Agent generation or a chosen breakdown topic
+supplies the output card; preservation does not require rendering every field as an editor. Preserve typed provenance, never fabricate
 facts. Edits retain original topic/angle snapshots without filling history per keystroke;
 no-op edits do not write. Nonempty topics and completed edits never regress because of edits.
 Late button results require the whole original topic signature, not only a matching title.
@@ -1255,21 +1254,22 @@ a paid task. Unknown submission outcomes are not automatically replayed. Calenda
 production continues through its own consent flow rather than this local-Work card.
 
 
-## P2.1 editable topic and reference evidence
-The topic input exposes title, angle, audience, reason, outline, missing evidence, credibility
-and up to eight editable sources (title/content/optional HTTP(S) link). Optional blank fields
-do not block continuation. Invalid/credential-bearing source links stay out of persistence.
-Reason and missing evidence are visible in the output as well as the editor. Focus-scoped
-edits retain frozen prior topics in bounded history; editing or choosing another angle
+## Topic evidence preservation and sentence-only input
+The current user-confirmed UI supersedes the P2.1 expanded form: the input plate exposes
+only the title sentence. Do not add an advanced disclosure, source editor or reference
+picker here. Existing angle, audience, reason, outline, missing evidence, credibility,
+source and reference fields remain stored and passed to the Agent. Reason and missing
+evidence remain visible in the read-only output. Safe URL validation stays at data edges.
+Focus-scoped edits retain frozen prior topics in bounded history; editing or choosing another angle
 never overwrites the current script or automatically starts writing. The script step shows
 the existing rewrite hint until the user explicitly asks to rewrite.
 
-The topic step includes the current reference's original title/link, available cover and
-real engagement counts, one-line summary and compact structure timeline. Borrow modes are
-Topic only / Structure / Closer rhythm. Add selects one ready, validated current-profile
-breakdown; remove only clears the Work reference. Selection never changes the topic to the
-original video's title, starts breakdown or grants production consent. Failed/malformed/
-timed-out/402 reference reads expose explicit retry and retain local Work data. Owner/
+Reference selection remains at the existing source/topic handoff, not a second form in
+the sentence-only input. Stored original title/link/cover/counts, summary, structure and
+borrow mode are preserved. The topic output's explicit Inspect action reuses the current
+owned breakdown inspector; viewing does not change the selected topic or reference.
+Selection never substitutes the original video's title, starts breakdown or grants production
+consent. Failed/malformed/timed-out/402 inspector reads remain visible and retain local Work data. Owner/
 profile changes discard late results through existing scoped reads. No backend or Main I/O
 changes are part of this restoration.
 
@@ -1436,41 +1436,18 @@ or authorize writing, and explicit retry reuses the already-created deduplicated
 Existing ordinary Work opening, source inspection, completion and calendar focus remain inert.
 
 
-### Board type filter and independent edits (P2.12)
-The top shared SegmentedControl offers All / Avatar / Smart edit (全部 / 数字人 / 智能剪辑),
-defaulting to All. It changes only the local read-only projection, with native focus and
-Enter/Space activation; no model admission, job mutation, notice or media/Work creation.
-The earlier installed-screen decision excluding independent cuts is superseded only here.
-Search, archive and local-video intake controls are not restored.
+### Inspiration excludes independent editing tasks
+Latest user-confirmed simplification supersedes the P2.12 mixed-board wiring. Inspiration
+never reads or polls the independent `/api/jobs` collection, never renders SmartEditBoard
+cards or their loading/error/retry state, and has no All / Avatar / Smart edit filter.
+The separate Smart edit destination remains unchanged and owns its independent tasks.
 
-The minimal type partition follows existing record ownership, not inferred production
-media: every Factory Work (including an owned recording or a Work with an editJobId),
-source, saved candidate and calendar entry remains in the Avatar/creator lane. Independent
-engine cuts are the Smart edit lane. There is no persisted project-type discriminator;
-a recording does not convert a Work or duplicate its linked cut. All is the union in one
-Todo/Doing/Done board, Avatar excludes standalone cuts, and Smart edit excludes Factory
-records. Column counts and empty states use the selected union. Existing Factory origin
-selection, manual completion/drag, source actions and P2.11 intentional creation stay intact.
-
-The existing buildSmartEditBoard projection is authoritative: at most 500 entries; a proven
-account, a matching profile or default-only untagged job, valid identity/status and no
-link from ANY local Work. Archived, other-profile and other-account Work links still win.
-Unknown/foreign ownership never inherits the active account. Only done is Done; every
-other valid engine status, including failed/review/planned/draft, is inspectable in Doing.
-Archived Factory Works remain hidden; no duplicate linked-edit representation is shown.
-
-The existing cancellable GET reader uses a 15-second deadline, non-overlapping 4-second
-polls only while the authoritative owned independent projection contains queued/running
-jobs, and stops on terminal-only replies, read errors, scope change or unmount. Loading
-and an explicit Retry are visible in All/Smart edit without hiding otherwise available
-Factory data. HTTP402/503, timeout and malformed reads never resubmit a task or poll
-through an error. Filter clicks never fetch; only explicit Retry restarts a failed read.
-Late results and stale/unmounted card handlers cannot cross scope or navigate. Activating
-a cut reuses the exact existing Smart edit detail route, without writing a notice.
-
-Explicit text/link capture or repost reveals its current owned source through Smart edit
-filtering by selecting All, then focuses the authoritative source/linked Work once. It
-does not redispatch a duplicate link or repeatedly reset subsequent manual filtering.
+The board still uses the real Factory Work/source/saved-candidate/calendar projection:
+account/profile isolation, source dedup, archived exclusion, current stage/status, deliberate
+creation, manual completion and safe drag remain intact. A Factory Work with an editJobId
+stays one Work and retains its actual finished/failed edit status; no saved record is deleted.
+Text/link capture focuses the corresponding source or linked Work once without changing
+scope, replaying a task or creating a parallel card. Engine-only errors cannot block this.
 
 
 ### Collapsed discussion rail and unread observation (P2.13)

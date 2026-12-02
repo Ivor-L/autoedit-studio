@@ -8,7 +8,7 @@
 
 - [Iteration corrective execution](20261201-iteration-fix-execution.md): ordered P0–P4 red/green fixes, Work paid-action enforcement, structured topic/reference editing, recoverable script replacement, button-owned adoption, direct version preferences, resilient raw-calibrated style learning and three-runtime script-check parity and authoritative source-card observation/actions and tolerant source-evidence checks, transactional cross-profile topic recovery and source-detail handoffs/reference summaries and deliberate saved-topic auto-writing and owned board type filters and scoped unread discussion rails and readable completion titles and fieldwise metric evidence merging and conclusion-owned sample thresholds and independent repeat publications and frozen review attribution and scale-to-Todo handoffs and missing-view interaction baselines and explicit analytics retry identities and durable weekly reports and single-use OCR evidence, per-item commits, no production deployment and installed lifecycle acceptance.
 
-- [Creator UI correction plan](20261201-ui-correction-plan.md): standalone Profiles, uncluttered Works board and editor-first Work layout with installed-App acceptance.
+- [Creator UI correction plan](20261201-ui-correction-plan.md): standalone Profiles, creator-only Inspiration, sentence-only topic input and editor-first Work layout; restores simplified UI after ordered-fix requirement drift.
 
 - [December iteration verification](20261201-iteration-verification.md): M0–M3 traceability, repeatable offline gates and explicit live release limits.
 
