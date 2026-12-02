@@ -944,3 +944,17 @@ Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed 
   Further live acceptance needs the user's separate deployment/test-environment approval.
 - PRs stay Draft and unmerged. PostgreSQL-specific row-lock tests and one real edit receipt
   remain unavailable. Windows/Linux distribution and model/media quality are not proven.
+
+### Sidebar identity-only follow-up
+- User requested removing only the duplicated credits outside the avatar menu. Commit
+  fb7dbbb restores32pxsingle-line avatar/name; the existing menu balance, recharge,
+  profile editing and logout remain unchanged. Independent title badge is unchanged.
+- Old sidebar regression fails;10targeted account/sidebar tests pass, including actual
+  menu profile-save failure/retry/recharge/logout interactions. Affected typecheck and
+  renderer build pass. No repeated full suite, screenshot matrix or lifecycle loop.
+- Installed CDP check passes: no exterior balance, identity visible, existing menu keeps
+  balance/recharge/logout/profile, no overflow. Updated App signed/deep-strict verified;
+  same10519engineinventory and240desktopbuiltfiles verified before installation.
+- This ZIP supersedes the earlier internal.10 artifact above:534089316bytes; SHA256
+  fc6065d96a7cd50cfd1239b82d84cbdababa3a51f8310ad40f52fadf96674cb0.
+  Path remains apps/desktop/release/iteration-internal/NexCut-0.23.1-internal.10-arm64.zip.
