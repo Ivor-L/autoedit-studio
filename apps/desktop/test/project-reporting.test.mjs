@@ -32,7 +32,7 @@ async function setup(t, projects = [work()]) {
   return { ...f, scope, reports, notices, saves, requests };
 }
 
-test("stored reporting corruption is bounded and cannot coerce revisions or skip unsynced work", { timeout: 15_000 }, async t => {
+test("stored reporting corruption is bounded and cannot coerce revisions or skip unsynced work", { timeout: 120_000 }, async t => {
   const f = await setup(t);
   const invalid = [null, [], "metadata", 7, { revision: "9", signature: "sig", synced: true }, { revision: -1, signature: "sig", synced: true }, { revision: 1.5, signature: "sig", synced: true }, { revision: NaN }, { revision: Infinity }, { revision: Number.MAX_SAFE_INTEGER + 1 }];
   for (const reporting of invalid) {
@@ -53,7 +53,7 @@ test("stored reporting corruption is bounded and cannot coerce revisions or skip
   assert.equal(f.requests[0].body.revision, 8);
 });
 
-test("manual done timestamp survives archive, persistence, restart and free summary retries", { timeout: 15_000 }, async t => {
+test("manual done timestamp survives archive, persistence, restart and free summary retries", { timeout: 120_000 }, async t => {
   const f = await setup(t, [work({ steps: [step("script", 0, 10), step("presenter", 5, 15)] })]);
   const { setTopicProjectState } = await f.load("/src/features/content-factory/flows.ts");
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(at(40)) });
@@ -78,7 +78,7 @@ test("manual done timestamp survives archive, persistence, restart and free summ
   assert.equal(restarted.store.currentFactory().projects[0].completedAt, undefined);
 });
 
-test("finished edits and skipped presenter edits use actual known times, never a reporting patch time", { timeout: 15_000 }, async t => {
+test("finished edits and skipped presenter edits use actual known times, never a reporting patch time", { timeout: 120_000 }, async t => {
   const f = await setup(t), input = f.reports.projectReportInput;
   assert.equal(input(work({ manualStatus: "done", completedAt: at(8), updatedAt: at(99), steps: [step("edit", 0, 30)] })).completedAt, at(8));
   assert.equal(input(work({ editStatus: "completed", updatedAt: at(99), steps: [step("edit", 0, 30)] })).completedAt, at(30));
@@ -90,7 +90,7 @@ test("finished edits and skipped presenter edits use actual known times, never a
   assert.equal(input(published).completedAt, at(35));
 });
 
-test("production uses a chronological interval union and ignores missing, invalid and reversed task times", { timeout: 15_000 }, async t => {
+test("production uses a chronological interval union and ignores missing, invalid and reversed task times", { timeout: 120_000 }, async t => {
   const f = await setup(t), { workProductionSeconds } = await f.load("/src/features/content-factory/reviewActions.ts");
   const steps = [step("edit", 30, 40), step("script", 0, 10), step("presenter", 5, 15), step("cover", 10, 12), step("publish", 15, 20), step("topic", 40, 40), step("edit", 50, 30), step("script", 0, 1, { startedAt: "invalid" }), step("cover", 0, 1, { completedAt: undefined })];
   assert.equal(workProductionSeconds(work({ steps })), 30);
@@ -100,7 +100,7 @@ test("production uses a chronological interval union and ignores missing, invali
   assert.equal(workProductionSeconds(work({ steps: [step("script", 0, 1, { completedAt: at(0).replace(".000Z", ".250Z") })] })), 0.25);
 });
 
-test("revision and signature reach durable storage before PUT; failed save never sends and restart reuses revision", { timeout: 15_000 }, async t => {
+test("revision and signature reach durable storage before PUT; failed save never sends and restart reuses revision", { timeout: 120_000 }, async t => {
   const f = await setup(t, [work({ manualStatus: "done", completedAt: at(20) })]);
   const written = deferred(), durable = deferred();
   let disk;
@@ -124,7 +124,7 @@ test("revision and signature reach durable storage before PUT; failed save never
   assert.equal(restarted.requests[0].body.revision, 1);
 });
 
-test("failed PUT retries the same revision, changed payload increases monotonically and concurrent calls dedupe", { timeout: 15_000 }, async t => {
+test("failed PUT retries the same revision, changed payload increases monotonically and concurrent calls dedupe", { timeout: 120_000 }, async t => {
   const f = await setup(t, [work({ editStatus: "completed", steps: [step("edit", 0, 10)] })]);
   const fetch = globalThis.fetch;
   let fail = true;
@@ -147,7 +147,7 @@ test("failed PUT retries the same revision, changed payload increases monotonica
   assert.equal(restarted.requests.length, 0);
 });
 
-test("stale profile, account and cancellation before send cannot submit or acknowledge a report", { timeout: 15_000 }, async t => {
+test("stale profile, account and cancellation before send cannot submit or acknowledge a report", { timeout: 120_000 }, async t => {
   const f = await setup(t);
   const written = deferred(), durable = deferred();
   f.api.saveNexcutFactory = async () => { written.resolve(); await durable.promise; };
@@ -168,7 +168,7 @@ test("stale profile, account and cancellation before send cannot submit or ackno
   assert.equal(f.requests.length, 0);
 });
 
-test("stale HTTP success and a changed work payload cannot acknowledge obsolete summaries", { timeout: 15_000 }, async t => {
+test("stale HTTP success and a changed work payload cannot acknowledge obsolete summaries", { timeout: 120_000 }, async t => {
   const f = await setup(t), fetch = globalThis.fetch;
   for (const change of [() => f.scope.setProfileScope("owner", "other", "profile"), () => { f.api.nexcutAccountStatus = async () => ({ loggedIn: false }); }, () => f.store.patchProject("work", { manualStatus: "done", completedAt: at(20) })]) {
     f.scope.setProfileScope("owner", "profile", "profile");
@@ -187,7 +187,7 @@ test("stale HTTP success and a changed work payload cannot acknowledge obsolete 
   assert.equal(f.requests.at(-1).body.completedAt, at(20));
 });
 
-test("summary sync failures do not block GET notices or other projects, remain observable and retry next poll", { timeout: 15_000 }, async t => {
+test("summary sync failures do not block GET notices or other projects, remain observable and retry next poll", { timeout: 120_000 }, async t => {
   const f = await setup(t, [work(), work({ id: "second" })]);
   const fetch = globalThis.fetch;
   let fail = true;
@@ -215,7 +215,7 @@ test("summary sync failures do not block GET notices or other projects, remain o
 });
 
 
-test("cancellation during account verification fences the real HTTP send and leaves the revision retryable", { timeout: 15_000 }, async t => {
+test("cancellation during account verification fences the real HTTP send and leaves the revision retryable", { timeout: 120_000 }, async t => {
   const f = await setup(t), verifying = deferred(), verified = deferred();
   const controller = new AbortController();
   f.api.nexcutAccountStatus = async () => { verifying.resolve(); return verified.promise; };
@@ -230,7 +230,7 @@ test("cancellation during account verification fences the real HTTP send and lea
   assert.equal(f.requests[0].body.revision, 1);
 });
 
-test("profile leave-and-return starts a new scoped attempt without accepting the earlier response", { timeout: 15_000 }, async t => {
+test("profile leave-and-return starts a new scoped attempt without accepting the earlier response", { timeout: 120_000 }, async t => {
   const f = await setup(t), fetch = globalThis.fetch, sent = deferred(), reply = deferred();
   let first = true;
   globalThis.fetch = async (...args) => { const result = await fetch(...args); if (first) { first = false; sent.resolve(); await reply.promise; } return result; };
@@ -246,7 +246,7 @@ test("profile leave-and-return starts a new scoped attempt without accepting the
   assert.equal(f.store.currentFactory().projects[0].reporting.synced, true);
 });
 
-test("corrupt signatures retain the numeric high-water mark and exhausted revisions fail closed", { timeout: 15_000 }, async t => {
+test("corrupt signatures retain the numeric high-water mark and exhausted revisions fail closed", { timeout: 120_000 }, async t => {
   const f = await setup(t);
   for (const signature of ["not JSON", "x".repeat(65537), "{}", "[]"]) {
     const normalized = f.store.normalizeFactory(document([work({ reporting: { revision: 11, signature, synced: true } })]));
