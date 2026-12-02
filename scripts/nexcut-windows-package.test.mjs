@@ -157,3 +157,10 @@ test('NSIS target uses canonical Windows separators and waits for installed exec
   assert.match(source, /System\.IO\.Path\]::GetFullPath/);
   assert.match(source, /NSIS target executable did not appear/);
 });
+
+test('internal artifacts survive installer failures and installer process has a bounded wait', () => {
+  const source = readFileSync(join(root, 'scripts/run-nexcut-windows-internal.ps1'), 'utf8');
+  assert.match(source, /WaitForExit\(240000\)/);
+  assert.match(source, /if \(Test-Path "\$base\/delivery"\)/);
+  assert.doesNotMatch(source, /Start-Process .*Uninstall/);
+});

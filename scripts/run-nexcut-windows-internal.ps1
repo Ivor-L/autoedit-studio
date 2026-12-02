@@ -46,9 +46,23 @@ try {
   $setups = @(Get-ChildItem $release -File -Filter 'NexCut-Setup-*.exe')
   $zips = @(Get-ChildItem $release -File -Filter 'NexCut-*.zip')
   if ($setups.Count -ne 1 -or $zips.Count -ne 1) { throw 'Expected exactly one setup and ZIP.' }
+  New-Item -ItemType Directory -Path "$base/delivery" | Out-Null
+  foreach ($file in @($setups[0], $zips[0])) {
+    Copy-Item -LiteralPath $file.FullName -Destination "$base/delivery"
+    $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $($file.Name)" | Add-Content "$base/delivery/SHA256SUMS.txt"
+  }
+  $zipApp = "$base/ZIP NexCut"
+  Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $zipApp
+  Run-Native 'zip' { node scripts/verify-nexcut-windows-package.mjs $zipApp }
+  $status.zipQualified = $true
   $install = [System.IO.Path]::GetFullPath((Join-Path $base 'InstalledNexCut'))
   $status.phase = 'install'
-  $process = Start-Process -FilePath $setups[0].FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
+  $process = Start-Process -FilePath $setups[0].FullName -ArgumentList "/S /currentuser /D=$install" -PassThru
+  if (-not $process.WaitForExit(240000)) {
+    & taskkill /PID $process.Id /T /F *> "$logs/installer-timeout.log"
+    throw 'NSIS silent install timed out; generated installers retained privately.'
+  }
   if ($process.ExitCode -ne 0) { throw 'NSIS silent install failed.' }
   $installDeadline = (Get-Date).AddSeconds(90)
   while (-not (Test-Path (Join-Path $install 'NexCut.exe'))) {
@@ -56,25 +70,14 @@ try {
     Start-Sleep -Milliseconds 200
   }
   Run-Native 'installed' { node scripts/verify-nexcut-windows-package.mjs $install }
-  $zipApp = "$base/ZIP NexCut"
-  Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $zipApp
-  Run-Native 'zip' { node scripts/verify-nexcut-windows-package.mjs $zipApp }
   $status.qualified = $true
   $status.phase = 'complete'
-  New-Item -ItemType Directory -Path "$base/delivery" | Out-Null
-  foreach ($file in @($setups[0], $zips[0])) {
-    Copy-Item -LiteralPath $file.FullName -Destination "$base/delivery"
-    $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $($file.Name)" | Add-Content "$base/delivery/SHA256SUMS.txt"
-  }
 } catch {
   $_ | Out-String | Set-Content (Join-Path $logs 'failure-private.log')
 } finally {
   $status | ConvertTo-Json | Set-Content "$logs/status.json"
-  $uninstaller = Get-ChildItem (Join-Path $base 'InstalledNexCut') -Filter '*Uninstall*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($uninstaller) { Start-Process $uninstaller.FullName -ArgumentList '/S' -Wait -ErrorAction Continue | Out-Null }
   $paths = @($logs)
-  if ($status.qualified) { $paths += "$base/delivery" }
+  if (Test-Path "$base/delivery") { $paths += "$base/delivery" }
   Compress-Archive -LiteralPath $paths -DestinationPath "$base/result.zip" -CompressionLevel Fastest
   $env:NEXCUT_WINDOWS_TRANSFER = $transferJson
   & node scripts/nexcut-private-build-transfer.mjs send "$base/result.zip" "$base/result.enc" *> "$base/transfer-private.log"
