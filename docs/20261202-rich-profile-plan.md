@@ -95,3 +95,24 @@ citations/source types against frozen input rather than banning supplied identit
 - Final parent backend transport+allowance/advice87pass after explicit inferred operational
   suggestion correction (portrait-final-green.log); prior134scope retained without summing.
   Narrative completeness/model quality cannot be proven by mocked responses alone.
+
+
+## Installed delivery and authorized production follow-up
+- Installed App/internal.10 and ZIP contain source6fc428a including the automatic board,
+  simple topic input, avatar-menu-only credits and rich portrait UI. Asarheader
+  ee37eb4f2db443f90b7ca0af9f642a63133aa9f1dd78257ae3be52debbbd2838.
+- FinalZIP `apps/desktop/release/iteration-internal/NexCut-0.23.1-internal.10-arm64.zip`:534087812bytes,
+  SHA256 `1e07a277cb6b3f7a073c9dd40186421e25fbb9f724b4470f54e10a6b203749cd`.
+  Package inventory/deep-strictsignature/ZIPintegrity passed; previous hashes are historical.
+- Explicit deployment authorization followed earlier offline verification: API overlay
+  `sha256:7cd3f21d23f98fdccc5be643df876b381e44d5f85ae4c6cfaa9a08b7b0b96b00` live
+  2026-12-02T07:38:08Z, healthy0restarts/4workers; exact candidate116pass+adjacent5pass.
+  Both generation routes and six-dimensionOpenAPI verified;550existing profiles readable,
+  37othercontainers unchanged, schema20261201iterprod/pricesunchanged/noDDL.
+- Existing installed signed-in desktop GET/profiles200 after deployment. No account/token
+  exported, no paid task submitted and no existing profile regenerated. Existing detail
+  remains legacy until the user explicitly generates; richDimensions0 before generation
+  is expected and not a live model acceptance claim. Model/collection quality remains untested.
+- Server-private verified backup and rollback retained. Full backend release record:
+  NexSkill `docs/20261202-rich-profile-production.md` and validation evidence directory.
+  Earlier no-production notes in this document are historical, not the current deployment state.

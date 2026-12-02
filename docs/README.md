@@ -1,6 +1,6 @@
 # PI-Desktop Docs
 
-- [Rich creator profile correction](20261202-rich-profile-plan.md): local Easel source findings, four-step input to six-dimension detailed generation, evidence labels, lossless editing and stage context; explicit backend rollout boundary.
+- [Rich creator profile correction](20261202-rich-profile-plan.md): local Easel source findings, four-step input to six-dimension detailed generation, evidence labels, lossless editing, stage context, installed delivery and authorized API-only production rollout evidence.
 
 - [Weekly report correction plan](20261202-weekly-report-fix-plan.md): P3.8 durable notices, scoped strongest-content evidence and explicitly confirmed weekly memory.
 
