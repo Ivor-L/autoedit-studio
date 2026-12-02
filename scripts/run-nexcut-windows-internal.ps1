@@ -46,10 +46,15 @@ try {
   $setups = @(Get-ChildItem $release -File -Filter 'NexCut-Setup-*.exe')
   $zips = @(Get-ChildItem $release -File -Filter 'NexCut-*.zip')
   if ($setups.Count -ne 1 -or $zips.Count -ne 1) { throw 'Expected exactly one setup and ZIP.' }
-  $install = "$base/Installed NexCut"
+  $install = [System.IO.Path]::GetFullPath((Join-Path $base 'InstalledNexCut'))
   $status.phase = 'install'
-  $process = Start-Process -FilePath $setups[0].FullName -ArgumentList @('/S', '/currentuser', "/D=$install") -Wait -PassThru
+  $process = Start-Process -FilePath $setups[0].FullName -ArgumentList "/S /currentuser /D=$install" -Wait -PassThru
   if ($process.ExitCode -ne 0) { throw 'NSIS silent install failed.' }
+  $installDeadline = (Get-Date).AddSeconds(90)
+  while (-not (Test-Path (Join-Path $install 'NexCut.exe'))) {
+    if ((Get-Date) -gt $installDeadline) { throw 'NSIS target executable did not appear after successful installer exit.' }
+    Start-Sleep -Milliseconds 200
+  }
   Run-Native 'installed' { node scripts/verify-nexcut-windows-package.mjs $install }
   $zipApp = "$base/ZIP NexCut"
   Expand-Archive -LiteralPath $zips[0].FullName -DestinationPath $zipApp
@@ -66,7 +71,7 @@ try {
   $_ | Out-String | Set-Content (Join-Path $logs 'failure-private.log')
 } finally {
   $status | ConvertTo-Json | Set-Content "$logs/status.json"
-  $uninstaller = Get-ChildItem "$base/Installed NexCut" -Filter '*Uninstall*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+  $uninstaller = Get-ChildItem (Join-Path $base 'InstalledNexCut') -Filter '*Uninstall*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($uninstaller) { Start-Process $uninstaller.FullName -ArgumentList '/S' -Wait -ErrorAction Continue | Out-Null }
   $paths = @($logs)
   if ($status.qualified) { $paths += "$base/delivery" }

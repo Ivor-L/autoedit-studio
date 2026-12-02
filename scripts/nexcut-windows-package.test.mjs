@@ -151,3 +151,9 @@ test('internal Windows delivery builds setup and ZIP in one pass without optiona
   assert.doesNotMatch(source, /run dist:win|Run-Native 'portable'/);
   assert.match(source, /Run-Native 'installed'/); assert.match(source, /Run-Native 'zip'/);
 });
+
+test('NSIS target uses canonical Windows separators and waits for installed executable', () => {
+  const source = readFileSync(join(root, 'scripts/run-nexcut-windows-internal.ps1'), 'utf8');
+  assert.match(source, /System\.IO\.Path\]::GetFullPath/);
+  assert.match(source, /NSIS target executable did not appear/);
+});
