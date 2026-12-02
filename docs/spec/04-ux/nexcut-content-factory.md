@@ -1638,3 +1638,11 @@ retain identity. Memory retry does not rerun interpretation. Scope/week/disposal
 account-preflight cancellation prevent late display or paid dispatch after leaving.
 New notice migration is additive, has no user backfill, preserves earlier ancestry and
 refuses populated-table downgrade rather than deleting durable notices.
+
+
+### Single-use screenshot evidence (P3.9)
+One completed OCR task may authorize one metric snapshot. Exact snapshot replay stays
+idempotent; another operation, publication or window cannot reuse its evidence, including
+a manual label carrying the same receipt. The persistent claim survives deletion and
+restart. Confirmation/ownership and atomic rollback remain required; malformed legacy
+claims fail closed while existing historical duplicates are preserved without new copies.

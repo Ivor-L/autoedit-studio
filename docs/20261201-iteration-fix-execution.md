@@ -825,3 +825,27 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   Strongesthighestfiniteowncohortnormalizedscore+stableIDties, explicitbasis, no rawcross-
   platformviews comparison; latestvalidownedfrozenweeklyreview onlyatHTTPedge, nopromptchain.
   Originalfrozenreview/paidP3.2memoryguard and earlierdata/price/schemaunchangedoutsideaddition.
+
+
+## Remaining-item validation cadence (user update)
+For P3.9 and P4.1–P4.7, run only targeted regressions and valid old-behavior failures
+per item. Aggregate lint/types/build/docs and responsive screenshot verification once
+after all numbered fixes. Keep per-item commits. P4.1 documents future migration practice
+only; do not alter deployed migrations. Final installed full-path and20normalstart/quit
+acceptance remains mandatory. No production deployment.
+
+## P3.9 one-use OCR snapshot evidence
+- Bind completed owned OCR receipt input_json.metricSnapshotClaim to snapshot/record/
+  window/operation in the same account-locked transaction. Exact operation replay returns
+  the same snapshot; new operation/record/window or manual-label reuse rejects409.
+  Deletion retains the receipt tombstone. Legacy history uses exact owned OCR IDs,
+  never substring matching; duplicate old rows remain intact without electing a new owner.
+- Insert/commit failure rolls back both claim and snapshot, explicit retry succeeds.
+  Invalid metadata/claims/owner/profile/status fail closed; completed OCR replay retains
+  original billing identity and result. No schema/model/migration/pricing changes.
+- Targeted57pass (p39-green-valid-final.log), old exact3b79951 analytics overlay39behavior
+  failures/18passes (p39-old-overlay-valid-final.log); focused402pass. Provider402/timeout/
+  badJSON refund/retry, database failure, restart/deletion and real concurrency covered.
+  Desktop existing OCR confirmation/client consumer4pass, no runtime change required.
+- Prior full rerun1562pass5PGskips was completed before the cadence change; no additional
+  full run is required for this item. AST/diff and unchanged20261202weeklynotice head pass.
