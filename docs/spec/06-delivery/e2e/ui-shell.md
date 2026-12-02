@@ -4412,6 +4412,14 @@ account/page changes. Successful owned linking remains covered.
   adapter/factory/status/nav/native/Work route), creator-native-notification.test.mjs.
   Parent EditPage route/card consumers and macOS OS-preference/EN/zh 1280/390 CDP
   qualification remain required before M2 acceptance. No production or paid task.
+- Restore an unread failed breakdown, navigate to Content factory repeatedly and
+  reload: no unread dot or result popup; stored failure/read state is unchanged.
+  Poll the same failed result repeatedly and after store restore: one durable
+  failure record, no native delivery. A successful breakdown (including a later
+  success for the same job) and presenter failure still request attention; their
+  result list excludes failed breakdowns and foreign-account outcomes.
+  Coverage: `breakdown-notices.test.mjs`, `breakdown-notices-user-path.test.mjs`
+  (actual navigation and polling at desktop/390px, reload and console/CDP evidence).
 - Contract and bounds: `docs/20261127-creator-job-observation.md`.
 
 ### E2E-NEXCUT-DISCOVERY-SIBLING-IDENTITY

@@ -1,5 +1,6 @@
 import type { CreatorNotice } from "../creator/jobNotices";
 import { persistCreatorNotice } from "../creator/jobNotices";
+import { creatorNoticeRequestsAttention } from "../creator/jobNoticeModel";
 import { currentFactory } from "./store";
 import { cloudRead } from "./cloud";
 import { belongsToProfile, profileScope, scopeIsCurrent } from "./profileScope";
@@ -58,7 +59,7 @@ export async function pollIterationNotices(accountId: string, deps: IterationNot
   }
   for (const notice of notices) {
     if (!current()) return;
-    if (await deps.save(notice, current) && current()) await deps.notify(notice);
+    if (await deps.save(notice, current) && current() && creatorNoticeRequestsAttention(notice)) await deps.notify(notice);
   }
 }
 

@@ -12,6 +12,7 @@ import { useCreatorNoticeText } from "./noticeText";
 import { creatorObservationAccount } from "./jobStatus";
 import { useSyncExternalStore } from "react";
 import { subscribeCreatorJobs } from "./jobStatus";
+import { creatorNoticeRequestsAttention } from "./jobNoticeModel";
 import "./job-notices.css";
 import { WeeklyReviewPanel } from "../content-factory/WeeklyReviewPanel";
 import { BreakdownInspector } from "../content-factory/BreakdownInspector";
@@ -23,8 +24,8 @@ import { ProfileEditor } from "../content-factory/ProfileEditor";
 export function useCreatorUnread() {
   const accountId = useSyncExternalStore(subscribeCreatorJobs, creatorObservationAccount, creatorObservationAccount);
   const { state } = useFactory();
-  // Historical edit notices remain stored, but no longer request attention.
-  const notices = (state.creatorNotices ?? []).filter(item => item.accountId === accountId && !item.readAt && item.kind !== "edit");
+  // Silent outcomes remain stored without reopening result dialogs or lighting navigation.
+  const notices = (state.creatorNotices ?? []).filter(item => item.accountId === accountId && !item.readAt && creatorNoticeRequestsAttention(item));
   return { accountId, notices, edit: false, factory: notices.length > 0 };
 }
 

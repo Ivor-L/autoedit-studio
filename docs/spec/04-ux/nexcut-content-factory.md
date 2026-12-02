@@ -1088,7 +1088,12 @@ Weekly notices use backend previous-UTC-week identities; local completions are b
 to that week. Paid weekly interpretation requires a click and at most one experiment.
 Breakdown/metrics/weekly outcomes reuse durable unread/native notice infrastructure,
 strict typed IDs and exact targets. Deleted/changed profile targets cannot route into
-another profile. Existing edit outcomes remain silent.
+another profile. Failed breakdown/parsing outcomes remain in durable history and source
+status, but never request an unread navigation dot, result-list popup or native notification.
+This attention policy also applies to existing unread failure records after reload/restart;
+it does not delete history, mark it read, retry parsing or change task state. Successful
+breakdowns and other outcome kinds retain their existing attention behavior. Existing edit
+outcomes remain silent.
 
 ### Release qualification
 
