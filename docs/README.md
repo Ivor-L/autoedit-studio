@@ -1,5 +1,7 @@
 # PI-Desktop Docs
 
+- [Rich creator profile correction](20261202-rich-profile-plan.md): local Easel source findings, four-step input to six-dimension detailed generation, evidence labels, lossless editing and stage context; explicit backend rollout boundary.
+
 - [Weekly report correction plan](20261202-weekly-report-fix-plan.md): P3.8 durable notices, scoped strongest-content evidence and explicitly confirmed weekly memory.
 
 - [Repeat publication correction plan](20261202-publication-repeats-plan.md): P3.3 preserved publication evidence, retry identity, safe Bilibili links and follow-on migration gates.

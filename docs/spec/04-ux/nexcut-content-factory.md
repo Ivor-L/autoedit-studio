@@ -1134,12 +1134,11 @@ button, profile-wide giant editing form and full-width input footer.
 - Inspiration contains Factory Works, saved sources/candidates and calendar entries only.
   Independent Smart edit tasks and All / Avatar / Smart edit filters stay out of this page.
   Cards retain a native keyboard/pointer detail action and no duplicate start/archive
-  controls. P1.5 supersedes the earlier completion restriction: an actual done/completed edit
-  or explicit manual done flag places a Work in Done, without cover/publication requirements.
-  Hover/focus exposes Mark complete or Move back for manual overrides; touch exposes the
-  same actions. Moving back clears only the manual flag, never an actual finished edit.
-  Owned project cards can be dragged to Done; only an in-memory current-scope drag is
-  accepted. Forged external payloads, stale scopes and unready source cards cannot mutate.
+  controls. Completion is derived only from actual Work state: real done/completed editing
+  or the existing full-stage completion criteria. Legacy manualStatus stays stored but does
+  not decide the column or hide running/failed work. There are no Mark complete / Move back
+  buttons, draggable cards or drag-to-complete handlers. Primary pointer/keyboard open and
+  explicit source cancel/retry/top-up actions remain.
   Fetching/transcribing/analyzing/failed source cards remain Todo, not active Works.
 - Work discussion starts open; only existing shell top-right panel toggle changes visibility.
   No extra AI discussion/open/close button. Content title/back/delete stay in a compact left
@@ -1444,7 +1443,8 @@ The separate Smart edit destination remains unchanged and owns its independent t
 
 The board still uses the real Factory Work/source/saved-candidate/calendar projection:
 account/profile isolation, source dedup, archived exclusion, current stage/status, deliberate
-creation, manual completion and safe drag remain intact. A Factory Work with an editJobId
+creation and automatic stage-derived columns remain intact. Manual completion buttons
+and drag mutation are absent; legacy flags stay stored without controlling display. A Factory Work with an editJobId
 stays one Work and retains its actual finished/failed edit status; no saved record is deleted.
 Text/link capture focuses the corresponding source or linked Work once without changing
 scope, replaying a task or creating a parallel card. Engine-only errors cannot block this.
@@ -1623,3 +1623,37 @@ idempotent; another operation, publication or window cannot reuse its evidence, 
 a manual label carrying the same receipt. The persistent claim survives deletion and
 restart. Confirmation/ownership and atomic rollback remain required; malformed legacy
 claims fail closed while existing historical duplicates are preserved without new copies.
+
+
+## Detailed six-dimension portrait based on creator inputs
+The four-step wizard remains the input, not the final profile. Besides existing direction,
+advantages/reason, platforms, goals, formats, tone and boundaries, it collects optional
+creativePreferences (liked content/reference creators) in the final step. No extra required
+field, operational-control dump or automatic generation on ordinary edit/open.
+
+Server generation uses the complete frozen user input plus available verified own-homepage
+corpus to produce version1 portrait: identity, style, audience, platforms, preferences,
+memory. Each dimension contains bounded named blocks/paragraphs with explicit source and
+evidenceRefs. These are substantive positioning/style/audience/platform/constraint analyses,
+examples and specific information gaps, not a decorative rendering of short summary fields.
+Self-report is distinguished from source evidence, inference, missing information and
+confirmed review. User-supplied credentials are self-report, not independent verification;
+missing homepage/metrics/feedback cannot be fabricated. Initial experience suggestions do
+not become confirmed ProfileMemory; actual review/explicit memory boundaries stay separate.
+
+Profile detail displays complete readable prose in six sections with provenance labels,
+not an expanded onboarding form. Original inputs/configuration and old compact fields stay
+available in a secondary disclosure; profiles without portrait retain the original fallback.
+Explicit paragraph edit/save goes through existing owner/revision PATCH, becomes user text
+and keeps every unrelated dimension. Errors preserve the edited draft. Malformed portrait
+shows an error while retaining original fields; HTML is escaped, never rendered/executed.
+
+Rich portrait/preferences survive generic form edits and legacy-client omission. The
+existing server direct-debit root, stage receipts, unknown acceptance and explicit retry
+mechanisms are reused; no new billing key, hardcoded price, schema migration or file store.
+Regeneration never overwrites concurrent user input or intentionally changed/deleted portrait.
+Selected stage contexts include only relevant dimensions and explicit untrusted/tentative
+markers; Work prompts must not convert inferred/missing narrative into verified facts,
+permissions, account performance or first-person experience. No account memory crossover.
+Production generation/model quality is unverified until separately authorized backend rollout
+and live acceptance. Local sample UI tests are not a live model result.

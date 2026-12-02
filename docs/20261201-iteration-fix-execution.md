@@ -997,3 +997,21 @@ Candidate internal.10 rebuilds Host/Agent/engine from current source. Installed 
   Updated ZIP534086173bytes SHA256
   448e806cbb891b87ffd87ef53ba53ad6a0ecb4a5f97fda986ab9abd4ea6b1fa1
   supersedes earlier internal.10 ZIP hashes; same release/iteration-internal path.
+
+### Rich portrait and automatic status correction
+- User rejected manual completion controls and requested Easel-style rich output based on
+  four-step creator inputs. Automatic board8ce8bc5 removes buttons/drag and ignores legacy
+  manual completion in projection without deleting stored data;25targetedpass.
+- Local Easel builder/templates/backend/frontend/profile consumption traced read-only.
+  Selected additive server-owned typed six-dimension portrait rather than short-field
+  restyling or copying local Markdown/Agent write architecture. Optional liked-content/
+  reference preferences fill the missing creator input; old profile fields remain.
+- Desktop6819529 full prose/provenance view,lossless paragraph edits/failure/retry/reopen,
+  four-step preferences and relevant-stage Work context. Parent red2,newportrait3/public1/
+  neighbor15/legacy9pass,affectedtypes/renderbuild/CDPscreenshots pass. These overlap.
+- Backend schema/output/persistence/context and plan-only12000tokenbudget targeted134pass,
+  old7ebaceb7behaviorfail1pass. No DDL or new billing key; direct debit/unknown/no-replay/
+  refunds/explicitretry retained. No automatic existing-profile regeneration or live paid
+  provider verification. See20261202-rich-profile-plan.md for contract and source findings.
+- Deployment remains a separate user decision. Installing the UI cannot enable rich server
+  output on an old production backend; do not claim real generated quality from fixtures.
