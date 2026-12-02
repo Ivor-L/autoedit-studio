@@ -1,5 +1,6 @@
 import type { CreatorNoticeTarget } from "@pi-desktop/shared";
 import type { CreatorJobKind } from "./jobStatus";
+import { creatorTargetVisible } from "../autoedit/moduleVisibility";
 
 export type CreatorNotice = {
   id: string; accountId: string; profileId?: string; weekStart?: string; kind: CreatorJobKind | "breakdown" | "metrics" | "weekly" | "enhancement"; status: "done" | "failed"; title: string;
@@ -7,7 +8,7 @@ export type CreatorNotice = {
 };
 /** History remains durable even when an outcome should not request attention. */
 export function creatorNoticeRequestsAttention(notice: CreatorNotice): boolean {
-  return notice.kind !== "edit" && !(notice.kind === "breakdown" && notice.status === "failed");
+  return creatorTargetVisible(notice.target) && notice.kind !== "edit" && !(notice.kind === "breakdown" && notice.status === "failed");
 }
 export function normalizeCreatorNotices(value: unknown): CreatorNotice[] {
   if (!Array.isArray(value)) return [];

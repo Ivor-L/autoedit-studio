@@ -146,6 +146,9 @@ export default defineConfig({
     },
   },
   renderer: {
+    define: {
+      "__NEXCUT_HIDE_CREATOR_MODULES__": JSON.stringify(process.env.VITE_NEXCUT_HIDE_CREATOR_MODULES !== "0"),
+    },
     root: ".",
     build: {
       // electron-vite's renderer preset hard-defaults minify to false, unlike

@@ -9,6 +9,7 @@ import { HUB_PAGES, hubOf, lastHubPage, rememberHubPage, type HubId } from "./hu
 import { NexCutWordmark } from "./NexCutWordmark";
 import { useAutoeditText } from "./text";
 import { useProfiles } from "../content-factory/profileStore";
+import { CREATOR_MODULES_HIDDEN } from "./moduleVisibility";
 import "./autoedit.css";
 
 /** Pages owned by the NexCut workspace: the two hubs' tabs and smart edit. */
@@ -42,14 +43,15 @@ export function AutoeditBrand() {
 }
 
 export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (page: AutoeditPage) => void }) {
-  useProfiles(); // Load the owned active scope even when no creator page is open.
+  // Hidden modules do not bootstrap profile reads from ordinary navigation.
   const tx = useAutoeditText();
   const outcomes = useCreatorUnread(), noticesTx = useCreatorNoticeText();
   const [noticeGroup, setNoticeGroup] = useState<"factory" | null>(null);
   const currentHub = hubOf(page);
   return (
     <div className="autoedit-nav" role="group" aria-label={tx.navLabel}>
-      {ENTRIES.map(({ id, label, icon: Icon }) => {
+      {!CREATOR_MODULES_HIDDEN ? <ProfileBootstrap /> : null}
+      {ENTRIES.filter(entry => !CREATOR_MODULES_HIDDEN || entry.id !== "factory" && entry.id !== "profiles").map(({ id, label, icon: Icon }) => {
         const active = id === "edit" ? page === "edit" : currentHub === id;
         const target: AutoeditPage = id === "edit" ? "edit" : lastHubPage(id);
         return (
@@ -72,7 +74,9 @@ export function AutoeditNav({ page, onNavigate }: { page: string; onNavigate: (p
           </button>
         );
       })}
-      {noticeGroup && outcomes.accountId ? <CreatorNoticeList group={noticeGroup} onClose={() => setNoticeGroup(null)} /> : null}
+      {!CREATOR_MODULES_HIDDEN && noticeGroup && outcomes.accountId ? <CreatorNoticeList group={noticeGroup} onClose={() => setNoticeGroup(null)} /> : null}
     </div>
   );
 }
+
+function ProfileBootstrap() { useProfiles(); return null; }

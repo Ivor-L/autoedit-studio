@@ -1771,3 +1771,12 @@ bundled skill `nexcut.creator/nexcut-topics`, which uses the dbskill topic ladde
 - Writing: when the Work topic already has an angle, `nexcut-write-script` keeps it and only
   finds credibility; cloud script versions keep the chosen topic and angle.
 - Cost: no topic credits. Local agent model usage is billed as normal agent usage.
+
+### December 2 release visibility
+
+Real Vite builds default VITE_NEXCUT_HIDE_CREATOR_MODULES=1. Content factory
+(inspiration/projects) and Profiles are temporarily hidden, not deleted. Navigation,
+restored/history/native targets and Work-saving actions cannot reopen these pages;
+hidden routes resolve to Edit. Profile generation and automatic local-topic observers
+are not mounted. Data and Claude local-topic implementation remain for restoration.
+Smart edit, assets and conversations stay available; authorization is unchanged.

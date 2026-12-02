@@ -17,6 +17,7 @@ export type CreatorObserverDependencies = {
   now: () => number;
   notify: (notice: CreatorNotice) => Promise<void>;
   onError: (kind: string, error: unknown) => void;
+  discoverFactory?: boolean;
 };
 /** Exact GETs only. Never calls Agent, production, retry, consent or mutation endpoints. */
 export const readCreatorStatus: CreatorObserverDependencies["read"] = async (kind, id, signal) => {
@@ -53,7 +54,7 @@ export function createCreatorJobObserver(accountId: string, deps: CreatorObserve
   let stopped = false, paused = false, version = 0;
   const interval = (kind: CreatorJobKind) => kind === "presenter" || kind === "edit" ? CREATOR_OBSERVER_LIMITS.fastMs : CREATOR_OBSERVER_LIMITS.slowMs;
   const add = (job: KnownCreatorJob) => {
-    if (!safeId(job.id)) return;
+    if (!safeId(job.id) || deps.discoverFactory === false && (job.kind === "calendar" || job.kind === "automation")) return;
     const key = `${job.kind}:${job.id}`;
     const existing = entries.get(key);
     if (existing) {
@@ -137,9 +138,9 @@ export function createCreatorJobObserver(accountId: string, deps: CreatorObserve
     return `from=${start.toISOString().slice(0, 10)}&to=${end.toISOString().slice(0, 10)}`;
   };
   const tasks = (): Task[] => [
-    ...([ ["calendarList", "calendar"], ["runs", "automation"] ] as const).map(([key, kind]) => ({ key, due: discoveryDue.get(key) ?? 0,
+    ...(deps.discoverFactory === false ? [] : [ ["calendarList", "calendar"], ["runs", "automation"] ] as const).map(([key, kind]) => ({ key, due: discoveryDue.get(key) ?? 0,
       run: async (signal: AbortSignal, current: () => boolean) => { await discover(kind, await deps.read(key, key === "calendarList" ? dateRange() : "", signal), current); } })),
-    { key: "notices", due: discoveryDue.get("notices") ?? 0, run: async (signal, current) => {
+    ...deps.discoverFactory === false ? [] : [{ key: "notices", due: discoveryDue.get("notices") ?? 0, run: async (signal: AbortSignal, current: () => boolean) => {
       const raw = await deps.read("notices", "", signal);
       if (!current()) return;
       // Server read state only suppresses notices; it never acknowledges anything automatically.
@@ -153,7 +154,7 @@ export function createCreatorJobObserver(accountId: string, deps: CreatorObserve
         // Runs are authoritative for success/failure; notices alone never invent a terminal state.
         add({ kind: "automation", id: item.runId, title: "", target: { kind: "automation", runId: item.runId } });
       }
-    } },
+    } }],
     ...[...entries].filter(([, entry]) => !entry.terminal).map(([key, entry]) => ({ key, due: entry.due, run: async (signal: AbortSignal, current: () => boolean) => {
       const value = await deps.read(entry.job.kind, entry.job.id, signal);
       if (!current() || signal.aborted) return;

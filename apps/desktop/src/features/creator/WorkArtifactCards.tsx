@@ -11,6 +11,7 @@ import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
 import { openProject } from "../content-factory/flows";
 import { factoryAcknowledged, useFactory } from "../content-factory/store";
 import { CREATOR_SHELL } from "./shell";
+import { CREATOR_MODULES_HIDDEN } from "../autoedit/moduleVisibility";
 import { CreatorError } from "./CreatorError";
 import { artifactWork, artifactSourceKey, messageWorkArtifacts, saveWorkArtifact, type ArtifactScope, type WorkArtifact } from "./workArtifacts";
 
@@ -75,14 +76,14 @@ export function WorkArtifactCard({ artifact, scope }: { artifact: WorkArtifact; 
       {video && status && jobState(status) === "done" ? <video className="work-artifact-video" src={video} controls playsInline preload="metadata" /> : null}
     </>}
     <footer className="work-artifact-footer">
-    {!saved ? <Select className="work-artifact-target" aria-label={tx.target} value={target} disabled={pending} onChange={event => setTarget(event.currentTarget.value)}>
+    {!CREATOR_MODULES_HIDDEN && !saved ? <Select className="work-artifact-target" aria-label={tx.target} value={target} disabled={pending} onChange={event => setTarget(event.currentTarget.value)}>
       <option value="">{tx.new}</option>
       {state.projects.filter(project => (!project.artifactAccountId || project.artifactAccountId === scope.accountId) && (!project.calendarAccountId || project.calendarAccountId === scope.accountId)).map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
     </Select> : null}
     <div className="work-artifact-actions">
-      <Button size="sm" variant={saved ? "ghost" : "primary"} disabled={pending} data-action="save-work" onClick={() => void save(!!saved)}>{pending ? tx.saving : saved ? tx.saved : target ? tx.add : tx.save}</Button>
+      {!CREATOR_MODULES_HIDDEN ? <Button size="sm" variant={saved ? "ghost" : "primary"} disabled={pending} data-action="save-work" onClick={() => void save(!!saved)}>{pending ? tx.saving : saved ? tx.saved : target ? tx.add : tx.save}</Button> : null}
       {artifact.kind === "script" ? <Button size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(artifact.body).then(() => setCopied(true), setError)}>{copied ? tx.copied : tx.copy}</Button>
-        : <Button size="sm" disabled={pending} data-action="continue-work-edit" onClick={() => void save(true)}>{tx.continue}</Button>}
+        : !CREATOR_MODULES_HIDDEN ? <Button size="sm" disabled={pending} data-action="continue-work-edit" onClick={() => void save(true)}>{tx.continue}</Button> : null}
     </div>
     </footer>
     <CreatorError error={error} />

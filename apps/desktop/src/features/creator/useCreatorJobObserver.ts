@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { CREATOR_MODULES_HIDDEN, creatorTargetVisible } from "../autoedit/moduleVisibility";
 import i18n from "i18next";
 import { api } from "../../lib/api";
 import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
@@ -45,9 +46,9 @@ export function useCreatorJobObserver(ready: boolean, accountId: string | null) 
         verified = true; nativeScopeId = scopeId; scopeCreatorJobs(accountId);
         // Preserve active observations on same-account balance refresh; stale requests remain fenced.
         observer ??= createCreatorJobObserver(accountId, {
-          read: readCreatorStatus, now: Date.now,
+          read: readCreatorStatus, now: Date.now, discoverFactory: !CREATOR_MODULES_HIDDEN,
           notify: async notice => {
-            if (current() && nativeScopeId) await api.showCreatorNotification({ ...noticeNativeCopy(notice, i18n.language), id: notice.id, accountId, scopeId: nativeScopeId, target: notice.target });
+            if (current() && nativeScopeId && creatorTargetVisible(notice.target)) await api.showCreatorNotification({ ...noticeNativeCopy(notice, i18n.language), id: notice.id, accountId, scopeId: nativeScopeId, target: notice.target });
           },
           onError: (kind, error) => console.warn(`[creator] status read failed (${kind})`, error),
         });
@@ -61,11 +62,11 @@ export function useCreatorJobObserver(ready: boolean, accountId: string | null) 
         const timer = setInterval(observer.tick, 1000); observer.tick();
         let iterationActive: AbortController | null = null;
         const iterationTick = () => {
-          if (!current() || iterationActive) return;
+          if (CREATOR_MODULES_HIDDEN || !current() || iterationActive) return;
           const controller = new AbortController(); iterationActive = controller;
           const deadline = setTimeout(() => controller.abort(), 15_000);
           void observeIteration(accountId, { ...iterationNoticeDependencies, notify: async notice => {
-            if (current() && nativeScopeId) await api.showCreatorNotification({ ...noticeNativeCopy(notice, i18n.language), id: notice.id, accountId, scopeId: nativeScopeId, target: notice.target });
+            if (current() && nativeScopeId && creatorTargetVisible(notice.target)) await api.showCreatorNotification({ ...noticeNativeCopy(notice, i18n.language), id: notice.id, accountId, scopeId: nativeScopeId, target: notice.target });
           } }, controller.signal).catch(error => { if (current() && !controller.signal.aborted) console.warn("[creator] iteration observation failed", error); })
             .finally(() => { clearTimeout(deadline); if (iterationActive === controller) iterationActive = null; });
         };

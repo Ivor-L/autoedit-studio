@@ -12,12 +12,13 @@ import { createServer } from "vite";
  * methods) and the network (`fetch`). Server rendering runs no effects, so a page renders
  * its first frame; effect-driven behavior is covered by the services and the Electron path.
  */
-export async function contentFactorySsr(t) {
+export async function contentFactorySsr(t, { hiddenCreatorModules = false } = {}) {
   // Every test opts into exact HTTP fixtures; never touch the running user's loopback engine.
   t.mock.method(globalThis, "fetch", async url => { throw new Error(`Unmocked fixture HTTP: ${url}`); });
   const server = await createServer({
     root: fileURLToPath(new URL("../..", import.meta.url)),
     configFile: false,
+    define: { __NEXCUT_HIDE_CREATOR_MODULES__: JSON.stringify(hiddenCreatorModules) },
     logLevel: "silent",
     server: { middlewareMode: true, hmr: false, ws: false },
     esbuild: { jsx: "automatic" },

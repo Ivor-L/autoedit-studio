@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { creatorTargetVisible } from "../autoedit/moduleVisibility";
 import type { CreatorNoticeTarget } from "@pi-desktop/shared";
 import { useAppStore } from "../../stores/app-store";
 import { openProject } from "../content-factory/flows";
@@ -14,6 +15,7 @@ const listeners = new Set<() => void>();
 const emit = () => { for (const listener of listeners) listener(); };
 export const clearCreatorRoute = () => { request = null; emit(); };
 export function openCreatorNoticeTarget(accountId: string, noticeId: string, target: CreatorNoticeTarget): void {
+  if (!creatorTargetVisible(target)) return;
   if (profileScope().accountId && profileScope().accountId !== accountId) return;
   const notice = creatorNotices(accountId).find(item => item.id === noticeId);
   if (notice?.profileId) {

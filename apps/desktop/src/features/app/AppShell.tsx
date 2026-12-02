@@ -25,6 +25,8 @@ import { cx, TooltipButton } from "../../components/ui";
 import { WindowControls } from "../../components/WindowControls";
 import { useCopyTex } from "../../hooks/use-copy-tex";
 import { api } from "../../lib/api";
+import { useAppStore } from "../../stores/app-store";
+import { CREATOR_MODULES_HIDDEN, visibleNexcutPage } from "../autoedit/moduleVisibility";
 import { installMaximizedWindowChrome } from "../../lib/maximized-window-chrome";
 import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
@@ -72,11 +74,11 @@ const WorkPanel = lazy(() =>
 );
 
 export function AppShell() {
-  useEffect(() => registerWorkVideoHandoff(), []);
+  useEffect(() => CREATOR_MODULES_HIDDEN ? undefined : registerWorkVideoHandoff(), []);
   const {
     t,
     ready,
-    page,
+    page: requestedPage,
     activeSessionId,
     workPanelOpen,
     searchOpen,
@@ -116,6 +118,10 @@ export function AppShell() {
     workPanelToggleTooltip,
     requestedWorkPanelWidth,
   } = useAppShellRuntime();
+  const page = visibleNexcutPage(requestedPage);
+  useEffect(() => {
+    if (page !== requestedPage) useAppStore.getState().setPage(page, { record: false });
+  }, [page, requestedPage]);
   const [toastAnchor, setToastAnchor] = useState<HTMLElement | null>(null);
   useCopyTex();
   useEffect(() => installMaximizedWindowChrome(
@@ -390,11 +396,11 @@ export function AppShell() {
         <LiveVoiceStatusHost />
         <PluginRendererHost />
         <ExtensionPromptHost />
-        <CreatorNoticeHost accountId={creatorAccountId} page={page} />
-        <ProfileGenerationObserver />
+        {!CREATOR_MODULES_HIDDEN ? <CreatorNoticeHost accountId={creatorAccountId} page={page} /> : null}
+        {!CREATOR_MODULES_HIDDEN ? <ProfileGenerationObserver /> : null}
         <StyleFeedbackObserver accountId={creatorAccountId} />
         <StyleRedistillationObserver accountId={creatorAccountId} />
-        <LocalTopicObserver accountId={creatorAccountId} />
+        {!CREATOR_MODULES_HIDDEN ? <LocalTopicObserver accountId={creatorAccountId} /> : null}
       </>
     );
   }

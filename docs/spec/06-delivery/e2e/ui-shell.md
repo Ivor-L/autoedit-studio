@@ -4641,3 +4641,14 @@ unknown/failed retries, memory eligibility, cached results and late/preflight ca
   `scripts/e2e/preset-captions.tsx`.
 - **Spec:** [Preset behavior](../../04-ux/nexcut-content-factory.md#presets-effect-browsing-without-caption-controls).
 - **Milestone:** NexCut maintenance; local task-candidate validation only.
+
+### E2E-NEXCUT-release-hidden-creator-modules
+
+- Build with creator visibility hidden: only Smart edit/My assets entries; no
+  factory/profile links or unread dot. Preserve chat and all asset navigation.
+- Old requested/restored/history routes resolve to Edit without hidden first frame;
+  hidden native targets inert, chat outputs copy/play without save-to-Work actions.
+- No local automatic topic schedule/profile generation mounting, data deletion,
+  model or production mutation. Retained module fixtures preserve previous contracts.
+- creator-module-visibility tests cover policy, public store/history and components;
+  isolated Electron desktop/390px click/reload/console/CDP checks prove packaging.
