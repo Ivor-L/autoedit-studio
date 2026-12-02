@@ -47,6 +47,7 @@ export interface LocalTopicCard {
 export const LOCAL_TOPICS_EVENT = "nexcut-local-topics-changed";
 export const LOCAL_TOPICS_SKILL = "nexcut.creator/nexcut-topics";
 const MAX_JOBS = 40;
+const UNANSWERED_MS = 10 * 60_000;
 const storageKey = (accountId: string) => `nexcut.localTopics.v1.${encodeURIComponent(accountId)}`;
 
 export class LocalTopicError extends Error {
@@ -258,7 +259,10 @@ export async function collectLocalTopicJob(job: LocalTopicJob, inspiration?: Ins
   if (!cards) {
     // The session is idle without a result: the agent stopped, failed or answered off-format.
     const answered = session.messages.some(message => message.role === "assistant" && message.status === "complete");
-    return answered || session.messages.some(message => message.role === "assistant" && (message.error || message.isError))
+    const errored = session.messages.some(message => message.role === "assistant" && (message.error || message.isError));
+    // A prompt that never reached the agent leaves an idle session with no answer at all.
+    const abandoned = !answered && Date.now() - Date.parse(job.startedAt) > UNANSWERED_MS;
+    return answered || errored || abandoned
       ? finish(job, { status: "failed", error: "The local agent returned no topics / 本机 Agent 没有交回选题" }) : null;
   }
   try {

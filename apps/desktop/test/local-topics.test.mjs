@@ -106,6 +106,12 @@ test("an idle session without a result fails the job instead of waiting forever"
   const job = { id: "lt_x", kind: "topic_recommend", scope: "", trigger: "user", accountId: "owner", profileId: "default", workspacePath: "/work", sessionId: "s2", contextId: "c", status: "running", startedAt: new Date().toISOString() };
   const done = await local.collectLocalTopicJob(job);
   assert.equal(done.status, "failed");
+  // A prompt that never reached the agent: idle, no answer. Wait first, then give up.
+  f.api.getSession = async () => ({ session: { id: "s3", projectPath: "/work", messages: [] } });
+  const fresh = { ...job, id: "lt_y", sessionId: "s3", startedAt: new Date().toISOString() };
+  assert.equal(await local.collectLocalTopicJob(fresh), null);
+  const old = { ...fresh, id: "lt_z", startedAt: new Date(Date.now() - 11 * 60_000).toISOString() };
+  assert.equal((await local.collectLocalTopicJob(old)).status, "failed");
 });
 
 test("the local schedule runs each slot once and saving never runs a passed slot", async t => {
