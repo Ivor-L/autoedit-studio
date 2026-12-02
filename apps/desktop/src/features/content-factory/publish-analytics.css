@@ -10,3 +10,7 @@
 .cf-metric-history article > span { color: var(--ds-text-secondary); margin-inline-start: 10px; }
 .cf-analytics-actions input[type=file] { flex: 1 1 200px; max-width: 100%; }
 @media (max-width: 600px) { .cf-publish-record-form > input, .cf-publish-record-form > select { width: 100%; } .cf-publish-record { align-items: start; } }
+
+.cf-weekly-report { display: grid; gap: 12px; min-width: 0; padding-block: 12px; overflow-wrap: anywhere; }
+.cf-weekly-report article { padding: 12px; border: 1px solid var(--ds-border-default); border-radius: var(--radius-lg); }
+.cf-weekly-report .btn { white-space: normal; min-height: 36px; }

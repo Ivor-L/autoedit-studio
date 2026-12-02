@@ -13,6 +13,7 @@ import { ProjectsPage } from "./ProjectsPage";
 import type { ContentFactoryPageId } from "./pages";
 import { StylesPage } from "./StylesPage";
 import { ProfilesPage } from "./ProfilesPage";
+import { WeeklyNoticeRoute } from "./WeeklyNoticeRoute";
 import "../autoedit/autoedit.css";
 import "./content-factory.css";
 
@@ -43,6 +44,7 @@ export function ContentFactoryPage({ page }: { page: ContentFactoryPageId }) {
     // A hub with a single page shows a plain page title instead of one lonely tab.
     <HubContext.Provider value={HUB_PAGES[hub].length > 1 ? <HubTabs hub={hub} page={hubOf(page) ? (page as HubPage) : "inspiration"} /> : null}>
       <div className="nexcut-hub" data-hub={hub}>
+        {page === "inspiration" && profiles.active && scope.profileId ? <WeeklyNoticeRoute /> : null}
         {hub !== "factory" || (profiles.active && scope.profileId) ? <HubBody key={hub === "factory" ? `${scope.accountId}:${scope.profileId}:${scope.epoch}` : hub} page={page} /> : <div className="page-frame"><FactorySkeleton variant="detail" /></div>}
       </div>
     </HubContext.Provider>

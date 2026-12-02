@@ -4599,3 +4599,11 @@ read-only inspection is inert and only later deliberate Use creates a Work. En/z
 light/dark desktop/narrow before/after states preserve card/confirmation hit targets.
 Unknown admission/invalid receipt remains visible and explicit retry reuses review origin;
 account/proposal/disposal fences prevent late navigation. No task/model/paid admission.
+
+
+### P3.8 owned weekly report surface
+Exact persisted weekly notice opens its own profile/week report, not the current week.
+Visible loaded report owns read acknowledgement; no model on open. Free totals/strongest
+evidence, quoted explicit AI weekly interpretation and separate confirmed memory action
+are distinct. En/zh light/dark desktop/narrow pointer/Enter tests cover visible states,
+unknown/failed retries, memory eligibility, cached results and late/preflight cancellation.

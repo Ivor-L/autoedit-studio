@@ -12,6 +12,7 @@ import { workProductionSeconds } from "./reviewActions";
 import { reviewMemoryEligible } from "./reviewEvidence";
 import { publicationAttribution } from "./publicationAttribution";
 import { runAnalyticsOperation } from "./analyticsOperations";
+import { WeeklyReportPanel } from "./WeeklyReportPanel";
 import "./publish-analytics.css";
 
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -33,7 +34,6 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
   const [sponsored, setSponsored] = useState(false), [selected, setSelected] = useState("");
   const [factors, setFactors] = useState<PublishRecord["externalFactors"]>([]);
   const reminders = usePolled(() => analyticsClient.reminders(profileId), 60_000, `metric-reminders:${profileId}`);
-  const weekly = usePolled(() => analyticsClient.weekly(monday(), profileId), 0, `weekly:${profileId}`);
   const [window, setWindow] = useState<MetricWindow>("72h");
   const [values, setValues] = useState<Partial<Record<MetricField, string>>>({});
   const [ocr, setOcr] = useState<string | null>(null), [review, setReview] = useState<ContentReview | null>(null);
@@ -70,7 +70,7 @@ export function AnalyticsWorkspace({ project, profileId, onRecords, onAction }: 
   return <section className="cf-analytics" data-analytics-workspace={project.id}>
     <h3>{tx.title}</h3>
     {reminders.data?.items.filter(item => item.projectId === project.id).map(item => <p key={`${item.recordId}:${item.window}`} role="status">{item.platform} · {item.window} {i18n.language.startsWith("zh") ? "数据待补充" : "metrics due"}</p>)}
-    {weekly.data && <details data-weekly-review><summary>{i18n.language.startsWith("zh") ? "画像周报" : "Profile weekly report"} · {weekly.data.weekStart}</summary><p>{i18n.language.startsWith("zh") ? "发布数" : "Publications"}: {weekly.data.publishedCount} · {i18n.language.startsWith("zh") ? "总制作耗时" : "Production time"}: {weekly.data.productionSeconds === null ? "—" : `${Math.round(weekly.data.productionSeconds / 60)} min`}</p><p>{weekly.data.cohorts.some(item => item.sampleCount >= 3) ? tx.baseline : tx.insufficient}</p>{weekly.data.experiment && <p>{tx.experiment}: {weekly.data.experiment.hypothesis}</p>}</details>}
+    {profileId ? <WeeklyReportPanel key={`${profileId}:${monday()}`} profileId={profileId} weekStart={monday()} /> : null}
     {(error || records.error || snapshots.error) && <div role="alert">{error ?? records.error ?? snapshots.error}<Button size="sm" onClick={() => { void records.reload(); void snapshots.reload(); }}>{tx.retry}</Button></div>}
     <form className="cf-publish-record-form" onSubmit={event => { event.preventDefault(); void run(async current => {
       const saved = await analyticsClient.saveRecord({ projectId: project.id, platform, url, publishedAt: new Date(publishedAt).toISOString(), isSponsored: sponsored,

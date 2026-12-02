@@ -28,7 +28,7 @@ export interface ContentReview {
   conclusionCohort?: import("./reviewEvidence").ReviewCohortIdentity | null;
   experiment: { variable: "opening" | "title" | "cover" | "avatar" | "preset" | "publishTime"; hypothesis: string; successCriterion: string; window: MetricWindow } | null;
 }
-export interface WeeklyReview { profileId: string; weekStart: string; publishedCount: number; completedCount: number | null; productionSeconds: number | null; strongestContent: { projectId: string; metrics: Metrics } | null; cohorts: MetricCohort[]; experiment: ContentReview["experiment"] }
+export interface WeeklyReview { profileId: string; weekStart: string; publishedCount: number; completedCount: number | null; productionSeconds: number | null; strongestContent: { projectId: string; metrics: Metrics; attribution?: Record<string, unknown> } | null; strongestBasis?: "views_relative_to_cohort_median" | "interactions_relative_to_profile_median" | null; strongestScore?: number | null; review?: ContentReview | null; cohorts: MetricCohort[]; experiment: ContentReview["experiment"] }
 export interface PaidMetricResult { status: string; jobId: string; result?: { metrics: Metrics }; credits?: number; error?: string }
 const scope = (path: string, profileId?: string) => profileId ? `${path}${path.includes("?") ? "&" : "?"}profileId=${encodeURIComponent(profileId)}` : path;
 export function parseMetricInputs(value: Partial<Record<MetricField, string>>): Metrics {
@@ -58,7 +58,7 @@ export const analyticsClient = {
   fetchPublic: (recordId: string, window: MetricWindow, operationId: string, profileId?: string) => cloudRequest<PaidMetricResult>(scope("/metrics/public", profileId), { method: "POST", body: { recordId, window, operationId } }),
   ocr: (file: File, operationId: string, profileId?: string) => { const form = new FormData(); form.set("file", file); form.set("operationId", operationId); return cloudRequest<PaidMetricResult>(scope("/metrics/ocr", profileId), { method: "POST", form }); },
   review: (projectId: string, window: MetricWindow, operationId: string, paid: boolean, profileId?: string) => cloudRequest<ContentReview>(scope(paid ? "/reviews" : "/reviews/preview", profileId), { method: "POST", body: { projectId, window, operationId } }),
-  weeklyReview: (weekStart: string, operationId: string, profileId?: string) => cloudRequest<ContentReview>(scope("/reviews", profileId), { method: "POST", body: { weekStart, window: "72h", operationId } }),
+  weeklyReview: (weekStart: string, operationId: string, profileId?: string, signal?: AbortSignal) => cloudRequest<ContentReview>(scope("/reviews", profileId), { method: "POST", body: { weekStart, window: "72h", operationId }, signal }),
   weekly: (weekStart: string, profileId?: string) => cloudRequest<WeeklyReview>(scope(`/reviews/weekly?weekStart=${weekStart}`, profileId)),
   memory: (profileId: string, input: { id: string; kind: "topic" | "packaging" | "editing" | "avoid"; text: string; stage: "observed" | "kept" | "stopped"; refId: string; confirmed: true }) => cloudRequest(scope(`/profiles/${encodeURIComponent(profileId)}/memory/actions`, profileId), { method: "POST", body: input }),
 };

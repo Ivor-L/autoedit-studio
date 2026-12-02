@@ -1610,3 +1610,31 @@ that operation does not blindly grant a second charge. Completed replays retain 
 Account/profile/Work scope changes clear the local cache; a late old failure cannot revoke
 a newer operation. Raw manual snapshot idempotency is unchanged. Explicit failure is shown
 visibly for paid review rather than rendering a failed receipt as a completed conclusion.
+
+
+### Durable weekly report, observed strongest and confirmed memory (P3.8)
+Weekly reminders have one durable owner/profile/week receipt and retain past due weeks
+across restart/rollover. Free GET may idempotently materialize the due receipt, never
+paid jobs, profile memory or model calls. Local notifications persist with the same identity,
+exact profile/week and read state. Activating one opens the exact historical report and
+marks it read only after that report actually loads visibly; no current-week substitution.
+
+StrongestContent does not disappear when there are multiple cohorts. Its observational
+score is relative to the member's own comparable median (views when observed/positive
+baseline, otherwise missing-view P3.6 interactions), with explicit basis, finite-score
+checks and deterministic record-ID ties. It is not raw cross-platform view dominance or
+causal proof. Preserve per-cohort strongest evidence and unknown/zero baselines.
+
+The report surface shows free totals/strongest evidence and an explicitly quoted AI weekly
+review button. Reading, opening, quote or cached interpretation never triggers a model.
+After a valid owned weekly interpretation, a separate Confirm & save profile memory
+action uses the existing confirmed evidence-linked memory endpoint and refreshes profile
+revision. Own-cohort P3.2 eligibility still applies; small/foreign/cached-invalid results
+cannot promote. Insufficient samples remain a free readable data-only result with no
+false malformed-response error. Completed interpretations stay frozen.
+
+Paid failure/rejection uses P3.7 explicit retry identities; timeout/malformed unknowns
+retain identity. Memory retry does not rerun interpretation. Scope/week/disposal and
+account-preflight cancellation prevent late display or paid dispatch after leaving.
+New notice migration is additive, has no user backfill, preserves earlier ancestry and
+refuses populated-table downgrade rather than deleting durable notices.

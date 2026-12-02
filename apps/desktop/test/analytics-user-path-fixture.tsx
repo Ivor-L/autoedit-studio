@@ -165,3 +165,11 @@ const click = async (text: string) => { await wait(() => button(text) && !button
   }
   return { retries: 3 };
 };
+
+(window as unknown as { weeklyReportProbe: () => Promise<unknown> }).weeklyReportProbe = async () => {
+ const details = document.querySelector<HTMLDetailsElement>("[data-weekly-review]")!;
+ check(details, "Weekly report is available"); details.open = true;
+ await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+ check(document.querySelector('[data-action="weekly-ai-review"]'), "P3.8 weekly report exposes explicit paid interpretation");
+ return { available: true };
+};

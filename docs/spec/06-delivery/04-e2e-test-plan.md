@@ -880,3 +880,20 @@ integration candidate. Use root AGENTS.md for workflow precedence; do not merge 
 - Real clients/stores, externalHTTP only; paid public/OCR/review402/timeout/malformed
   manual retry and operation identity, local model and adjacent publication/cohort/scale
   paths, lint/types/build/docs; no backend change or paid-provider calls.
+
+
+### E2E-NEXCUT-durable-weekly-review (P3.8)
+- Backend due notice persistence across API restart/week advance, scoped dedup/concurrency/
+  rollback, no paid tasks/debits/profile revision; bounded retained list and safe migration.
+- Multi-cohort observed strongest normalized per own group, zero/missing/tie/profile/time
+  boundaries, latest owned frozen weekly review without prompt recursion or automatic AI.
+- Actual Desktop report GET/quote is free; explicit AI weekly review then independent
+  confirmed memory save, cached small/foreign results blocked, insufficient data readable.
+-402/timeout/malformed/terminal failure explicit review retry, memory failure retry without
+  recharging, double click, account/week/unmount and preflight cancellation tested.
+- Persist real local notice once, activate exact older week/profile through actual hub,
+  mark read only after visible load, zero model/memory dispatch merely from opening.
+  Old378ce21 compiled hub route overlay fails exact-week opening behavior.
+- FullCSS8locale/theme/viewport states16before/after screenshot views with actual memory
+  pointer/Enter action, bounds/hit and Console0/network0; final backend/Desktop results
+  and migration limits recorded in execution ledger.

@@ -796,3 +796,32 @@ cases pass. No schema/pricing/accepted-task identity change or production deploy
   overlays and actual8variantfullCSSCDP,Console0/network0. Finaladjacent/static evidence
   final51pass/0skip (fix-p3.7-final-tests.log), lint/types/fullbuild/docs586pass before
   commit. NoMain/backend/schema/pricing/production changes.
+
+
+## P3.8 durable weekly notices and explicit interpretation/memory
+- Weekly report previously had only free totals, raw group-count-dependent strongest and
+  no explicit interpretation/confirmed-memory surface. New WeeklyReportPanel reuses free
+  GET/configuredquote/weeklyReview and independent applyProfileMemory confirmation, no
+  automatic models. Exact-owned cached interpretation supported; small/foreign blocked.
+  Insufficient free result readable without fabricated summary or memory authority.
+- New WeeklyNoticeRoute consumes durable local weekly identity/profile/week, actual hub
+  opens exact report, read only after loaded visible. Existing persistCreatorNotice flush/
+  dedup preserved. Paidpreflight abort on leave/weekchange; late account/week/unmount
+  cannot apply. Memoryretryneverrerunspaidreview;P3.7failedvsunknownidentityretained.
+- Old378ce21 actual weeklyentry missing fails first (fix-p3.8-desktop-red.log); permanent
+  compiledhub-onlyoverlay fails historicalnoticeexactweekroute withConsole0/network0.
+  Realclient/store/factorypublic tests24passincl402timeoutmalformedfailedretry/memory
+  retry/duplicate/lateownerweekunmount/preflight/cachedineligible/insufficient/noticeflush.
+- Desktop adjacent76passbefore3finalcases, lint/types/fullbuild/docs587pass. FullCSS8
+  variants16screens coordinate/Enter separateconfirmation, bounds/hit/Console0network0;
+  parent screenshot1796173214350. FinalDesktop79pass0skip (fix-p3.8-last-desktop-tests.log),
+  lint/types/fullbuild/docs587pass. New backend29/focused388+1PGskip/full1505+5PGskips
+ 390.98s (p38-full-final.log); old911c94c analytics/reporting/router overlay25behavioral
+  failures/4passes withnewtablepresent(noimport/schemafalse-red). Parent29rerun.
+- Backendpersistduepreviousweekunderaccountlock52boundedretainednoticeIDs, nofuture/backfill/
+  paidjob/debit/profilememory/revisionchurn. Newhead20261202weeklynotice childpubrepeat;
+  populateddowngraderefusesbeforeDDL,SQLitewriteTX/PGexclusivepreflight. RealSQLitechild
+  migration/current/heads/check/minimalRW/safedownreup+PGofflineSQLpass, nolivePGclaim.
+  Strongesthighestfiniteowncohortnormalizedscore+stableIDties, explicitbasis, no rawcross-
+  platformviews comparison; latestvalidownedfrozenweeklyreview onlyatHTTPedge, nopromptchain.
+  Originalfrozenreview/paidP3.2memoryguard and earlierdata/price/schemaunchangedoutsideaddition.

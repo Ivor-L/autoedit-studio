@@ -66,6 +66,7 @@ app.whenReady().then(async () => {
     if (retries.retries !== 3) throw Error("Publication exception retry coverage");
     const paidRetries = await win.webContents.executeJavaScript("window.paidRetryProbe()");
     if (paidRetries.retries !== 3) throw Error("Paid operation retry coverage");
+    await win.webContents.executeJavaScript("window.weeklyReportProbe()");
     win.webContents.debugger.attach("1.3");
     for (const language of ["en", "zh-CN"]) for (const theme of ["light", "dark"]) for (const width of [1280, 390]) {
       await win.webContents.executeJavaScript("window.language(" + JSON.stringify(language) + ")");
