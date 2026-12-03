@@ -4,6 +4,7 @@ export const deEntries: ChangelogEntry[] = [
   {
     version: "0.23.1",
     highlights: [
+      "Lokale Videos und Audiodateien direkt im Startdialog ohne Projekt anhängen; Dateireferenzen bleiben an diese Sitzung gebunden.",
       "Eine nachweislich fehlende Schnitt-Transkription nur nach einer ausdrücklich neuen Anfrage mit derselben Vorgangskennung erneut übergeben.",
       "Erkannte Sprache beim Pausenschnitt schützen und dominante ungeklärte Wortlücken vor der kostenpflichtigen Regieanfrage melden.",
       "Content Factory und Profile vorübergehend ausblenden, ohne Daten zu löschen; Schnitt, Medien und Unterhaltungen bleiben verfügbar.",

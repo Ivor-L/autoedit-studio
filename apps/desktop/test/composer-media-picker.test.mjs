@@ -80,7 +80,7 @@ test("picker caps metadata at 50, retains the 20-file clipboard cap and refuses 
   await assert.rejects(admit(sender, { sessionId: "source", token: "forged", paths: [video] }), /token is invalid/);
   const wrongSender = rememberComposerPickerSelection([video], 8);
   await assert.rejects(admit(sender, { sessionId: "source", token: wrongSender }), /selection is unavailable/);
-  for (const sessionId of ["remote", "unbound"]) await assert.rejects(admit(sender, { sessionId, token: rememberComposerPickerSelection([video], 7) }), /require a local project/);
+  await assert.rejects(admit(sender, { sessionId: "remote", token: rememberComposerPickerSelection([video], 7) }), /require a local session/);
   await assert.rejects(admit(sender, { sessionId: "deleted", token: rememberComposerPickerSelection([video], 7) }), /session not found/);
   await assert.rejects(importComposerSelection(data, "source", project, [root]), /not a regular file/);
   await assert.rejects(importComposerSelection(data, "source", project, ["relative.mp4"]), /must be absolute/);
@@ -163,4 +163,86 @@ test("native dialog completion retains its source draft owner and never adopts a
       assert.equal(writes[0].snapshot.fileReferences[0].size, 2147483649);
     } else { assert.equal(calls.length, 0); assert.equal(writes.length, 0); }
   }
+});
+
+
+test("home media picker binds large references to its own projectless session through prompt dispatch", async t => {
+  const { data, video, audio, project } = await fixture(t);
+  const admit = handler(data, { home: {}, other: {}, remote: { remoteWorkspace: {} } });
+  const { files } = await admit(sender, { sessionId: "home", token: rememberComposerPickerSelection([video, audio], 7) });
+  assert.equal(files.length, 2);
+  assert.ok(files.every(file => file.localReference && file.size === 2147483649));
+  assert.deepEqual(await readdir(data), ["composer-file-references"]);
+  const [prepared] = await preparePromptAttachments(data, "home", undefined, [files[0]], false, "Edit this");
+  assert.equal(prepared.inlineData, undefined);
+  assert.equal(prepared.message.size, 2147483649);
+  assert.ok(appendPromptFallbackPaths("Edit this", [prepared]).includes(video));
+  await assert.rejects(preparePromptAttachments(data, "other", undefined, files, false, "Inspect"), /does not belong/);
+  await assert.rejects(preparePromptAttachments(data, "home", project, files, false, "Inspect"), /does not belong/);
+  await assert.rejects(preparePromptAttachments(data, "home", undefined, files, false, "Inspect", true), /remote/);
+  await assert.rejects(admit(sender, { sessionId: "remote", token: rememberComposerPickerSelection([video], 7) }), /local/);
+});
+
+test("home mixed media import retains order, bounded images/text and session-owned live references", async t => {
+  const { root, data, video, audio } = await fixture(t);
+  const text = join(root, "notes.txt"), image = join(root, "still.png");
+  await writeFile(text, "notes"); await writeFile(image, Buffer.from([137, 80, 78, 71]));
+  const files = await importComposerSelection(data, "home", undefined, [video, text, image, audio]);
+  assert.deepEqual(files.map(file => file.kind), ["file", "file", "image", "file"]);
+  assert.ok(files[0].localReference && files[3].localReference);
+  assert.equal(files[1].localReference, undefined); assert.equal(files[2].localReference, undefined);
+  assert.notEqual(files[1].path, text); assert.notEqual(files[2].path, image);
+  for (const file of [files[0], files[3]]) {
+    const record = JSON.parse(await readFile(join(data, "composer-file-references", file.localReference + ".json"), "utf8"));
+    assert.equal(record.version, 2); assert.equal(record.scope, "session"); assert.equal(record.sessionId, "home");
+    assert.equal(record.projectPath, undefined);
+  }
+  await writeFile(audio, "changed");
+  const [prepared] = await preparePromptAttachments(data, "home", undefined, [files[3]], true, "Inspect");
+  assert.equal(prepared.message.size, 7);
+  await rename(video, video + ".moved"); await symlink(video + ".moved", video);
+  await assert.rejects(preparePromptAttachments(data, "home", undefined, [files[0]], false, "Inspect"), /Referenced file is unavailable/);
+});
+
+
+test("a remote context cannot dispatch an otherwise valid local-project reference", async t => {
+  const { data, project, video } = await fixture(t);
+  const files = await importComposerSelection(data, "source", project, [video]);
+  await assert.rejects(preparePromptAttachments(data, "source", project, files, false, "Inspect", true), /remote/);
+  const source = readFileSync(new URL("../electron/main/ipc/agent-ipc.ts", import.meta.url), "utf8");
+  const tree = ts.createSourceFile("agent.ts", source, ts.ScriptTarget.Latest, true);
+  const remoteArguments = [];
+  function visit(node) {
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === "preparePromptAttachments") {
+      remoteArguments.push(node.arguments[6]?.getText(tree));
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  assert.deepEqual(remoteArguments, ["Boolean(context.remoteWorkspace)", "Boolean(session.remoteWorkspace)"]);
+});
+
+test("canceling or double-clicking the home picker never creates a session or imports files", async () => {
+  const source = readFileSync(new URL("../src/features/chat/composer/hooks/useComposerAttachments.ts", import.meta.url), "utf8");
+  const tree = ts.createSourceFile("hook.ts", source, ts.ScriptTarget.Latest, true);
+  let callback;
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "pickAndAttach") callback = node.initializer;
+    ts.forEachChild(node, visit);
+  }
+  visit(tree);
+  const code = ts.transpileModule(`(${callback.getText(tree)})`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const gate = Promise.withResolvers(); let picks = 0;
+  const inFlight = { current: false };
+  const select = vm.runInNewContext(code, {
+    pickerInFlight: inFlight, isInputBlocked: false, setPasting() {}, activeSessionId: undefined,
+    draftKey: "home", snapshotReferences: () => [],
+    draft: { ref: { current: null }, valueRef: { current: "Edit " } },
+    useAppStore: { getState: () => ({ workspace: null }) },
+    api: { pickFiles: () => { picks++; return gate.promise; }, importFiles: () => assert.fail("canceled picker imported") },
+    materializeDraftSession: () => assert.fail("canceled picker created a session"),
+    showErrorToast: error => assert.fail(error.message),
+  });
+  const first = select(); await select(); assert.equal(picks, 1);
+  gate.resolve({ canceled: true }); await first; assert.equal(inFlight.current, false);
 });

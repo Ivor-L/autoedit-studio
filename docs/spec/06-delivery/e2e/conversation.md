@@ -4910,6 +4910,22 @@ Build two actual runtimes with identical configuration and different scratch dir
   installed-client and live-provider checks remain separate.
 
 
+## E2E-COMPOSER-projectless-home-media
+
+- Start with no active session and no project. Click Add files, select large
+  synthetic video/audio, verify a local session materializes without creating a
+  project, show exact-size removable chips and send metadata-only `@path` context.
+- No renderer buffers, media copies, model requests or tool access grants. Legacy
+  image/text imports retain bounds and mixed ordering. Cancellation and duplicate
+  clicks create no session/import; stale navigation retains the original owner.
+- Reload/retry in that same session refreshes size; another session, a later local
+  project binding, forged id/path, moved/symlinked target or remote context fails.
+  Preserve existing version-1 same-project input-history reuse.
+- Coverage: `composer-media-picker.test.mjs`, `composer-file-references.test.mjs`
+  and both entry points of `composer-media-picker-user-path.test.mjs`. Actual
+  React/session materialization/preload/Main/filesystem/prompt wiring, synthetic
+  native-dialog/Host edges, HTTP(S) denied, screenshots 1280/390px, clean console.
+
 ## E2E-NEXCUT-chat-vlog-native-media: Batch picker and chat-led Vlog
 
 - **Preconditions**: Dedicated test profile, local project, three synthetic media
@@ -4917,7 +4933,8 @@ Build two actual runtimes with identical configuration and different scratch dir
 - **Steps**: Click Add files; consume a native selection token; inspect the three
   removable size chips; send the draft; try an oversized drop. Separately select
   50/51 sources, mix image/text files, forge a path/token, use a different sender,
-  delete the session, switch to a remote/unbound project, and redirect a source.
+  delete the session, switch to a remote context or another projectless session,
+  and redirect a source.
 - **Expected**: Native media uses canonical regular-file references with exact
   byte sizes and original session/project records. No renderer media buffers,
   scratch copies, implicit cloud upload or tool permission grants. The model

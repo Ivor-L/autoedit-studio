@@ -626,6 +626,7 @@ export function registerWorkspaceIpc({
           sessionId,
           session.session.remoteWorkspace ? undefined : session.session.projectPath,
           paths,
+          Boolean(session.session.remoteWorkspace),
         ),
       };
     },

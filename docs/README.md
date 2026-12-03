@@ -1,5 +1,6 @@
 # PI-Desktop Docs
 
+- [Home media attachment repair](20261203-home-media-attachments.md): projectless picker references, session/remote isolation and real Electron regression coverage.
 - [Internal.12 Mac refresh](20261203-internal12-mac-plan.md): committed ASR/long-gap fixes, native package verification and internal distribution boundaries.
 - [Windows internal.11 delivery](20261202-windows-internal-delivery.md): actual setup/ZIP paths and hashes, native success evidence, cleanup and qualification limits.
 - [Windows internal installer completion](20261202-windows-internal-build-plan.md): native runtime production, encrypted private transfer, installer acceptance and cleanup.

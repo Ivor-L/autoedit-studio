@@ -4,6 +4,7 @@ export const esEntries: ChangelogEntry[] = [
   {
     version: "0.23.1",
     highlights: [
+      "Adjuntar vídeos y audio locales desde la conversación de inicio sin crear un proyecto; las referencias quedan vinculadas a esa sesión.",
       "Recuperar una operación de transcripción confirmada como inexistente solo tras una nueva solicitud explícita, conservando su identificador.",
       "Proteger el habla reconocida al recortar pausas y detectar grandes huecos sin palabras antes de enviar una solicitud de dirección de pago.",
       "Ocultar temporalmente Content factory y Perfiles sin borrar sus datos; la edición, los recursos y las conversaciones siguen disponibles.",

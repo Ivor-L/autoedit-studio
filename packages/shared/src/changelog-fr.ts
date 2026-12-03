@@ -4,6 +4,7 @@ export const frEntries: ChangelogEntry[] = [
   {
     version: "0.23.1",
     highlights: [
+      "Joindre des vidéos et fichiers audio locaux depuis la conversation d’accueil sans créer de projet ; les références restent liées à cette session.",
       "Reprendre une opération de transcription confirmée comme absente uniquement après une nouvelle demande explicite, avec le même identifiant.",
       "Préserver la parole reconnue lors de la coupe des pauses et détecter les grandes lacunes sans mots avant une demande de réalisation payante.",
       "Masquer temporairement Content factory et Profils sans supprimer leurs données ; le montage, les médias et les conversations restent disponibles.",

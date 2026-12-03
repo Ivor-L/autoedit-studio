@@ -2379,7 +2379,8 @@ Selections without `reference` admit at most **50 files in total**:
 
 - Native video/audio files, classified from their canonical extension/MIME, use
   the durable metadata reference flow below automatically, with no per-file or
-  total media byte-transfer ceiling. A local, non-remote project is required.
+  total media byte-transfer ceiling. A local, non-remote session is required;
+  a project is optional.
   Original bytes are not read, buffered, hashed or copied by this attachment
   route. Probe/format validity still belongs to the permissioned media tool.
 - Other files keep the bounded copy behavior: at most 20 copied files,
@@ -2403,8 +2404,12 @@ apply. The 20-item clipboard limit remains. Screenshots/generated payloads use
 `pasteFiles`; picker imports without `reference` use the media/copy split above.
 
 Drafts, queue entries and message attachments retain `localReference` and `size`.
-On dispatch, main matches the id/path to the selection record and current local
-project, rejects missing files or canonical-target changes, and refreshes size.
+On prompt/steering dispatch, main matches the id/path to the selection record
+and its owner. Version-1 project records require the same local project. New
+version-2 records (`scope: "session"`) from a projectless native media picker
+require the exact originating projectless local session. Remote contexts are
+rejected explicitly, including when a projectless record id is replayed. Main
+rejects missing files or canonical-target changes and refreshes size.
 The Agent receives path and byte size as reference context. No referenced file
 or image contents are read, hashed, snapshotted or uploaded by dispatch; normal
 tool access policy governs subsequent reads, including outside-project approval.
