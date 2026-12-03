@@ -1,6 +1,6 @@
 {
   "name": "@pi-desktop/docs",
-  "version": "0.23.1-internal.11",
+  "version": "0.23.1-internal.12",
   "private": true,
   "type": "module",
   "scripts": {

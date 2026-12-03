@@ -4,6 +4,8 @@ export const ptBREntries: ChangelogEntry[] = [
   {
     version: "0.23.1",
     highlights: [
+      "Recuperar uma operação de transcrição comprovadamente ausente somente após uma nova solicitação explícita, mantendo o mesmo identificador.",
+      "Proteger a fala reconhecida ao cortar pausas e detectar grandes lacunas sem palavras antes da solicitação de direção paga.",
       "Ocultar temporariamente Content factory e Perfis sem apagar os dados; edição, recursos e conversas continuam disponíveis.",
       "Restaurar as animações de progresso e interromper alertas repetidos de análises de vídeo que falharam.",
       "Anexar referências de vídeo locais às conversas de edição e preservar os fluxos de gravação e Vlog.",
