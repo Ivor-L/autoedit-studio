@@ -1,124 +1,52 @@
-// One idea, opened from the idea list: the full title, the video (or the note's pictures), the
-// copy (spoken transcript and the post text) and the breakdown. Nothing is created until
-// 选用这个灵感, which starts (or opens) the idea's project.
+// The same evidence-backed inspector is used by the library and read-only source dialogs.
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui";
-import { IconChevronLeft, IconExternal, IconPencil } from "../../components/icons";
+import { SourceMeta } from "./SourceMeta";
 import type { Inspiration } from "./cloud";
 import { inspirationSource } from "./contentModel";
 import { ConfirmDelete, openExternal } from "./FactoryParts";
 import { useIdeaMedia } from "./ideaMedia";
+import { BreakdownInspector } from "./BreakdownInspector";
+import { useIterationText } from "./iterationText";
 import type { FactoryText } from "./text";
-
-const HASHTAGS_ONLY = /^(\s*#[^#\s]+(\[[^\]]*\])?#?\s*)+$/;
-
-/** Breakdown lists without the hashtag-only lines the rule-based analysis sometimes yields. */
-export function breakdownLines(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((line): line is string => typeof line === "string")
-    .map((line) => line.replace(/#[^#\s]+\[话题\]#/g, "").trim())
-    .filter((line) => line && !HASHTAGS_ONLY.test(line));
-}
-
-function count(value: number | undefined): string | null {
-  if (!value) return null;
-  return value >= 10000 ? `${(value / 10000).toFixed(1).replace(/\.0$/, "")}万` : String(value);
-}
-
-export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelete }: {
-  item: Inspiration;
-  tx: FactoryText;
-  hasProject: boolean;
-  onBack: () => void;
-  onUse: () => void;
-  onDelete: () => void;
+import { topicFromBreakdown, usableBreakdown } from "./breakdown";
+import { belongsToProfile } from "./profileScope";
+import { useProfileScope } from "./profileStore";
+export function breakdownLines(value: unknown): string[] { return Array.isArray(value) ? value.filter((line): line is string => typeof line === "string" && !!line.trim() && !/^(\s*#[^#\s]+(\[[^\]]*\])?#?\s*)+$/.test(line)).map(line => line.trim()) : []; }
+export function InspirationDetail({ item, tx, hasProject, onBack, onUse, onDelete, readOnly = false, onChanged, onSaved }: {
+  item: Inspiration; tx: FactoryText; hasProject: boolean; onBack: () => void; onUse?: () => void; onDelete?: () => void;
+  readOnly?: boolean; onChanged?: (item: Inspiration) => void; onSaved?: (item: Inspiration) => void;
 }) {
-  const media = useIdeaMedia(item, true);
-  const isVideo = item.mediaType === "video" || Boolean(item.videoUrl) || (!item.mediaType && Boolean(media.video));
-  const pictures = isVideo ? [] : (item.mediaUrls ?? []).filter(Boolean);
-  const meta = [item.platform, item.author, item.publishedAt ? item.publishedAt.slice(0, 10) : null].filter(Boolean).join(" · ");
-  const stats = (["likes", "collects", "comments", "shares"] as const)
-    .map((key) => ({ key, value: count(item[key]) }))
-    .filter((stat) => stat.value);
-  const transcript = item.transcript?.trim() ?? "";
-  const body = item.body?.trim() ?? "";
-  const analysis = item.analysis ?? {};
-  const sections = (["structure", "learnable", "dependencies"] as const)
-    .map((key) => ({ key, lines: breakdownLines(analysis[key]) }))
-    .filter((section) => section.lines.length);
-  const hook = typeof analysis.hook === "string" && analysis.hook.trim() !== item.title.trim() ? analysis.hook.trim() : "";
-  return (
-    <div className="cf-idea-detail" data-idea-detail={item.id}>
-      <div className="cf-project-head">
-        <button type="button" className="autoedit-icon-btn" aria-label={tx.back} data-action="idea-back" onClick={onBack}>
-          <IconChevronLeft size={16} aria-hidden />
-        </button>
-        <span className="autoedit-chip">{tx.sources[inspirationSource(item)]}</span>
-        {meta ? <span className="cf-meta">{meta}</span> : null}
-        <div className="cf-style-detail-actions">
-          {item.sourceUrl ? (
-            <button type="button" className="autoedit-act" onClick={() => openExternal(item.sourceUrl)}>
-              <IconExternal size={14} aria-hidden /> {tx.openSource}
-            </button>
-          ) : null}
-          <ConfirmDelete tx={tx} onConfirm={onDelete} />
-        </div>
-      </div>
-      <div className="cf-idea-detail-body">
-        <aside className="cf-idea-detail-media">
-          {isVideo && media.video ? (
-            <video className="cf-step-video" src={media.video} onError={() => media.onError("video", media.video)} poster={media.cover ?? undefined} controls playsInline preload="metadata" />
-          ) : pictures.length ? (
-            <div className="cf-idea-pictures">
-              {pictures.map((url, index) => <img key={`${index}-${url}`} src={index === 0 && media.cover ? media.cover : url} onError={() => { if (index === 0) media.onError("cover", media.cover); }} alt="" loading="lazy" />)}
-            </div>
-          ) : media.cover ? (
-            <img className="cf-step-video" src={media.cover} onError={() => media.onError("cover", media.cover)} alt="" />
-          ) : null}
-          {stats.length ? (
-            <div className="cf-idea-stats">
-              {stats.map((stat) => <span key={stat.key}><strong>{stat.value}</strong>{tx.ideaStats[stat.key]}</span>)}
-            </div>
-          ) : null}
-          <Button variant="primary" className="cf-make-btn" data-action="use-idea" onClick={onUse}>
-            <IconPencil size={14} aria-hidden /> {hasProject ? tx.openIdeaProject : tx.useIdea}
-          </Button>
-        </aside>
-        <div className="cf-idea-detail-text">
-          <h2 className="cf-idea-detail-title">{item.title || tx.untitled}</h2>
-          <section className="cf-dna-card">
-            <h3>{tx.ideaCopy}</h3>
-            {isVideo ? (
-              <>
-                <h4 className="cf-dna-heading">{tx.ideaTranscript}</h4>
-                {transcript ? <p className="cf-idea-copy">{transcript}</p> : <p className="dest-row-meta">{tx.ideaNoTranscript}</p>}
-              </>
-            ) : null}
-            {body ? (
-              <>
-                {isVideo ? <h4 className="cf-dna-heading">{tx.ideaBody}</h4> : null}
-                <p className="cf-idea-copy">{body}</p>
-              </>
-            ) : null}
-          </section>
-          {hook || sections.length ? (
-            <section className="cf-dna-card">
-              <h3>{tx.ideaBreakdown}</h3>
-              <div className="cf-dna-text">
-                {hook ? <p className="cf-dna-lead"><strong>{tx.breakdown.hook}</strong>{hook}</p> : null}
-                {sections.map((section) => (
-                  <div key={section.key} className="cf-idea-breakdown">
-                    <h4 className="cf-dna-heading">{tx.breakdown[section.key]}</h4>
-                    {section.lines.map((line, index) => (
-                      <p key={`${section.key}-${index}`} className="cf-dna-item"><span className="cf-dna-marker">{index + 1}</span><span>{line}</span></p>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </div>
-      </div>
+  const root = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null), it = useIterationText();
+  const [value, setValue] = useState(item);
+  useLayoutEffect(() => { setValue(item); }, [item]);
+  useLayoutEffect(() => { const scroll = root.current?.closest<HTMLElement>(".route-scroll"); if (scroll) scroll.scrollTop = 0; }, [item.id]);
+  const media = useIdeaMedia(value, true), manual = inspirationSource(value) === "manual";
+  const scope = useProfileScope();
+  const canChoose = belongsToProfile(value, scope) && usableBreakdown(value) && value.breakdown.profileId === scope.profileId
+    && value.breakdown.topics.some((_, index) => { try { topicFromBreakdown(value, index); return true; } catch { return false; } });
+  const chooseTopic = () => {
+    const choices = root.current?.querySelector<HTMLElement>("[data-breakdown-topic-choices]");
+    choices?.scrollIntoView({ block: "center", behavior: "smooth" });
+    choices?.focus({ preventScroll: true });
+  };
+  const isVideo = value.mediaType === "video" || !!media.video;
+  return <div ref={root} className="cf-idea-detail" data-idea-detail={value.id}>
+    <div className="cf-project-head cf-idea-detail-toolbar"><Button data-action="idea-back" onClick={onBack}>{tx.back}</Button>
+      {value.sourceUrl ? <Button size="sm" onClick={() => openExternal(value.sourceUrl)}>{tx.openSource}</Button> : null}
+      {!readOnly && onDelete ? <ConfirmDelete tx={tx} onConfirm={onDelete} /> : null}
+      {!readOnly && !manual && belongsToProfile(value, scope) && ((onUse && hasProject) || canChoose) ? <Button variant="primary" data-action="use-idea" aria-label={!hasProject ? `${it.start}: ${it.chooseTopic}` : undefined} onClick={hasProject ? onUse : chooseTopic}>{hasProject ? tx.openIdeaProject : it.start}</Button> : null}
     </div>
-  );
+    <div className="cf-idea-detail-body"><aside className="cf-idea-detail-media">
+      {isVideo && media.video ? <video ref={video} className="cf-step-video" src={media.video} poster={media.cover ?? undefined} controls playsInline preload="metadata" onMouseEnter={() => void video.current?.play().catch(() => {})} onMouseLeave={() => video.current?.pause()} onError={() => media.onError("video", media.video)} />
+        : (value.mediaUrls?.length ? value.mediaUrls : media.cover ? [media.cover] : []).map((url, i) => {
+          const src = i === 0 ? media.cover ?? url : url;
+          return <img key={i} className="cf-step-video" src={src} alt="" loading="lazy" onError={i === 0 ? () => media.onError("cover", src) : undefined} />;
+        })}
+      <SourceMeta item={value} tx={tx} />
+    </aside><div className="cf-idea-detail-text"><h2>{value.title || tx.untitled}</h2>
+      {!manual ? <BreakdownInspector item={value} readOnly={readOnly} onSeek={seconds => { if (video.current) { video.current.currentTime = seconds; video.current.focus(); } }} onChanged={next => { setValue(next); onChanged?.(next); }} onSaved={onSaved} /> : null}
+      <details open={manual}><summary>{it.raw}</summary>{value.transcript ? <><h3>{tx.ideaTranscript}</h3><p className="cf-idea-copy">{value.transcript}</p></> : null}{value.body ? <p className="cf-idea-copy">{value.body}</p> : null}</details>
+    </div></div>
+  </div>;
 }

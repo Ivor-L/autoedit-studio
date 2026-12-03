@@ -4,6 +4,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import { CREATOR_SHELL, creatorCopy, creatorDisplayTitle } from "../features/creator/shell";
 import { isRemoteSession } from "../lib/remote-session-safety";
 import { normalizeProjectPath } from "../lib/sidebar-session-groups";
 import {
@@ -44,17 +45,19 @@ function isDefaultSessionTitle(title?: string | null) {
 export function ConversationTopbar({
   sidebarCollapsed,
   workPanelOpen,
+  creatorShell = CREATOR_SHELL,
   onToggleSidebar,
   onNewTask,
   onOpenSearch,
 }: {
   sidebarCollapsed: boolean;
   workPanelOpen: boolean;
+  creatorShell?: boolean;
   onToggleSidebar: () => void;
   onNewTask: () => void;
   onOpenSearch: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeSessionId = useAppStore((s) => s.activeSessionId);
   const sessions = useAppStore((s) => s.sessions);
   const workspace = useAppStore((s) => s.workspace);
@@ -198,7 +201,9 @@ export function ConversationTopbar({
     else setPage("scheduled");
   };
 
-  const fullTaskTitle = isDefaultSessionTitle(activeSession?.title)
+  const fullTaskTitle = creatorShell
+    ? creatorDisplayTitle(isDefaultSessionTitle(activeSession?.title) ? "" : activeSession?.title ?? "", creatorCopy(i18n.language).unnamed)
+    : isDefaultSessionTitle(activeSession?.title)
     ? t("chat.untitledTask")
     : activeSession?.title || t("chat.untitledTask");
   /*
@@ -213,7 +218,7 @@ export function ConversationTopbar({
   const projectKey = sessionProjectPath
     ? normalizeProjectPath(sessionProjectPath)
     : null;
-  const project = remoteSession
+  const project = creatorShell && !remoteSession ? null : remoteSession
     ? activeSession?.remoteWorkspaceLabel?.trim() || null
     : projectKey
       ? projectMeta[projectKey]?.name?.trim() || projectName(sessionProjectPath)

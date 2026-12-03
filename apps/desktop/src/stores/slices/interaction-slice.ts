@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { visibleNexcutPage } from "../../features/autoedit/moduleVisibility";
 import type {
   AskToolResolution,
   PlanResolveRequest,
@@ -76,7 +77,8 @@ export function createInteractionSlice({
       }));
     },
 
-    setPage: (page, opts) => {
+    setPage: (requestedPage, opts) => {
+      const page = visibleNexcutPage(requestedPage);
       runtime.beginNavigationIntent();
       const record = opts?.record !== false;
       // Settings is a dialog over the page; a page navigation dismisses it,
@@ -131,7 +133,7 @@ export function createInteractionSlice({
       if (state.navIndex <= 0) return;
       const index = state.navIndex - 1;
       const entry = state.navStack[index];
-      set({ navIndex: index, page: entry.page });
+      set({ navIndex: index, page: visibleNexcutPage(entry.page) });
       if (entry.page === "chat" && entry.sessionId) {
         void get().selectSession(entry.sessionId, {
           record: false,
@@ -147,7 +149,7 @@ export function createInteractionSlice({
       if (state.navIndex >= state.navStack.length - 1) return;
       const index = state.navIndex + 1;
       const entry = state.navStack[index];
-      set({ navIndex: index, page: entry.page });
+      set({ navIndex: index, page: visibleNexcutPage(entry.page) });
       if (entry.page === "chat" && entry.sessionId) {
         void get().selectSession(entry.sessionId, {
           record: false,

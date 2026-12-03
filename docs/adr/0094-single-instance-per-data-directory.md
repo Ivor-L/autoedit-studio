@@ -58,3 +58,9 @@ app and Chromium profile: the `userData` installation lock is retained while
 Chromium `sessionData` may follow the copied browser profile, with no silent
 relocation or reset of existing renderer state. See
 [Custom storage location](custom-storage-location.md).
+
+## NexCut fork amendment (2026-11-28)
+
+The historical upstream names above describe PI-Desktop. NexCut now uses its own
+product identity and roots; it must not share upstream's live singleton, Chromium
+profile/storage preferences or database. See [NexCut installation isolation](nexcut-product-installation-isolation.md).

@@ -87,6 +87,7 @@ export default defineConfig({
     // kills the whole Main bundle before the app starts, so state the documented
     // "no native accelerator" input to that branch at build time instead.
     define: {
+      "process.env.NEXCUT_INTERNAL_INSTALLER": JSON.stringify(process.env.NEXCUT_INTERNAL_INSTALLER ?? "0"),
       "process.env.WS_NO_BUFFER_UTIL": "\"1\"",
       "process.env.WS_NO_UTF_8_VALIDATE": "\"1\"",
       // The main bundle is ESM (`type: module`), where Node does not provide
@@ -145,6 +146,9 @@ export default defineConfig({
     },
   },
   renderer: {
+    define: {
+      "__NEXCUT_HIDE_CREATOR_MODULES__": JSON.stringify(process.env.VITE_NEXCUT_HIDE_CREATOR_MODULES !== "0"),
+    },
     root: ".",
     build: {
       // electron-vite's renderer preset hard-defaults minify to false, unlike

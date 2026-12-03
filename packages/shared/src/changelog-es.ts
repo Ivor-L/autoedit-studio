@@ -2,6 +2,16 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const esEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Recuperar una operación de transcripción confirmada como inexistente solo tras una nueva solicitud explícita, conservando su identificador.",
+      "Proteger el habla reconocida al recortar pausas y detectar grandes huecos sin palabras antes de enviar una solicitud de dirección de pago.",
+      "Ocultar temporalmente Content factory y Perfiles sin borrar sus datos; la edición, los recursos y las conversaciones siguen disponibles.",
+      "Restaurar las animaciones de progreso y dejar de repetir avisos de análisis de vídeo fallidos.",
+      "Adjuntar referencias de vídeo locales a las conversaciones de edición y conservar los flujos de grabación y Vlog.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

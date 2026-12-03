@@ -1,7 +1,8 @@
 // A paid request is only dispatched by confirm(). Stored ids are observation handles, not retry instructions.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
-import { ACCOUNT_EVENT } from "../autoedit/AutoeditAccount";
+import { ACCOUNT_EVENT } from "../autoedit/accountEvents";
+import { profileScope, scopeIsCurrent } from "./profileScope";
 import { CloudError } from "./cloud";
 import { discovery, type DiscoveryJob, type DiscoveryQuote } from "./discovery";
 import type { DiscoveryText } from "./discoveryText";
@@ -34,7 +35,7 @@ export function useDiscoveryAccount() {
   return account;
 }
 
-export const discoveryJobKey = (accountId: string, kind: DiscoveryJob["kind"], scope?: string) => `nexcut.discovery.job.${encodeURIComponent(accountId)}.${kind}${scope ? `.${encodeURIComponent(scope)}` : ""}`;
+export const discoveryJobKey = (accountId: string, kind: DiscoveryJob["kind"], scope?: string) => `nexcut.discovery.job.${encodeURIComponent(accountId)}.${kind}${profileScope().profileId ? `.profile.${encodeURIComponent(profileScope().profileId!)}` : ""}${scope ? `.${encodeURIComponent(scope)}` : ""}`;
 const readId = (key: string | null) => { try { return key ? localStorage.getItem(key) : null; } catch { return null; } };
 const storeId = (key: string | null, id: string | null) => { try { if (key) { if (id) localStorage.setItem(key, id); else localStorage.removeItem(key); } } catch { /* Observation still works for this mount. */ } };
 
@@ -55,6 +56,8 @@ function storeSubmission(key: string | null, value: PendingSubmission | null): v
 
 export function useDiscoveryJob(kind: DiscoveryJob["kind"], accountId: string | null, tx: DiscoveryText, onResult: (job: DiscoveryJob) => void, scope?: string) {
   const key = accountId ? discoveryJobKey(accountId, kind, scope) : null;
+  const owner = useRef(profileScope());
+  const current = () => alive.current && scopeIsCurrent(owner.current);
   const [jobId, setJobId] = useState<string | null>(() => readId(key));
   const [job, setJob] = useState<DiscoveryJob | null>(null);
   const [observing, setObserving] = useState(Boolean(jobId));
@@ -105,10 +108,10 @@ export function useDiscoveryJob(kind: DiscoveryJob["kind"], accountId: string | 
     locked.current = true; setPreparing(true); setError(null);
     try {
       const value = await prepare();
-      if (!alive.current) return;
+      if (!current()) return;
       pending.current = { quote: value, id: crypto.randomUUID(), attempted: false }; setQuote(value);
-    } catch (err) { if (alive.current) setError(discoveryError(err, tx)); }
-    finally { locked.current = false; if (alive.current) setPreparing(false); }
+    } catch (err) { if (current()) setError(discoveryError(err, tx)); }
+    finally { locked.current = false; if (current()) setPreparing(false); }
   };
   const confirm = async () => {
     const value = pending.current;
@@ -121,12 +124,13 @@ export function useDiscoveryJob(kind: DiscoveryJob["kind"], accountId: string | 
       const run = kind === "direction_plan" ? discovery.runPlan : kind === "topic_reangle" ? discovery.runAngles : discovery.runRecommendations;
       const accepted = await run(value.quote.quoteId, value.id);
       // Persist even if the user navigated away while acceptance was in flight.
+      if (!scopeIsCurrent(owner.current)) return;
       storeId(key, accepted.jobId);
       storeSubmission(key, null);
-      if (!alive.current) return;
+      if (!current()) return;
       pending.current = null; setQuote(null); setJob(accepted); setJobId(accepted.jobId); setObserving(true);
     } catch (err) {
-      if (alive.current) {
+      if (current()) {
         // A definitive rejection is safe to cancel; an interrupted response must reuse this key.
         if (err instanceof CloudError && [400, 401, 402, 403, 404, 409, 422, 503].includes(err.status)) {
           value.attempted = false; storeSubmission(key, null);
@@ -134,7 +138,7 @@ export function useDiscoveryJob(kind: DiscoveryJob["kind"], accountId: string | 
         setError(value.attempted ? tx.interrupted : discoveryError(err, tx));
       }
     }
-    finally { locked.current = false; if (alive.current) setSubmitting(false); }
+    finally { locked.current = false; if (current()) setSubmitting(false); }
   };
   return {
     quote, job, jobId, observing, preparing, submitting, error,

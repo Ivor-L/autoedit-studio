@@ -1,0 +1,58 @@
+name: NexCut Windows internal installers
+
+# Manual native build. No public source/runtime/installer artifacts or feeds.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexcut-windows-internal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    environment: nexcut-windows-build
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      NEXCUT_INTERNAL_INSTALLER: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.20.0'
+          architecture: x64
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Public transfer and native-kit contract tests
+        run: |
+          node --test scripts/nexcut-private-build-transfer.test.mjs scripts/nexcut-windows-package.test.mjs scripts/nexcut-installer-config.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B scripts/test_prepare_nexcut_windows_kit.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build, qualify and privately return internal installers
+        env:
+          NEXCUT_WINDOWS_TRANSFER: ${{ secrets.NEXCUT_WINDOWS_TRANSFER }}
+          PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows-${{ github.run_id }}
+        run: ./scripts/run-nexcut-windows-internal.ps1
+      - name: Remove only job-owned private staging
+        if: always()
+        env:
+          PI_SCRATCH_DIR: ${{ runner.temp }}/nexcut-windows-${{ github.run_id }}
+        run: |
+          Remove-Item -LiteralPath "$env:GITHUB_WORKSPACE/apps/desktop/resources/nexcut-engine" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item -LiteralPath $env:PI_SCRATCH_DIR -Recurse -Force -ErrorAction SilentlyContinue

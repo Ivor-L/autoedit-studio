@@ -243,6 +243,8 @@ export const useAppStore = create<AppState>((set, get) => {
     // Only the newest attempt may publish; an older in-flight one returns
     // without touching the store.
     const generation = ++bootstrapGeneration;
+    const preserveNavigation = get().ready;
+    const previousError = get().error;
     let recoveredSettings: AppSettings | undefined;
     try {
       const sidebar = await restoreSidebarPreferences({
@@ -376,6 +378,7 @@ export const useAppStore = create<AppState>((set, get) => {
         ready: true,
         version,
         healthOk: health.ok,
+        ...(state.error === previousError ? { error: undefined, errorCode: undefined } : {}),
         settings,
         sessions: hydratedSessions,
         runningSessions: {
@@ -423,6 +426,7 @@ export const useAppStore = create<AppState>((set, get) => {
       // restoring a prior transcript as the first paint. A live host plan is
       // the exception: its owning session must be visible so approval can be
       // restored after a renderer reload.
+      if (preserveNavigation) return;
       const livePlanSessionId = activePendingPlans[0]?.sessionId;
       if (livePlanSessionId) {
         await get().selectSession(livePlanSessionId);

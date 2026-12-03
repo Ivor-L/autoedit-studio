@@ -2,6 +2,16 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const deEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Eine nachweislich fehlende Schnitt-Transkription nur nach einer ausdrücklich neuen Anfrage mit derselben Vorgangskennung erneut übergeben.",
+      "Erkannte Sprache beim Pausenschnitt schützen und dominante ungeklärte Wortlücken vor der kostenpflichtigen Regieanfrage melden.",
+      "Content Factory und Profile vorübergehend ausblenden, ohne Daten zu löschen; Schnitt, Medien und Unterhaltungen bleiben verfügbar.",
+      "Fortschrittsanimationen wiederherstellen und wiederholte Hinweise auf fehlgeschlagene Videoanalysen beenden.",
+      "Lokale Videoreferenzen an Schnitt-Unterhaltungen anhängen und Aufnahme- sowie Vlog-Abläufe beibehalten.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

@@ -80,7 +80,7 @@ const TOOL_NAME = VALUE_BY_FIELD.toolName;
  * decide that question itself. `activeTurn` seeds the session's live turn;
  * leaving it out models a session whose turn has already ended.
  */
-function fixture({ activeTurn } = {}) {
+function fixture({ activeTurn, purpose, authorityFailure = false } = {}) {
   const calls = [];
   const invocations = [];
   let notification = null;
@@ -100,6 +100,10 @@ function fixture({ activeTurn } = {}) {
     onExit() {},
     async call(method, params) {
       calls.push({ method, params });
+      if (method === "session.get") {
+        if (authorityFailure) throw new Error("Host read failure");
+        return { session: { id: SESSION_ID, mode: "agent", ...(purpose ? { purpose } : {}) } };
+      }
       return {};
     },
   };
@@ -115,6 +119,7 @@ function fixture({ activeTurn } = {}) {
     activeToolCallKey: (sessionId, toolCallId) => `${sessionId}:${toolCallId}`,
     sessionProjects: new Map(),
     plugins: {
+      listLoaded: () => [],
       getTools: () => [
         {
           fullName: TOOL_NAME,
@@ -127,7 +132,7 @@ function fixture({ activeTurn } = {}) {
       ],
       drainToasts: () => [],
     },
-    userMcp: { callTool: async () => null },
+    userMcp: { callTool: async () => { invocations.push({ mcp: true }); return null; } },
     pluginActiveInProject: () => true,
     sendToRenderer() {},
     emitAgentEvent() {},
@@ -266,5 +271,25 @@ test("an mcprefixed tool keeps its own path", async () => {
 
   assert.equal(resolved.length, 1);
   assert.equal(resolved[0].params.ok, true);
-  assert.equal(f.invocations.length, 0, "an mcp tool never reaches the plugin runtime");
+  assert.deepEqual(f.invocations, [{ mcp: true }], "the MCP supplier is invoked, not the plugin runtime");
+});
+
+
+test("Work final dispatch blocks both plugin and user-MCP aliases with original execution id", async () => {
+  for (const toolName of [TOOL_NAME,"mcp_renamed_readonly"]) {
+    const f = fixture({activeTurn:TURN_ID,purpose:"nexcut-work-discussion"});
+    const payload = {...fullPayload(),toolName};
+    const resolved = await dispatch(f,payload);
+    assert.equal(resolved.length,1); assert.equal(resolved[0].params.errorCode,"WORK_ACTION_REQUIRED");
+    assert.equal(resolved[0].params.executionId,payload.executionId); assert.equal(f.invocations.length,0);
+  }
+});
+test("missing Host authority fails closed for plugin and user-MCP, and malformed purposes never downgrade", async () => {
+  for (const toolName of [TOOL_NAME,"mcp_renamed_readonly"]) {
+    for (const settings of [{authorityFailure:true},{purpose:"unknown-purpose"}]) {
+      const f=fixture({activeTurn:TURN_ID,...settings});
+      const result=await dispatch(f,{...fullPayload(),toolName});
+      assert.equal(result[0].params.errorCode,"WORK_ACTION_REQUIRED"); assert.equal(f.invocations.length,0);
+    }
+  }
 });

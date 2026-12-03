@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { IconMic, IconPerson, IconPlus } from "../../components/icons";
-import { SkeletonGrid } from "../autoedit/Skeleton";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { cloud, type Avatar } from "./cloud";
 import { ConfirmDelete, ErrorNote, PageHead, useHoverVideo } from "./FactoryParts";
 import { NewAvatarModal } from "./NewAvatarModal";
@@ -35,7 +35,7 @@ export function AvatarsPage() {
           </Button>
         </PageHead>
         <ErrorNote error={avatars.error ?? actionError} tx={tx} />
-        {avatars.loading ? <SkeletonGrid count={8} gridClass="cf-video-grid" cardClass="cf-skel-video" /> : null}
+        {showInitialSkeleton(avatars.loading, Boolean(avatars.data), avatars.error ?? actionError) ? <FactorySkeleton variant="grid" count={4} className="cf-factory-skeleton-avatars" /> : null}
         {avatars.data && list.length === 0 ? <p className="dest-row-meta cf-empty">{tx.avatarsEmpty}</p> : null}
         <div className="cf-video-grid">
           {list.map((avatar) => (

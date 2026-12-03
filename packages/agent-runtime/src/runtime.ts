@@ -17,6 +17,8 @@ import { planWorkspaceRequiredResult } from "./plan-workspace-error.js";
 import { accountModelStream } from "./request-usage.js";
 import { modeToolDenial, retainModeToolDeclaration, withModeExecutionGuard } from "./mode-tool-access.js";
 import { restoreHostedSearchReplay } from "./hosted-search-replay.js";
+import { parseSessionPurpose, sessionToolDenial, type SessionPurpose } from "@pi-desktop/shared";
+import { discussionProvider, withSessionExecutionGuard } from "./session-tool-policy.js";
 import { requestExtensionUi } from "./extensions/ui-request.js";
 import { readLocalRequestErrorDetails } from "./local-request-errors.js";
 import { isValidToolCall, recoverMalformedToolCalls } from "./tool-call-recovery.js";
@@ -1028,6 +1030,7 @@ export type PluginToolDef = {
 };
 
 export type AgentRuntimeOptions = {
+  purpose?: SessionPurpose;
   host: RuntimeHost;
   sessionId: string;
   mode: Mode;
@@ -1127,6 +1130,7 @@ export type AgentRuntimeDiagnostic = {
 };
 
 export type RuntimeMatchConfig = {
+  purpose?: SessionPurpose;
   mode: Mode;
   provider: RuntimeProviderConfig;
   thinkingLevel: SessionThinkingLevel;
@@ -1842,6 +1846,7 @@ export class DesktopAgentRuntime {
   private disposed = false;
   private aborting?: Promise<void>;
   readonly sessionId: string;
+  private readonly purpose: SessionPurpose | undefined;
   /** Session mode, its definition and the claimed run turn (ADR mode-definitions). */
   private readonly modeState: RuntimeModeState;
   /** Gate commands CompleteStage runs through the Host Bash path, by tool-call id. */
@@ -2094,12 +2099,14 @@ export class DesktopAgentRuntime {
 
   constructor(opts: AgentRuntimeOptions) {
     this.sessionId = opts.sessionId;
+    this.purpose = parseSessionPurpose(opts.purpose);
+    if (this.purpose && opts.provider.extensionAgentKey) throw new Error("WORK_ACTION_REQUIRED: custom extension agents are unavailable in Work discussion");
     this.turnId = opts.turnId;
     // A restored checkpoint already compacted the window: stage
     // `on.compaction` injects apply from the first run turn.
     this.modeState = new RuntimeModeState(opts.mode, opts.modeDefinition, { compacted: Boolean(opts.compaction) });
     this.planningState = proposalKindForMode(this.mode) ? "planning" : "inactive";
-    this.provider = opts.provider;
+    this.provider = discussionProvider(opts.provider, this.purpose);
     this.thinkingLevel = clampThinkingLevel(opts.provider, opts.thinkingLevel);
     this.infiniteProviderRetry = opts.infiniteProviderRetry === true;
     this.fastMode = opts.fastMode === true;
@@ -2115,9 +2122,9 @@ export class DesktopAgentRuntime {
     this.onEvent = (envelope) => this.streamSink.push(envelope);
     this.pluginTools = opts.pluginTools ?? [];
     this.pluginSkills = [...(opts.pluginSkills ?? [])].sort((left, right) => left.id.localeCompare(right.id));
-    this.trustedExtensionSpecs = opts.trustedExtensions ?? [];
+    this.trustedExtensionSpecs = this.purpose ? [] : opts.trustedExtensions ?? [];
     this.subagents = opts.subagents ?? [];
-    this.subagentProviders = opts.subagentProviders ?? {};
+    this.subagentProviders = Object.fromEntries(Object.entries(opts.subagentProviders ?? {}).map(([key, provider]) => [key, discussionProvider(provider, this.purpose)]));
     this.subagentModelKeys = new Set(opts.subagentModelKeys ?? []);
     this.subagentOverrideProviders = {};
     if (!isCommandShellOption(opts.commandShell) || !opts.commandShell.available) {
@@ -2692,6 +2699,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
   private async beforeToolCall(
     context: BeforeToolCallContext,
   ): Promise<BeforeToolCallResult | undefined> {
+    const discussionDenial = sessionToolDenial(this.purpose, context.toolCall.name);
+    if (discussionDenial) return { block: true, reason: discussionDenial };
     if (this.pendingSteering.size && context.toolCall.name !== SUBAGENT_WAIT_TOOL_NAME) {
       return { block: true, reason: "Skipped because new user input is waiting." };
     }
@@ -2776,6 +2785,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * leaving "why did my cache reset" unanswerable.
    */
   firstMismatch(config: RuntimeMatchConfig): string | null {
+    if (this.purpose !== parseSessionPurpose(config.purpose)) return "purpose";
+    config = { ...config, provider: discussionProvider(config.provider, this.purpose),
+      subagentProviders: Object.fromEntries(Object.entries(config.subagentProviders ?? {}).map(([key, provider]) => [key, discussionProvider(provider, this.purpose)])) };
     const requestedPluginTools = config.pluginTools ?? [];
     const current = safeJson([...this.pluginTools].sort((a, b) => a.name.localeCompare(b.name)));
     const next = safeJson([...requestedPluginTools].sort((a, b) => a.name.localeCompare(b.name)));
@@ -2857,7 +2869,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
    * never fails the session.
    */
   async loadTrustedExtensions(): Promise<void> {
-    if (this.disposed || this.extensionRunner || this.trustedExtensionSpecs.length === 0) return;
+    if (this.purpose || this.disposed || this.extensionRunner || this.trustedExtensionSpecs.length === 0) return;
     if (this.trustedExtensionLoad) return this.trustedExtensionLoad;
     const loading = this.loadTrustedExtensionsForSession();
     this.trustedExtensionLoad = loading;
@@ -2870,7 +2882,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
 
   private async loadTrustedExtensionsForSession(): Promise<void> {
     const { TrustedExtensionRunner } = await import("./extensions/runner.js");
-    if (this.disposed || this.extensionRunner || this.trustedExtensionSpecs.length === 0) return;
+    if (this.purpose || this.disposed || this.extensionRunner || this.trustedExtensionSpecs.length === 0) return;
     const runner = new TrustedExtensionRunner({
       specs: this.trustedExtensionSpecs,
       bridge: this.createExtensionBridge(),
@@ -3087,6 +3099,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       },
       waitForIdle: () => runtime.agent.waitForIdle(),
       newSession: async () => {
+        if (runtime.purpose) return { cancelled: true };
         try {
           await runtime.host.call("session.create", {
             projectPath: runtime.projectPath,
@@ -4317,7 +4330,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       );
       // Batch ordering wraps the mode guard: a call the guard rejects must
       // still release the calls ordered behind it in its batch.
-      const steeringGuarded = this.guardSteeredTool(guarded);
+      const steeringGuarded = this.guardSteeredTool(withSessionExecutionGuard(guarded, this.purpose));
       const catalogTool = withDynamicTaskExecutionMode(
         builtin && TOOL_EXECUTION_SPECS[tool.name]?.file ? withBatchTurn(steeringGuarded, this.batchPlanner) : steeringGuarded,
         () => this.agent?.state.messages.at(-1),
@@ -4697,7 +4710,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
       // A late response cannot authorize work in a newer turn or after disposal.
       if (this.disposed || grants !== this.subagentOverrideProviders) return undefined;
       if (result && typeof result === "object" && "modelId" in result) {
-        const provider = result as RuntimeProviderConfig;
+        const provider = discussionProvider(result as RuntimeProviderConfig, this.purpose);
         const pinned = this.subagentProviders[key];
         if (pinned && pinned.id !== provider.id) {
           // Another account's opt-in must use its exact provider-id key.
@@ -5174,6 +5187,9 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           );
         }
         if (resumedProvider) provider = resumedProvider;
+        if (this.purpose && provider.extensionAgentKey) {
+          return this.subagentToolError(toolCallId, "WORK_ACTION_REQUIRED: custom extension agents are unavailable in Work discussion");
+        }
         const modelChangedFrom =
           resumedChain?.latestModelId && !resumedProvider
             ? resumedChain.latestModelId
@@ -5319,6 +5335,8 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             }),
             tools: scopedTools,
             beforeToolCall: async (context) => {
+              const reason = sessionToolDenial(this.purpose, context.toolCall.name);
+              if (reason) return { block: true, reason };
               await this.preparePathToolCall(context, applyInstructions, builtinToolNames);
               await this.registerBatchCall(context, builtinToolNames, worktreeKey);
               return undefined;

@@ -193,6 +193,7 @@ async function main() {
       modelId: MODEL,
       projectPath: sample,
     });
+    await host.call("session.configure", { id: session.session.id, mode: "agent", permissionMode: "ask" });
     await host.call("session.appendMessage", {
       sessionId: session.session.id,
       message: {
@@ -291,7 +292,7 @@ async function main() {
       sessionId: session.session.id,
       toolCallId: escapeToolCallId,
       toolName: "Read",
-      args: { path: "../outside.txt" },
+      args: { path: join(root, "package.json") },
       mode: "agent",
     });
     let escapePermission = null;
@@ -746,6 +747,8 @@ async function main() {
       const laterAnswer = randomUUID();
       await append(user(first, "first prompt", first, 1, 1));
       await append(assistant(firstAnswer, "first answer"));
+      await host.call("session.saveRevision", { sessionId, rootUserId: first,
+        messages: [user(first, "first prompt", first, 1, 1), assistant(firstAnswer, "first answer")], makeActive: true });
       const archived = await host.call("session.saveActiveRevision", { sessionId });
       await append(assistant(laterAnswer, "a later answer on the same branch"));
       const refreshed = await host.call("session.saveActiveRevision", { sessionId });
@@ -768,6 +771,8 @@ async function main() {
       const secondAnswer = randomUUID();
       await append(user(second, "second prompt", first, 2, 2));
       await append(assistant(secondAnswer, "second answer"));
+      await host.call("session.saveRevision", { sessionId, rootUserId: first,
+        messages: [user(second, "second prompt", first, 2, 2), assistant(secondAnswer, "second answer")], makeActive: true });
       await host.call("session.saveActiveRevision", { sessionId });
       const truncated = await host.call("session.truncateFrom", {
         sessionId,

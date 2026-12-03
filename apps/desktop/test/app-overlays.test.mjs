@@ -23,23 +23,12 @@ test("only one app overlay shows, by priority guide > announcement > settings", 
   );
 });
 
-test("startup guide: new users configure a model, returning users learn the launcher", () => {
-  assert.deepEqual(
-    model.planStartupGuide({ completedVersion: 0, hasUsableModel: false }),
-    { audience: "new", steps: ["launcher"] },   // NexCut: built-in models, no model step
-  );
-  assert.deepEqual(
-    model.planStartupGuide({ completedVersion: 0, hasUsableModel: true }),
-    { audience: "returning", steps: ["launcher"] },
-  );
-  assert.equal(
-    model.planStartupGuide({
-      completedVersion: model.STARTUP_GUIDE_VERSION,
-      hasUsableModel: false,
-    }),
-    null,
-    "a finished or skipped guide version never returns",
-  );
+test("startup guide never opens by itself in NexCut; Settings can still open it", () => {
+  for (const hasUsableModel of [false, true]) {
+    assert.equal(model.planStartupGuide({ completedVersion: 0, hasUsableModel }), null, "no automatic launcher guide on launch");
+  }
+  assert.equal(model.planStartupGuide({ completedVersion: model.STARTUP_GUIDE_VERSION, hasUsableModel: false }), null);
+  assert.deepEqual(model.startupGuideFor(false), { audience: "new", steps: ["launcher"] }, "the on-request guide keeps its step");
 });
 
 test("announcement is off by default and shows at most once per release", () => {

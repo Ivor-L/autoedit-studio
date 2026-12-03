@@ -15,6 +15,28 @@ function loadStore(api) {
     // Outside React, useFactory() just reads the current snapshot.
     react: { useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot() },
     "../../lib/api": { api },
+    "../creator/jobNoticeModel": { normalizeCreatorNotices: value => Array.isArray(value) ? value : [] },
+    "./projectMaterials.ts": (() => {
+      const source = readFileSync(new URL("../src/features/content-factory/projectMaterials.ts", import.meta.url), "utf8");
+      const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const loaded = { exports: {} };
+      new Function("require", "exports", "module", output)(() => assert.fail("materials model is pure"), loaded.exports, loaded);
+      return loaded.exports;
+    })(),
+    "./scriptBodyHistory": (() => {
+      const source = readFileSync(new URL("../src/features/content-factory/scriptBodyHistory.ts", import.meta.url), "utf8");
+      const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const loaded = { exports: {} };
+      new Function("require", "exports", "module", output)(() => assert.fail("script history is pure"), loaded.exports, loaded);
+      return loaded.exports;
+    })(),
+    "./styleFinalModel": (() => {
+      const source = readFileSync(new URL("../src/features/content-factory/styleFinalModel.ts", import.meta.url), "utf8");
+      const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+      const loaded = { exports: {} };
+      new Function("require", "exports", "module", output)(() => assert.fail("final receipt model is pure"), loaded.exports, loaded);
+      return loaded.exports;
+    })(),
     "./topicBrief": (() => {
       const source = readFileSync(new URL("../src/features/content-factory/topicBrief.ts", import.meta.url), "utf8");
       const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -186,4 +208,20 @@ test("a damaged stored document blocks saving instead of overwriting it", async 
   assert.equal(store.useFactory().status.ready, false);
   assert.match(store.useFactory().status.error, /Unexpected token/);
   assert.equal(api.saved.length, 0, "nothing is written over the damaged file");
+});
+
+
+test("merged creative brief survives save/load and empty edits without changing original source or body", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const api = fakeApi(); const store = loadStore(api);
+  store.resetFactoryForTests({ version: 1, scripts: [script("brief", { body: "Selected script", inspirationId: "source", creationBrief: "Topic and wording" })], projects: [{ id: "p", title: "Project", scriptId: "brief" }] });
+  store.upsertScript({ ...store.currentFactory().scripts[0], creationBrief: "Revised idea\nKeep these facts" });
+  t.mock.timers.tick(400);
+  const restored = store.normalizeFactory(api.saved.at(-1)).scripts[0];
+  assert.equal(restored.creationBrief, "Revised idea\nKeep these facts");
+  assert.equal(restored.body, "Selected script"); assert.equal(restored.inspirationId, "source");
+  store.upsertScript({ ...restored, creationBrief: "" }); t.mock.timers.tick(400);
+  await store.flushFactory();
+  assert.equal(store.normalizeFactory(api.saved.at(-1)).scripts[0].creationBrief, "", "clearing is an intentional edit, not a cue to restore source");
+  assert.equal(store.normalizeFactory({ version: 1, scripts: [script("bad", { creationBrief: 123 })], projects: [] }).scripts[0].creationBrief, undefined);
 });
