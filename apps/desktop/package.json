@@ -1,6 +1,6 @@
 {
   "name": "@pi-desktop/desktop",
-  "version": "0.23.0",
+  "version": "0.23.1-internal.13",
   "desktopName": "pi-desktop.desktop",
   "private": true,
   "description": "PI-Desktop Electron application",
@@ -82,7 +82,7 @@
     "zustand": "^5.0.15"
   },
   "build": {
-    "appId": "net.aiuo.pi-desktop",
+    "appId": "top.atomx.nexcut",
     "productName": "NexCut",
     "directories": {
       "output": "release"
@@ -125,7 +125,12 @@
       "pt-BR",
       "pt_BR"
     ],
+    "beforePack": "build/check-nexcut-engine-bundle.mjs",
     "extraResources": [
+      {
+        "from": "resources/nexcut-engine",
+        "to": "nexcut-engine"
+      },
       {
         "from": "build/icon.png",
         "to": "tray-icon.png"
@@ -156,7 +161,7 @@
       }
     ],
     "mac": {
-      "artifactName": "PI-Desktop-${version}-${arch}-mac.${ext}",
+      "artifactName": "NexCut-${version}-${arch}.${ext}",
       "target": [
         {
           "target": "dmg"
@@ -191,7 +196,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "PI-Desktop-${version}-${arch}.${ext}",
+      "artifactName": "NexCut-${version}-${arch}.${ext}",
       "background": "build/dmg-background.png",
       "icon": "build/icon.icns",
       "window": {
@@ -214,8 +219,8 @@
       ]
     },
     "win": {
-      "executableName": "PI-Desktop",
-      "artifactName": "PI-Desktop-Portable-${version}.${ext}",
+      "executableName": "NexCut",
+      "artifactName": "NexCut-${version}-win-${arch}.${ext}",
       "target": [
         {
           "target": "nsis",
@@ -251,11 +256,11 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "PI-Desktop",
-      "artifactName": "PI-Desktop-Setup-${version}.${ext}"
+      "shortcutName": "NexCut",
+      "artifactName": "NexCut-Setup-${version}-${arch}.${ext}"
     },
     "portable": {
-      "artifactName": "PI-Desktop-Portable-${version}.${ext}"
+      "artifactName": "NexCut-Portable-${version}-${arch}.${ext}"
     },
     "deb": {
       "packageName": "pi-desktop",

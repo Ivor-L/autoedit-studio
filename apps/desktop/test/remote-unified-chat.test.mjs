@@ -13,7 +13,7 @@ const remote = {
 
 test("remote home and transcript use the regular composer without local workspace identity", async (t) => {
   const ssr = await slotSsr(t);
-  globalThis.window = { piDesktop: { platform: "darwin" }, matchMedia: () => ({ matches: false }) };
+  globalThis.window = { piDesktop: { platform: "darwin" }, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }) };
   t.after(() => { delete globalThis.window; });
   const { useAppStore } = await ssr.load("/src/stores/app-store.ts");
   Object.assign(useAppStore.getInitialState(), {
@@ -87,6 +87,7 @@ test("remote Read/Write tool rows stay readable and retained panes cannot open l
   const calls = [];
   globalThis.window = {
     piDesktop: { platform: "darwin", invoke: async (...args) => { calls.push(args); throw new Error("remote must not call local host"); }, on: () => () => {} },
+    addEventListener() {}, removeEventListener() {},
     matchMedia: () => ({ matches: false }),
   };
   t.after(() => { delete globalThis.window; });

@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "rulesSha256": "580ccaa7a4d0bba694b1f397435a8a40b9f09018b3bbf604d5d18fb93ce4083f",
+  "normalization": {
+    "passed": "Python passed / JS ok",
+    "issueFields": {
+      "length": [
+        "code",
+        "chars",
+        "targetChars"
+      ],
+      "phrase": [
+        "code",
+        "text",
+        "count",
+        "max"
+      ],
+      "pattern": [
+        "code",
+        "id",
+        "label",
+        "count",
+        "max"
+      ],
+      "copied": [
+        "code",
+        "share",
+        "sentences"
+      ],
+      "title": [
+        "code",
+        "index",
+        "chars"
+      ],
+      "cover": [
+        "code",
+        "index",
+        "lines",
+        "longest"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "unicode-codepoints-whitespace",
+      "input": {
+        "script": "甲😀𠮷乙\n 丙\t丁",
+        "targetChars": 6
+      },
+      "expected": {
+        "passed": true,
+        "chars": 6,
+        "targetChars": 6,
+        "issues": []
+      }
+    },
+    {
+      "id": "length-lower-inclusive",
+      "input": {
+        "script": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲",
+        "targetChars": 100
+      },
+      "expected": {
+        "passed": true,
+        "chars": 90,
+        "targetChars": 100,
+        "issues": []
+      }
+    },
+    {
+      "id": "length-upper-inclusive",
+      "input": {
+        "script": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲",
+        "targetChars": 100
+      },
+      "expected": {
+        "passed": true,
+        "chars": 110,
+        "targetChars": 100,
+        "issues": []
+      }
+    },
+    {
+      "id": "length-below",
+      "input": {
+        "script": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲",
+        "targetChars": 100
+      },
+      "expected": {
+        "passed": false,
+        "chars": 89,
+        "targetChars": 100,
+        "issues": [
+          {
+            "code": "length",
+            "chars": 89,
+            "targetChars": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "length-above",
+      "input": {
+        "script": "甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲",
+        "targetChars": 100
+      },
+      "expected": {
+        "passed": false,
+        "chars": 111,
+        "targetChars": 100,
+        "issues": [
+          {
+            "code": "length",
+            "chars": 111,
+            "targetChars": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "default-phrase-allowed",
+      "input": {
+        "script": "赋能这家店",
+        "targetChars": 5,
+        "allow": [
+          "赋能"
+        ]
+      },
+      "expected": {
+        "passed": true,
+        "chars": 5,
+        "targetChars": 5,
+        "issues": []
+      }
+    },
+    {
+      "id": "explicit-avoid-beats-allow",
+      "input": {
+        "script": "赋能这家店",
+        "targetChars": 5,
+        "avoid": [
+          "赋能",
+          "赋能"
+        ],
+        "allow": [
+          "赋能"
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "chars": 5,
+        "targetChars": 5,
+        "issues": [
+          {
+            "code": "phrase",
+            "text": "赋能",
+            "count": 1,
+            "max": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "explicit-custom-avoid-beats-allow",
+      "input": {
+        "script": "神奇的店神奇的店",
+        "targetChars": 8,
+        "avoid": [
+          "神奇"
+        ],
+        "allow": [
+          "神奇"
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "chars": 8,
+        "targetChars": 8,
+        "issues": [
+          {
+            "code": "phrase",
+            "text": "神奇",
+            "count": 2,
+            "max": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "explicit-avoid-overrides-phrase-maximum",
+      "input": {
+        "script": "其实这家店",
+        "targetChars": 5,
+        "avoid": [
+          "其实"
+        ],
+        "allow": [
+          "其实"
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "chars": 5,
+        "targetChars": 5,
+        "issues": [
+          {
+            "code": "phrase",
+            "text": "其实",
+            "count": 1,
+            "max": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "phrase-maximum-pass",
+      "input": {
+        "script": "其实甲其实乙",
+        "targetChars": 6
+      },
+      "expected": {
+        "passed": true,
+        "chars": 6,
+        "targetChars": 6,
+        "issues": []
+      }
+    },
+    {
+      "id": "phrase-maximum-fail",
+      "input": {
+        "script": "其实甲其实乙其实丙",
+        "targetChars": 9
+      },
+      "expected": {
+        "passed": false,
+        "chars": 9,
+        "targetChars": 9,
+        "issues": [
+          {
+            "code": "phrase",
+            "text": "其实",
+            "count": 3,
+            "max": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "pattern",
+      "input": {
+        "script": "不仅方便而且便宜",
+        "targetChars": 8
+      },
+      "expected": {
+        "passed": false,
+        "chars": 8,
+        "targetChars": 8,
+        "issues": [
+          {
+            "code": "pattern",
+            "id": "not-only-but",
+            "label": "不仅……更/而且……",
+            "count": 1,
+            "max": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "pattern-allowed",
+      "input": {
+        "script": "不仅方便而且便宜",
+        "targetChars": 8,
+        "allow": [
+          "不仅……更/而且……"
+        ]
+      },
+      "expected": {
+        "passed": true,
+        "chars": 8,
+        "targetChars": 8,
+        "issues": []
+      }
+    },
+    {
+      "id": "pattern-avoid-collision",
+      "input": {
+        "script": "不仅方便而且便宜",
+        "targetChars": 8,
+        "avoid": [
+          "不仅"
+        ],
+        "allow": [
+          "不仅",
+          "不仅……更/而且……"
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "chars": 8,
+        "targetChars": 8,
+        "issues": [
+          {
+            "code": "phrase",
+            "text": "不仅",
+            "count": 1,
+            "max": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-exact-point-two-structure",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子丑",
+        "targetChars": 12,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "structure"
+      },
+      "expected": {
+        "passed": true,
+        "chars": 12,
+        "targetChars": 12,
+        "issues": []
+      }
+    },
+    {
+      "id": "copy-point-two-five-no-sentence-structure",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子",
+        "targetChars": 11,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "structure"
+      },
+      "expected": {
+        "passed": false,
+        "chars": 11,
+        "targetChars": 11,
+        "issues": [
+          {
+            "code": "copied",
+            "share": 0.25,
+            "sentences": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-exact-point-two-close",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子丑",
+        "targetChars": 12,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "close"
+      },
+      "expected": {
+        "passed": true,
+        "chars": 12,
+        "targetChars": 12,
+        "issues": []
+      }
+    },
+    {
+      "id": "copy-point-two-five-no-sentence-close",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子",
+        "targetChars": 11,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "close"
+      },
+      "expected": {
+        "passed": false,
+        "chars": 11,
+        "targetChars": 11,
+        "issues": [
+          {
+            "code": "copied",
+            "share": 0.25,
+            "sentences": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-exact-point-two-topic",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子丑",
+        "targetChars": 12,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "topic"
+      },
+      "expected": {
+        "passed": true,
+        "chars": 12,
+        "targetChars": 12,
+        "issues": []
+      }
+    },
+    {
+      "id": "copy-point-two-five-no-sentence-topic",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子",
+        "targetChars": 11,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "topic"
+      },
+      "expected": {
+        "passed": false,
+        "chars": 11,
+        "targetChars": 11,
+        "issues": [
+          {
+            "code": "copied",
+            "share": 0.25,
+            "sentences": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-punctuation-normalized",
+      "input": {
+        "script": "甲，乙。丙！丁？戊；己：庚、辛壬癸子",
+        "targetChars": 18,
+        "reference": "甲乙丙丁戊己庚辛",
+        "mode": "close"
+      },
+      "expected": {
+        "passed": false,
+        "chars": 18,
+        "targetChars": 18,
+        "issues": [
+          {
+            "code": "copied",
+            "share": 0.25,
+            "sentences": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "copy-astral-codepoints",
+      "input": {
+        "script": "😀𠮷甲乙丙丁戊己庚辛壬",
+        "targetChars": 11,
+        "reference": "😀𠮷甲乙丙丁戊己"
+      },
+      "expected": {
+        "passed": true,
+        "chars": 11,
+        "targetChars": 11,
+        "issues": []
+      }
+    },
+    {
+      "id": "copied-long-sentence",
+      "input": {
+        "script": "甲乙丙丁戊己庚辛壬癸子丑。辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰辰",
+        "targetChars": 53,
+        "reference": "甲乙丙丁戊己庚辛壬癸子丑"
+      },
+      "expected": {
+        "passed": false,
+        "chars": 53,
+        "targetChars": 53,
+        "issues": [
+          {
+            "code": "copied",
+            "share": 0.111,
+            "sentences": [
+              "甲乙丙丁戊己庚辛壬癸子丑"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "blank-reference",
+      "input": {
+        "script": "甲乙丙丁",
+        "targetChars": 4,
+        "reference": " \n\t "
+      },
+      "expected": {
+        "passed": true,
+        "chars": 4,
+        "targetChars": 4,
+        "issues": []
+      }
+    },
+    {
+      "id": "title-cover-unicode-bounds",
+      "input": {
+        "script": "正文",
+        "targetChars": 2,
+        "titles": [
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        ],
+        "covers": [
+          "甲乙丙丁戊己\n庚辛壬癸子丑\n😀😀😀😀😀😀"
+        ]
+      },
+      "expected": {
+        "passed": true,
+        "chars": 2,
+        "targetChars": 2,
+        "issues": []
+      }
+    },
+    {
+      "id": "title-cover-fail",
+      "input": {
+        "script": "正文",
+        "targetChars": 2,
+        "titles": [
+          "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        ],
+        "covers": [
+          "甲乙丙丁戊己庚\n乙\n丙\n丁"
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "chars": 2,
+        "targetChars": 2,
+        "issues": [
+          {
+            "code": "title",
+            "index": 0,
+            "chars": 31
+          },
+          {
+            "code": "cover",
+            "index": 0,
+            "lines": 4,
+            "longest": 7
+          }
+        ]
+      }
+    }
+  ]
+}

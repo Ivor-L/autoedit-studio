@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
@@ -46,14 +46,18 @@ test("session launch sends Fast mode only for a model the user allowed it on (AD
       models: [],
     };
     const allowed = new Set(["allowed-model"]);
+    let hostPurpose;
+    const order = [];
     const host = {
       isAvailable: () => true,
       async call(method) {
+        if (method === "session.get") return { session: { id: "session-fixture", projectPath: temp, ...(hostPurpose ? { purpose: hostPurpose } : {}) } };
+        if (method === "session.restrictWorkDiscussion") { order.push("restriction"); hostPurpose = "nexcut-work-discussion"; return {purpose:hostPurpose}; }
         if (method === "commandShells.list") {
           const shell = { id: "bash", label: "Bash", dialect: "posix", available: true, isDefault: true };
           return { configuredId: "bash", effective: shell, fallback: false, choices: [shell] };
         }
-        if (method === "providers.list") return { providers: [provider] };
+        if (method === "providers.list") { order.push("providers"); return { providers: [provider] }; }
         if (method === "providers.getSecret") return { value: "" };
         if (method === "skills.disabledBuiltins") return { disabled: [] };
         if (method === "skills.active") return { skills: [] };
@@ -70,6 +74,7 @@ test("session launch sends Fast mode only for a model the user allowed it on (AD
       plugins: { getTools: () => [], getSkills: () => [], listLoaded: () => [], getAgentExtensions: () => [] },
       sessionProjects: new Map(),
       dataDir: temp,
+      workAccountId: async () => "owned-account",
       vendorOAuth: { async bindingFor() { return undefined; } },
       modelsDevCatalog: { async ensureLoaded() {}, configureAccount() {}, findModel() { return undefined; } },
       getWorkspacePath: () => null,
@@ -98,6 +103,14 @@ test("session launch sends Fast mode only for a model the user allowed it on (AD
     assert.equal(await launch("allowed-model", false), false);
     assert.equal(await launch("allowed-model", undefined), false);
     assert.equal(await launch("other-model", true), false);
+    await writeFile(join(temp,"nexcut-content-factory.json"),JSON.stringify({version:1,projects:[{id:"work",agentSessions:[{accountId:"owned-account",sessionId:"session-fixture",workspacePath:temp}]}]}));
+    order.length = 0;
+    const work = await launchRuntime.resolveAgentRuntimeLaunch("session-fixture",{providerId:provider.id,modelId:"allowed-model"},{defaultMode:"agent"});
+    assert.equal(work.sidecarParams.purpose,"nexcut-work-discussion");
+    assert.deepEqual(work.sidecarParams.trustedExtensions,[]);
+    assert.equal(order[0],"restriction");
+    await writeFile(join(temp,"nexcut-content-factory.json"),"{corrupt");
+    await assert.rejects(launchRuntime.resolveAgentRuntimeLaunch("session-fixture",{},{defaultMode:"agent"}));
   } finally {
     process.env.HOME = priorHome;
     await rm(temp, { recursive: true, force: true });

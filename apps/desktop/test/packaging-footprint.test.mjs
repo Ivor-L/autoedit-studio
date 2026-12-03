@@ -193,6 +193,7 @@ test("packaging keeps only shipped locales and excludes non-runtime artifacts", 
   // sidecar.js loads in packaged installs (issue #507). Contract tests live
   // in agent-runtime-bundle-package.test.mjs.
   assert.deepEqual(packageJson.build.extraResources, [
+    { from: "resources/nexcut-engine", to: "nexcut-engine" },
     {
       from: "build/icon.png",
       to: "tray-icon.png",

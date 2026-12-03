@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import {
   ErrorCodes,
+  parseSessionPurpose,
   OAUTH_AUTH_KIND,
   isActiveInProject,
   isCommandShellCatalog,
@@ -211,6 +212,7 @@ export function createHeadlessLaunchResolver(options: HeadlessLaunchResolverOpti
     overrides: LaunchOverrides = {},
   ): Promise<ResolvedLaunch> {
     const host = requireHost();
+    const purpose = parseSessionPurpose(session.purpose);
     const commandShell = (await resolveEffectiveCommandShell()).effective!;
     const providers = await host.call<{ providers: HostProviderRecord[] }>("providers.list", {
       includeDisabled: false,
@@ -372,6 +374,7 @@ export function createHeadlessLaunchResolver(options: HeadlessLaunchResolverOpti
       projectPath,
       sidecarParams: {
         sessionId,
+        ...(purpose ? { purpose } : {}),
         mode: normalizeMode(overrides.mode ?? sessionMode ?? defaultMode ?? "agent"),
         ...(overrides.turnId ? { turnId: overrides.turnId } : {}),
         thinkingLevel,

@@ -47,7 +47,7 @@ test("selection records reject forged paths, another project, remote context, an
   const [reference] = await referenceComposerFiles(data, "source", project, [path]);
   const resolve = (projectPath, source = path, id = reference.localReference) => resolveComposerFileReference(data, projectPath, source, id);
   await assert.rejects(resolve(other), /does not belong/);
-  await assert.rejects(resolve(undefined), /unavailable/);
+  await assert.rejects(resolve(undefined), /does not belong/);
   await assert.rejects(resolve(project, path, "../../escape"), /unavailable/);
   await assert.rejects(resolve(project, join(root, "forged")), /does not belong/);
   const moved = join(root, "moved.bin");

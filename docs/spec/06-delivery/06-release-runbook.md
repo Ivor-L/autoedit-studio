@@ -5,6 +5,19 @@
 > macOS signing/notarization remains the detailed qualification lane below.
 > Cross-references: [milestones](01-mvp-milestones.md) · [process model](../03-runtime/07-process-model.md) · [security](../05-security/01-security.md)
 
+## Native NexCut Windows preparation (manual, gated)
+
+`.github/workflows/nexcut-windows-package.yml` is a separate native x64 lane,
+not the generic tag release matrix. It accepts only an approved SHA256-pinned
+private input kit via protected environment secrets, preserves the strict v2
+staging/inventory gate, builds the Windows MSVC Host and native Electron addons,
+and checks NSIS/ZIP/portable boot using isolated profiles and no provider keys.
+It does not publish a Release or update feed. Actions artifact upload defaults
+off; public installer distribution requires separate approval of that kit digest.
+Do not put private engine Git credentials, sources or raw runtime artifacts in
+the public desktop repository or its caches/artifacts. See the [Windows input
+contract, exact commands and remaining blockers](../../20261202-windows-packaging.md).
+
 ## NexCut update distribution override
 
 No NexCut release feed is confirmed. The current NexCut package explicitly sets

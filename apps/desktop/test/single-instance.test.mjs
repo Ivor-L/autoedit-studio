@@ -161,6 +161,17 @@ test("explicit profile overrides still skip installation locking", { timeout: 60
   assert.deepEqual(value.storageCalls, [[override, true]]);
 });
 
+test("default NexCut launch owns a different lock and database from running PI-Desktop", { timeout: 60_000 }, async (t) => {
+  const value = await launchInstallation(t);
+  const userData = value.calls.find(([kind, path]) => kind === "path" && path === "userData")?.[2];
+  assert.ok(userData?.endsWith("NexCut"), "default launch must not use PI-Desktop's Chromium lock anchor");
+  assert.ok(value.installation.defaultDataDir.endsWith(".nexcut"), "default writers must not open PI-Desktop's database");
+  assert.equal(value.installation.singleInstanceRequired, true, "normal launches must retain same-app duplicate protection");
+  value.finishStorage();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(value.harness.bootCount, 1);
+});
+
 test("a duplicate launch never initializes storage or imports the full runtime", { timeout: 60_000 }, async (t) => {
   const value = await launchInstallation(t, { ownsLock: false });
   assert.equal(value.installation.hasSingleInstanceLock, false);
@@ -175,6 +186,6 @@ test("development installation applies its separate profile before requesting th
   const pathIndex = value.calls.findIndex(([kind, path]) => kind === "path" && path === "userData");
   const lockIndex = value.calls.findIndex(([kind]) => kind === "lock");
   assert.ok(pathIndex > 0 && pathIndex < lockIndex);
-  assert.equal(value.calls[pathIndex][2].endsWith("PI-Desktop Dev"), true);
-  assert.equal(value.installation.defaultDataDir.endsWith(".pi-desktop-dev"), true);
+  assert.equal(value.calls[pathIndex][2].endsWith("NexCut Dev"), true);
+  assert.equal(value.installation.defaultDataDir.endsWith(".nexcut-dev"), true);
 });

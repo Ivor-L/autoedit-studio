@@ -104,7 +104,8 @@ test("deleting a manual project removes its source once; radar sources remain re
   assert.equal(ssr.snapshot().state.scripts.length, 0);
   assert.equal(calls.filter(([url, method]) => url.endsWith("/inspirations/manual-source") && method === "DELETE").length, 1);
   const radar = { id: "radar-source", title: "雷达", body: "", sourceType: "keyword" };
-  const radarId = await flows.projectForInspiration(radar);
+  await assert.rejects(flows.projectForInspiration(radar), /Choose a breakdown topic first/, "historical radar never starts writing from its original title");
+  const radarId = await flows.createProject({ inspirationId: radar.id, topic: "Our deliberate topic" });
   await flows.deleteContentProject(ssr.snapshot().state.projects.find((item) => item.id === radarId), radar);
   assert.ok(!calls.some(([url]) => url.includes("radar-source")), "deleting a project does not delete a radar source");
 });
@@ -164,7 +165,7 @@ test("送去剪辑 imports the presenter video and starts an edit job with the e
   assert.deepEqual(calls[0], { url: "http://127.0.0.1:47321/api/uploads/from-url", method: "POST", body: { url: "https://cdn.example/presenter.mp4" } });
   assert.deepEqual(calls[2].body, {
     upload: "uploads/abc.mp4", preset: "finance", title: "第一条",
-    materials: "stock", output: "both", trim: "full", bgm: "auto", hook: "none", review: false,
+    materials: "stock", output: "draft", trim: "full", bgm: "auto", hook: "none", review: false,
   });
   assert.equal(ssr.snapshot().state.projects[0].editJobId, "edit-7");
   assert.equal(flows.pickPreset([{ id: "a" }, { id: "b" }], "b"), "b", "the last preset of the editing page wins");
@@ -247,6 +248,10 @@ test("content rules: sources, job states, spoken length, pipeline, prompts", asy
   assert.equal(model.inspirationSource({ sourceType: "" }), "manual");
   assert.equal(model.inspirationSnippet({ analysis: { hook: "钩子" }, summary: "摘要", body: "正文" }), "钩子");
   assert.equal(model.inspirationSnippet({ body: "很长".repeat(60) }, 10), `${"很长".repeat(5)}…`);
+  assert.equal(model.inspirationSnippet({ title: "AI真的可以剪视频吗", body: "AI真的可以剪视频吗" }), "", "do not repeat the title as a snippet");
+  assert.equal(model.inspirationSnippet({ title: "AI 真的可以剪视频吗？", body: "AI真的可以剪视频吗?" }), "", "ignore whitespace and terminal punctuation for duplication");
+  assert.equal(model.inspirationSnippet({ title: "AI剪辑", analysis: { hook: "AI剪辑" }, summary: "三个具体步骤", body: "完整正文" }), "三个具体步骤", "fall through duplicated hook to useful context");
+  assert.equal(model.inspirationSnippet({ title: "AI剪辑", summary: "AI剪辑", body: "AI剪辑的三个具体步骤" }), "AI剪辑的三个具体步骤", "preserve genuinely additional text");
 
   for (const [status, state] of [["completed", "done"], ["processing", "running"], ["queued", "queued"], ["failed", "failed"], ["cancelled", "failed"], ["review", "running"]]) {
     assert.equal(model.jobState(status), state, status);
@@ -269,7 +274,7 @@ test("content rules: sources, job states, spoken length, pipeline, prompts", asy
   assert.deepEqual(model.pipelineStages({ project, script: { id: "s", body: "有内容" }, presenterStatus: "completed", editStatus: "running" }),
     { inspiration: "done", script: "done", presenter: "done", edit: "running" });
   assert.deepEqual(model.pipelineStages({ project: { id: "p", scriptId: "s" }, script: { id: "s", body: " " } }),
-    { inspiration: "missing", script: "running", presenter: "missing", edit: "missing" });
+    { inspiration: "missing", script: "draft", presenter: "missing", edit: "missing" });
   assert.equal(model.pipelineStages({ project, presenterStatus: "cancelled" }).presenter, "failed");
 
   assert.deepEqual(model.parseLinks("https://a.cn/1\n not a link\nhttps://a.cn/1\n http://b.cn/x "), ["https://a.cn/1", "http://b.cn/x"]);

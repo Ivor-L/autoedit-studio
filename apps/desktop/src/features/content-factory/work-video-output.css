@@ -1,0 +1,2 @@
+.work-video-output { width: 100%; aspect-ratio: 16 / 10; min-height: 180px; max-height: 440px; overflow: hidden; border-radius: var(--radius-md); }
+.work-video-output > .cf-generation-overlay { height: 100%; }

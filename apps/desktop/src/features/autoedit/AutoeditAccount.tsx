@@ -5,17 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconCheck, IconClose, IconCopy, IconExternal } from "../../components/icons";
 import { BrandLogo } from "../../components/BrandLogo";
+import { Button } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useEscape, type AccountState, type LoginStart } from "./engine";
 import { useAutoeditText, type AutoeditText } from "./text";
+import { ACCOUNT_EVENT, notifyAccountChanged } from "./accountEvents";
 import "./autoedit.css";   // 聊天页也会显示角标和登录弹窗，样式不能只靠剪辑页加载
-
-export const ACCOUNT_EVENT = "nexcut-account-changed";
-
-/** Tell every account view in the window to refresh (after sign-in / sign-out / a job that spent credits). */
-export function notifyAccountChanged() {
-  window.dispatchEvent(new Event(ACCOUNT_EVENT));
-}
 
 const startLogin = () => api.nexcutLoginStart();
 const pollLogin = () => api.nexcutLoginPoll();
@@ -52,7 +47,7 @@ export function useAccount() {
   return { data, error, reload };
 }
 
-/** Bottom-left of the sidebar once signed in: balance; hover opens the account card (top up, sign out) upward. */
+/** Sidebar identity; hover opens the existing balance, top-up and sign-out card upward. */
 export function AccountSidebarRow() {
   const tx = useAutoeditText();
   const account = useAccount();
@@ -223,6 +218,7 @@ export function AccountBadge({ account, tx, onLogin, onChanged, variant = "title
         className={`autoedit-account-chip ${variant === "sidebar" ? "is-sidebar" : ""}`}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={shown}
+        aria-haspopup="dialog"
         aria-label={variant === "sidebar" ? name : `${formatCredits(account.balance)} ${tx.credits}`}
       >
         <span className="autoedit-account-avatar" aria-hidden>
@@ -249,27 +245,21 @@ export function AccountBadge({ account, tx, onLogin, onChanged, variant = "title
         </div>
       ) : shown ? (
         <div className="autoedit-account-card" role="dialog" aria-label={name}>
-          <strong className="autoedit-account-name">{name}</strong>
-          {account.user?.email ? <span className="autoedit-account-email">{account.user.email}</span> : null}
-          <div className="autoedit-account-big">
-            <CreditIcon size={18} />
-            {formatCredits(account.balance)}
+          <Button variant="ghost" className="autoedit-account-identity" data-action="edit-profile" aria-label={tx.profileEdit} onClick={() => setEditing(true)}>
+            <span className="autoedit-account-avatar is-profile" aria-hidden>
+              {account.user?.avatar ? <img src={account.user.avatar} alt="" /> : (name.slice(0, 1) || "N").toUpperCase()}
+            </span>
+            <span className="autoedit-account-identity-text"><strong className="autoedit-account-name">{name}</strong>
+              {account.user?.email ? <span className="autoedit-account-email">{account.user.email}</span> : null}
+            </span>
+          </Button>
+          <div className="autoedit-account-credit-row">
+            <div className="autoedit-account-big" aria-label={tx.credits}><CreditIcon size={18} />{formatCredits(account.balance)}</div>
+            <Button variant="primary" size="sm" data-action="recharge-account" onClick={() => openExternal(account.rechargeUrl)}>{tx.recharge}</Button>
           </div>
           {account.error ? <span className="autoedit-account-email">{tx.accountOffline}</span> : null}
-          <div className="autoedit-account-actions">
-            <button type="button" className="autoedit-act" data-action="edit-profile" onClick={() => setEditing(true)}>
-              {tx.profileEdit}
-            </button>
-            <button type="button" className="autoedit-act primary" onClick={() => openExternal(account.rechargeUrl)}>
-              {tx.recharge}
-            </button>
-            <button
-              type="button"
-              className="autoedit-act"
-              onClick={() => void logout().finally(() => { setOpen(false); onChanged(); })}
-            >
-              {tx.logout}
-            </button>
+          <div className="autoedit-account-signout-row">
+            <Button variant="ghost" data-action="logout-account" onClick={() => void logout().finally(() => { setOpen(false); onChanged(); })}>{tx.logout}</Button>
           </div>
         </div>
       ) : null}

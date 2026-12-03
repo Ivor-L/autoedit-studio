@@ -99,7 +99,7 @@ test("work panel code is preloaded on demand behind an accessible dock fallback"
 
 test("a viewport-fixed toggle is the sole pointer collapse control", () => {
   assert.match(appSource, /className="app-work-panel-toggle no-drag"/);
-  assert.match(appSource, /aria-pressed=\{workPanelOpen \|\| presentedWorkPanelOpen\}/);
+  assert.match(appSource, /aria-pressed=\{factoryPage \? workDiscussion\.open : workPanelOpen \|\| presentedWorkPanelOpen\}/);
   assert.match(appSource, /togglePresentedWorkPanel/);
   assert.doesNotMatch(appSource, /onCollapse=/);
   // The dock-only subagent branch is gone; the toggle routes through the
@@ -221,7 +221,7 @@ test("work panel uses the fixed-window internal dock", () => {
   // before unmounting, so MainChat reflows continuously in both directions.
   assert.match(
     appSource,
-    /<\/section>\s*\)\}\s*\{\(presentedWorkPanelOpen \|\| workPanelExiting\) && \(?\s*<Suspense[\s\S]*?<WorkPanel/,
+    /<\/section>\s*\)\}\s*\{!factoryPage && \(presentedWorkPanelOpen \|\| workPanelExiting\) && \(?\s*<Suspense[\s\S]*?<WorkPanel/,
   );
   assert.doesNotMatch(
     appSource,

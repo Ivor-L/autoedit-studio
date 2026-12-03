@@ -1,4 +1,5 @@
 import { app, BrowserWindow, screen, type Rectangle } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { IPC, type LiveCallView, type LiveVoiceWidgetAction } from "@pi-desktop/shared";
@@ -161,7 +162,7 @@ export function createLiveVoiceWidget(input: {
           contextIsolation: true,
           nodeIntegration: false,
           sandbox: true,
-          additionalArguments: [`--pi-desktop-locale=${app.getLocale()}`],
+          additionalArguments: [`--pi-desktop-locale=${getSystemLocale(app)}`],
         },
       });
       window = created;

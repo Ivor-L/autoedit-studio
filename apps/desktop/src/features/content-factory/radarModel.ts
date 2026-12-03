@@ -34,6 +34,9 @@ export function radarConfig(config: RadarConfig): RadarConfig {
         platform,
         accountRef: creator.accountRef || creator.name,
         enabled: creator.enabled ?? true,
+        ...(creator.avatarUrl && /^https?:\/\//i.test(creator.avatarUrl) ? { avatarUrl: creator.avatarUrl } : {}),
+        ...(creator.profileUrl && /^https?:\/\//i.test(creator.profileUrl) ? { profileUrl: creator.profileUrl } : {}),
+        ...(typeof creator.followerCount === "number" && Number.isFinite(creator.followerCount) && creator.followerCount >= 0 ? { followerCount: Math.floor(creator.followerCount) } : {}),
       };
     }),
     platforms: [...new Set(config.platforms.map(platformName))].filter((value) => RADAR_PLATFORMS.includes(value as RadarPlatform)),

@@ -22,6 +22,9 @@ mod worktree_rpc;
 mod session_mode_create_tests;
 
 #[cfg(test)]
+mod work_session_tests;
+
+#[cfg(test)]
 mod session_mode_migration_tests;
 
 #[cfg(test)]
@@ -2738,7 +2741,23 @@ async fn handle_request(
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(json!({ "sessions": sessions }))
         }
+        "session.restrictWorkDiscussion" => {
+            let id = params
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(|| rpc_err(1002, "id required", "INVALID_PARAMS"))?;
+            let st = state.lock().await;
+            crate::session_policy::restrict(
+                &st.db,
+                id,
+                crate::session_policy::SessionPurpose::NexcutWorkDiscussion,
+            )
+            .map_err(|e| rpc_err(1002, e.to_string(), "SESSION_POLICY_INVALID"))?;
+            Ok(json!({"purpose":"nexcut-work-discussion"}))
+        }
         "session.create" => {
+            let requested_purpose = crate::session_policy::parse_purpose(&params)
+                .map_err(|e| rpc_err(1002, e.to_string(), "INVALID_PARAMS"))?;
             let thinking_level = thinking_level_param(&params)?;
             let fast_mode = fast_mode_param(&params)?.unwrap_or(false);
             let permission_parent = permission_parent_param(&params)?;
@@ -2768,6 +2787,13 @@ async fn handle_request(
             if let Some(project) = isolated_project.as_deref() {
                 worktree_rpc::ensure_local_project(&st.db, project)?;
             }
+            let purpose = if let Some(parent_id) = permission_parent.as_deref() {
+                crate::session_policy::read(&st.db, parent_id)
+                    .map_err(|e| rpc_err(1002, e.to_string(), "SESSION_POLICY_INVALID"))?
+                    .or(requested_purpose)
+            } else {
+                requested_purpose
+            };
             let permission_mode = if let Some(parent_id) = permission_parent {
                 Some(
                     sessions::session_permission_mode(&st.db, &parent_id)
@@ -2780,6 +2806,7 @@ async fn handle_request(
             let session = sessions::create_session_with_mode_snapshot(
                 &st.db,
                 sessions::SessionCreateOptions {
+                    purpose,
                     title: params
                         .get("title")
                         .and_then(|v| v.as_str())
@@ -4191,6 +4218,13 @@ async fn handle_request(
             } else {
                 None
             };
+            {
+                let st = state.lock().await;
+                if crate::session_policy::tool_denied(&st.db, &p.session_id, &p.tool_name) {
+                    return serde_json::to_value(crate::session_policy::denial(&p, call_started))
+                        .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"));
+                }
+            }
             let execution_timeout_ms = tools::effective_timeout_ms(&p.tool_name, p.timeout_ms);
 
             let remote_workspace = {
@@ -4695,6 +4729,16 @@ async fn handle_request(
                     }
                 };
 
+                {
+                    let st = state.lock().await;
+                    if crate::session_policy::tool_denied(&st.db, &p.session_id, &p.tool_name) {
+                        return serde_json::to_value(crate::session_policy::denial(
+                            &p,
+                            call_started,
+                        ))
+                        .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"));
+                    }
+                }
                 let ws_path = workspace_path.map(PathBuf::from);
                 tracing::debug!(tool = %p.tool_name, admission_wait_ms = tool_permit.wait_ms,
                     initial_wait_reason = tool_permit.initial_wait_reason, "tool admitted");

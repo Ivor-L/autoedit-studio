@@ -117,7 +117,7 @@ test("paste IPC is a typed renderer-to-main bridge", () => {
   assert.match(main, /clipboardHistory\.recordText\(input\.text\)/);
   assert.match(main, /rememberComposerPickerSelection\(result\.filePaths, event\.sender\.id\)/);
   assert.match(main, /consumeComposerPickerSelection\(input\.token, event\.sender\.id\)/);
-  assert.match(main, /importComposerFiles\(\s*dataDir,\s*sessionId,\s*paths/);
+  assert.match(main, /importComposerSelection\(\s*dataDir,\s*sessionId,[\s\S]*?paths/);
   assert.doesNotMatch(main, /input\.paths/);
   assert.doesNotMatch(api, /importFiles: \(sessionId: string, paths: string\[\]\)/);
 });

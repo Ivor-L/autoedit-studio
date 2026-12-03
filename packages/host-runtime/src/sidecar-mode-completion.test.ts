@@ -46,7 +46,7 @@ it.each(["modes.completeStage", "modes.gateResult"])("forwards %s through real s
   expect(invoke).toHaveBeenCalledExactlyOnceWith(method, params);
 });
 
-it.each(["modes.start", "modes.control", "modes.update", "modes.resolve", "modes.settleTurn", "provider.get"])(
+it.each(["modes.start", "modes.control", "modes.update", "modes.resolve", "modes.settleTurn", "provider.get", "session.restrictWorkDiscussion"])(
   "does not expose %s to model-directed sidecar code",
   async (method) => {
     const invoke = vi.fn(async () => ({}));

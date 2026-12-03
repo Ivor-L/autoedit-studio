@@ -1,6 +1,7 @@
-.cf-automation { display: grid; gap: 12px; min-width: 0; margin-block: 12px; }
-.cf-automation h3, .cf-automation h4, .cf-automation p { margin: 0; }
-.cf-automation .panel-card { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+.cf-automation { min-width: 0; }
+.cf-automation-details { display: grid; gap: 12px; min-width: 0; }
+.cf-automation-details h3, .cf-automation-details h4, .cf-automation-details p { margin: 0; }
+.cf-automation-details .panel-card { display: grid; gap: 12px; padding: 16px; min-width: 0; }
 .cf-automation-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .cf-automation-muted { color: var(--ds-text-secondary); font-size: 12px; line-height: 1.6; }
 .cf-automation-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 16px; min-width: 0; }
@@ -14,9 +15,30 @@
 .cf-automation-list { display: grid; gap: 10px; }
 .cf-automation-record { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--ds-border-default); overflow-wrap: anywhere; min-width: 0; }
 .cf-automation-record time { color: var(--ds-text-secondary); font-size: 12px; }
-.cf-automation .btn { white-space: normal; height: auto; min-height: 30px; }
+.cf-automation-details .btn { white-space: normal; height: auto; min-height: 30px; }
 @media (max-width: 520px) {
-  .cf-automation .panel-card { padding: 12px; }
+  .cf-automation-details .panel-card { padding: 12px; }
   .cf-automation-grid, .cf-automation-metrics { grid-template-columns: minmax(0, 1fr); }
   .cf-automation-record { align-items: flex-start; }
 }
+
+/* The toolbar trigger owns a portal dialog, never an inline expanded column. */
+.cf-automation [hidden] { display: none !important; }
+.cf-automation-unread-badge { border-radius: var(--radius-full); padding: 2px 6px; background: var(--ds-bg-active); font-size: var(--text-xs); }
+
+.cf-automation > .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+
+/* Explain the task before exposing operational counters. */
+.cf-automation-overview { display: grid; gap: 14px; min-width: 0; }
+.cf-automation-overview h3 { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); }
+.cf-automation-summary { display: grid; gap: 10px; margin: 0; }
+.cf-automation-summary > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
+.cf-automation-summary dt { color: var(--ds-text-secondary); font-size: var(--text-sm); }
+.cf-automation-summary dd { margin: 0; overflow-wrap: anywhere; }
+.cf-automation-usage { border-top: 1px solid var(--ds-border-subtle); padding-top: 14px; }
+.cf-automation-usage > summary { cursor: pointer; color: var(--ds-text-secondary); font-size: var(--text-sm); }
+.cf-automation-usage > :not(summary) { margin-top: 12px; }
+.cf-automation-usage:not([open]) > :not(summary) { display: none; }
+.cf-automation-primary-actions, .cf-automation-secondary-actions { align-items: flex-start; }
+.cf-automation-secondary-actions { padding-top: 2px; }

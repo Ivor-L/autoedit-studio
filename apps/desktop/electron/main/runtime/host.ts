@@ -1,4 +1,5 @@
 import { ErrorCodes, IPC, type AgentEventEnvelope, type PlanExecutionFinishStatus, type Risk } from "@pi-desktop/shared";
+import { assertWorkDispatch, authoritativePurpose, bundledScriptChecker, reconcileWorkSessions } from "./work-session-policy";
 import { assertLinuxGlibcSupported } from "../linux-glibc";
 import { HostProcess } from "../host-process";
 import type { Logger } from "../logger";
@@ -13,6 +14,7 @@ import { createRemoteWorkspaceToolRelay, type RemoteWorkspaceToolRequest } from 
 export type HostRuntimeDependencies = {
   runtimeState: RuntimeState;
   dataDir: string;
+  workAccountId?: () => Promise<string | null>;
   logger: Logger;
   persistenceOutbox: PersistenceOutbox;
   activeToolCalls: Map<string, any>;
@@ -51,6 +53,7 @@ export type HostRuntimeDependencies = {
 export function createHostRuntime({
   runtimeState,
   dataDir,
+  workAccountId,
   logger,
   persistenceOutbox,
   activeToolCalls,
@@ -188,8 +191,19 @@ export function createHostRuntime({
           : null;
         const tool = plugins.getTools().find((t) => t.fullName === q.toolName);
         let payload: Record<string, unknown>;
-        if (q.toolName.startsWith("mcp_")) {
+        let policyError: unknown;
+        try {
+          if (!q.sessionId || runtimeState.host !== h) throw new Error("session authority unavailable");
+          const purpose = await authoritativePurpose(h, q.sessionId);
+          assertWorkDispatch(purpose, q.toolName, !!purpose && !!tool && bundledScriptChecker(tool, plugins.listLoaded()));
+          if (runtimeState.host !== h) throw new Error("session authority changed");
+        } catch (error) { policyError = error; }
+        if (policyError) {
+          payload = { executionId: q.executionId, ok: false, errorCode: q.sessionId ? "WORK_ACTION_REQUIRED" : "TOOL_TURN_CANCELLED",
+            content: { code: "WORK_ACTION_REQUIRED", error: "WORK_ACTION_REQUIRED: No action was performed. Use the Work action card." } };
+        } else if (q.toolName.startsWith("mcp_")) {
           try {
+            if (!isTurnDispatchable(q.sessionId ?? "", q.turnId)) throw Object.assign(new Error("tool turn cancelled"), { errorCode: "TOOL_TURN_CANCELLED" });
             const result = await userMcp.callTool(q.toolName, q.args, projectPath, q.sessionId);
             payload = { executionId: q.executionId, ok: true, content: result ?? null };
           } catch (e) {
@@ -415,6 +429,7 @@ export function createHostRuntime({
   runtimeState.host = h;
   try {
     await h.handshake();
+    await reconcileWorkSessions({ host: h, dataDir, accountId: workAccountId ?? (async () => null) });
     await h.call("network.configureSystemProxyRelay", {
       url: systemProxyRelayUrl,
     });

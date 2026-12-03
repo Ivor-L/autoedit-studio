@@ -25,6 +25,8 @@ import { cx, TooltipButton } from "../../components/ui";
 import { WindowControls } from "../../components/WindowControls";
 import { useCopyTex } from "../../hooks/use-copy-tex";
 import { api } from "../../lib/api";
+import { useAppStore } from "../../stores/app-store";
+import { CREATOR_MODULES_HIDDEN, visibleNexcutPage } from "../autoedit/moduleVisibility";
 import { installMaximizedWindowChrome } from "../../lib/maximized-window-chrome";
 import { workPanelLayout } from "../../lib/work-panel-resize";
 import { LiveVoiceStatusHost } from "../voice/live/LiveVoiceStatusHost";
@@ -32,7 +34,17 @@ import { AppOverlayHost } from "../startup/AppOverlayHost";
 import { CollapsedTitlebarActions, RoutePending } from "./chrome";
 import { LoginGate, UpgradeGate, useAccount } from "../autoedit/AutoeditAccount";
 import { useAppShellRuntime } from "./useAppShellRuntime";
+import { useAccountModelCatalog } from "./useAccountModelCatalog";
 import { isContentFactoryPage } from "../content-factory/pages";
+import { toggleWorkDiscussion, useWorkDiscussion } from "../content-factory/workDiscussion";
+import { useFactoryText } from "../content-factory/text";
+import { useCreatorJobObserver } from "../creator/useCreatorJobObserver";
+import { CreatorNoticeHost } from "../creator/CreatorNoticeHost";
+import { ProfileGenerationObserver } from "../content-factory/ProfileGenerationObserver";
+import { StyleFeedbackObserver } from "../content-factory/StyleFeedbackObserver";
+import { StyleRedistillationObserver } from "../content-factory/StyleRedistillationObserver";
+import { LocalTopicObserver } from "../content-factory/LocalTopicObserver";
+import { registerWorkVideoHandoff } from "../content-factory/WorkVideoHandoff";
 
 const ScheduledPage = lazy(() =>
   import("../../pages/ScheduledPage").then((module) => ({
@@ -62,10 +74,11 @@ const WorkPanel = lazy(() =>
 );
 
 export function AppShell() {
+  useEffect(() => CREATOR_MODULES_HIDDEN ? undefined : registerWorkVideoHandoff(), []);
   const {
     t,
     ready,
-    page,
+    page: requestedPage,
     activeSessionId,
     workPanelOpen,
     searchOpen,
@@ -105,6 +118,10 @@ export function AppShell() {
     workPanelToggleTooltip,
     requestedWorkPanelWidth,
   } = useAppShellRuntime();
+  const page = visibleNexcutPage(requestedPage);
+  useEffect(() => {
+    if (page !== requestedPage) useAppStore.getState().setPage(page, { record: false });
+  }, [page, requestedPage]);
   const [toastAnchor, setToastAnchor] = useState<HTMLElement | null>(null);
   useCopyTex();
   useEffect(() => installMaximizedWindowChrome(
@@ -124,6 +141,12 @@ export function AppShell() {
     });
   }, [page, ready, workPanelOpen]);
 
+  // Content-factory pages: the panel button shows the Work's AI discussion; the files/browser
+  // work panel belongs to conversations and is not shown here (its own state is untouched).
+  const factoryPage = isContentFactoryPage(page);
+  const workDiscussion = useWorkDiscussion();
+  const factoryTx = useFactoryText();
+  const shellPanelShown = !factoryPage && presentedWorkPanelOpen;
   const pendingWorkPanelWidth = workPanelLayout({
     containerWidth: shellWidth,
     sidebarWidth,
@@ -148,10 +171,13 @@ export function AppShell() {
 
   // NexCut：一进来就要登录。账号状态还没读到时什么都不画（免得闪一下登录页），没登录就整屏登录页。
   const nexcutAccount = useAccount();
+  useAccountModelCatalog(ready, nexcutAccount.data);
   const needsSignIn = nexcutAccount.data
     ? nexcutAccount.data.billing && !nexcutAccount.data.loggedIn
     : Boolean(nexcutAccount.error);
   const accountPending = !nexcutAccount.data && !nexcutAccount.error;
+  const creatorAccountId = nexcutAccount.data?.loggedIn ? nexcutAccount.data.user?.id ?? null : null;
+  useCreatorJobObserver(ready && !nexcutAccount.data?.upgrade, creatorAccountId);
 
   let shell: ReactNode = null;
   if (ready && nexcutAccount.data?.upgrade) {
@@ -223,7 +249,7 @@ export function AppShell() {
                 <div
                   className={cx(
                     "main-titlebar",
-                    presentedWorkPanelOpen && "work-panel-open",
+                    shellPanelShown && "work-panel-open",
                   )}
                 >
                   {sidebarCollapsed && (
@@ -314,7 +340,7 @@ export function AppShell() {
             </section>
           )}
 
-          {(presentedWorkPanelOpen || workPanelExiting) && (
+          {!factoryPage && (presentedWorkPanelOpen || workPanelExiting) && (
             <Suspense
               fallback={
                 <aside
@@ -351,11 +377,12 @@ export function AppShell() {
           <TooltipButton
             type="button"
             className="app-work-panel-toggle no-drag"
-            tooltip={workPanelToggleTooltip}
-            ariaLabel={workPanelToggleTooltip}
-            aria-pressed={workPanelOpen || presentedWorkPanelOpen}
-            disabled={!activeSessionId && !presentedWorkPanelOpen && !workPanelExiting}
-            onClick={togglePresentedWorkPanel}
+            tooltip={factoryPage ? factoryTx.aiDiscussion : workPanelToggleTooltip}
+            ariaLabel={factoryPage ? factoryTx.aiDiscussion : workPanelToggleTooltip}
+            aria-pressed={factoryPage ? workDiscussion.open : workPanelOpen || presentedWorkPanelOpen}
+            disabled={factoryPage ? !workDiscussion.available : !activeSessionId && !presentedWorkPanelOpen && !workPanelExiting}
+            data-work-discussion-toggle={factoryPage || undefined}
+            onClick={factoryPage ? toggleWorkDiscussion : togglePresentedWorkPanel}
           >
             <span className="app-work-panel-toggle-icon" aria-hidden>
               <IconPanel size={15} />
@@ -369,6 +396,11 @@ export function AppShell() {
         <LiveVoiceStatusHost />
         <PluginRendererHost />
         <ExtensionPromptHost />
+        {!CREATOR_MODULES_HIDDEN ? <CreatorNoticeHost accountId={creatorAccountId} page={page} /> : null}
+        {!CREATOR_MODULES_HIDDEN ? <ProfileGenerationObserver /> : null}
+        <StyleFeedbackObserver accountId={creatorAccountId} />
+        <StyleRedistillationObserver accountId={creatorAccountId} />
+        {!CREATOR_MODULES_HIDDEN ? <LocalTopicObserver accountId={creatorAccountId} /> : null}
       </>
     );
   }

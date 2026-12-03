@@ -154,9 +154,12 @@ window.marketProbe = async () => {
   await until(() => lastCall().sort === "name" && settled(), "name sort not requested");
   await scrollEnd();
   await until(() => browseCalls.some((c) => c.sort === "name" && c.page === 2), "name page two not requested");
+  // The sentinel may stay in view across sorting. Arm failure before popular
+  // page one renders, so automatic prefetch cannot outrun fault injection.
+  failNext = (c) => c.sort === "popular" && c.page === 2;
   await click(byText(".plugins-sort-btn", label("sortPopular")), "popular sort missing");
-  await until(() => lastCall().sort === "popular" && lastCall().page === 1 && settled(), "popular not requested");
-  check(lastCall().page === 1 || browseCalls.at(-2)?.page === 1, "sorting must restart the list");
+  await until(() => browseCalls.some((c) => c.sort === "popular" && c.page === 1) && settled(), "popular not requested");
+  check(browseCalls.find((c) => c.sort === "popular").page === 1, "sorting must restart the list");
   // Popular is Plugin 1, 2, 3… in order; any name-sorted card from the stale
   // page would break that run.
   const popularRun = () => cards().every((name, i) => name === "Plugin " + (i + 1));
@@ -166,10 +169,10 @@ window.marketProbe = async () => {
   check(popularRun(), "a stale next page joined the new list: " + cards().slice(0, 30).join(","));
 
   // A failed page pauses automatic loading until the user retries.
-  failNext = (c) => c.sort === "popular" && c.page === 2;
   await scrollEnd();
   const retry = () => byText(".plugins-load-more button", label("loadMoreRetry"));
   await until(() => retry(), "retry did not appear");
+  check(!failNext, "popular page two did not reach the injected failure");
   const before = browseCalls.length;
   await scrollEnd();
   await new Promise((r) => setTimeout(r, 100));

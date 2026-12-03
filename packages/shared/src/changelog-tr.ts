@@ -2,6 +2,17 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.23.1",
+    highlights: [
+      "Proje oluşturmadan ana konuşmadan yerel video ve ses ekleyin; dosya referansları o oturuma bağlı kalır.",
+      "Eksik olduğu doğrulanan düzenleme dökümü işlemini yalnızca açık bir yeni istekten sonra aynı işlem kimliğiyle yeniden gönderin.",
+      "Duraklamaları keserken tanınan konuşmayı koruyun ve ücretli yönetmen isteğinden önce büyük çözümlenmemiş sözcük boşluklarını denetleyin.",
+      "İçerik fabrikası ve Profilleri verileri silmeden geçici olarak gizleyin; düzenleme, varlıklar ve konuşmalar kullanılabilir kalır.",
+      "Üretim ilerleme animasyonlarını geri getirin ve başarısız video analizlerinin tekrarlanan uyarılarını durdurun.",
+      "Düzenleme konuşmalarına yerel video referansları ekleyin; kayıt ve Vlog iş akışlarını koruyun.",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-11-19",
     highlights: [

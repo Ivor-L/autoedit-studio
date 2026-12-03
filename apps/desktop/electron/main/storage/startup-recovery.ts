@@ -1,4 +1,5 @@
 import { app, dialog } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { realpath } from "node:fs/promises";
 import { dirname, join, posix, win32 } from "node:path";
@@ -66,7 +67,7 @@ export async function recoverMissingDefaultStorage(
   preferences: StoragePreferences,
 ): Promise<StoragePreferences | null> {
   await app.whenReady();
-  const copy = catalogs[resolveLocale(app.getLocale())].settings.storage;
+  const copy = catalogs[resolveLocale(getSystemLocale(app))].settings.storage;
   while (true) {
     const { response } = await dialog.showMessageBox({
       type: "warning",

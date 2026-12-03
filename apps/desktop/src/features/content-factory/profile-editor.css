@@ -1,0 +1,21 @@
+.cf-profile-form { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.cf-profile-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.cf-profile-progress li { padding-block-start: 8px; border-block-start: 3px solid var(--ds-border-subtle); color: var(--ds-text-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.cf-profile-progress li[aria-current], .cf-profile-progress li[data-complete="true"] { border-color: var(--ds-text-primary); }
+.cf-profile-progress li[aria-current] { color: var(--ds-text-primary); font-weight: var(--font-weight-semibold); }
+.cf-profile-form h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: var(--font-weight-semibold); }
+.cf-profile-hint { margin: 0; font-size: var(--text-xs); line-height: var(--leading-relaxed); color: var(--ds-text-secondary); overflow-wrap: anywhere; }
+.cf-profile-fields { display: flex; flex-direction: column; gap: 20px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.cf-profile-fields input, .cf-profile-fields textarea, .cf-profile-fields select { width: 100%; min-width: 0; box-sizing: border-box; }
+.cf-profile-fields textarea { min-height: 72px; max-height: 180px; }
+.cf-profile-choice-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cf-profile-choice-field > span { font-size: var(--text-sm); color: var(--ds-text-secondary); }
+.cf-profile-stage-choice.settings-segment { display: inline-flex; align-self: flex-start; width: fit-content; max-width: 100%; }
+.cf-profile-stage-choice.settings-segment > .settings-segment-item { flex: 0 0 auto; }
+.cf-profile-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-profile-chips .btn { white-space: normal; height: auto; min-height: 32px; max-width: 100%; border-radius: var(--radius-full); overflow-wrap: anywhere; }
+.cf-profile-chips .btn[aria-pressed="true"] { color: var(--ds-bg-primary); background: var(--ds-accent); border-color: var(--ds-accent); }
+.cf-profile-existing { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.cf-dialog:has(.cf-profile-form), .cf-dialog:has(.cf-profile-detail) { width: 640px; max-width: calc(100vw - 32px); }
+.cf-dialog:has(.cf-profile-form) .autoedit-dialog-foot, .cf-dialog:has(.cf-profile-detail) .autoedit-dialog-foot { flex-wrap: wrap; }
+@media (max-width: 600px) { .cf-profile-progress { gap: 5px; } .cf-profile-form { gap: 16px; } .cf-profile-fields { gap: 16px; } .cf-profile-fields .settings-segment { flex-wrap: wrap; } }

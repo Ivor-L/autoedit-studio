@@ -2,6 +2,7 @@
 // checklist first, then the five Writing DNA dimensions as cards. The profile text is laid out
 // from its own line shapes (numbered steps, ☐ checks, "示例" lines, "人称：…" leads).
 import type { ReactNode } from "react";
+import { StyleLearningPanel } from "./StyleLearningPanel";
 import type { NexcutLocalStyle, WritingDnaField } from "@pi-desktop/shared";
 import {
   IconChat,
@@ -17,6 +18,7 @@ import {
 import { Button } from "../../components/ui";
 import { api } from "../../lib/api";
 import { ErrorNote } from "./FactoryParts";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { usePolled } from "./shared";
 import type { FactoryText } from "./text";
 
@@ -116,7 +118,9 @@ export function StyleDetail({ style, tx, onBack, onUse, onDistill, onReveal }: {
       </div>
       {style.summary ? <p className="cf-style-detail-summary">{style.summary}</p> : null}
       <ErrorNote error={detail.error} tx={tx} />
+      {style.distilled && showInitialSkeleton(detail.loading, Boolean(detail.data), detail.error) ? <FactorySkeleton variant="detail" /> : null}
       {!style.distilled ? <p className="dest-row-meta cf-empty">{tx.styleNotDistilled}</p> : null}
+      <StyleLearningPanel key={style.name} name={style.name} profile={profile} onProfileChanged={() => void detail.reload()} />
       {profile ? (
         <>
           <section className="cf-dna-card cf-dna-key" aria-label={tx.dnaFields.writingDna}>

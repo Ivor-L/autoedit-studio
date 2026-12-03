@@ -8,7 +8,7 @@ const output = ts.transpileModule(source, { compilerOptions: { module: ts.Module
 const calls = [], module = { exports: {} };
 new Function("require", "exports", "module", output)((name) => {
   assert.equal(name, "./cloud");
-  return { cloudRequest: async (path, init) => { calls.push({ path, init }); return { path }; } };
+  return { cloudRequest: async (path, init) => { calls.push({ path, init }); return { path }; }, cloudRead: async (path, options) => { calls.push({ path, init: undefined, signal: options?.signal }); return { path }; } };
 }, module.exports, module);
 const { automation } = module.exports;
 const input = { enabled: false, collect: true, recommend: true, frequency: "daily", weekday: 0, time: "09:00", timezone: "Asia/Shanghai", maxRequestsPerRun: 3, perRunCredits: 12, dailyCredits: 20, monthlyCredits: 200, dailyRequests: 6, monthlyRequests: 50, topicLimit: 6, notify: true };
@@ -39,10 +39,32 @@ test("disabled saves and dedicated pause do not reuse payment preview or silentl
   assert.deepEqual(calls[1], { path: "/automation/pause", init: { method: "POST", body: { expectedRevision: 3 } } });
 });
 
+test("recommendation-only preview derives prices on server and saves the exact confirmed input", async () => {
+  calls.length = 0;
+  const schedule = { frequency: "weekly", weekday: 2, time: "16:00", timezone: "Asia/Shanghai", topicLimit: 3, notify: true };
+  const style = { writingDna: "Concise" };
+  await automation.recommendationPreview(schedule, 3, style, "My style");
+  assert.deepEqual(calls[0], { path: "/automation/recommendation/preview", init: { method: "POST", body: { schedule, expectedRevision: 3, style, styleName: "My style" } } });
+  const normalized = { ...input, enabled: true, collect: false, recommend: true, perRunCredits: 3, dailyCredits: 3, monthlyCredits: 15 };
+  await automation.saveRecommendation(normalized, 3, "pure-preview");
+  assert.deepEqual(calls[1], { path: "/automation/recommendation", init: { method: "PUT", body: { input: normalized, expectedRevision: 3, previewId: "pure-preview" } } });
+  assert.ok(!calls.some(call => /\/run$/.test(call.path)));
+});
+
 test("owned paging and explicit read acknowledgement preserve ids without external push", async () => {
   calls.length = 0;
   await automation.runs("signed/cursor?x=1"); await automation.notices("notice/cursor"); await automation.markRead("notice/one");
   assert.equal(calls[0].path, "/automation/runs?limit=20&cursor=signed%2Fcursor%3Fx%3D1");
   assert.equal(calls[1].path, "/automation/notices?limit=20&cursor=notice%2Fcursor");
   assert.deepEqual(calls[2], { path: "/automation/notices/notice%2Fone/read", init: { method: "PUT" } });
+});
+
+
+test("automation status forwards cancellation only to its read boundary", async () => {
+  calls.length = 0;
+  const controller = new AbortController();
+  await automation.state(controller.signal);
+  assert.equal(calls[0].path, "/automation");
+  assert.equal(calls[0].signal, controller.signal);
+  assert.equal(calls[0].init, undefined);
 });
