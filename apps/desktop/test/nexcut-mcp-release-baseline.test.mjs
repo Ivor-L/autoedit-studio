@@ -14,7 +14,7 @@ test("editing MCP release preserves current NexCut identity, managed engine and 
   assert.ok(pkg.build.extraResources.some(row => row.from === "resources/nexcut-engine" && row.to === "nexcut-engine"));
   const protocol = await source("packages/shared/src/protocol.ts");
   assert.match(protocol, /DATA_FOLDER_NAME = "NexCut"/);
-  assert.match(protocol, /APP_VERSION = "0\.23\.1-internal\.14"/);
+  assert.match(protocol, /APP_VERSION = "0\.23\.1-internal\.15"/);
   const paths = await source("apps/desktop/electron/main/data-paths.ts");
   assert.match(paths, /INSTALLATION_DATA_DIR_NAME = "\.nexcut"/);
   const main = await source("apps/desktop/electron/main/index.ts");
