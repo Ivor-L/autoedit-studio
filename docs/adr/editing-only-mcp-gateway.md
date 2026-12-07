@@ -52,3 +52,19 @@ that logout attempt so credentials remain available for an explicit retry.
 
 Synthetic UI/IPC/connector tests do not authorize deployment, production
 migrations, live paid edits, installer switching, remote publishing, or release.
+
+
+## Private OSS candidate amendment
+
+Explicit OSS mode replaces server-disk media proxying with private, exact-object
+single-PUT and short GET/HEAD capabilities. API retains auth/quota/metadata;
+rendering remains on the paired user's computer. Local mode remains compatible,
+not an implicit fallback. A dedicated bucket is necessary because the existing
+public-read business bucket is unsuitable for private editing media.
+
+A custom SDK V4 signer binds length/cache headers as well as MD5 and OSS
+privacy/policy metadata. Desktop verifies actual input SHA before submit. Short
+GET links trade direct-transfer efficiency for a documented up-to-60-second
+post-revocation validity window. Renewable claims cover long media transfers
+without auto-redelivering paid work. This does not add multipart resume, external
+OAuth discovery, general Agent control, or authorize production deployment.

@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
-import { createReadStream, openAsBlob } from "node:fs";
+import { openAsBlob } from "node:fs";
 import { lstat, open, realpath, unlink } from "node:fs/promises";
 import { join, relative, isAbsolute } from "node:path";
 import { homedir } from "node:os";
 import { EditingMcpError, choice, exact, id, loadJson, privateDirectory, record, responseJson, saveJson, text, type JsonObject } from "./utils";
 
+import { downloadOssAsset, fileChecksums, uploadOssOutput } from "./oss-transfer";
+
 const MAX_VIDEO = 512 * 1024 * 1024;
 export type GatewayRequest = (path: string, init?: RequestInit) => Promise<Response>;
 export type EditingCall = { call_id: string; lease_token: string; operation: string; arguments: JsonObject; context: JsonObject };
-type Job = { grant: string; job: string; digest: string; phase: string; upload?: string; engineId?: string; root: string; device: number; inode: number };
+type Job = { grant: string; job: string; digest: string; phase: string; upload?: string; engineId?: string; root: string; device: number; inode: number; storage?: "oss" | "local" };
 type ExecutorOptions = { stateDir: string; engineRoot?: string; enginePort?: number; fetchImpl?: typeof fetch };
 
 /** Fixed editing operations only. Neither cloud parameters nor MCP clients choose a local path. */
@@ -38,7 +40,7 @@ export class EditingMcpExecutor {
   }
 
   private async engine(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<unknown> {
-    const deadline = AbortSignal.timeout(path.startsWith("/api/uploads") ? 70_000 : 20_000);
+    const deadline = AbortSignal.timeout(path.startsWith("/api/uploads") ? 15 * 60_000 : 20_000);
     const response = await this.fetchImpl(`http://127.0.0.1:${this.port}${path}`, {
       ...init, redirect: "error", signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
     });
@@ -100,7 +102,7 @@ export class EditingMcpExecutor {
     }
     if (call.operation === "get_job") {
       exact(call.arguments, ["job_id", "local_job_id"]);
-      return this.getJob(call.arguments, grant, deviceId, gateway, signal);
+      return this.getJob(call, grant, deviceId, gateway, signal);
     }
     throw new EditingMcpError("operation_not_allowed");
   }
@@ -135,8 +137,11 @@ export class EditingMcpExecutor {
     const job: Job = { grant, job: jobId, digest, phase: "preparing", ...binding };
     await saveJson(path, job);
     const asset = record(context.asset);
-    exact(asset, ["asset_id", "filename", "size_bytes", "sha256", "download_path"]);
+    exact(asset, ["asset_id", "filename", "size_bytes", "sha256", "download_path", "storage"]);
     const filename = text(asset.filename, 180);
+    if (asset.storage !== undefined && asset.storage !== "oss" && asset.storage !== "local") throw new EditingMcpError("invalid_asset");
+    if (context.output_storage !== undefined && context.output_storage !== "oss" && context.output_storage !== "local") throw new EditingMcpError("invalid_output");
+    job.storage = context.output_storage === "oss" ? "oss" : context.output_storage === "local" ? "local" : asset.storage === "oss" ? "oss" : "local";
     if (asset.asset_id !== assetId || /[\\/]/.test(filename) || !/\.(mp4|mov|m4v|mkv|webm)$/i.test(filename)
       || typeof asset.size_bytes !== "number" || !Number.isInteger(asset.size_bytes) || asset.size_bytes < 1 || asset.size_bytes > MAX_VIDEO
       || typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)) throw new EditingMcpError("invalid_asset");
@@ -146,7 +151,12 @@ export class EditingMcpExecutor {
     await privateDirectory(cache);
     const local = join(cache, createHash("sha256").update(`${grant}:${assetId}`).digest("hex"));
     try {
-      const response = await gateway(downloadPath, { signal });
+      let response = await gateway(downloadPath, { signal });
+      if (asset.storage === "oss") {
+        if (!response.ok) throw new EditingMcpError("asset_unavailable");
+        const metadata = record(await responseJson(response));
+        response = await downloadOssAsset(record(metadata.data ?? metadata), asset.size_bytes, asset.sha256, this.fetchImpl, signal);
+      }
       if (!response.ok || !response.body) throw new EditingMcpError("asset_unavailable");
       const file = await open(local, "wx", 0o600);
       const hash = createHash("sha256");
@@ -188,7 +198,8 @@ export class EditingMcpExecutor {
     } finally { await unlink(local).catch(() => undefined); }
   }
 
-  private async getJob(args: JsonObject, grant: string, deviceId: string, gateway: GatewayRequest, signal: AbortSignal): Promise<JsonObject> {
+  private async getJob(call: EditingCall, grant: string, deviceId: string, gateway: GatewayRequest, signal: AbortSignal): Promise<JsonObject> {
+    const args = call.arguments;
     const jobId = id(args.job_id);
     const localId = id(args.local_job_id);
     const job = await loadJson(this.jobPath(grant, jobId)) as Job | null;
@@ -215,13 +226,16 @@ export class EditingMcpExecutor {
       || relative(expected, target).startsWith("..") || !(await lstat(target)).isFile() || !target.endsWith(".mp4")) throw new EditingMcpError("invalid_output");
     const size = (await lstat(target)).size;
     if (size < 1 || size > MAX_VIDEO) throw new EditingMcpError("output_too_large");
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(target)) { signal.throwIfAborted(); hash.update(chunk); }
-    const digest = hash.digest("hex");
-    const uploaded = await gateway(`/api/nexcut/mcp/device/${deviceId}/jobs/${jobId}/output`, {
-      method: "PUT", signal, headers: { "Content-Type": "video/mp4", "Content-Length": String(size), "X-Content-SHA256": digest }, body: await openAsBlob(target),
-    });
-    if (!uploaded.ok) throw new EditingMcpError("output_upload_failed");
+    const checksums = await fileChecksums(target, size, signal);
+    const digest = checksums.sha256;
+    if (job.storage === "oss") {
+      await uploadOssOutput(target, checksums, call, deviceId, jobId, gateway, this.fetchImpl, signal);
+    } else {
+      const uploaded = await gateway(`/api/nexcut/mcp/device/${deviceId}/jobs/${jobId}/output`, {
+        method: "PUT", signal, headers: { "Content-Type": "video/mp4", "Content-Length": String(size), "X-Content-SHA256": digest }, body: await openAsBlob(target),
+      });
+      if (!uploaded.ok) throw new EditingMcpError("output_upload_failed");
+    }
     return { ...result, output_uploaded: true, output_sha256: digest, output_size_bytes: size };
   }
 }

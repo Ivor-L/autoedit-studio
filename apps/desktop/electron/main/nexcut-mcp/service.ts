@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { NexcutMcpState, NexcutMcpGrant, NexcutMcpCreatedGrant } from "@pi-desktop/shared";
 import type { NexcutAccount } from "../nexcut-account";
 import { EditingMcpExecutor, type EditingCall } from "./executor";
+import { withEditingLease } from "./lease";
 import { EditingMcpError, exact, id, loadJson, record, responseJson, safeError, saveJson, text, type JsonObject } from "./utils";
 
 type Options = {
@@ -16,6 +17,7 @@ type Options = {
   engineRoot?: string;
   enginePort?: number;
   pollIntervalMs?: number;
+  leaseRenewIntervalMs?: number;
 };
 type Stored = { version: 1; enabled: boolean; allowEdits: boolean; name: string; clientId: string; owner?: string; apiBase?: string; deviceId?: string; secret?: string };
 type Receipt = { callId: string; owner: string; deviceId: string; payload: JsonObject };
@@ -96,7 +98,8 @@ export class NexcutMcpService {
     headers.set("Authorization", `Bearer ${session.token}`);
     if (useDevice && this.state.secret) headers.set("X-Nexcut-Device-Secret", this.options.unprotect(this.state.secret));
     const response = await (this.options.fetchImpl ?? fetch)(`${session.base}${path}`, {
-      ...init, headers, redirect: "error", signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(75_000)]) : AbortSignal.timeout(25_000),
+      ...init, headers, redirect: "error", signal: init.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(
+        /\/device\/[^/]+\/(?:assets\/[^/]+|jobs\/[^/]+\/output)$/.test(path) ? 15 * 60_000 : 25_000)]) : AbortSignal.timeout(25_000),
     });
     if (response.status === 401) await this.options.account.expireAccessToken();
     return response;
@@ -225,10 +228,17 @@ export class NexcutMcpService {
           const call: EditingCall = { call_id: id(wire.call_id), lease_token: id(wire.lease_token), operation: text(wire.operation, 40), arguments: record(wire.arguments), context: record(wire.context) };
           let payload: JsonObject;
           try {
-            const result = await this.executor.execute(call, deviceId, this.state.allowEdits,
-              (path, init) => this.request(path, init), AbortSignal.any([signal, AbortSignal.timeout(80_000)]));
+            const result = await withEditingLease(signal,
+              async renewSignal => {
+                await this.json(`${PREFIX}/device/${deviceId}/calls/${call.call_id}/renew`, "POST", { lease_token: call.lease_token }, renewSignal);
+              },
+              executionSignal => this.executor.execute(call, deviceId, this.state.allowEdits,
+                (path, init) => this.request(path, init), executionSignal), this.options.leaseRenewIntervalMs);
             payload = { lease_token: call.lease_token, result };
-          } catch (error) { payload = { lease_token: call.lease_token, error: { code: safeError(error) } }; }
+          } catch (error) {
+            if (error instanceof EditingMcpError && error.code === "lease_lost") throw error;
+            payload = { lease_token: call.lease_token, error: { code: safeError(error) } };
+          }
           signal.throwIfAborted();
           await this.receipt({ callId: call.call_id, owner: session.owner, deviceId, payload });
           await this.json(`${PREFIX}/device/${deviceId}/calls/${call.call_id}/result`, "POST", payload, signal);

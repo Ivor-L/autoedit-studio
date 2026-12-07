@@ -770,3 +770,25 @@ their separate platform acceptance.
 - **Status:** Candidate automation; full gateway/core isolation and synthetic
   editing lifecycle are separate backend/core gates. Production/paid edits,
   native package validation and installer switching remain NOT RUN.
+
+
+## E2E-EDITING-MCP-private-oss
+
+- **Preconditions:** Isolated real API routes, two synthetic accounts/devices,
+  real native connector/executor and SDK signing, separate synthetic OSS HTTP
+  edge, synthetic engine/media. No production DB, live keys or paid rendering.
+- **Steps:** Discover six tools; prepare exact-checksum upload and PUT directly;
+  finalize; deny cross-user access; submit once; renew while download is blocked;
+  get result via output prepare/PUT/complete; follow short 307 and verify bytes;
+  repeat submit and revoke grant. Separately lose a renewal during execution.
+- **Expected:** Exact private/no-overwrite headers, SHA checked before submit,
+  media bypasses API with no account header at OSS, one engine submit, renewed
+  lease, same request maps to same job, revoke denies new credentials/redirects.
+  Prior OSS links can remain valid <=60 seconds. Lease loss aborts work without
+  success receipt. Unsafe URL/path/header/policy and wrong bytes are rejected.
+- **Specs:** `03-runtime/nexcut-editing-mcp.md`, ADR `editing-only-mcp-gateway`.
+- **Acceptance:** Security, Quality; editing-only candidate, not a release gate.
+- **Automation:** `apps/desktop/test/nexcut-mcp-oss.test.mjs`; backend
+  `tests/test_nexcut_mcp_oss.py`; recorded two-user cross-process HTTP fixture.
+- **Status:** Local candidate automation. External-client compatibility,
+  production concurrency/cleanup schedule, native package and real edits NOT RUN.
