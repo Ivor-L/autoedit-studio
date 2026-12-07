@@ -2865,3 +2865,11 @@ cannot launder the restriction. The App-owned priced confirmation path does not 
 An old application binary cannot enforce this new policy, so binary rollback is not a
 security-equivalent rollback; retain policy and user data. See
 [Work action boundary ADR](../../adr/nexcut-work-paid-action-boundary.md).
+
+### NexCut editing MCP management (candidate)
+
+The five additive `nexcut/mcp/{status,configure,grants,createGrant,revokeGrant}`
+channels require the trusted Main top frame and never enter the generic
+external-agent invoker or desktop-control catalog. See
+[the editing-only contract](nexcut-editing-mcp.md#renderer-management-contract)
+for shared types, payloads, one-time token lifetime and logout semantics.

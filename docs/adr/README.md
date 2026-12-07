@@ -430,3 +430,4 @@ git history.
 | nexcut-product-installation-isolation | [NexCut product installation isolation](nexcut-product-installation-isolation.md) | Accepted; independent NexCut/upstream lock and data ownership |
 
 | nexcut-iteration-learning-boundaries | [NexCut iteration learning and private media boundaries](nexcut-iteration-learning-boundaries.md) | Accepted for source candidate; live qualification pending |
+| editing-only-mcp-gateway | [Opt-in editing-only MCP gateway with private OSS transfer](editing-only-mcp-gateway.md) | Candidate; isolated integration rollout |

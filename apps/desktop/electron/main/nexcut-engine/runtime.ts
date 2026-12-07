@@ -34,6 +34,7 @@ export function createEditingEngineRuntime(options: {
   const transport = new EngineTransport({ ensure, privateFetch: (path, init) => supervisor.recordingRequest(path, init) });
   const uploads = new EngineUploads(transport);
   return {
+    root: config?.root,
     ensure, transport, uploads,
     media: (request: Request) => serveEngineMedia(request, { ensure }),
     async dispose() { await transcriptionSession.dispose(); uploads.dispose(); transport.dispose(); await supervisor.dispose(); },

@@ -1000,6 +1000,7 @@ export const de = {
     "gotIt": "Verstanden",
   },
   "settings": {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     "startupGuide": "Einführung",
     "startupGuideDesc": "Tipps zur Modelleinrichtung und zum Tastenkürzel des Plugin-Starters erneut ansehen.",
     "openStartupGuide": "Einführung öffnen",

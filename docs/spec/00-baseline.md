@@ -162,7 +162,10 @@
     native-session discovery and explicit continuation against the canonical Pi
     v3 JSONL; it does not silently import or copy sessions into Desktop storage.
 20. Not in MVP: **Gateway / remote WebUI control**; local loopback MCP control
-    is the post-baseline, opt-in exception recorded by D370
+    is the post-baseline, opt-in exception recorded by D370.
+    The [editing-only MCP candidate](../adr/editing-only-mcp-gateway.md)
+    proposes a separate six-tool NexCut editing exception, not remote Agent,
+    generic desktop MCP, WebUI or a production-deployment approval
 21. Extension model: **user-installable plugin system**
 22. Plugin first phase: **commands / panel / agentTools / skills**
 23. Plugin runtime target: **separate process**; M4 may use host-managed sandboxed runtime

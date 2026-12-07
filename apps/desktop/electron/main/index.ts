@@ -1,4 +1,7 @@
 import { NexcutAccount } from "./nexcut-account";
+import { NexcutMcpService } from "./nexcut-mcp/service";
+import { createNexcutMcpProtection, disableNexcutMcpForLogout } from "./nexcut-mcp/lifecycle";
+import { onConfirmedQuit } from "./bootstrap/confirmed-quit";
 import { NEXCUT_PROVIDER_ID, syncNexcutProviderMarker } from "./nexcut-gateway";
 import {
   app,
@@ -6,6 +9,7 @@ import {
   ipcMain,
   powerMonitor,
   protocol,
+  safeStorage,
   session,
 } from "electron";
 import { join } from "node:path";
@@ -292,6 +296,10 @@ const nexcutAccount = new NexcutAccount({
   openExternal: (url) => safeOpenExternal(url),
   appVersion: app.getVersion(),
   onChange: async (loggedIn) => {
+    if (!loggedIn) {
+      await disableNexcutMcpForLogout(nexcutMcp).catch(() =>
+        logger.app("lifecycle", "warn", "editing MCP disable failed after account sign-out"));
+    }
     const currentHost = getHost();
     if (currentHost) {
       await syncNexcutProviderMarker((method, params) => currentHost.call(method, params), loggedIn).catch((error) =>
@@ -389,6 +397,15 @@ const editingEngine = createEditingEngineRuntime({
   onReady: () => plugins.refreshMcpServers("autoedit.studio"),
   log: (code) => logger.app("runtime", "warn", "editing engine unavailable", { data: { code } }),
 });
+
+const nexcutMcp = new NexcutMcpService({
+  dataDir,
+  account: nexcutAccount,
+  engineRoot: editingEngine.root ?? join(dataDir, "nexcut-engine"),
+  ...createNexcutMcpProtection(safeStorage),
+});
+onConfirmedQuit(() => nexcutMcp.dispose());
+
 
 const providerCatalogRuntime = createProviderCatalogRuntime({
   getHost,
@@ -964,9 +981,10 @@ const localApps: LocalAppCatalog = {
 };
 
 function registerIpc() {
-  return registerIpcHandlers({
+  const invoke = registerIpcHandlers({
     nexcutAccount,
     editingEngine,
+    nexcutMcp,
     modeServices,
     restartForStorage: () => {
       shutdownState.quitConfirmed = true;
@@ -1088,6 +1106,9 @@ function registerIpc() {
     liveCallService,
     liveVoiceWidget,
   });
+  void nexcutMcp.initialize().catch(() =>
+    logger.app("lifecycle", "warn", "editing MCP initialization failed"));
+  return invoke;
 }
 
 // Default hardening for every web contents Electron creates, applied before

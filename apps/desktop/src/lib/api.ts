@@ -1,3 +1,4 @@
+import type { NexcutMcpState, NexcutMcpConfigureInput, NexcutMcpGrant, NexcutMcpCreateGrantInput, NexcutMcpCreatedGrant } from "@pi-desktop/shared";
 import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
 import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile, StyleLearningCommand, StyleLearningState } from "@pi-desktop/shared";
@@ -761,6 +762,13 @@ function normalizePlansChangedEvent(value: unknown): PlanningStateEvent {
 }
 
 export const api = {
+  nexcutMcpStatus: () => invoke<NexcutMcpState>(IPC.invoke.nexcutMcpStatus),
+  nexcutMcpConfigure: (input: NexcutMcpConfigureInput) =>
+    invoke<NexcutMcpState>(IPC.invoke.nexcutMcpConfigure, input),
+  nexcutMcpGrants: () => invoke<NexcutMcpGrant[]>(IPC.invoke.nexcutMcpGrants),
+  nexcutMcpCreateGrant: (input: NexcutMcpCreateGrantInput) =>
+    invoke<NexcutMcpCreatedGrant>(IPC.invoke.nexcutMcpCreateGrant, input),
+  nexcutMcpRevokeGrant: (grantId: string) => invoke<void>(IPC.invoke.nexcutMcpRevokeGrant, grantId),
   // NexCut 账号（主进程持有令牌；渲染进程只拿账号、余额和验证码）
   nexcutAccountStatus: () => invoke<AccountState>(IPC.invoke.nexcutAccountStatus),
   nexcutLoginStart: () => invoke<LoginStart>(IPC.invoke.nexcutLoginStart),

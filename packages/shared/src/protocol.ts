@@ -21,7 +21,7 @@ export const APP_ID = "top.atomx.nexcut";
 export const APP_NAME = "NexCut";
 /** Name the local data folders were created under; kept so a rename never relocates user data. */
 export const DATA_FOLDER_NAME = "NexCut";
-export const APP_VERSION = "0.23.1-internal.13";
+export const APP_VERSION = "0.23.1-internal.14";
 
 export const APP_MENU_COMMANDS = [
   "newTask",
@@ -95,6 +95,11 @@ export const IPC = {
     storageClearCache: "pi-desktop/storage/clearCache",
     storageRemoveBackup: "pi-desktop/storage/removeBackup",
     appGetVersion: "pi-desktop/app/getVersion",
+    nexcutMcpStatus: "pi-desktop/nexcut/mcp/status",
+    nexcutMcpConfigure: "pi-desktop/nexcut/mcp/configure",
+    nexcutMcpGrants: "pi-desktop/nexcut/mcp/grants",
+    nexcutMcpCreateGrant: "pi-desktop/nexcut/mcp/createGrant",
+    nexcutMcpRevokeGrant: "pi-desktop/nexcut/mcp/revokeGrant",
     nexcutAccountStatus: "pi-desktop/nexcut/account/status",
     nexcutLoginStart: "pi-desktop/nexcut/login/start",
     nexcutLoginPoll: "pi-desktop/nexcut/login/poll",

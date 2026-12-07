@@ -999,6 +999,7 @@ export const ptBR = {
     gotIt: "Entendi",
   },
   settings: {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     startupGuide: "Guia inicial",
     startupGuideDesc: "Veja de novo as dicas de configuração do modelo e do atalho do inicializador de plugins.",
     openStartupGuide: "Abrir guia",
