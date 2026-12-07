@@ -48,7 +48,7 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
   ssr.store.resetFactoryForTests({
     version: 1,
-    scripts: [{ id: "s1", title: "被选中的稿", body: "大家好啊。", inspirationId: "i1", inspirationTitle: "爆款开头", projectId: "p1", updatedAt: at }],
+    scripts: [{ id: "s1", title: "被选中的稿", body: "大家好啊。", inspirationId: "i1", inspirationTitle: "爆款开头", projectId: "p1", mode: "ai", updatedAt: at }],
     projects: [{ id: "p1", title: "爆款开头", createdAt: at, inspirationId: "i1", inspirationTitle: "爆款开头", scriptId: "s1", avatarId: "a1" }],
   });
   ssr.store.setFactoryFocus({ projectId: "p1", from: "inspiration" });
@@ -61,16 +61,17 @@ test("a project page runs the whole flow: idea, script, presenter, edit", async 
   assert.match(html, /cf-step done [^"]*" data-step="script"/);
   assert.ok(html.includes("大家好啊。</textarea>"), "the script is edited in place");
   assert.ok(html.includes("5 字 · 约 1 秒"));
-  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "在对话里写", "数字人形象", "普通话", "用形象的声音"]) {
+  for (const label of ["写作风格", "目标时长", "生成几版", "AI 生成", "在对话里写", "数字人形象", "粗剪", "开场", "背景音乐", "生成成片"]) {
     assert.ok(html.includes(label), label);
   }
   assert.ok(!html.includes('aria-label="标题"'), "the project name replaces the script title");
   assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for the avatar list");
-  assert.match(html, /cf-step missing locked" data-step="edit"/, "edit opens once the presenter video is ready");
-  assert.ok(html.includes("口播完成后可剪辑"));
+  assert.ok(!html.includes("普通话") && !html.includes("上传一段声音"), "the avatar speaks Mandarin with its own voice");
+  assert.ok(html.includes("cf-video-slot"), "an empty frame marks where the final cut appears");
+  for (const label of ["<strong>数字人</strong>", "<strong>成片</strong>", 'data-action="new-avatar"']) assert.ok(html.includes(label), label);
 });
 
-test("a project started from one sentence expands it; presenter waits for a script", async (t) => {
+test("a project started from one sentence expands it; the avatar can be picked before the script", async (t) => {
   const ssr = await contentFactorySsr(t);
   const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
   t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
@@ -84,7 +85,8 @@ test("a project started from one sentence expands it; presenter waits for a scri
   assert.match(html, /data-step="inspiration"><div class="cf-step-head"><span class="cf-step-dot" aria-hidden="true"><\/span><strong>主题<\/strong>/);
   assert.ok(html.includes("AI 口播三步走</textarea>"), "the sentence stays editable");
   assert.ok(!/<button[^>]*disabled=""[^>]*><svg(?:(?!<button)[\s\S])*<\/svg> AI 生成/.test(html), "the sentence is enough to generate");
-  assert.match(html, /cf-step missing locked" data-step="presenter"/, "no script yet: presenter is locked");
+  assert.match(html, /cf-step missing " data-step="presenter"/, "no script yet: the avatar column stays open");
+  assert.match(html, /<button[^>]*disabled=""[^>]*data-action="submit-presenter"/, "submit waits for a script");
 });
 
 test("projects list every project as a card with its four-step progress", async (t) => {
@@ -153,4 +155,36 @@ test("cloud failures render as one inline line; login gets the sign-in hint", as
   assert.equal(errorText(new CloudError("engine", ""), zh), "剪辑引擎没在运行");
   assert.equal(errorText(new CloudError("credits", ""), zh), "积分不足，请先充值");
   assert.equal(ssr.render(createElement(ErrorNote, { error: null, tx: zh })), "");
+});
+
+test("我有文案 shows only the pasted script; a script written before the switch opens that way", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { ContentFactoryPage } = await ssr.load("/src/features/content-factory/ContentFactoryPage.tsx");
+  t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
+  ssr.store.resetFactoryForTests({
+    version: 1,
+    scripts: [{ id: "s3", title: "", body: "我自己写的稿子。", projectId: "p3", updatedAt: at }],
+    projects: [{ id: "p3", title: "自带文案", createdAt: at, scriptId: "s3", topic: "自带文案" }],
+  });
+  ssr.store.setFactoryFocus({ projectId: "p3" });
+  const html = ssr.render(createElement(ContentFactoryPage, { page: "projects" }));
+  assert.match(html, /aria-checked="true"[^>]*data-script-mode="own"/, "a script that already has text opens as 我有文案");
+  assert.ok(html.includes("我自己写的稿子。</textarea>"));
+  for (const label of ["写作风格", "目标时长", "生成几版", "在对话里写"]) assert.ok(!html.includes(label), `no ${label}`);
+  const model = await ssr.load("/src/features/content-factory/contentModel.ts");
+  assert.equal(model.scriptMode({ body: "" }), "ai");
+  assert.equal(model.scriptMode({ body: "有字" }), "own");
+  assert.equal(model.scriptMode({ body: "有字", mode: "ai" }), "ai");
+});
+
+test("the avatar column shows at most six; past that, five (the chosen one among them) and 更多", async (t) => {
+  const ssr = await contentFactorySsr(t);
+  const { shownAvatars } = await ssr.load("/src/features/content-factory/PresenterForm.tsx");
+  const list = (n) => Array.from({ length: n }, (_, index) => ({ id: `a${index + 1}` }));
+  const ids = (value) => value.shown.map((item) => item.id);
+  assert.deepEqual(ids(shownAvatars(list(6), "")), ["a1", "a2", "a3", "a4", "a5", "a6"]);
+  assert.equal(shownAvatars(list(6), "").more, false);
+  assert.deepEqual(ids(shownAvatars(list(9), "a2")), ["a1", "a2", "a3", "a4", "a5"]);
+  assert.equal(shownAvatars(list(9), "a2").more, true);
+  assert.deepEqual(ids(shownAvatars(list(9), "a8")), ["a1", "a2", "a3", "a4", "a8"], "a chosen avatar from 更多 stays visible");
 });

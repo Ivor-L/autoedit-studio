@@ -6,6 +6,7 @@ import { initReactI18next } from "react-i18next";
 import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { ContentFactoryPage } from "../../apps/desktop/src/features/content-factory/ContentFactoryPage";
 import { isContentFactoryPage } from "../../apps/desktop/src/features/content-factory/pages";
+import { createProject } from "../../apps/desktop/src/features/content-factory/flows";
 import { currentFactory, setFactoryFocus } from "../../apps/desktop/src/features/content-factory/store";
 import { useAppStore } from "../../apps/desktop/src/stores/app-store";
 
@@ -26,6 +27,7 @@ const backend = {
   ] as Json[],
   presenterJobs: [] as Json[],
 };
+const engineCalls: string[] = [];
 
 window.piDesktop = {
   platform: "darwin",
@@ -85,6 +87,13 @@ window.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
       return ok({ config: { keywords: ["口播"], creators: [{ name: "老王" }], platforms: ["douyin"], schedule: "weekly-mon" }, nextRunAt: null, serviceAvailable: true });
     }
   }
+  if (url.startsWith(ENGINE)) engineCalls.push(url.slice(ENGINE.length));
+  if (url === `${ENGINE}/api/presets`) {
+    return reply(200, [
+      { id: "kepu", title: "科普", summary: "", tags: ["科普"], official: true, base: "kepu", hooks: ["frame", "circle"], effectIds: [], sampleCount: 3, cover: null, synced: false },
+      { id: "ai", title: "AI博主", summary: "", tags: ["AI"], official: true, base: "default", hooks: ["blur", "tear"], effectIds: [], sampleCount: 3, cover: null, synced: false },
+    ]);
+  }
   // An engine without the import endpoint (older auto-edit-lab).
   if (url === `${ENGINE}/api/uploads/from-url`) return reply(404, { error: "not found" });
   return reply(404, { error: "unknown fixture route" });
@@ -130,7 +139,14 @@ function type(node: HTMLInputElement | HTMLTextAreaElement, value: string) {
 const card = (title: string) => [...document.querySelectorAll<HTMLElement>(".cf-card")].find((node) => node.textContent?.includes(title));
 const page = () => useAppStore.getState().page;
 
-(window as unknown as { setFactoryPage: (value: string) => void }).setFactoryPage = (value) => {
+(window as unknown as { setFactoryPage: (value: string) => Promise<void> | void }).setFactoryPage = (value) => {
+  // "project-new" opens a fresh project: the avatar picked last is already selected.
+  if (value === "project-new") {
+    return createProject({ topic: "新的一条口播" }).then((id) => {
+      setFactoryFocus({ projectId: id });
+      flushSync(() => useAppStore.getState().setPage("projects"));
+    });
+  }
   // "project" shows the first project's page (for the screenshot of the whole flow on one page).
   if (value === "project") {
     const first = currentFactory().projects[0];
@@ -178,28 +194,51 @@ const page = () => useAppStore.getState().page;
   await until(() => step("inspiration")?.textContent?.includes("开头先抛问题"), "the idea is summarized on the project page");
   await until(() => [...step("script").querySelectorAll("option")].some((node) => node.textContent === "公众号"), "distilled styles offered");
   assert(![...document.querySelectorAll("option")].some((node) => node.textContent === "朋友圈"), "undistilled styles are not offered");
-  assert(step("presenter").classList.contains("locked"), "presenter waits for a script");
+  // The avatar column is open from the start (pick first, write later); only submit waits for a script.
+  assert(!step("presenter").classList.contains("locked"), "the avatar can be picked before the script");
+  assert(step("presenter").querySelector('[data-action="new-avatar"]'), "a new avatar can be added from the project");
+  await until(() => step("presenter").textContent?.includes("无声"), "avatars listed");
+  const submitButton = () => step("presenter").querySelector<HTMLButtonElement>('[data-action="submit-presenter"]')!;
+  assert(submitButton().disabled, "presenter waits for a script");
+  // AI 生成 / 我有文案: pasting your own script hides the generation controls.
+  assert(step("script").querySelector('[data-script-mode="ai"]')!.getAttribute("aria-checked") === "true", "an empty script starts as AI 生成");
+  click(step("script").querySelector<HTMLButtonElement>('[data-script-mode="own"]')!);
+  assert(!step("script").textContent!.includes("写作风格") && !step("script").textContent!.includes("在对话里写"), "我有文案 is just the text");
+  click(step("script").querySelector<HTMLButtonElement>('[data-script-mode="ai"]')!);
+  assert(step("script").textContent!.includes("写作风格"), "AI 生成 brings the controls back");
   const script = "大家好，今天讲讲口播开头怎么写。";
   type(step("script").querySelector<HTMLTextAreaElement>('textarea[aria-label="正文"]')!, script);
   await until(() => text().includes("16 字 · 约 4 秒"), "length estimate");
-  await until(() => !step("presenter").classList.contains("locked"), "presenter opens once there is a script");
 
-  // 4. The presenter step on the same page: an avatar without a voice blocks submit.
-  await until(() => step("presenter").textContent?.includes("无声"), "avatars listed");
-  const submitButton = () => step("presenter").querySelector<HTMLButtonElement>('[data-action="submit-presenter"]')!;
+  // 4. The middle column: avatar (its own voice) and the smart-edit options, then one 生成成片.
+  assert(!step("presenter").textContent!.includes("普通话") && !step("presenter").textContent!.includes("上传一段声音"), "no language or voice choice");
+  await until(() => step("presenter").querySelector('[data-hook="frame"] video'), "openings offered with previews");
+  assert(step("presenter").querySelector('[data-hook="frame"] video')!.getAttribute("poster")!.endsWith("/files/library/effects/hook-frame.jpg"), "an opening shows its preview picture");
+  click(step("presenter").querySelector<HTMLButtonElement>('[data-hook="circle"]')!);
+  assert(step("presenter").querySelector('[data-hook="circle"]')!.getAttribute("aria-checked") === "true", "an opening is picked by its preview");
   click(buttonWith("无声", step("presenter")));
-  assert(step("presenter").textContent!.includes("这个形象还没有声音，请上传一段声音"), "voice hint for a silent avatar");
+  assert(step("presenter").textContent!.includes("这个形象没有声音，换一个形象"), "voice hint for a silent avatar");
   assert(submitButton().disabled, "submit blocked without a voice");
   click(buttonWith("小林", step("presenter")));
   assert(!submitButton().disabled, "submit enabled with the avatar's voice");
+  assert(submitButton().textContent!.includes("生成成片"), "one button makes the video");
+  await until(() => saved.at(-1)?.lastAvatarId === "a1", "the picked avatar is remembered for the next project");
   click(submitButton());
   await until(() => requests.some((item) => item.method === "POST" && item.path.endsWith("/presenter/jobs")), "presenter submitted");
   const submitted = requests.find((item) => item.method === "POST" && item.path.endsWith("/presenter/jobs"))!.body!;
-  await until(() => step("presenter").classList.contains("done") && step("presenter").querySelector("video"), "presenter video shown in the project", 8000);
+  assert(submitted.language === "zh-CN" && !("voiceUrl" in submitted), "Mandarin with the avatar's own voice");
+  await until(() => (saved.at(-1)?.projects as Json[] | undefined)?.some((item) => {
+    const choices = item.editChoices as Json | undefined;
+    return choices?.hook === "circle" && choices.preset === "kepu" && choices.output === "both";
+  }), "the edit options are kept with the job (an MP4 and the draft by default)");
+  assert(!step("edit").querySelector("video"), "the final column waits for the edited cut, not the presenter video");
 
-  // 5. The edit step opens; 送去剪辑 on an engine without the import endpoint offers the download.
-  await until(() => !step("edit").classList.contains("locked"), "edit opens once the presenter video is ready");
-  click(buttonWith("送去剪辑", step("edit")));
+  // 5. The ready presenter video goes to smart edit by itself; an engine without the import endpoint
+  // is explained, with 重试剪辑 and the download as the fallback.
+  await until(() => engineCalls.includes("/api/uploads/from-url"), "handed to smart edit without another click");
+  await until(() => text().includes("剪辑引擎版本过旧，暂不支持直接导入口播视频"), "a failed automatic hand-off is explained");
+  assert(![...step("edit").querySelectorAll("button")].some((node) => node.textContent?.includes("送去剪辑")), "nothing to send: the options were chosen already");
+  click(buttonWith("重试剪辑", step("edit")));
   await until(() => text().includes("剪辑引擎版本过旧，暂不支持直接导入口播视频"), "old engine explained");
   click(buttonWith("下载视频", step("edit")));
   assert(opened.includes("https://cdn.invalid/pj1.mp4"), "video download offered");

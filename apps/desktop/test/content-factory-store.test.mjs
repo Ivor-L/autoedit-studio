@@ -99,6 +99,23 @@ test("patching a project keeps its place; a patch that changes nothing is not sa
   assert.strictEqual(store.useFactory().state, before, "an unchanged patch is a no-op");
 });
 
+test("the last picked avatar is remembered, stored, and survives loading", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const api = fakeApi();
+  const store = loadStore(api);
+  store.resetFactoryForTests({ version: 1, scripts: [], projects: [] });
+  store.setLastAvatar("a1");
+  assert.equal(store.useFactory().state.lastAvatarId, "a1");
+  t.mock.timers.tick(500);
+  assert.equal(api.saved.at(-1).lastAvatarId, "a1");
+  assert.equal(store.normalizeFactory({ version: 1, scripts: [], projects: [], lastAvatarId: "a1" }).lastAvatarId, "a1");
+  assert.equal(store.normalizeFactory({ version: 1, scripts: [], projects: [], lastAvatarId: 3 }).lastAvatarId, undefined);
+  const loose = store.normalizeFactory({ version: 1, scripts: [script("s1")], projects: [], lastAvatarId: "a2" });
+  assert.equal(loose.lastAvatarId, "a2", "adopting old scripts keeps the remembered avatar");
+  const merged = store.mergeFactory({ version: 1, scripts: [], projects: [], lastAvatarId: "a2" }, { version: 1, scripts: [], projects: [] });
+  assert.equal(merged.lastAvatarId, "a2");
+});
+
 test("focus is read once and cleared", () => {
   const store = loadStore(fakeApi());
   store.resetFactoryForTests();

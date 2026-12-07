@@ -9,7 +9,7 @@ import { repositoryRoot, resolveElectronBinary } from "../../../scripts/e2e/boot
 
 const root = repositoryRoot();
 const { build } = createRequire(join(root, "packages/agent-runtime/package.json"))("esbuild");
-const PAGES = ["inspiration", "projects", "project", "avatars", "styles"];
+const PAGES = ["inspiration", "projects", "project", "project-new", "avatars", "styles"];
 
 test("content factory: an idea becomes a project run on one page — script, presenter, edit — with confirmations and degraded cloud", { timeout: 90000 }, async () => {
   const temp = await mkdtemp(join(process.env.PI_SCRATCH_DIR ?? tmpdir(), "content-factory-ui-"));
