@@ -7,7 +7,7 @@ const source = path => readFile(resolve(root, path), "utf8");
 
 test("editing MCP release preserves current NexCut identity, managed engine and latest product surfaces", async () => {
   const pkg = JSON.parse(await source("apps/desktop/package.json"));
-  assert.equal(pkg.version, "0.23.1-internal.14");
+  assert.equal(pkg.version, "0.23.1-internal.15");
   assert.equal(pkg.build.appId, "top.atomx.nexcut");
   assert.equal(pkg.build.productName, "NexCut");
   assert.ok(pkg.build.beforePack.endsWith("check-nexcut-engine-bundle.mjs"));
