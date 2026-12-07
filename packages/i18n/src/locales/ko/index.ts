@@ -1008,6 +1008,7 @@ export const ko = {
     gotIt: "확인",
   },
   settings: {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     startupGuide: "시작 가이드",
     startupGuideDesc: "모델 설정과 플러그인 런처 단축키 안내를 다시 봅니다.",
     openStartupGuide: "가이드 열기",

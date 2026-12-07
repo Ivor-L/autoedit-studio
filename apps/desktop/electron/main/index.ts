@@ -1,10 +1,14 @@
 import { NexcutAccount } from "./nexcut-account";
+import { NexcutMcpService } from "./nexcut-mcp/service";
+import { createNexcutMcpProtection, disableNexcutMcpForLogout } from "./nexcut-mcp/lifecycle";
+import { onConfirmedQuit } from "./bootstrap/confirmed-quit";
 import { NEXCUT_PROVIDER_ID, syncNexcutProviderMarker } from "./nexcut-gateway";
 import {
   app,
   BrowserWindow,
   ipcMain,
   powerMonitor,
+  safeStorage,
   session,
 } from "electron";
 import { join } from "node:path";
@@ -290,6 +294,10 @@ const nexcutAccount = new NexcutAccount({
   openExternal: (url) => safeOpenExternal(url),
   appVersion: app.getVersion(),
   onChange: async (loggedIn) => {
+    if (!loggedIn) {
+      await disableNexcutMcpForLogout(nexcutMcp).catch(() =>
+        logger.app("lifecycle", "warn", "editing MCP disable failed after account sign-out"));
+    }
     const currentHost = getHost();
     if (currentHost) {
       await syncNexcutProviderMarker((method, params) => currentHost.call(method, params), loggedIn).catch((error) =>
@@ -298,6 +306,13 @@ const nexcutAccount = new NexcutAccount({
     }
   },
 });
+
+const nexcutMcp = new NexcutMcpService({
+  dataDir,
+  account: nexcutAccount,
+  ...createNexcutMcpProtection(safeStorage),
+});
+onConfirmedQuit(() => nexcutMcp.dispose());
 
 const vendorOAuth = new VendorOAuth({
   nexcut: { providerId: NEXCUT_PROVIDER_ID, accessToken: () => nexcutAccount.accessToken() },
@@ -953,8 +968,9 @@ const localApps: LocalAppCatalog = {
 };
 
 function registerIpc() {
-  return registerIpcHandlers({
+  const invoke = registerIpcHandlers({
     nexcutAccount,
+    nexcutMcp,
     modeServices,
     restartForStorage: () => {
       shutdownState.quitConfirmed = true;
@@ -1076,6 +1092,9 @@ function registerIpc() {
     liveCallService,
     liveVoiceWidget,
   });
+  void nexcutMcp.initialize().catch(() =>
+    logger.app("lifecycle", "warn", "editing MCP initialization failed"));
+  return invoke;
 }
 
 // Default hardening for every web contents Electron creates, applied before

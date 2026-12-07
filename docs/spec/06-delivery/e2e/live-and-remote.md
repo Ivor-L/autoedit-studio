@@ -740,3 +740,33 @@ ancestor opens after a project switch, and restored local
 editing/Browser/editor detection. No model, user profile or external SSH server
 participates. Real SSH transport and native Windows/Linux behavior require
 their separate platform acceptance.
+
+
+## E2E-EDITING-MCP-settings-and-trusted-management
+
+- **Preconditions:** Candidate sources, compatible host dependencies, an isolated
+  hidden Electron fixture/profile and synthetic gateway responses. No account
+  files, provider credentials, production endpoint or paid edit.
+- **Steps:** Mount System settings; observe editing MCP and edits off. Rename
+  this computer, enable, create a named read token, explicitly copy/dismiss it,
+  enable edits and create an edit token. Revoke a grant, leave/remount while a
+  creation is pending, then disable. Exercise trusted Main IPC through the real
+  registrar with the real connector and fake gateway; reject foreign/missing/
+  nested/wrong-URL frames and malformed inputs. Reject unavailable safeStorage.
+  Disable on logout before OAuth removal; preserve login on pending revocation;
+  dispose at confirmed quit, not a cancelled prompt.
+- **Expected:** Real UI→API wiring uses only five editing management channels;
+  edits require separate opt-in. Token exists only in the current view and is
+  copied only by explicit action, never persisted or re-shown after remount.
+  Stale responses cannot resurrect it. Grants can be listed/revoked. The cost
+  warning says permission is not a budget cap. Disable revokes grants/queued
+  work, not physical running-job cancellation; pending revocation is explicit.
+  No generic desktop MCP or Agent authority is added.
+- **Specs:** `03-runtime/nexcut-editing-mcp.md`, ADR `editing-only-mcp-gateway`.
+- **Acceptance:** Security, Quality; explicit editing-only candidate exception.
+- **Milestone:** NexCut editing MCP candidate, not release authorization.
+- **Automation:** `apps/desktop/test/nexcut-mcp-management.test.mjs`,
+  `apps/desktop/test/nexcut-mcp-settings-user-path.test.mjs`.
+- **Status:** Candidate automation; full gateway/core isolation and synthetic
+  editing lifecycle are separate backend/core gates. Production/paid edits,
+  native package validation and installer switching remain NOT RUN.

@@ -999,6 +999,7 @@ export const es = {
     "gotIt": "Entendido",
   },
   "settings": {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     "startupGuide": "Guía de inicio",
     "startupGuideDesc": "Vuelve a ver las indicaciones de configuración del modelo y del atajo del lanzador de plugins.",
     "openStartupGuide": "Abrir guía",

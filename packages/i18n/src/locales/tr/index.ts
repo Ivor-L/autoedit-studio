@@ -1008,6 +1008,7 @@ export const tr = {
     gotIt: "Anladım",
   },
   settings: {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     startupGuide: "Başlangıç rehberi",
     startupGuideDesc: "Model kurulumu ve eklenti başlatıcı kısayolu ipuçlarını yeniden gör.",
     openStartupGuide: "Rehberi aç",

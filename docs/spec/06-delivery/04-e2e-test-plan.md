@@ -26,6 +26,9 @@ that owns its domain; keep its ID unique across all files.
 | UI Shell | [`e2e/ui-shell.md`](e2e/ui-shell.md) |
 | Live Sessions and Remote Control | [`e2e/live-and-remote.md`](e2e/live-and-remote.md) |
 
+The isolated [editing-only MCP candidate](e2e/live-and-remote.md#e2e-editing-mcp-settings-and-trusted-management)
+adds a six-tool editing scenario, not broader Agent/Gateway/WebUI control.
+
 ---
 
 ## 2. Non-goals
