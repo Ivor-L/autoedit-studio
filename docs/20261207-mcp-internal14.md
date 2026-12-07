@@ -60,3 +60,42 @@ by MCP JSON state. Verify installed version, Host, managed engine and default-of
 MCP through real preload before calling installation complete. User token
 creation/paid edit remains explicit. Superseded task-only test app/launcher is
 removed only after new package verified; no user Downloads/installations deleted.
+
+
+## Final native and installation outcome
+
+Executable merge134f18ad344177410fcb806c0b1cb82b47fc683e preserves internal.13
+and merges MCP65895b7. Content-factory fixture failure independently reproduced
+unchanged on clean internal.13: inherited, not a new MCP regression; no content
+factory code changed. Product group55 passed/1 skipped/1 inherited failure;
+MCP/engine/attachment group88 and i18n31 passed. Fresh locked offline Host build,
+internal Vite/sidecar/typecheck, docs602, policy and architecture passed.
+
+Complete native App: ad-hoc deep/strict signature, all10,528 engine resources,
+portable Python/tools/arm64 ABI148 addons, independent19542 engine health/idle/
+authorized shutdown passed. Real packaged GUI App and Host report internal.14,
+protocol11; updates/MCP/paid-edits off; isolated managed engine ready; login at
+1280/390px without overflow or renderer errors. Native-only model/provider calls0.
+
+Final archives have ZIP CRC and10,840-file/symlink parity, read-only DMG mount
+signature/version/ASAR/Host parity. Files apps/desktop/release/internal.14/:
+
+| File | SHA256 |
+| --- | --- |
+| NexCut-0.23.1-internal.14-arm64.dmg | 79cea956e23d632bfae99f6b088601006aafd52e926ba51d4605dde63e0eb04a |
+| NexCut-0.23.1-internal.14-arm64.zip | 340d24a77981308957dccfcba3fba2cdd47800db11667a8346c29a8437e4be2e |
+
+User-authorized replacement completed at /Applications/NexCut.app, original
+identitytop.atomx.nexcut. Old app and online SQLite backup retained under
+~/Library/Application Support/NexCut Backups/20261207-before-internal14/. No
+user-data reset or token copying. Installed real-preload check verified App/Host
+internal.14, engine ready at ~/.nexcut/nexcut-engine, MCP/paid edits off and updates
+disabled. Launcher inherited current agent PI_DESKTOP_DATA_DIR on first attempt;
+that instance was stopped normally, then relaunched with own product root and
+finally empty override/default profile. No data was moved or reset. Final normal
+launch has no debug flags or debugger listeners; window visible and engine ready.
+
+Superseded task-only0.23.0 MCP app/ZIP/launcher removed after acceptance; isolated
+profiles retained, own native/package intermediates cleaned. Original daily app
+backup retained for rollback. Scratch120MiB at final native acceptance. No public
+updater, Developer-ID/notarization, actual MCP enable/token generation or paid edit.

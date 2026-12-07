@@ -1,0 +1,13 @@
+{
+  "installed": true,
+  "version": "0.23.1-internal.14",
+  "hostVersion": "0.23.1-internal.14",
+  "protocol": 11,
+  "mcpDisabled": true,
+  "paidEditsDisabled": true,
+  "updatesDisabled": true,
+  "engineReady": true,
+  "originalDataRoot": true,
+  "credentialsRead": false,
+  "paidCalls": 0
+}
