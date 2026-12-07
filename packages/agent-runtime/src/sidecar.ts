@@ -36,6 +36,7 @@ import {
   parseModeTurnNotice,
 } from "./modes/mode-params.js";
 import {
+  parseSessionPurpose,
   isCommandShellOption,
   normalizeNetworkProxy,
   OAUTH_AUTH_KIND,
@@ -109,6 +110,7 @@ function testRuntimeIdentity(sessionId: string) {
 }
 
 type RuntimeParams = {
+  purpose?: import("@pi-desktop/shared").SessionPurpose;
   sessionId: string;
   /** Any valid mode id; validated by `parseModeLaunchParams`. */
   mode?: unknown;
@@ -194,6 +196,10 @@ async function runtimeFor(
   modeTurn?: ModeTurnContext,
 ): Promise<DesktopAgentRuntime> {
   const sessionId = String(params.sessionId);
+  const policy = await hostProxy.call<{ session?: { purpose?: unknown } | null }>("session.get", { id: sessionId, messageLimit: 1, contentLimit: 1 });
+  if (!policy.session) throw new Error("SESSION_NOT_FOUND: session authority unavailable");
+  const purpose = parseSessionPurpose(policy.session.purpose);
+  if (parseSessionPurpose(params.purpose) !== purpose) throw new Error("SESSION_POLICY_INVALID: launch purpose differs from Host");
   const { mode, modeDefinition } = parseModeLaunchParams(params);
   if (!isCommandShellOption(params.commandShell) || !params.commandShell.available) {
     throw Object.assign(new Error("active command shell is invalid or unavailable"), {
@@ -213,7 +219,7 @@ async function runtimeFor(
   const thinkingLevel = normalizeThinkingLevel(params.thinkingLevel);
   const pluginTools = params.pluginTools ?? [];
   const pluginSkills = params.pluginSkills ?? [];
-  const trustedExtensions = params.trustedExtensions ?? [];
+  const trustedExtensions = purpose ? [] : params.trustedExtensions ?? [];
   const subagents = params.subagents ?? [];
   const subagentModelKeys = params.subagentModelKeys ?? [];
   const subagentProviders = Object.fromEntries(
@@ -242,6 +248,7 @@ async function runtimeFor(
     });
   }
   const config = {
+    purpose,
     mode,
     provider,
     thinkingLevel,
@@ -327,6 +334,7 @@ async function runtimeFor(
     commandShell: params.commandShell,
     thinkingLevel,
     infiniteProviderRetry: params.infiniteProviderRetry === true,
+    purpose,
     fastMode: params.fastMode === true,
     jevApiKey: params.jevApiKey,
     history,

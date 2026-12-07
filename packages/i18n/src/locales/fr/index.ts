@@ -375,6 +375,7 @@ export const fr = {
     "suggestionHint": "Tab accepter · Échap ignorer",
     "addFiles": "Ajoutez des fichiers et plus encore",
     "filesAttached": "Ajout de {{count}} élément(s) au brouillon",
+    "fileTransferLimit": "Glisser/coller accepte 20 fichiers, 64 Mio par fichier et 128 Mio au total. Pour les vidéos/audios volumineux, ouvrez un projet local et utilisez Ajouter des fichiers pour joindre des références natives (50 maximum, sans mise en mémoire des médias).",
     "filesPasted": "Enregistrement de {{count}} fichier(s) collé(s) dans le dossier de travail de la session",
     "largeTextPasted": "Enregistrement d'un texte collé volumineux sous @{{name}}",
     "slashMenu": "Commandes",
@@ -999,6 +1000,7 @@ export const fr = {
     "gotIt": "Compris",
   },
   "settings": {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     "startupGuide": "Guide de démarrage",
     "startupGuideDesc": "Revoir les conseils de configuration du modèle et du raccourci du lanceur de plugins.",
     "openStartupGuide": "Ouvrir le guide",

@@ -15,14 +15,21 @@ const { build } = require("esbuild");
 const renderer = String.raw`
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import { catalogs, flattenCatalog } from "@pi-desktop/i18n";
 import { api } from "./apps/desktop/src/lib/api";
-import { cloud } from "./apps/desktop/src/features/content-factory/cloud";
+import { baselineProfile } from "./apps/desktop/src/features/content-factory/profiles";
+import { loadProfiles } from "./apps/desktop/src/features/content-factory/profileStore";
 import { saveIdeaMedia, forgetIdeaMedia, useIdeaMedia } from "./apps/desktop/src/features/content-factory/ideaMedia";
 import { InspirationDetail } from "./apps/desktop/src/features/content-factory/InspirationDetail";
 import { InspirationPage } from "./apps/desktop/src/features/content-factory/InspirationPage";
 import { factoryText } from "./apps/desktop/src/features/content-factory/text";
 import { primePolledCache } from "./apps/desktop/src/features/content-factory/shared";
 import { resetFactoryForTests } from "./apps/desktop/src/features/content-factory/store";
+
+await i18n.use(initReactI18next).init({ lng: "en", fallbackLng: "en", keySeparator: false,
+  resources: { en: { translation: flattenCatalog(catalogs.en) } }, interpolation: { escapeValue: false } });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const check = (value, message) => { if (!value) throw new Error(message); };
@@ -94,12 +101,24 @@ window.probe = async () => {
 
   // User path: list card shows cached cover, recovers from error, opens cached detail.
   const card = { ...item, id: "card", sourceType: "keyword", sourceLabel: "video" };
-  cloud.listInspirations = async () => [card];
-  primePolledCache("inspirations", [card]);
+  api.nexcutAccountStatus = async () => ({ loggedIn: true, user: { id: "media-owner" }, billing: true });
+  globalThis.fetch = async (input, init = {}) => {
+    check(!init.method || init.method === "GET", "media inspection must not mutate cloud state");
+    const path = new URL(String(input)).pathname;
+    const reply = data => new Response(JSON.stringify({ ok: true, data }));
+    if (path === "/api/cloud/content/profiles") return reply({ profiles: [{ ...baselineProfile("Media fixture", "Useful content"), id: "default", revision: 1, createdAt: "2026-12-01", updatedAt: "2026-12-01" }], defaultProfileId: "default", activeProfileId: "default", maxProfiles: 5 });
+    if (path === "/api/cloud/content/inspirations") return reply({ items: [card], nextCursor: null });
+    if (path === "/api/cloud/content/inspirations/card") return reply({ inspiration: card });
+    if (path === "/api/cloud/content/topics/library") return reply({ items: [], nextCursor: null });
+    if (path === "/api/cloud/content/calendar") return reply({ items: [], workerAvailable: false });
+    if (path === "/api/jobs") return new Response("[]");
+    throw new Error("Unexpected fixture HTTP: " + path);
+  };
   resetFactoryForTests();
-  cloud.radar = async () => ({ config: { keywords: [], creators: [], platforms: ["抖音"], schedule: "manual" }, serviceAvailable: false, nextRunAt: null });
+  await act(async () => { await loadProfiles(); });
+  primePolledCache("inspirations", [card]);
   await render(<InspirationPage />);
-  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Trend radar").click());
+  await act(async () => [...node.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === "Find material").click());
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === local("card"), "list card prefers disk");
   await error('[data-inspiration="card"] img');
   check(node.querySelector('[data-inspiration="card"] img').getAttribute("src") === card.coverUrl, "list cover fallback is wired");
@@ -164,7 +183,7 @@ test("idea media renderer: disk discovery, list/detail error fallback, identity,
       plugin.onResolve({ filter: /\?url$/ }, args => ({ path: args.path, namespace: "fixture-url" }));
       plugin.onLoad({ filter: /.*/, namespace: "fixture-url" }, () => ({ contents: 'export default "unused.js"', loader: "js" }));
     } }],
-    nodePaths: [join(root, "apps/desktop/node_modules")], loader: { ".png": "dataurl" },
+    nodePaths: [join(root, "apps/desktop/node_modules")], loader: { ".png": "dataurl", ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl" },
   });
   await writeFile(join(temp, "index.html"), '<!doctype html><meta charset="utf-8"><div id="root"></div><script type="module" src="renderer.js"></script>');
   await writeFile(join(temp, "main.cjs"), `

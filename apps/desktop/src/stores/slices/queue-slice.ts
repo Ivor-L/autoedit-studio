@@ -494,7 +494,7 @@ export function createQueueSlice({
             runtime.submittedComposerDrafts.delete(startedIn);
             return false;
           }
-          await api.prompt({
+          const admission = await api.prompt({
             sessionId,
             content,
             startGoal,
@@ -502,6 +502,13 @@ export function createQueueSlice({
             viewingSessionId: isRemoteSession(current) ? null : viewingSessionIdForPrompt(get(), sessionId),
             attachments: draft ? promptAttachmentsFromDraft(draft.fileReferences) : [],
           });
+          if (admission?.accepted === false) {
+            runtime.submittedComposerDrafts.delete(startedIn);
+            runtime.retractOptimisticUserMessage(startedIn, optimisticMessage);
+            set((state) => ({ runningSessions: { ...state.runningSessions, [startedIn]: false },
+              isRunning: state.activeSessionId === startedIn ? false : state.isRunning }));
+            return false;
+          }
           const submitted = runtime.submittedComposerDrafts.get(startedIn);
           if (submitted?.abortResolution && (await submitted.abortResolution)) {
             return false;

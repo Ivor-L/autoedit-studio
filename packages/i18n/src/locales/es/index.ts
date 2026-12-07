@@ -375,6 +375,7 @@ export const es = {
     "suggestionHint": "Tab aceptar · Esc descartar",
     "addFiles": "Agregar archivos y más",
     "filesAttached": "Se agregaron {{count}} elementos al borrador",
+    "fileTransferLimit": "Arrastrar/pegar admite 20 archivos, 64 MiB por archivo y 128 MiB en total. Para video/audio grande, abre un proyecto local y usa Agregar archivos para adjuntar referencias nativas (hasta 50, sin cargar los medios en memoria).",
     "filesPasted": "Se guardaron {{count}} archivos pegados en la carpeta temporal de la sesión",
     "largeTextPasted": "Se guardó el texto pegado de gran tamaño como @{{name}}",
     "slashMenu": "Comandos",
@@ -999,6 +1000,7 @@ export const es = {
     "gotIt": "Entendido",
   },
   "settings": {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     "startupGuide": "Guía de inicio",
     "startupGuideDesc": "Vuelve a ver las indicaciones de configuración del modelo y del atajo del lanzador de plugins.",
     "openStartupGuide": "Abrir guía",

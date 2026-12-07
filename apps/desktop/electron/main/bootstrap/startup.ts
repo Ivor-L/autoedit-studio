@@ -1,4 +1,5 @@
 import { app, BrowserWindow, crashReporter, Menu, protocol, safeStorage } from "electron";
+import { getSystemLocale } from "../system-locale";
 import { NEXCUT_MEDIA_SCHEME } from "@pi-desktop/shared";
 import { createScheduledRunner } from "../runtime/scheduled-runner";
 import { onConfirmedQuit } from "./confirmed-quit";
@@ -128,6 +129,7 @@ export type StartupDependencies = {
   getSidecar?: () => unknown;
   invokeSessionCollaboration?: (input: McpControlInvokeInput) => Promise<unknown>;
   onSessionQueueChange?: () => void;
+  installEditingMedia?: () => void;
 };
 
 /**
@@ -215,6 +217,7 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
       plugins.resolveRendererSource(pluginId, generation, requestPath),
     );
     installGenUiProtocol({ getHost });
+    deps.installEditingMedia?.();
     // The animation itself is resolved later, once settings are readable; the
     // handler is installed here so it is already in place when the first
     // window's `<video>` asks for the bytes.
@@ -234,7 +237,7 @@ export function registerApplicationStartup(deps: StartupDependencies): void {
       version: APP_VERSION,
     });
     installApplicationMenu({
-      locale: app.getLocale(),
+      locale: getSystemLocale(app),
       dispatch: dispatchApplicationMenuCommand,
       dispatchNative: dispatchNativeMenuAction,
     });

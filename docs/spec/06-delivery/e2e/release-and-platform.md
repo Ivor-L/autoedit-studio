@@ -3,6 +3,66 @@
 > Part of the [E2E test plan](../04-e2e-test-plan.md). Packaging, boot, hardening, storage, configuration sync, power, and platform integration.
 > Scenario template, gates, and traceability live in the plan.
 
+## E2E-PACKAGE-nexcut-internal-mac
+
+- **Preconditions:** Reviewed darwin/arm64 engine and native runtime, a freshly
+  compiled matching Host, isolated profile and no real provider credentials.
+- **Steps:** Build with `NEXCUT_INTERNAL_INSTALLER=1`, validate strict beforePack
+  inventory, sign ad-hoc for internal testing, refresh affected engine digests,
+  verify signatures, exercise portable imports/tools/native addons and the
+  packaged Host/version/update IPC. Capture desktop/390px login and console.
+  Exercise hidden-module clicks/history/reload in the offline Electron fixture.
+  Start the packaged engine on an independent loopback port with external socket
+  connections denied; check health identity, idle state and authorized shutdown.
+  Build DMG/ZIP without publication, verify both archives and their app inventory.
+- **Expected:** No user-profile adoption or takeover of a different-root engine;
+  internal updates remain disabled. Strict entry is app-local but delegates to
+  the unchanged inventory validator. Product and filenames use NexCut. No public
+  Release, Actions artifact, update feed, tag or notarization claim is created.
+- **Coverage:** `scripts/nexcut-installer-config.test.mjs`, native package probes
+  and the hidden-creator Electron user-path tests. Clean install/upgrade and
+  authenticated paid workflows are not proved by offline qualification.
+
+## E2E-PACKAGE-nexcut-windows-internal-native
+
+- **Preconditions:** Windows x64, branch-restricted private build environment,
+  expiring single-object HTTPS capabilities and one-time AES-GCM key. Reviewed
+  engine input, public dependency hash lock, no provider credentials.
+- **Steps:** Authenticate/decrypt inputs; produce portable Python/native wheels,
+  Node/Hypit, Chromium, FFmpeg, real OCR/MODNet and media DLLs; preserve notices.
+  Run strict immutable native staging, compile MSVC Host, build/install NSIS,
+  unpack ZIP and launch portable. Check sandbox Host/version/disabled-update
+  and engine-health IPC. Encrypt all returned installers/private diagnostics.
+- **Expected:** No plaintext engine/runtime/installer/log in public Actions
+  artifacts, no public update feed or tag; tampering/wrong keys fail closed.
+  Foreign/incomplete payloads fail native/digest gates. Existing outputs/data
+  are preserved. Qualified installers return privately with SHA256.
+- **Coverage:** `nexcut-private-build-transfer.test.mjs`, native runtime producer
+  tests, existing Windows kit contracts and actual Windows runner acceptance.
+  The upstream 800-session empty-provider stress probe remains independent.
+
+## E2E-PACKAGE-nexcut-windows-private-kit
+
+- **Preconditions:** Native Windows x64 clean runner, protected build environment,
+  explicit private kit HTTPS secret plus independently approved SHA256, reviewed
+  NexCut naming and source candidate. No user profile or real provider credentials.
+- **Steps:** Validate kit ZIP paths/digest and provenance, assemble using the native
+  v2 stager, run Python 3.11/RapidOCR/MODNet inference and MediaInfo/FFmpeg probes,
+  then build MSVC Host plus NSIS/ZIP/portable and inspect unpacked native addons.
+  Boot unpacked, silently installed NSIS, extracted ZIP and portable with isolated
+  profile/environment. Verify sandbox bridge, Host/session responsiveness and exit.
+- **Expected:** Foreign/linked/incomplete runtime inputs fail before packaging;
+  inventory remains immutable. No credential inheritance, automatic Release/feed,
+  raw runtime/source/log/cache upload or default public installer upload. Explicit
+  installer upload additionally requires a matching public-distribution digest.
+- **Coverage:** `scripts/test_prepare_nexcut_windows_kit.py` and
+  `scripts/nexcut-windows-package.test.mjs` cover security/contract failures;
+  `.github/workflows/nexcut-windows-package.yml` runs native assembly/package boot.
+- **Qualification:** Native Windows execution is pending approved runtime inputs.
+  Boot/import/inference is not full editing acceptance: engine lifecycle, synthetic
+  Hypit render, Jianying export, clean-machine/upgrade and signing review remain
+  mandatory before public delivery. See [preparation and blockers](../../../20261202-windows-packaging.md).
+
 ## E2E-UPDATE-nexcut-no-release-feed
 
 - **Preconditions**: NexCut candidate with an isolated profile on macOS, Windows

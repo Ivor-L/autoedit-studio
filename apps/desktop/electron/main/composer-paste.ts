@@ -34,6 +34,19 @@ const IMAGE_EXTENSIONS = new Set([
 
 const MIME_EXTENSIONS: Record<string, string> = {
   [SVG_MIME_TYPE]: ".svg",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+  "video/webm": ".webm",
+  "video/x-matroska": ".mkv",
+  "video/x-msvideo": ".avi",
+  "video/mp2t": ".mts",
+  "video/x-m4v": ".m4v",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/wav": ".wav",
+  "audio/flac": ".flac",
+  "audio/ogg": ".ogg",
+  "audio/aac": ".aac",
   "image/gif": ".gif",
   "image/jpeg": ".jpg",
   "image/png": ".png",
@@ -52,6 +65,11 @@ const MIME_BY_EXTENSION: Record<string, string> = Object.fromEntries(
 );
 
 Object.assign(MIME_BY_EXTENSION, {
+  ".mts": "video/mp2t",
+  ".m2ts": "video/mp2t",
+  ".opus": "audio/ogg",
+  ".aiff": "audio/aiff",
+  ".aif": "audio/aiff",
   ".avif": "image/avif",
   ".bmp": "image/bmp",
   ".heic": "image/heic",

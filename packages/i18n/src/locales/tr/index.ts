@@ -384,6 +384,7 @@ export const tr = {
     suggestionHint: "Tab kabul · Esc yoksay",
     addFiles: "Dosya ekle",
     filesAttached: "Taslağa {{count}} öğe eklendi",
+    fileTransferLimit: "Sürükle/yapıştır en fazla 20 dosya, dosya başına 64 MiB ve toplam 128 MiB kabul eder. Büyük video/ses için yerel bir proje açıp Dosya ekle ile yerel referans ekleyin (en fazla 50, medya belleğe alınmaz).",
     filesPasted: "Yapıştırılan {{count}} dosya oturum klasörüne kaydedildi",
     largeTextPasted: "Uzun yapıştırılan metin @{{name}} olarak kaydedildi",
     slashMenu: "Komutlar",
@@ -1008,6 +1009,7 @@ export const tr = {
     gotIt: "Anladım",
   },
   settings: {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     startupGuide: "Başlangıç rehberi",
     startupGuideDesc: "Model kurulumu ve eklenti başlatıcı kısayolu ipuçlarını yeniden gör.",
     openStartupGuide: "Rehberi aç",

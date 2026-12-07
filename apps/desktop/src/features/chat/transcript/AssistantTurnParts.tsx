@@ -1,4 +1,7 @@
 import { memo } from "react";
+import { hideWorkDataBlocks } from "../../../lib/work-discussion-prompt";
+import { ChatEditProposal } from "../../creator/ChatEditProposal";
+import { WorkArtifactCards } from "../../creator/WorkArtifactCards";
 import { useTranslation } from "react-i18next";
 import type { AgentActivity, UiMessage } from "@pi-desktop/shared";
 import type { AssistantTurnPart } from "../../../lib/assistant-turns";
@@ -26,7 +29,7 @@ const SmoothMessageBubble = memo(function SmoothMessageBubble({ message, streami
   const prefersReducedMotion = typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const enabled = smoothStreaming && !prefersReducedMotion;
-  const displayContent = useSmoothText(message.content || "", streaming, enabled);
+  const displayContent = useSmoothText(hideWorkDataBlocks(message.content || ""), streaming, enabled);
   const showCursor = streaming && enabled && Boolean(displayContent);
   const genUi = useGenUiSplit(displayContent, streaming, inlineVisualizations);
   // Cards load the pane session's own copy, never the session a path names.
@@ -41,6 +44,7 @@ const SmoothMessageBubble = memo(function SmoothMessageBubble({ message, streami
     >
       {genUi.content ? <TranscriptProse source={genUi.content} streaming={streaming} /> : null}
       <GenUiCards references={genUi.references} sessionId={sessionId} remote={remote} />
+      {!streaming ? <><WorkArtifactCards message={message} sessionId={sessionId} /><ChatEditProposal message={message} /></> : null}
       {message.outputTruncated ? (
         <p className="message-output-notice" role="status">{t("chat.outputTruncated")}</p>
       ) : null}

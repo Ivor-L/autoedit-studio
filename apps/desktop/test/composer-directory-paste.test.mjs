@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { composerByteTransferIssue } from "../src/lib/composer-drop.ts";
 
 function extract(source, name) {
   const tree = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true);
@@ -39,7 +40,7 @@ function harness(native, { files = [], text = "", items = [], paused, sourceSess
   };
   let sequence = 0;
   const environment = {
-    module: { exports: {} }, Array, TextEncoder, crypto,
+    module: { exports: {} }, Array, TextEncoder, crypto, composerByteTransferIssue,
     context: () => context, ...context, draft: context, isInputBlocked: false,
     setPasting() {}, readEditorValue: editor => editor.textContent,
     editorSelectionRange: () => ({ start: 7, end: 7 }),
@@ -196,4 +197,17 @@ test("screenshot-only paste transfers image bytes without waiting for native dir
   assert.deepEqual(run.nativeReads, []);
   assert.equal(run.transfers.length, 1);
   assert.equal(new TextDecoder().decode(run.transfers[0][0].data), "screenshot bytes");
+});
+
+
+test("oversized byte paste is refused before reading any browser bytes", async () => {
+  let reads = 0;
+  const file = new File([], "large.mp4", { type: "video/mp4" });
+  Object.defineProperty(file, "size", { value: 64 * 1024 * 1024 + 1 });
+  file.arrayBuffer = () => { reads++; throw new Error("large file read"); };
+  const run = harness(null, { files: [file] });
+  await run.paste();
+  assert.equal(reads, 0);
+  assert.deepEqual(run.transfers, []);
+  assert.deepEqual(run.errors, ["chat.fileTransferLimit"]);
 });

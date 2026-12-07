@@ -26,6 +26,7 @@ git history.
 
 | ID | Title | Status |
 |---|---|---|
+| nexcut-work-paid-action-boundary | [Host-owned Work discussion action boundary](nexcut-work-paid-action-boundary.md) | Accepted for implementation |
 | mode-definitions | [User-definable modes as staged workflows](mode-definitions.md) | Proposed |
 | sidebar-layout-recovery | [Recover sidebar layout independently of Chromium storage](sidebar-layout-recovery.md) | Accepted |
 | steering-local-tool-interruption | [Steering waits for confirmed tool settlement](steering-local-tool-interruption.md) | Accepted |
@@ -421,3 +422,12 @@ git history.
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |
 | plan-approval-session-permission | [Plan approval defaults to the owning Session's permission](plan-approval-session-permission.md) | Accepted; amends ADR 0053 and ADR 0158 |
+
+| nexcut-managed-editing-engine | [Main-owned NexCut editing engine](nexcut-managed-editing-engine.md) | Accepted for implementation |
+
+| nexcut-local-source-transcription | [User-computer source transcription](nexcut-local-source-transcription.md) | Accepted for implementation |
+
+| nexcut-product-installation-isolation | [NexCut product installation isolation](nexcut-product-installation-isolation.md) | Accepted; independent NexCut/upstream lock and data ownership |
+
+| nexcut-iteration-learning-boundaries | [NexCut iteration learning and private media boundaries](nexcut-iteration-learning-boundaries.md) | Accepted for source candidate; live qualification pending |
+| editing-only-mcp-gateway | [Opt-in editing-only MCP gateway with private OSS transfer](editing-only-mcp-gateway.md) | Candidate; isolated integration rollout |

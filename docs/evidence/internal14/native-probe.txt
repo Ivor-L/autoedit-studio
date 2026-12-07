@@ -1,0 +1,9 @@
+Portable Python offline imports passed
+ffmpeg ffmpeg version 9.0 Copyright (c) 2000-2026 the FFmpeg developers
+ffprobe ffprobe version 9.0 Copyright (c) 2007-2026 the FFmpeg developers
+node v24.20.0
+chromium Google Chrome for Testing 152.0.7928.2
+Hypit CLI offline load passed
+{"arch":"arm64","abi":"148","napi":"10","nativeAddons":"loaded"}
+Packaged version and updater-disabled policy passed
+Post-execution resource inventory passed: 10528

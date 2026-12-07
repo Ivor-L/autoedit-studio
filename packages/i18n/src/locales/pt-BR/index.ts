@@ -374,6 +374,7 @@ export const ptBR = {
     suggestionHint: "Tab aceitar · Esc descartar",
     addFiles: "Adicionar arquivos",
     filesAttached: "{{count}} item(ns) adicionado(s) ao rascunho",
+    fileTransferLimit: "Arrastar/colar aceita até 20 arquivos, 64 MiB cada e 128 MiB no total. Para vídeo/áudio grande, abra um projeto local e use Adicionar arquivos para anexar referências nativas (até 50, sem carregar a mídia na memória).",
     filesPasted: "{{count}} arquivo(s) colado(s) salvo(s) na pasta temporária da sessão",
     largeTextPasted: "Texto longo colado salvo como @{{name}}",
     slashMenu: "Comandos",
@@ -998,6 +999,7 @@ export const ptBR = {
     gotIt: "Entendi",
   },
   settings: {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     startupGuide: "Guia inicial",
     startupGuideDesc: "Veja de novo as dicas de configuração do modelo e do atalho do inicializador de plugins.",
     openStartupGuide: "Abrir guia",

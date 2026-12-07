@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 
-// Load the renderer module as CommonJS; its only runtime import is the engine base URL.
+// Load actual scoped client and its context module; replace only IPC and HTTP edges.
 function load(relative, imports) {
   const source = readFileSync(new URL(relative, import.meta.url), "utf8");
   const { outputText } = ts.transpileModule(source, {
@@ -18,7 +18,10 @@ function load(relative, imports) {
 }
 
 const ENGINE = "http://engine.test";
-const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE } });
+const scopeModule = load("../src/features/content-factory/profileScope.ts", {});
+const reviewIdeaModel = load("../src/features/content-factory/reviewIdeaModel.ts", {});
+const ideasModule = load("../src/features/content-factory/topicBoardIdeas.ts", { "./reviewIdeaModel": reviewIdeaModel, "./cloud": { cloudRequest: (...args) => cloudModule.cloudRequest(...args) }, "./breakdown": { topicFromBreakdown: () => { throw Error("Not used by cloud hydration tests"); } } });
+const cloudModule = load("../src/features/content-factory/cloud.ts", { "../autoedit/engine": { ENGINE }, "../autoedit/engine-client": { engineFetch: (...args) => fetch(...args) }, "./profileScope": scopeModule, "./topicBoardIdeas": ideasModule, "../../lib/api": { api: { nexcutAccountStatus: async () => ({ loggedIn: true, user: { id: "owner" } }) } } });
 const { CloudError, classifyStatus, cloud, cloudErrorText, cloudRequest, readCloudResponse, CLOUD_BASE } = cloudModule;
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -188,4 +191,84 @@ test("waiting for a script gives up at the deadline with the last error", async 
   ).then(() => null, (err) => err);
   assert.equal(error.status, 524);
   assert.equal(clock, 10_000);
+});
+
+
+test("bounded reads time out and abort even when transport ignores cancellation", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let signal;
+  t.mock.method(globalThis, "fetch", async (_url, init) => { signal = init.signal; return new Promise(() => {}); });
+  const pending = cloudModule.cloudRead("/automation", { timeoutMs: 100 });
+  const result = pending.catch(error => error);
+  t.mock.timers.tick(100);
+  const error = await result;
+  assert.equal(error.code, "READ_TIMEOUT"); assert.equal(signal.aborted, true);
+});
+
+test("bounded read cancellation rejects immediately and pre-abort never sends", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls += 1; return new Promise(() => {}); });
+  const controller = new AbortController();
+  const pending = cloudModule.cloudRead("/automation", { signal: controller.signal }).catch(error => error);
+  controller.abort(); assert.equal((await pending).name, "AbortError");
+  await assert.rejects(cloudModule.cloudRead("/automation", { signal: controller.signal }), { name: "AbortError" });
+  assert.equal(calls, 1);
+});
+
+test("source pages publish before later reads finish and preserve partial progress on failure", async (t) => {
+  let release, entered;
+  const second = new Promise(resolve => { entered = resolve; });
+  const snapshots = [];
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    calls += 1;
+    if (calls === 1) return json(200, { items: [{ id: "first" }], nextCursor: "next" });
+    entered(); return new Promise(resolve => { release = () => resolve(json(503, { detail: "later page" })); });
+  });
+  const pending = cloud.listInspirations(undefined, { onPage: items => snapshots.push(items) });
+  const failed = pending.catch(error => error);
+  await second;
+  assert.deepEqual(snapshots, [[{ id: "first" }]]);
+  release(); assert.equal((await failed).status, 503);
+  assert.deepEqual(snapshots, [[{ id: "first" }]]);
+});
+
+test("source pagination does not loop on a repeated cursor", async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls += 1; return json(200, { items: [{ id: String(calls) }], nextCursor: "0" }); });
+  assert.equal((await cloud.listInspirations()).length, 1); assert.equal(calls, 1);
+});
+
+
+test("script capabilities fall back only on absent endpoint and preserve errors without mutation", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => { calls.push(init); return json(404, { detail: "Not found" }); });
+  assert.deepEqual(await cloud.scriptCapabilities(), { outputFormats: [], materials: false });
+  assert.ok(calls.every(item => item.method === "GET" && !item.body));
+  globalThis.fetch = async () => json(503, { detail: "Unavailable" });
+  await assert.rejects(cloud.scriptCapabilities(), error => error instanceof CloudError && error.status === 503);
+});
+
+
+test("radar suggestions normalize structured creators and legacy names without object coercion", async t => {
+  t.mock.method(globalThis, "fetch", async () => json(200, { ok: true, data: {
+    keywords: ["AI剪辑", " AI剪辑 ", {}, null, "一键成片"],
+    creators: [{ platform: "抖音", name: "剪辑工具测评", reason: "真实产品体验" }, "旧版搜索词", null, {}, { name: { wrong: true } }],
+  } }));
+  assert.deepEqual(await cloud.suggestRadar("A sufficiently long creator introduction"), {
+    keywords: ["AI剪辑", "一键成片"],
+    creators: [{ platform: "抖音", name: "剪辑工具测评", reason: "真实产品体验" }, { name: "旧版搜索词" }],
+  });
+});
+
+test("radar config editing does not require ASR availability or start paid work", async t => {
+  const calls = [], config = { keywords: [], creators: [{ id: "creator", name: "Kept account", platform: "小红书", accountRef: "owner" }], platforms: ["小红书"], schedule: "manual" };
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    calls.push({ path: new URL(String(url)).pathname, method: init.method, body: init.body });
+    if (String(url).endsWith("/radar")) return json(200, { ok: true, data: { config, serviceAvailable: true, nextRunAt: null } });
+    return json(503, { detail: "ASR unavailable" });
+  });
+  assert.deepEqual((await cloud.saveRadar(config)).config, config);
+  assert.equal(calls.length, 1); assert.equal(calls[0].method, "PUT");
+  assert.deepEqual(JSON.parse(calls[0].body), config);
 });

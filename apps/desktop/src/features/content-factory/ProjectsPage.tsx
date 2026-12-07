@@ -4,17 +4,20 @@ import { IconCircleCheck, IconExternal, IconPencil, IconPerson, IconSparkles, Ic
 import type { Inspiration } from "./cloud";
 import { STAGES, inspirationSource, type StageId, type StageState } from "./contentModel";
 import { ConfirmDelete, ErrorNote, openExternal, useHoverVideo } from "./FactoryParts";
+import { FactorySkeleton, showInitialSkeleton } from "./FactorySkeleton";
 import { openProject } from "./flows";
 import { useIdeaMedia } from "./ideaMedia";
 import { ProjectPage } from "./ProjectPage";
 import { useProjectProgress } from "./projectProgress";
 import { goToPage } from "./shared";
 import { takeFactoryFocus, useFactory, type ContentProject, type ScriptDraft } from "./store";
+import { useProfileScope } from "./profileStore";
+import { belongsToProfile } from "./profileScope";
 import { useFactoryText, type FactoryText } from "./text";
 
 export function ProjectsPage() {
-  const tx = useFactoryText();
-  const { state, focus } = useFactory();
+  const tx = useFactoryText(), scope = useProfileScope();
+  const { state, focus, status } = useFactory();
   const [open, setOpen] = useState<{ id: string; from?: "inspiration" } | null>(null);
   useEffect(() => {
     if (!focus.projectId) return;
@@ -22,10 +25,11 @@ export function ProjectsPage() {
     if (taken.projectId) setOpen({ id: taken.projectId, from: taken.from });
   }, [focus.projectId]);
   const wanted = focus.projectId ? { id: focus.projectId, from: focus.from } : open;
-  const project = wanted ? state.projects.find((item) => item.id === wanted.id) : undefined;
-  const showList = !project && !focus.projectId;
+  const project = wanted ? state.projects.find((item) => item.id === wanted.id && belongsToProfile(item, scope)) : undefined;
+  const showList = !project && !focus.projectId && (status.ready || Boolean(status.error));
   useEffect(() => { if (showList) goToPage("inspiration"); }, [showList]);
-  if (!project) return null;
+  if (!project) return showInitialSkeleton(!status.ready, false, status.error)
+    ? <div className="route-scroll"><div className="page-frame autoedit-frame-wide"><FactorySkeleton variant="detail" /></div></div> : null;
   return <ProjectPage key={project.id} project={project} script={state.scripts.find((script) => script.id === project.scriptId)} tx={tx}
     onBack={() => { setOpen(null); goToPage("inspiration"); }} />;
 }
@@ -55,7 +59,7 @@ export function ProjectsSection({ tx, sources = [], children, pending = false, o
   return <section className="cf-section" aria-label={tx.projectsTitle} data-section="projects">
     <ErrorNote error={status.error} tx={tx} />
     {status.ready && !entries.length && !pending ? <p className="dest-row-meta">{tx.projectsEmpty}</p> : null}
-    <div className="cf-grid" data-project-grid>
+    <div className="cf-grid cf-project-grid" data-project-grid>
       {children}
       {entries.map((entry) => <ProjectCard key={entry.project ? `project:${entry.project.id}` : `source:${entry.source!.id}`}
         entry={entry} script={state.scripts.find((script) => script.id === entry.project?.scriptId)} tx={tx}
@@ -126,6 +130,6 @@ function ProjectCard({ entry, script, tx, onOpen, onDelete }: {
 }
 
 export function StageDots({ stages, tx }: { stages: Record<StageId, StageState>; tx: FactoryText }) {
-  return <span className="cf-dots" role="list">{STAGES.map((stage) => <span key={stage} role="listitem" className={`cf-dot ${stages[stage]}`}
-    data-stage={stage} title={`${tx.stages[stage]} · ${tx.states[stages[stage]]}`} aria-label={`${tx.stages[stage]} ${tx.states[stages[stage]]}`} />)}</span>;
+  return <span className="cf-stage-states" role="list">{STAGES.map((stage) => <span key={stage} role="listitem"
+    data-stage={stage} data-state={stages[stage]}>{tx.stages[stage]} · {tx.states[stages[stage]]}</span>)}</span>;
 }

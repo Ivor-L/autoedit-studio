@@ -1,11 +1,13 @@
+import type { NexcutMcpState, NexcutMcpConfigureInput, NexcutMcpGrant, NexcutMcpCreateGrantInput, NexcutMcpCreatedGrant } from "@pi-desktop/shared";
 import type { AccountState, LoginPoll, LoginStart } from "../features/autoedit/engine";
 import type { ReviewContextLines, ReviewContextResult, ReviewTurnsPage, ReviewChangesPage } from "@pi-desktop/shared";
-import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile } from "@pi-desktop/shared";
+import type { NexcutFactoryDocument, NexcutIdeaMedia, NexcutLocalStyle, NexcutLocalStyleProfile, StyleLearningCommand, StyleLearningState } from "@pi-desktop/shared";
 type ClipboardDirectoryPaste = {
   items: Array<{ kind: "directory"; path: string; name: string } | { kind: "file"; name: string }>;
   token: string | null;
 };
 import { projectPlanHistory } from "./plan-history";
+import { publishStyleLearning } from "./style-learning-events";
 import { guardRemoteInvocation } from "./remote-ipc-safety";
 import { isRemoteSession, safeSessionSummary } from "./remote-session-safety";
 import type {
@@ -125,6 +127,9 @@ import type {
   WorkspaceDiff,
   AppMenuCommand,
   AppNotification,
+  CreatorNotificationScope,
+  CreatorNativeNotification,
+  CreatorNotificationActivation,
   NativeMenuAction,
   WorkPanelTabMenuAction,
   WorkPanelTabMenuRequest,
@@ -352,6 +357,9 @@ declare global {
       onLiveVoicePort?: () => () => void;
       channels: typeof IPC;
       platform: NodeJS.Platform;
+      /** Main-owned editing bridge; false/absent only in controlled fixtures. */
+      engineBridge?: boolean;
+      engineMediaOrigin?: string;
       /** Authoritative OS locale passed from the main process at window creation. */
       locale?: string;
       /**
@@ -754,6 +762,13 @@ function normalizePlansChangedEvent(value: unknown): PlanningStateEvent {
 }
 
 export const api = {
+  nexcutMcpStatus: () => invoke<NexcutMcpState>(IPC.invoke.nexcutMcpStatus),
+  nexcutMcpConfigure: (input: NexcutMcpConfigureInput) =>
+    invoke<NexcutMcpState>(IPC.invoke.nexcutMcpConfigure, input),
+  nexcutMcpGrants: () => invoke<NexcutMcpGrant[]>(IPC.invoke.nexcutMcpGrants),
+  nexcutMcpCreateGrant: (input: NexcutMcpCreateGrantInput) =>
+    invoke<NexcutMcpCreatedGrant>(IPC.invoke.nexcutMcpCreateGrant, input),
+  nexcutMcpRevokeGrant: (grantId: string) => invoke<void>(IPC.invoke.nexcutMcpRevokeGrant, grantId),
   // NexCut 账号（主进程持有令牌；渲染进程只拿账号、余额和验证码）
   nexcutAccountStatus: () => invoke<AccountState>(IPC.invoke.nexcutAccountStatus),
   nexcutLoginStart: () => invoke<LoginStart>(IPC.invoke.nexcutLoginStart),
@@ -782,6 +797,16 @@ export const api = {
     invoke<{ ok: boolean }>(IPC.invoke.notificationMarkAllRead),
   clearNotifications: () =>
     invoke<{ ok: boolean }>(IPC.invoke.notificationClear),
+  setCreatorNotificationScope: (input: CreatorNotificationScope) =>
+    invoke<{ ok: boolean }>(IPC.invoke.creatorNotificationScope, input),
+  showCreatorNotification: (input: CreatorNativeNotification) =>
+    invoke<{ shown: boolean }>(IPC.invoke.creatorNotificationShow, input),
+  dismissCreatorNotification: (input: { accountId: string; scopeId: string; id: string }) =>
+    invoke<{ ok: boolean }>(IPC.invoke.creatorNotificationDismiss, input),
+  onCreatorNotificationActivated: (listener: (event: CreatorNotificationActivation) => void) => {
+    if (!window.piDesktop?.on) return () => undefined;
+    return window.piDesktop.on(IPC.event.creatorNotificationActivated, payload => listener(payload as CreatorNotificationActivation));
+  },
   showNativeNotification: (input: {
     id: string;
     sessionId: string;
@@ -1088,9 +1113,15 @@ export const api = {
   setSidebarPreferences: (value: unknown) => invoke<void>(IPC.invoke.sidebarPreferencesSet, value),
   listNexcutStyles: () => invoke<NexcutLocalStyle[]>(IPC.invoke.nexcutStylesList),
   readNexcutStyle: (name: string) => invoke<NexcutLocalStyleProfile>(IPC.invoke.nexcutStylesRead, name),
+  nexcutStyleLearning: async (name: string, command: StyleLearningCommand = { action: "read" }) => {
+    const state = await invoke<StyleLearningState>(IPC.invoke.nexcutStyleLearning, name, command);
+    if (command.action !== "read" && command.action !== "read-samples") publishStyleLearning(name);
+    return state;
+  },
   revealNexcutStyles: (name?: string) => invoke<void>(IPC.invoke.nexcutStylesReveal, name ?? ""),
   createNexcutStyle: (name: string) => invoke<string>(IPC.invoke.nexcutStylesCreate, name),
   addNexcutStyleText: (name: string, title: string, text: string) => invoke<string>(IPC.invoke.nexcutStylesAddText, name, title, text),
+  prepareNexcutWorkspace: () => invoke<{ path: string }>(IPC.invoke.nexcutWorkspacePrepare),
   loadNexcutFactory: () => invoke<NexcutFactoryDocument | null>(IPC.invoke.nexcutFactoryLoad),
   saveNexcutFactory: (value: NexcutFactoryDocument) => invoke<void>(IPC.invoke.nexcutFactorySave, value),
   saveNexcutIdeaMedia: (id: string, sources: { cover?: string; video?: string }) =>

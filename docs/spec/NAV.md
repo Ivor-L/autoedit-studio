@@ -49,6 +49,8 @@
 - [21-image-generation.md](03-runtime/21-image-generation.md)
 - [22-config-sync.md](03-runtime/22-config-sync.md)
 - [svg-attachment-input.md](03-runtime/svg-attachment-input.md)
+- [chat-vlog.md](03-runtime/chat-vlog.md)
+- [nexcut-editing-mcp.md](03-runtime/nexcut-editing-mcp.md)
 
 ## 4. UX
 - [README.md](04-ux/README.md)

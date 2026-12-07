@@ -375,6 +375,7 @@ export const de = {
     "suggestionHint": "Tab übernehmen · Esc verwerfen",
     "addFiles": "Dateien hinzufügen und mehr",
     "filesAttached": "{{count}} Element(e) zum Entwurf hinzugefügt",
+    "fileTransferLimit": "Ziehen/Einfügen: bis zu 20 Dateien, je 64 MiB, insgesamt 128 MiB. Für große Video-/Audiodateien ein lokales Projekt öffnen und über Dateien hinzufügen native Referenzen wählen (bis zu 50, ohne Medienpuffer).",
     "filesPasted": "{{count}} eingefügte Datei(en) im Sitzungs-Scratch-Ordner gespeichert",
     "largeTextPasted": "Großen eingefügten Text gespeichert als @{{name}}",
     "slashMenu": "Befehle",
@@ -999,6 +1000,7 @@ export const de = {
     "gotIt": "Verstanden",
   },
   "settings": {
+    nexcutMcp: { ...en.settings.nexcutMcp },
     "startupGuide": "Einführung",
     "startupGuideDesc": "Tipps zur Modelleinrichtung und zum Tastenkürzel des Plugin-Starters erneut ansehen.",
     "openStartupGuide": "Einführung öffnen",

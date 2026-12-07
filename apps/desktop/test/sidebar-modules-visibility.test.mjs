@@ -69,6 +69,7 @@ test("settings sidebar modules hide and restore each sidebar module", async () =
           I18nextProvider,
           { i18n },
           createElement(Sidebar, {
+            creatorShell: false,
             onToggleSidebar() {},
             onNewTask() {},
             sidebarToggleShortcut: "",

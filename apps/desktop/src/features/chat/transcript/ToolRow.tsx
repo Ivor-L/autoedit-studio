@@ -84,6 +84,8 @@ import {
   delegateModelId,
   delegateThinkingLevel,
 } from "./model";
+import { WorkArtifactCards } from "../../creator/WorkArtifactCards";
+import { useSlotSessionId } from "../../../plugins/renderer-slots/use-slots";
 import { PluginToolCard } from "./PluginToolCard";
 import { useSlotEntryForKey } from "../../../plugins/renderer-slots/use-slots";
 
@@ -153,6 +155,7 @@ function toolRowPropsEqual(
  */
 export const ToolRow = memo(function ToolRow(props: ToolRowProps) {
   const { message, variant = "default" } = props;
+  const sessionId = useSlotSessionId();
   const cardEntry = useSlotEntryForKey(
     "toolCard",
     variant === "default" && message.toolStatus !== "denied" ? message.toolName : undefined,
@@ -161,7 +164,7 @@ export const ToolRow = memo(function ToolRow(props: ToolRowProps) {
   if (proposal && variant === "default" && message.toolStatus !== "denied") {
     return <PlanHistoryCard message={message} proposal={proposal} onUserInteraction={props.onUserInteraction} />;
   }
-  const hostRow = <HostToolRow {...props} />;
+  const hostRow = <><HostToolRow {...props} />{variant === "default" ? <WorkArtifactCards message={message} sessionId={sessionId} /> : null}</>;
   return cardEntry ? (
     <PluginToolCard key={cardEntry.id} entry={cardEntry} message={message} fallback={hostRow} />
   ) : (

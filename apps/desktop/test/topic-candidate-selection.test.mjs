@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createElement} from "react";
+import {contentFactorySsr} from "./helpers/content-factory-ssr.mjs";
+const option=n=>({title:"Candidate "+n,angle:"Concrete angle "+n,audience:"Creators",anchor:"",summary:"Why "+n});
+const message=value=>({id:"answer",role:"assistant",status:"complete",content:"```nexcut-topics\n"+JSON.stringify(value)+"\n```"});
+test("Generate topic has distinct user-facing intent and all valid candidates require explicit adoption",async t=>{
+ const f=await contentFactorySsr(t),agent=await f.load("/src/features/content-factory/projectAgent.ts");
+ assert.match(agent.quickActionRequest("topic",true),/生成.*选题/);
+ assert.doesNotMatch(agent.quickActionRequest("topic",true),/换一个角度|JSON|nexcut-/);
+ const model=await f.load("/src/features/content-factory/workTopicCandidates.ts");
+ const valid=message({candidates:[option(1),option(2),option(3)]});
+ assert.equal(model.parseWorkTopicCandidates(valid,false).length,3);
+ for(const bad of [{candidates:[]},{candidates:[option(1)]},{candidates:[option(1),option(1)]},{candidates:[option(1),{...option(2),title:""}]}])assert.equal(model.parseWorkTopicCandidates(message(bad),false),null);
+ assert.equal(model.parseWorkTopicCandidates({...valid,status:"streaming"},false),null);
+ assert.equal(model.parseWorkTopicCandidates(valid,true),null);
+ const {hideWorkDataBlocks,workDiscussionDisplayText}=await f.load("/src/lib/work-discussion-prompt.ts");
+ assert.equal(hideWorkDataBlocks("Candidates ready.\n\n"+valid.content),"Candidates ready.");
+ assert.equal(hideWorkDataBlocks("```nexcut-topics\n{bad json}\n```"),"","Invalid candidate data is diagnosed in the left result, not raw chat JSON");
+ assert.equal(hideWorkDataBlocks("```nexcut-topics\n{\"candidates\":"),"");
+ assert.doesNotMatch(workDiscussionDisplayText(agent.projectAgentPrompt({id:"p",title:"Idea",createdAt:"now"},undefined,"{}",agent.quickActionRequest("topic",true))),/JSON|nexcut-topics/);
+});
+test("Store candidates without changing selected topic/body; pick one advances to script without automatic writing",async t=>{
+ const f=await contentFactorySsr(t);await f.setupProfile();
+ const {workTopic}=await f.load("/src/features/content-factory/WorkModel.ts");
+ const m=await f.load("/src/features/content-factory/workTopicEditing.ts");
+ const p={id:"p",title:"Existing",topic:"Original sentence",accountId:"owner",profileId:"default",scriptId:"s",createdAt:"now"};
+ f.store.resetFactoryForTests({version:1,projects:[p],scripts:[{id:"s",title:"Draft",body:"Preserve my selected body",updatedAt:"now"}]});
+ const signature=JSON.stringify(workTopic(p));
+ assert.equal(m.saveWorkTopicCandidates("p",[option(1),option(2)],signature),true);
+ let next=f.store.currentFactory().projects[0];assert.equal(next.topic,"Original sentence");
+ assert.equal(m.selectWorkTopicCandidate("p",1),true);next=f.store.currentFactory().projects[0];
+ assert.equal(next.topicBrief.title,"Candidate 2");assert.equal(next.activeStage,"script");assert.equal(next.startWriting,undefined);assert.equal(next.writeRequest,undefined);
+ assert.equal(f.store.currentFactory().scripts[0].body,"Preserve my selected body");assert.equal(next.topicHistory[0].title,"Original sentence");
+ const restored=f.store.normalizeFactory(JSON.parse(JSON.stringify(f.store.currentFactory())));assert.equal(restored.projects[0].topicCandidates.options.length,2);
+ assert.equal(m.selectWorkTopicCandidate("p",0),false,"A previously selected batch cannot overwrite the newer selected topic");
+});
+
+ test("Candidate metadata is bounded and stale input/owner/active write cannot be applied",async t=>{
+  const f=await contentFactorySsr(t);await f.setupProfile();
+  const m=await f.load("/src/features/content-factory/workTopicEditing.ts"),{workTopic}=await f.load("/src/features/content-factory/WorkModel.ts");
+  const {setProfileScope}=await f.load("/src/features/content-factory/profileScope.ts");
+  const p={id:"p",title:"Old title",topic:"Original",accountId:"owner",profileId:"default",createdAt:"now"};
+  const seed=()=>f.store.resetFactoryForTests({version:1,projects:[structuredClone(p)],scripts:[]});seed();
+  const signature=JSON.stringify(workTopic(p));
+  assert.equal(m.saveWorkTopicCandidates("p",[option(1),option(2)],"obsolete"),false);
+  assert.equal(m.saveWorkTopicCandidates("p",[option(1),option(2)],signature),true);
+  f.store.patchProject("p",{topic:"User changed idea"});assert.equal(m.selectWorkTopicCandidate("p",0),false);
+  seed();m.saveWorkTopicCandidates("p",[option(1),option(2)],signature);setProfileScope("owner","other","default");assert.equal(m.selectWorkTopicCandidate("p",0),false);
+  setProfileScope("owner","default","default");f.store.patchProject("p",{writeRequest:{id:"write",status:"running"}});assert.equal(m.selectWorkTopicCandidate("p",0),false);
+  f.store.patchProject("p",{writeRequest:{id:"write",status:"failed"},startWriting:true});assert.equal(m.selectWorkTopicCandidate("p",0),true);assert.equal(f.store.currentFactory().projects[0].writeRequest,undefined);assert.equal(f.store.currentFactory().projects[0].startWriting,undefined);
+  const doc=f.store.normalizeFactory({version:1,projects:[{...p,topicCandidates:{signature,options:[option(1)]}}],scripts:[]});assert.equal(doc.projects[0].topicCandidates,undefined);
+ });

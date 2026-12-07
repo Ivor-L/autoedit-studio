@@ -26,6 +26,9 @@ that owns its domain; keep its ID unique across all files.
 | UI Shell | [`e2e/ui-shell.md`](e2e/ui-shell.md) |
 | Live Sessions and Remote Control | [`e2e/live-and-remote.md`](e2e/live-and-remote.md) |
 
+The isolated [editing-only MCP candidate](e2e/live-and-remote.md#e2e-editing-mcp-settings-and-trusted-management)
+adds a six-tool editing scenario, not broader Agent/Gateway/WebUI control.
+
 ---
 
 ## 2. Non-goals
@@ -203,6 +206,26 @@ identify the platform validation still needed.
 
 | Acceptance | Scenarios |
 |---|---|
+| C / E / F / Security / Quality — Explicit cloud source ASR consent | E2E-NEXCUT-CLOUD-ASR-CONSENT |
+| C / E / Quality — Opaque dialog/account panels and contextual account actions | E2E-NEXCUT-opaque-panels-integrated-account |
+| C / E / Quality — Sidebar slot bounds, black-opening local frames and true capsule controls | E2E-NEXCUT-sidebar-bounds-black-opening-and-capsules |
+| C / E / Quality — Asset tabs share the factory pill track and flat items | E2E-NEXCUT-asset-tabs-shared-pill |
+| C / E / Quality — Project materials, five headlines, revisions and scoped Agent conversation | E2E-NEXCUT-project-authoring-materials-and-discussion |
+| C / E / Quality — Chat-width long-bar idea entry with readable text and multiline growth | E2E-NEXCUT-compact-idea-chat-bar |
+| C / E / Quality — Library-owned floating input, first Add project tile and compact cards | E2E-NEXCUT-library-dock-add-tile-compact-cards |
+| C / E / Quality — Direct idea-to-project handoff and full-row material entry icons | E2E-NEXCUT-direct-idea-handoff-and-material-entry-row |
+| C / E / Quality — Independent presenter/edit output plates and decode-aware generation overlay | E2E-NEXCUT-independent-video-outputs-and-generation-overlay |
+| C / E / Quality — One persisted Idea/Creative brief with no added black focus stroke | E2E-NEXCUT-merged-creation-brief-quiet-focus |
+| C / E / Quality — Smart-edit card/detail shared generation background and truthful status | E2E-NEXCUT-smart-edit-shared-generation-background |
+| C / E / F / Quality — Historical smart-edit plan inspection and confirmed deletion | E2E-NEXCUT-smart-edit-historical-plan-actions |
+| C / F / Quality / Security — Pure topic automation beside collection | E2E-NEXCUT-recommendation-only-automation |
+| C / E / F / Quality — Horizontal calendar actions and quiet material list | E2E-NEXCUT-quiet-calendar-actions-and-material-list |
+| C / E / Quality — Smart-edit light badge and full-width output/music choices | E2E-NEXCUT-edit-light-surface-and-option-width |
+| C / E / F / Quality — Minimal calendar editor and visual avatar choice | E2E-NEXCUT-calendar-minimal-editor |
+| C / F / Quality — Calendar project candidates and drag-only source scheduling | E2E-NEXCUT-calendar-project-pool |
+| C / F / Quality — Title/time-only calendar cards and title-only candidate cards | E2E-NEXCUT-calendar-quiet-event-and-candidate-cards |
+| C / E / F / Quality — Calendar drag rescheduling, safe outside cancellation and footer | E2E-NEXCUT-calendar-drag-reschedule-cancel-footer |
+| C / E / Quality — NexCut visible text selection | E2E-NEXCUT-visible-selection |
 | Quality / Security — NexCut update delivery disabled without a release feed | E2E-UPDATE-nexcut-no-release-feed |
 | C / E / Security / Quality — Gemini work setup | E2E-LIVE-VOICE-gemini-work-schema |
 | C / Quality — Continue after malformed tool output | E2E-RUNTIME-malformed-tool-call-continue-recovery |
@@ -407,3 +430,473 @@ This test plan spec is accepted when:
 - [ ] AI update rules are documented and cross-linked to workflow spec.
 - [ ] Environment requirements match baseline (native macOS arm64/Intel x64,
   clean profile).
+
+## NexCut December iteration candidate
+
+These focused suites are isolated candidate probes; they never attach to the user's App
+or call paid providers. All HTTP/IPC suppliers are fixture edges; internal store/services/
+components remain real. They supplement, not replace, live §6.6 writing-quality acceptance.
+
+| Scenario | Public entry / observable acceptance | Repeatable suite |
+|---|---|---|
+| E2E-NEXCUT-iteration-profiles | guided baseline, automatic server generation/direct debit,402retention, restart/retry, sourced editing, real owned corpus-to-local asset and no cross-profile state | `profile-generation-user-path.test.mjs`, `profile-generation.test.mjs`, `iteration-user-path.test.mjs`, `enhancement-style.test.mjs` |
+| E2E-NEXCUT-topic-board | saved/source/calendar/origin dedupe, non-ready disabled, structured topic and reference, no original-title topic | `iteration-user-path.test.mjs`, `content-factory-flows.test.mjs` |
+| E2E-NEXCUT-work-six-steps | inert open, one explicit write, nonblocking question, dock/collapse/resize, adoption vs candidate, skips and publication | `work-stepper-user-path.test.mjs` |
+| E2E-NEXCUT-recording-intake | actual upload boundary, one owned Work with empty prose, reference prefill and immutable mappings | `work-m0-intake-user-path.test.mjs`, `work-m0-integration.test.mjs` |
+| E2E-NEXCUT-recording-asr | quote-only mount, durable explicit submission, GET completion, real ASR provenance, edited draft candidate, uncertain no-auto-retry | `recording-card-user-path.test.mjs`, `recording-transcription.test.mjs`, `nexcut-engine-supervisor.test.mjs` |
+| E2E-NEXCUT-learning | exact edit thresholds, scoped observed/kept rules, admission/restart, preview/adopt/history/rollback | `style-learning.test.mjs`, `style-discussion.test.mjs`, `style-edit-analysis.test.mjs`, `style-redistillation.test.mjs` |
+| E2E-NEXCUT-feedback | local snapshot preview/explicit cloud upload, packaging observation, scale template through durable breakdown, bounded week | `iteration-feedback.test.mjs`, `iteration-feedback-ui.test.mjs` |
+| E2E-NEXCUT-analytics | explicit publication, missing/zero, OCR preview/confirm, public provenance, insufficient samples, explicit actions/memory | `analytics-user-path.test.mjs`, `publish-analytics.test.mjs`, `iteration-integration.test.mjs` |
+| E2E-NEXCUT-reporting | persisted completion and revision, interval union, restart same operation, stale-owner/failed sync independent of notices | `project-reporting.test.mjs` |
+| E2E-NEXCUT-smart-edit-board | verified account/default-only historical mapping, linked dedupe, shared controls, exact existing detail with no paid mutation/native notice | `smart-edit-board.test.mjs`, `smart-edit-board-user-path.test.mjs` |
+| E2E-NEXCUT-retained-assets | style CRUD/raw samples, radar config/homepage, input method, EditOptions and narrow layouts remain functional | `content-factory-user-path.test.mjs`, `content-factory-radar.test.mjs`, `creator-m2-user-path.test.mjs` |
+
+Tests are under `apps/desktop/test/`; run `node --test` against the listed files after
+building shared packages. Screenshots/logs and exact final counts are recorded in the
+[verification matrix](../../20261201-iteration-verification.md). Record a working-tree
+fingerprint when the user has not authorized commits; do not claim a committed or remote
+integration candidate. Use root AGENTS.md for workflow precedence; do not merge local main.
+
+### E2E-NEXCUT-installed-ui-correction
+
+- Independent Profiles navigation, card list, baseline creation, inactive-card inspect/edit
+  without switching, explicit switch and max-five/stale-account behavior:
+  `iteration-user-path.test.mjs`, `nexcut-hubs-account.test.mjs`.
+- Compact Works without requested-removed toolbar/video intake; composer cannot cover cards:
+  real isolated library CDP regression. Individual workflows remain covered by factory and
+  smart-edit board tests; the old filter UI is intentionally removed, not a bypassed feature.
+- Editor-first Script with visible header/steps and collapsed settings, explicit local write,
+  one response adoption, preserved options/dock/model/resize: Work stepper/dock user paths.
+- Capture both locales/themes at1280/390, assert no clipped header/horizontal overflow/footer
+  overlap and no unexpected console errors or paid dispatch on mount/navigation.
+
+
+### Follow-up creator simplification
+- Factory card pointer/Enter/Space opens exact details without auto-writing; standalone engine
+  jobs never read/mounted, no manual status controls/type badge. Verify actual six-stage labels,
+  failure/retry status, scoped dedup and archived preservation. P1.5 restores explicit manual
+  completion/Move back and owned-project drag-to-Done per the corrective list below.
+- Work entry default-open discussion has no duplicate toggle; only shell toggle closes/reopens
+  preserving draft/model and no send. Check account/session switches suspend, approval denial,
+  canonical candidate adoption, local workspace prepare failure/stale navigation/symlink denial.
+- Topic sentence alone enables continuation; optional brief/reference/materials disclosures
+  retain old provenance and edited values, never require missing personal evidence.
+- Profiles: whole-card detail has no form; edit/create uses four guided steps, native/shared
+  platform/stage/goal/format/tone choices, optional skip/back, prefilled custom values, original
+  hidden data preserved, no implicit profile switch/paid enhancement, max-five/stale/save errors.
+- Floating input: no full-width opaque footer/divider; actual pointer click without dark outline,
+  keyboard focus cue; multiline expansion + scroll end keeps last card reachable. IME and
+  submit/retry/error guards unchanged. Cover en/zh light/dark1280/390 with full global CSS.
+
+### E2E-NEXCUT-profile-generation-correction (P1.1)
+- Real ProfilesPage/editor/store/observer/detail sequence: create → direct generate → full
+  completion reload → edit/delete inferred field → regenerate; user edits persist.
+- HTTP/IPC supplier edges only:402retains profile, lost acknowledgement/malformed admission
+  reuses operation, bounded timeout, malformed/wrong-job GET fails closed, partial failure
+  retries existing root, unknown accepted stage only observes, late account response ignored.
+- Owned homepage corpus offers explicit local style distillation, once across remount; foreign
+  or unverified corpus cannot create/admit a style. Generated detail shows eight blocks.
+- Built global CSS plus current scoped CSS:24CDP screenshots across en/zh, light/dark,
+  1280/390 and detail/generating/credits; no overflow, console errors or real network.
+- Backend API/ORM tests cover both authenticated generate paths, immediate debit, concurrent
+  single admission, per-stage refund/retry, strict output, verified ASR, legacy compatibility,
+  user edits/deletions and real radar persistence with suppliers mocked at HTTP.
+
+### E2E-NEXCUT-write-recovery (P1.2)
+- Public Work writing path: missing block/requestId, malformed JSON, duplicate script blocks
+  or question-only terminal answer causes exactly one durable format repair. A second invalid
+  turn exposes Retry, while an accepted corrected block adopts the body and actual titles.
+- Repair admission failure and aborted/error turns fail visibly. Controlled clock proves the
+  fifteen-minute inactivity deadline including sessions with no output; fresh output resets it.
+- Real parser/check/writeRun regression proves a two-title body is delivered with a visible
+  localized title-count warning; stale failed requests cannot adopt and corrupt persisted
+  recovery metadata is bounded. No paid provider call is part of this isolated acceptance.
+- Repeatable model suite: `apps/desktop/test/write-recovery.test.mjs`; existing Work/drawer
+  browser suites remain applicable. Added recovery user-path suite records separate evidence.
+
+### E2E-NEXCUT-style-final-events-and-async-files (P1.3)
+- Public Confirm final freezes the current body; generated-draft adoption, subsequent typing,
+  rename/progress/task polling and remount never duplicate final learning. Presenter job and
+  new publication records create explicit keyed events; identical operations deduplicate.
+- Durable submitted/unknown receipts cannot auto-replay; concurrent final events drain safely,
+  malformed stored receipts are bounded and owner/unmount guards stop late admission.
+- Style mutation/Agent-idle events drive background collection; no periodic30-second style
+  filesystem timer. Test real observers/store with mocked IPC/HTTP supplier boundaries.
+- Main actual filesystem tests cover async return/event-loop responsiveness, per-style serial
+  read/write ordering, independent-style parallelism, queue recovery, atomic round-trip and
+  retained symlink/hardlink/size/permission guards. Trusted top-frame checks remain required.
+- Relevant suites: `style-final-events.test.mjs`, `style-final-user-path.test.mjs`,
+  `nexcut-style-learning-async.test.mjs`, existing local/learning/workspace regressions.
+- Final installed20launch/20quit results remain required after all fixes and new packaging.
+
+
+### E2E-NEXCUT-refund-reconciliation (P1.4)
+- Known TikHub/LLM/visual network,4xx/5xx/timeout and invalid JSON failures refund once;
+  only affirmative accepted-task evidence holds a standard stage as uncertain.
+- Controlled worker clock: expired process leases and30-minute accepted-unknown deadline
+  converge to failed/refunded, synchronize the source card and permit an explicit new
+  operation. Completed stages are preserved; late success cannot settle a refunded ledger.
+- Verify ASR accepted-task recovery observes without resubmit, source/profile/owner fences,
+  free GET observation,402before suppliers, and custom profile-generation receipts remain
+  owned by their dedicated lifecycle. No live paid supplier or production data is used.
+- Real BreakdownInspector path: failed card exposes Retry; mount only GET-observes. Topic
+  and visual failed receipts rotate their operations, including after remount. Malformed,
+  timeout,402and uncertain acknowledgements keep durable identity, never auto-dispatch.
+- Suites: backend `test_nexcut_iteration_reconciliation.py`, desktop
+  `iteration-user-path.test.mjs`, existing feedback/integration/ASR/profile-generation suites.
+
+
+### E2E-NEXCUT-board-completion (P1.5)
+- Actual edit done/completed or manual done enters Done without cover/publication. Legacy
+  finished output upgrades correctly. Title edits retain topic completion and finished edit.
+- Native detail button retains pointer/Enter/Space navigation without auto-writing. Separate
+  hover/focus completion and manual Move back controls never nest buttons; touch can use them.
+- Manual completion/time survives persistence; clearing the override returns derived state
+  but does not erase a real edited result or its completion time. Account timeout/malformed
+  status/owner changes do not mutate the Work. Completion has no402/paid supplier branch.
+- Only an actual owned current-scope project drag can set manual done. Forged drops, stale
+  profile/owner and unready/nondraggable source cards cannot mutate. Preparing/failed sources
+  stay Todo. Existing dedup, archive storage and composer/header geometry remain covered.
+- Model/page/service regressions plus library-board-layout CDP en/zh light/dark1280/390;
+  built global/current CSS, zero unexpected console/network, keyboard and reduced motion.
+
+
+### E2E-NEXCUT-link-credits-card (P1.6)
+- Zero balance valid link → retained scoped credits source, jobId=null, no charge/job/provider;
+  repeat paste reuses card. Unsupported/malformed/unpermitted input cannot create or charge.
+- Direct retry stays402until recharge; after recharge explicit retry creates one durable
+  root. GET observes only and another owner cannot read the retained source.
+- Real composer inserts the returned card without fake PendingLinkCard. Top up validates
+  current account and only opens billing; explicit Retry validates the source receipt.
+  402, timeout and malformed response retain the card and never report success.
+- Eight CDP locale/theme/viewport variants confirm visible status and Top up/Retry; no
+  console or external network. Suites `test_nexcut_link_credits.py`, iteration-user-path,
+  factory-board-model, library-board-layout and existing iteration failure/credit guards.
+
+
+### E2E-NEXCUT-work-paid-action-boundary (P1.8)
+- Public Work session creation persists a typed discussion restriction. Host temp-database
+  tests cover restart/fork/delete, ordinary sessions, malformed policy, permission-auto/
+  session grants and direct paid/Bash/alias execution with zero dispatch before approval.
+- Runtime fake-provider path keeps text/Skill/free checks working but denies paid tools,
+  cached/fixed/retained catalog objects, inherited Task calls, shell/unknown aliases and
+  mixed batches without ordering deadlock. Reuse and trusted extensions respect purpose.
+- Main launch/dispatch tests validate legacy factory bindings before ordinary Chat entry,
+  asynchronous read failure, stale/foreign binding, and plugin plus user-MCP boundaries.
+  Main must not introduce synchronous file I/O.
+- Public card -> Review -> original Work form -> separate explicit submit. Mount/quote/
+  Review/remount never submits; repeated/streaming/delegated/malformed proposals fail
+  closed. Cover 402, timeout, malformed/insufficient quote, failed/unknown submit and
+  account/session/unmount/collapse/proposal changes, including late responses.
+- Built global/current scoped CSS across en/zh, light/dark,1280/390; inspect actual card
+  and confirmation screenshots, no clipping, unexpected console errors or real suppliers.
+- Suites include project-agent, work-paid-actions and work-paid-actions-user-path plus
+  focused Host/runtime/Main policy tests. Old-source failures and final combined checks
+  are recorded in the corrective execution ledger. No production/paid supplier required.
+
+
+### E2E-NEXCUT-work-topic-editor (P2.1)
+- Start from a title alone, edit every structured field and source, and reopen normalized
+  persistence. Reason/missing evidence are visible. Invalid links cannot persist.
+- A long angle edit retains its original snapshot once, no-op edits are inert, and choosing
+  an alternative preserves the selected script/history while showing the rewrite hint.
+  A stale Agent angle response cannot overwrite newly edited evidence or angle.
+- Existing reference shows original title/link, actual summary/timeline and mode switch.
+  Remove/add affects one validated ready current-profile reference only. Foreign, pending
+  or malformed breakdowns are unavailable; no implicit paid request or model send.
+- Reference reads cover402/timeout/malformed replies and explicit retry; owner/unmount
+  changes fence late replies. Use real ProjectPage/store/model with external API edges.
+- Old00ab012 page/field/history regressions fail before the fix. Test suites include
+  work-topic-editor, content-discovery-projects and the public topic-editor/browser path,
+  with existing Work user path retained. Built global/current CSS en/zh light/dark1280/390
+  screenshots must be inspected; no overflow, unexpected console errors or real traffic.
+
+
+### E2E-NEXCUT-script-body-history (P2.2)
+- Begin with a user-edited body absent from options; adopt a write answer, choose an older
+  option, replace only the opening and adopt genuine recording ASR. Each replacement keeps
+  its previous body recoverable with metadata. A full12option list and a long original
+  survive normalized persistence; repeated focus typing does not evict the original.
+- A running write makes the public body read-only and rejects actual input and version/
+  opening mutation without blocking navigation; a failed request unlocks. Late ASR/user
+  edits remain candidates rather than overwrite, preserving existing guards.
+- Failed402/timeout/malformed external acknowledgements preserve text and history, never
+  automatically replay. Test public editor/store/reducers with external suppliers mocked.
+- Old10829b0four behavior regressions fail; long-script normalization also fails before fix.
+  Suites include script-body-history and its public browser path, recording-transcription,
+  write-run/store and existing Work flow. Inspect localized/theme desktop/narrow CDP images
+  with full built global CSS; zero unexpected console/network/paid dispatch.
+
+
+### E2E-NEXCUT-write-turn-ownership (P2.3)
+- Public Write uses the real ProjectPage, shared Composer/store and host-event transcript.
+  The button response adopts once; bounded format/check repairs still adopt corrected prose.
+- During pending writing or repair, ordinary Composer send/steer withdraws automatic
+  adoption. A later canonical block with the old ID is addable as a candidate only; current
+  body remains unchanged and editable. Reject/402/timeout cannot revive withdrawn authority.
+- After adoption, replay the same requestId in a normal chat and across normalize/remount.
+  No automatic replacement or repair occurs; explicit candidate import does not select it.
+- Wrong session/user-row, historical output, consumed or malformed binding fail closed.
+  No request bookkeeping is exposed as model authority. Existing owner/session races,
+  malformed output, one repair, explicit retry and fifteen-minute inactivity remain tested.
+- CDP uses full application/scoped CSS in en/zh, light/dark, 1280/390; verify candidates,
+  preserved editable body, keyboard/pointer actions, no clipping/console errors/real traffic.
+
+
+### E2E-NEXCUT-script-pick-preference (P2.4)
+- Select a real stored version through the Work editor. Record exactly one observed
+  `source: pick` pair; no analysis session/prompt, corpus admission or edit-ratio signal.
+  Preserve previous body recovery, selected AI baseline and ASR provenance.
+- Edit selected prose then explicitly confirm final. Only that event freezes selected AI
+  baseline -> actual final and permits the existing bounded analysis; later edits cannot
+  mutate the snapshot or repeat admission.
+- Reject/402/timeout/malformed pick acknowledgement preserves selection/history. Explicit
+  retry reuses the same preference ID. Duplicate clicks, late owner/body/write changes
+  cannot select a stale candidate. Main async queue/read/reopen and payload conflict tested.
+- CDP verifies en/zh light/dark1280/390, current/selected version actions, retained body,
+  error/retry, no clipping or console errors/real network. Installed OS lifecycle is separate.
+
+
+### E2E-NEXCUT-style-learning-detail (P2.5)
+- Open actual style learning, start its bound discussion, receive a completed style-rule
+  proposal, click Adopt and observe Adopted without a second confirmation. Keep DNA as preview.
+- Exercise402, timeout, malformed propose/confirm receipts, same-proposal explicit retry,
+  double click, account change and unmount before acknowledgement; no inference on adoption.
+- Configure cheap/premium/image/unknown-price models; idle preview selects the cheapest
+  configured known-cost text model only. Admission persists before sending; unknown response
+  is not replayed, and completed preview never auto-adopts DNA.
+- Corrupt one persisted adjustment while retaining valid neighbors; context/writing remains
+  available, but malformed whole JSON, invalid top-level arrays and unsafe files still fail.
+  Unknown corpus IDs skip only their references; known IDs remain in preview coverage.
+- Inject kept scoped format-ranked rules, avoid priority and actual bounded raw texts with
+  historical provenance; verify no visual DNA or metadata-only sample substitution.
+- Full CSS en/zh light/dark1280/390 geometry, click targets, screenshots, Console and denied
+  network checks. Tests: style-learning-details, style-learning-resilience and public details.
+
+
+### E2E-NEXCUT-calendar-script-checks (P2.6)
+- Run the byte-identical canonical fixture in Python, App and bundled plugin. Assert fixed
+  normalized expectations, not only pairwise agreement: Unicode codepoints, length bounds,
+  explicit avoid/allow collision, patterns, 0.2/0.25 overlap in all modes, punctuation,
+  long-sentence copying and title/cover limits. Pin the unchanged shared rule snapshot.
+- Real generation and strict provider JSON decoder: clean first result, repaired pass,
+  twice-failed deterministic check delivers the valid second body with residual warning.
+  Preserve at most two generations and one targeted repair; no format-error fallback.
+- Real calendar HTTP production carries checks and warning into existing persisted run state
+  and entry GET/list, after completion/rescheduling as well. Replaying admission/worker does
+  not repeat generation or billing. Rejected402/malformed/timeout repair never delivers a
+  previous body as success; uncertainty stays observation-only without blind replay.
+- No new Main I/O, rules/pricing/schema/dependencies, paid calls or production deployment.
+
+
+### E2E-NEXCUT-source-board (P2.7)
+- Paste a supported link through real IdeaComposer/InspirationPage. Before completion, one
+  authoritative card exists even when list polling also returns it; no temporary job card.
+  Repost it and focus the same source/Work with no further paid admission.
+- Feed fetching/transcribing/analyzing/credits/no_content/failed/ready through real board;
+  verify distinct localized labels, hover/focus/touch actions and visible failure reasons.
+  Execute cancel, explicit retry, recharge-only external navigation and supplement submission.
+- Advance controlled observation past five minutes, retaining active status and continued
+  list/detail reads. Transient read failures recover; terminal/scope/unmount stops owned polls.
+- Exercise402, timeout, malformed acknowledgement, retry, duplicate click and late-owner/
+  unmount results at HTTP/IPC edges only. Never claim malformed success or automatic replay.
+- Overlong media uses real bounded decode/measurement and pipeline error handling: explicit
+  video-too-long source failure with no paid dispatch; exact limit remains valid, unrelated
+  malformed/network/credit errors preserve semantics and retry retains source/completed work.
+- Inspect full global/scoped CSS, en/zh light/dark1280/390 CDP screenshots, pointer/keyboard
+  actions, overflow/hit targets and console/network. Installed lifecycle remains a final gate.
+
+
+### E2E-NEXCUT-breakdown-evidence (P2.8)
+- Admit a real source, generate normalized hook text and +/-1second segment boundaries through
+  real HTTP worker/strict provider decoder/billing. Deliver original output, one charge and
+  idempotent POST/GET/worker replay. No semantic quote rewrite or exact-timing fabrication.
+- Reject empty/unrelated/currency-different quote, just-outside one second, no source times,
+  nonfinite/negative/reversed data, bad structure and invented comments.
+- Timeout/402/malformed provider and invalid evidence refund, never silently retry; an explicit
+  retry uses a fresh failed-stage receipt and can succeed with tolerant but valid evidence.
+- Regression against d79ff8e must fail behaviorally; no supplier call or UI/Main change.
+
+
+### E2E-NEXCUT-retopics-transaction (P2.9)
+- From an owned ready source, choose another profile and regenerate topics. Inspect the
+  real provider edge: no fetching/transcribing/analyzing clone; one reserved configured
+  topic charge, no fetch/ASR/full-analysis dispatch, source fields remain unchanged.
+- Initial402/configuration failure leaves no clone/receipt/debit. Supplier402, timeout,
+ 500, malformed/prose/trailing JSON or invalid topics refund and leave retained evidence
+  non-running. Same failed operation only observes; explicit new operation succeeds once.
+- Cancel during delivery, then replay the completed receipt: late success cannot undo
+  cancellation; explicit replay restores ready without another debit. Generic source Retry
+  also preserves completed stages. Active/accepted-unknown receipts reject new operations;
+  GET never authorizes work, expiry refunds, refunded late replies cannot deliver.
+- App source-card Retry accepts a well-formed uncertain receipt and reloads the source,
+  preserving failed/non-running state and avoiding automatic replay. Reject missing
+  receipt identity, wrong source, unknown status; exercise402/timeout/malformed retries.
+- Cover same/cross profile, ownership/credit scope/conflicting operation, frozen context
+  and profile edits during provider await. SQLite tests do not prove PostgreSQL row locks.
+
+
+### E2E-NEXCUT-detail-handoff (P2.10)
+- See [source detail actions and script reference acceptance](e2e/ui-shell.md#e2e-nexcut-p2-10).
+- Header Start focuses real topic choices; source title is never adopted as a topic.
+  Visual preset request is explicit and reconciles unknown admission before separate retry.
+  Work Script reference summary is above the editor and expands read-only.
+- Hold account preflight, then close/unmount/change source: no late POST or pending receipt.
+  Preserve request402/timeout/invalid fields, duplicate/scope/remount and readonly cases.
+
+
+### E2E-NEXCUT-saved-topic-start (P2.11)
+- Inspect a saved candidate: no Work/model request. Explicit Create Work must retain the
+  brief and reference, open the Work Script stage and submit one actual button-owned
+  writing request through the existing discussion. Remount must not submit again.
+- Exercise feedback402, timeout and malformed/foreign acknowledgement. No navigation or
+  writing authority before exact selected receipt; explicit retry reuses one Work and
+  one handoff even under double-click. Ordinary board opening/completion remain inert.
+- The board fixture's original drag/manual completion/scope/keyboard/18screenshot assertions
+  remain. FullCSS en/zh light/dark1280/390, Console0/network0 and real coordinate CTA.
+
+
+### E2E-NEXCUT-board-type-filter (P2.12)
+- Compile the 535e1d6 overlay: missing shared filter and standalone jobs fail behaviorally.
+- Production Factory: All / Avatar / Smart edit, exact counts, one linked representation,
+  proven owner/profile, default-only untagged jobs and the 500-entry bound.
+- GET-only deadline/402/503/timeout/malformed failures stop polling; explicit Retry,
+  scope/owner changes and disposal reject late data. Open the exact existing cut.
+- Capture/repost a link while Smart edit is selected: All reveals and focuses the source;
+  duplicate admission remains zero, new capture admits once, later filtering stays local.
+- Preserve manual completion/drag, source actions, P2.11 saved automatic writing and
+  existing workspace interactions. Full global/scoped CSS, en/zh light/dark1280/390,
+  coordinate/keyboard controls, bounds/hit targets and Console0/network0.
+
+
+### E2E-NEXCUT-discussion-rail (P2.13)
+- Compile c75da15 ProjectAgent/CSS overlay: a collapsed focusable rail is absent.
+- Close actual ProjectAgent, deliver real assistant events: unread dot, open via rail,
+  clear dot, no sends/new session. Replay/status-only/user/tool/delegated outputs stay quiet.
+- Account/session/Work/workspace invalidation cannot retain another scope unread. Exercise
+  account402/timeout/malformed read and explicit Retry, retaining chosen model/draft.
+- Full global/scoped CSS: en/zh light/dark1280/390,44px reserved rail, bounded dot and
+  hit targets, actual CDP coordinate and Enter/Space activation, opened pane/Composer
+  boundaries, Console0/network0. Preserve paid-action and button-owned write regressions.
+
+
+### E2E-NEXCUT-completion-titles (P2.14)
+- Real /notices includes completed/failed owned source titles and profile names; resolved
+  aliases, selected scope, missing/empty/long/foreign sources and combined limits tested.
+- Malformed old receipts skip only themselves. Repeated GET does not admit/reconcile/bill.
+- Real provider-boundary timeout/402/malformed failure/refund and explicit retry retain
+  stable target IDs and readable titles. Old340b7e7 route/helper fails18new cases.
+- Existing Desktop observer persists supplied titles once and retains exact inspiration/
+  profile targets, account/profile invalidation and restart deduplication.
+
+
+### E2E-NEXCUT-multi-source-metric-merge (P3.1)
+- Actual publication→public/manual/confirmedOCR evidence→cohorts/review/weekly; all6source
+  orders, latest field correction, captured_at/ID ties, null/missing/zero and rate unknowns.
+- Raw source/operation/OCR history unchanged after repeated GET and remount; one publication
+  is one sample, no account/profile/window/record leakage, frozen review replay unchanged.
+- Real public/OCR/review adapter timeout402500badJSON/refund/retry preserve old evidence
+  and charge once on success. Oldf788585 analytics overlay37behavioral failures/2passes,
+  current39new cases and full1256pass/5isolatedPGskips.
+- Existing Desktop raw-history/client/cohort presentation8tests pass without runtime edits.
+  Adapter public views remain unsupported; persisted edge fixture does not claim capture.
+
+
+### E2E-NEXCUT-review-own-cohort-threshold (P3.2)
+- Old Desktop0f89ff1 compiled confirmation overlay fails small/ambiguous/selected-small
+  group actions; old service admits4unproven mutations. Current service and UI reject
+  despite a misleading global memoryEligible flag; real four-sample profile PATCH succeeds.
+- Exact five-key selector, legacy unique fallback, missing/ambiguous/null/foreign groups,
+  actual observed metric count, project scope and insufficient conclusion remain closed.
+- Real profile-client/store HTTP402/timeout/malformed response→visible error→explicit Retry,
+  duplicate submission, account change and disposal while PATCH pending. No model calls.
+- Full global/scoped CSS16CDP locale/theme/viewport/eligible variants, actual coordinate
+  disabled/enabled confirmation, card/button bounds/hit targets and Console0/network0.
+- Backend covers own-vs-unrelated4sample cohorts, strict provider selectors and frozen
+  legacy memory admission without rebilling; exact old/new/full results recorded in ledger.
+
+
+### E2E-NEXCUT-repeat-publication (P3.3)
+- Real HTTP: same Work/platform distinct URL/time creates separate publication IDs; exact
+  double/concurrent retry reuses ID, material identity conflict rejects without overwrite.
+- Legacy random ID/JSON/FKs survive replay, PATCH, collision, DB failure and explicit retry;
+  snapshot/cohort/delete-one isolation remains per publication and owner/profile.
+- B station menu→safe Bilibili publication succeeds; malformed/credential/spoof/platform
+  mismatch rejects. Collection capability unchanged, no publication network or charges.
+- Exact frozen SQLite legacy schema upgrade/write/read/metadata/FK checks; unsafe downgrade
+  refuses before DDL, safe downgrade/reupgrade preserves data. Newhead descends production.
+- Oldbf09fa9 overlay16behavioral failures/31passes/1newmetadata case deselected; current48
+  cases, full1404pass/5PGgates skipped. PostgreSQL offline SQL is not live qualification.
+- Desktop actual shared menu and form retains3independent publication links and original
+  snapshots; consumer tests pass without a second client data model/runtime change.
+
+
+### E2E-NEXCUT-review-publication-attribution (P3.4)
+- Actual Desktop publication freezes chosen title/body opening, own topic/avatar/preset;
+  unselected candidates and recording-stale avatar cannot masquerade as actual choices.
+- Old6500675 AnalyticsWorkspace compiled overlay fails actual opening freeze; current
+  real form/client/store path passes. Publication402/timeout/malformed response and explicit
+  retry retain attribution; raw source history and repeated publications remain separate.
+- Backend per-record UTC time and bounded frozen attribution reach baseline/model/weekly;
+  missing legacy fields remain unknown, unsafe arbitrary blobs excluded, owner/profile/
+  publication/window isolation and frozen completed review replay tested.
+- True provider timeout/402/malformed failure/refund/explicit retry remains; final old/new
+  and full results in execution ledger. No extra AI call or current-Work historical lookup.
+
+
+### E2E-NEXCUT-scale-saved-topic (P3.5)
+- Old4f82453 actual scale path creates a Work; compiled public overlay fails saved-Todo
+  behavior. Current Confirm→free structured idea→actual InspirationPage/TopicBoard Todo
+  leaves Work/scripts unchanged and persists real review origin/series.
+- Inspect detail without creation; later explicit Use creates one Work with inherited
+  series/origin and empty draft, no implicit model or production. Platform adaptation
+  preserves existing original-script/version flow and profile guards.
+-402/timeout/malformed/foreign-profile/invalidbrief/missingseries/time→visible error→
+  explicit retry, created-but-response-lost and remount dedup; duplicate/lateowner/Work
+  change/unmount and account-preflight cancellation tested through real clients/stores.
+- Full global/scoped CSS en/zh light/dark1280/390,8variants16before/after screenshots,
+  actual coordinate and Enter confirmation, bounded controls and Console0/network0.
+- Existing backend owned review-source origin save/list/replay/profileaccount fences and
+  zerojob/charge verified with isolated realHTTP; no backend change is needed.
+
+
+### E2E-NEXCUT-interaction-median-fallback (P3.6)
+- Missing/null views with complete observed interactions uses same-profile comparable
+  median; true0 numerator,0/unknown denominator, incomplete counts and actual0views stay
+  distinct. No invented views/rates, raw snapshots unchanged, one publication one vote.
+- Compare owner/profile/platform/type/series/sponsor/window and merged multi-source data;
+  preview/model/weekly/frozen replay and provider exception/refund/retry preserve evidence.
+- Old1d4dd4a AnalyticsWorkspace compiled overlay fails localized multiplier display;
+  current actual analytics path renders en/zh label and × units. Fixed old attribution
+  overlay remains a separate regression, no import/compile/setup failure counted.
+- Full global/scoped CSS8locale/theme/viewport comparison views, actual statistics bounds/
+  overflow checks, screenshots inspected, Console0/network0; final results in ledger.
+
+
+### E2E-NEXCUT-analytics-failed-retry (P3.7)
+- Actual public metrics/OCR/paid review buttons: terminal failed receipt→visible error→
+  explicit retry gets a new operation; exact completed replay keeps its operation.
+-400/402/422 rejection releases identity. Timeout/malformed/5xx/conflict and unknown/
+  accepted states keep it; no automatic dispatch. Late failure cannot delete newer key.
+- Oldf311a3e compiled AnalyticsWorkspace overlay fails actual new-operation assertion,
+  not an import/fixture failure. Old attribution/comparison red overlays remain intact.
+- Real clients/stores, externalHTTP only; paid public/OCR/review402/timeout/malformed
+  manual retry and operation identity, local model and adjacent publication/cohort/scale
+  paths, lint/types/build/docs; no backend change or paid-provider calls.
+
+
+### E2E-NEXCUT-durable-weekly-review (P3.8)
+- Backend due notice persistence across API restart/week advance, scoped dedup/concurrency/
+  rollback, no paid tasks/debits/profile revision; bounded retained list and safe migration.
+- Multi-cohort observed strongest normalized per own group, zero/missing/tie/profile/time
+  boundaries, latest owned frozen weekly review without prompt recursion or automatic AI.
+- Actual Desktop report GET/quote is free; explicit AI weekly review then independent
+  confirmed memory save, cached small/foreign results blocked, insufficient data readable.
+-402/timeout/malformed/terminal failure explicit review retry, memory failure retry without
+  recharging, double click, account/week/unmount and preflight cancellation tested.
+- Persist real local notice once, activate exact older week/profile through actual hub,
+  mark read only after visible load, zero model/memory dispatch merely from opening.
+  Old378ce21 compiled hub route overlay fails exact-week opening behavior.
+- FullCSS8locale/theme/viewport states16before/after screenshot views with actual memory
+  pointer/Enter action, bounds/hit and Console0/network0; final backend/Desktop results
+  and migration limits recorded in execution ledger.

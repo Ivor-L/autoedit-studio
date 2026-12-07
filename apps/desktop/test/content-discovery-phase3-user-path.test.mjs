@@ -43,18 +43,23 @@ app.whenReady().then(async () => {
     win.webContents.debugger.attach("1.3");
     await win.webContents.debugger.sendCommand("Runtime.enable");
     win.webContents.debugger.on("message", (_event, method, params) => { if (method === "Runtime.exceptionThrown") errors.push(JSON.stringify(params.exceptionDetails)); });
-    for (const mode of ["default", "preview", "worker-off", "history", "zh"]) {
+    for (const theme of ["dark", "light"]) {
+    await win.webContents.executeJavaScript('document.documentElement.dataset.theme = ' + JSON.stringify(theme));
+    for (const mode of ["default", "preview", "worker-off", "history", "zh", "unavailable-zh"]) {
       await win.webContents.executeJavaScript("window.phase3Screenshot(" + JSON.stringify(mode) + ")");
       for (const width of [1280, 390]) {
         await win.webContents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: false });
         const metrics = await win.webContents.executeJavaScript('({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, panels: document.querySelectorAll("[data-automation-panel]").length, disabledConfirm: document.querySelector("[data-action=confirm-automation]")?.disabled })');
         if (metrics.scroll > metrics.width || metrics.panels !== 1) throw new Error("Automation layout overflow: " + JSON.stringify(metrics));
-        const scroll = await win.webContents.executeJavaScript('(() => { const route = document.querySelector("[data-automation-scroll]"); route.scrollTop = route.scrollHeight; const reachedEnd = route.scrollTop + route.clientHeight >= route.scrollHeight - 1; route.scrollTop = 0; return { reachedEnd, overflow: getComputedStyle(route).overflowY }; })()');
+        const paint = await win.webContents.executeJavaScript('(() => { const dialog = document.querySelector("[data-automation-details]").closest("[role=dialog]"), style = getComputedStyle(dialog), canvas = document.createElement("canvas"); canvas.width = canvas.height = 1; const ctx = canvas.getContext("2d"); ctx.fillStyle = style.backgroundColor; ctx.fillRect(0, 0, 1, 1); const opacities = []; for (let node = dialog; node; node = node.parentElement) opacities.push(getComputedStyle(node).opacity); return { alpha: ctx.getImageData(0, 0, 1, 1).data[3], color: style.backgroundColor, opacities }; })()');
+        if (paint.alpha !== 255 || paint.opacities.some(value => value !== "1")) throw new Error("Modal panel must be opaque in " + theme + ": " + JSON.stringify(paint));
+        const scroll = await win.webContents.executeJavaScript('(() => { const route = document.querySelector("[data-automation-details]")?.closest(".autoedit-dialog-body") ?? document.querySelector("[data-automation-scroll]"); route.scrollTop = route.scrollHeight; const reachedEnd = route.scrollTop + route.clientHeight >= route.scrollHeight - 1; route.scrollTop = 0; return { reachedEnd, overflow: getComputedStyle(route).overflowY }; })()');
         if (!scroll.reachedEnd || scroll.overflow !== "auto") throw new Error("Automation actions must be scroll-reachable: " + JSON.stringify(scroll));
         if ((mode === "preview" || mode === "zh") && metrics.disabledConfirm) throw new Error("Preview should be confirmable");
         const screenshot = await win.webContents.debugger.sendCommand("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
-        fs.writeFileSync(path.join(__dirname, "automation-" + mode + "-" + width + ".png"), Buffer.from(screenshot.data, "base64"));
+        fs.writeFileSync(path.join(__dirname, "automation-" + theme + "-" + mode + "-" + width + ".png"), Buffer.from(screenshot.data, "base64"));
       }
+    }
     }
     win.webContents.debugger.detach();
     if (errors.length) throw new Error("Renderer console errors: " + errors.join("\\n"));
@@ -89,8 +94,9 @@ test("phase-three first frame is localized, disabled, manual-safe and does not r
   for (const language of ["en", "zh-CN"]) {
     const tx = automationText(language);
     const html = ssr.render(createElement(AutomationPanel, { accountId: null, direction: null, onOpenRecommendations() {} }), language);
-    for (const label of [tx.title, tx.disabled, tx.login, tx.manual, tx.settings]) assert.ok(html.includes(label));
-    assert.match(html, /data-action="open-automation"/); assert.doesNotMatch(html, /data-automation-editor/);
+    for (const label of [tx.title, tx.login]) assert.ok(html.includes(label));
+    assert.match(html, /data-action="toggle-automation-details"[^>]*aria-expanded="false"[^>]*aria-haspopup="dialog"/);
+    assert.doesNotMatch(html, /data-automation-details|data-automation-editor|role="dialog"/);
   }
   assert.equal(calls, 0);
 });

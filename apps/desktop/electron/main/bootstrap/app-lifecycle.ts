@@ -18,6 +18,7 @@ import {
   type NativeMenuAction,
 } from "@pi-desktop/shared";
 import { catalogs, resolveLocale } from "@pi-desktop/i18n";
+import { getSystemLocale, resolveApplicationLocale } from "../system-locale";
 import { installApplicationMenu } from "../application-menu";
 import { isWindowFullScreen, setWindowFullScreen } from "../window-fullscreen";
 import { createTraySessions } from "../tray-sessions";
@@ -220,7 +221,7 @@ export function createApplicationLifecycle({
     restoreMainWindow();
   }
 
-  function updateTrayMenu(locale = appearanceState.updaterLocale || app.getLocale()) {
+  function updateTrayMenu(locale = appearanceState.updaterLocale || getSystemLocale(app)) {
     if (!state.tray) return;
     const catalog = catalogs[resolveLocale(locale)];
     const labels = catalog.tray;
@@ -652,12 +653,7 @@ export function createApplicationLifecycle({
     developerMode?: unknown;
     fontScale?: unknown;
   } | null) {
-    const locale =
-      typeof settings?.language === "string" &&
-      settings.language &&
-      settings.language !== "auto"
-        ? settings.language
-        : app.getLocale();
+    const locale = resolveApplicationLocale(settings?.language, app);
     if (locale !== appearanceState.updaterLocale) {
       appearanceState.updaterLocale = locale;
       refreshReleaseNotes();

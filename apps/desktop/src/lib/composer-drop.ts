@@ -68,3 +68,15 @@ export function composerDropItems(
 
   return result;
 }
+
+/** Preflight before allocating any renderer buffers; Main repeats these bounds. */
+export function composerByteTransferIssue(files: ReadonlyArray<Pick<File, "size">>): "count" | "file" | "total" | null {
+  if (files.length > 20) return "count";
+  let total = 0;
+  for (const file of files) {
+    if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > 64 * 1024 * 1024) return "file";
+    total += file.size;
+    if (total > 128 * 1024 * 1024) return "total";
+  }
+  return null;
+}

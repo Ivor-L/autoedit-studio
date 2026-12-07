@@ -20,8 +20,25 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 
 ## Packaging
 
+NexCut packages require a platform-native `apps/desktop/resources/nexcut-engine/`
+bundle. Cloud v2 contains portable Python/Jianying dependencies, Node/Hypit,
+Chromium, ffmpeg/ffprobe, compiled macOS helpers and original licenses; it requires
+no Whisper model/MLX. Legacy local-model v1 remains supported. Build-time assembly:
+`node scripts/stage-nexcut-engine.mjs --engine /reviewed/release --runtime
+/portable/native-runtime --licenses /reviewed/licenses --output /new/nexcut-engine`.
+`runtime.json` selects the exact relative runtime paths and backend. Only v1 needs
+`--model /fixed/model`. No installs/downloads occur. The app-local `build/check-nexcut-engine-bundle.mjs` beforePack entry delegates to
+the same strict inventory/digests/architecture gate; macOS staging checks native linkage and
+offline imports. See [the exact v2 input/env contract](../docs/20261128-cloud-runtime-contract.md).
+New helper `nexcut-cloud-contract.mjs` owns v2 build-time schema/native/license checks. The engine resource component
+package and the runtime-resolved `@lab/scenes` package must have identical inventories
+and hashes; a stale, missing or extra runtime component blocks packaging.
+
 | Script | Alias | Purpose |
 |---|---|---|
+| `prepare-nexcut-windows-kit.py` | `python -B scripts/prepare-nexcut-windows-kit.py --archive <zip> --sha256 <approved-digest> --output <new-absolute-directory>` | Safely extract a pinned, privately prepared Windows kit; HTTPS secret download is optional and never logged |
+| `assemble-nexcut-windows-engine.mjs` | `node scripts/assemble-nexcut-windows-engine.mjs --kit <absolute-directory> --output <new-absolute-directory>` | Native win32/x64-only assembly through the unchanged strict stager, plus portable Python 3.11, RapidOCR, MODNet inference, media DLL and PE checks; invokes `probe-nexcut-windows-runtime.py` |
+| `verify-nexcut-windows-package.mjs` | `node scripts/verify-nexcut-windows-package.mjs <app-directory> [portable-executable]` | Check packaged engine/Host/native addons and isolated NexCut boot without inherited provider credentials; does not prove full engine editing acceptance |
 | `notarize-and-staple-macos-release-dmg.sh` | `scripts/notarize-and-staple-macos-release-dmg.sh [release-dir]` | Submit the single DMG a native macOS job produced to Apple's notary service (`xcrun notarytool submit --wait`), require `status: Accepted`, then attach and validate the ticket (`xcrun stapler staple` / `validate`); run by the Release workflow when `sign_macos` is set. electron-builder only notarizes the `.app`, so the DMG needs this separate submission |
 | `macos-stapler-retry-shim.sh` | injected by `macos-signing-watchdog.mjs` when `PI_STAPLER_MAX_ATTEMPTS` is set; also called by the DMG notarization and release verification scripts | Retry `xcrun stapler staple` and `xcrun stapler validate` up to the configured bound; all other `xcrun` commands pass through unchanged |
 | `verify-macos-release.sh` | `scripts/verify-macos-release.sh [release-dir]` | Fail unless the one `PI-Desktop.app` and DMG under the release directory are Developer ID-signed, notarized, and stapled; run by the Release workflow after stapling |
@@ -35,6 +52,14 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 | `make-icon.py` | `python3 scripts/make-icon.py` | Derive the package PNG, the macOS tray template, and the iconset/ICNS from the canonical PNG |
 | `publish-screenshots.py` | `python3 scripts/publish-screenshots.py` | Publish documentation screenshots |
 
+
+The manual-only `.github/workflows/nexcut-windows-package.yml` uses a protected
+environment and approved private Windows input ZIP, not a private Git checkout.
+No raw runtime/source/cache/log is uploaded. Installer upload defaults off and
+requires a separate public-distribution digest approval. See [Windows preparation,
+input contract and remaining blockers](../docs/20261202-windows-packaging.md).
+Contract tests: `python -B scripts/test_prepare_nexcut_windows_kit.py` (Python 3.11+)
+and `node --test scripts/nexcut-windows-package.test.mjs`.
 ## Development
 
 | Script | Alias | Purpose |
@@ -42,6 +67,11 @@ disagrees, so a green `check:release-docs` is a precondition, not a substitute.
 | `dev-electron.mjs` | `pnpm dev`, through `predev` | Launch Electron against the dev server. On macOS it builds and reuses the fingerprinted branded host bundle under `.cache/electron-dev/` |
 
 ## End-to-end
+
+`e2e/asset-hub-tabs.tsx` is the offline asset navigation/style fixture used by
+`node --test apps/desktop/test/asset-hub-tabs.test.mjs`; it compares the actual hub
+tabs with shared SegmentedControl styling, routes, remembered tabs and CDP keyboard/layout.
+
 
 Run relevant task-candidate E2E from the dedicated request worktree, reusing
 the provisioned host environment as required by `AGENTS.md`. `verify:ui:*`,
@@ -148,3 +178,38 @@ probe as `pnpm test:e2e:boot`.
   component, localized guidance and detail disclosure. Requires built desktop
   styles. Optional `PI_CERTIFICATE_EVIDENCE_DIR` saves a review screenshot;
   `--baseline` renders the `origin/main` error component for comparison.
+
+## NexCut creator shell acceptance
+
+`e2e/creator-shell-fixture.tsx` mounts real Sidebar, Composer, Work cards and error presentation against isolated API fixtures. `apps/desktop/test/creator-shell-user-path.test.mjs` validates model selection/send, unchanged permissions, collapsed error details and EN/zh desktop/narrow CDP evidence.
+
+### Creator M2 acceptance
+
+`node --test --test-concurrency=1 apps/desktop/test/creator-m2-services.test.mjs
+apps/desktop/test/creator-m2-user-path.test.mjs apps/desktop/test/work-artifacts.test.mjs
+apps/desktop/test/creator-job-observer.test.mjs apps/desktop/test/creator-native-notification.test.mjs`
+uses the actual factory/cards/shared options/EditPage with isolated network/IPC boundaries.
+`e2e/creator-m2-fixture.tsx` is its reusable renderer fixture; it never calls real models,
+uses a private Electron profile, and captures EN/zh 1280/390 CDP evidence.
+
+### Discovery sibling identity regression
+
+`node --test apps/desktop/test/discovery-sibling-keys.test.mjs` bundles
+`e2e/discovery-key-fixture.tsx` with React development diagnostics enabled.
+Run the desktop build first for candidate-local styles. The isolated Electron
+fixture covers preferences, account/observer cleanup and EN/zh 1280/390 CDP,
+without reading user conversations or dispatching real mutations.
+
+`node --test scripts/nexcut-installer-config.test.mjs` verifies NexCut installer
+naming and the app-local strict beforePack delegate, including missing-engine rejection.
+
+## Windows internal completion
+
+`nexcut-windows-package.yml` is manual-only, branch-restricted and creates no
+public artifacts/feed/tag. `run-nexcut-windows-internal.ps1` receives authenticated
+encrypted reviewed inputs, builds a hash-pinned portable runtime natively,
+assembles/qualifies it, builds NSIS/portable/ZIP and exercises actual packaged
+Host/preload/update/engine IPC through `nexcut-packaged-cdp.mjs`. Failed/private
+diagnostics are encrypted with the result via `nexcut-private-build-transfer.mjs`;
+no OSS account credential is given to the runner. One-time capabilities are
+scoped to input/output objects. See the [completion plan](../docs/20261202-windows-internal-build-plan.md).

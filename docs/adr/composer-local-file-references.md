@@ -33,3 +33,17 @@ existing scratch materialization, and records without `localReference` are uncha
 ## Alternatives
 
 - Keep eager scratch materialization: the transfer bound still refuses large files.
+
+## Amendment: projectless native media selection
+
+The home native picker may admit video/audio into a durable local session with no
+project. Such references use a version-2 record with explicit `scope: session` and
+are resolvable only by the originating projectless local session. They cannot be
+reused by a different session/project or a remote context. Version-1 project-owned
+references and same-project history reuse remain unchanged. Prompt and steering
+both carry trusted session/remote context; metadata never grants tool access.
+
+Creating a project implicitly would broaden filesystem context, and copying large
+media would regress metadata-only admission. Session ownership preserves the
+existing picker token boundary without either side effect. Older clients reject
+version-2 records rather than interpreting them as project capabilities.

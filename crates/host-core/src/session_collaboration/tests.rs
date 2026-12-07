@@ -560,3 +560,22 @@ fn a_restart_reports_an_interrupted_delivery_to_its_sender_once() {
     assert_eq!(receipt(&db), 1);
     assert_eq!(turn_count(&db, &child), 1);
 }
+
+#[test]
+fn work_discussion_queued_delivery_rechecks_sender_after_legacy_restriction() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = Database::open(&dir.path().join("pi.sqlite")).unwrap();
+    let source = session(&db, "Legacy Work");
+    let target = session(&db, "Target");
+    let message = send(&db, &source, &target, "queued-before-upgrade");
+    crate::session_policy::restrict(
+        &db,
+        &source,
+        crate::session_policy::SessionPurpose::NexcutWorkDiscussion,
+    )
+    .unwrap();
+    assert!(begin_turn(&db, &target, &message.id, None, None)
+        .unwrap_err()
+        .to_string()
+        .contains("WORK_ACTION_REQUIRED"));
+}

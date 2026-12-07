@@ -15,12 +15,14 @@
  * current option and keyboard users move with arrows alone.
  */
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  type ButtonHTMLAttributes,
 } from "react";
-import { cx } from "../ui";
+import { cx } from "../../lib/cx";
 import { IconCheck, IconChevronDown } from "../icons";
 import { AnchoredMenu } from "./AnchoredMenu";
 
@@ -42,6 +44,8 @@ export function SettingsMenuSelect({
   className,
   triggerClassName,
   leading,
+  formField = false,
+  triggerProps,
 }: {
   value: string;
   options: MenuSelectOption[];
@@ -58,19 +62,26 @@ export function SettingsMenuSelect({
   triggerClassName?: string;
   /** Optional icon or marker shown before the selected value. */
   leading?: ReactNode;
+  /** Form variant: matching-width popup below the field with an inset chevron. */
+  formField?: boolean;
+  triggerProps?: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange" | "value" | "defaultValue">;
 }) {
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState(value);
+  const anchor = useRef<HTMLButtonElement | null>(null), returnFocus = useRef(true);
   const optionRefs = useRef(new Map<string, HTMLButtonElement>());
 
   const current = options.find((option) => option.id === value);
   const selectable = options.filter((option) => !option.disabled);
 
   const close = () => setOpen(false);
+  const search = useRef({ value: "", at: 0 });
+  const disabledState = disabled || busy;
+  useEffect(() => { if (disabledState) setOpen(false); }, [disabledState]);
 
   const choose = (option: MenuSelectOption) => {
     close();
-    if (option.disabled || option.id === value) return;
+    if (disabledState || option.disabled || option.id === value) return;
     onChange(option.id);
   };
 
@@ -92,30 +103,62 @@ export function SettingsMenuSelect({
   /* Arrow keys wrap over the selectable rows for parity with the Appearance
      pickers; Home/End and Enter stay with the focused option button. */
   const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    event.preventDefault();
-    moveActive(activeId, event.key === "ArrowDown" ? 1 : -1);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault(); moveActive(activeId, event.key === "ArrowDown" ? 1 : -1); return;
+    }
+    if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      const target = event.key === "Home" ? selectable[0] : selectable.at(-1);
+      if (target) { setActiveId(target.id); optionRefs.current.get(target.id)?.focus(); }
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      const scope = anchor.current?.closest('[role="dialog"]') ?? document;
+      const stops = [...scope.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
+        .filter((node) => node.tabIndex >= 0 && node.getClientRects().length && !node.closest('[role="listbox"]'));
+      const index = anchor.current ? stops.indexOf(anchor.current) : -1;
+      const target = stops[index + (event.shiftKey ? -1 : 1)];
+      returnFocus.current = !target; close();
+      if (target) window.requestAnimationFrame(() => target.focus());
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && event.key !== " ") {
+      const now = Date.now(), prior = now - search.current.at < 700 ? search.current.value : "";
+      search.current = { value: prior + event.key.toLocaleLowerCase(), at: now };
+      const target = selectable.find((option) => option.label.toLocaleLowerCase().startsWith(search.current.value));
+      if (target) { event.preventDefault(); setActiveId(target.id); optionRefs.current.get(target.id)?.focus(); }
+    }
   };
 
   return (
-    <div className={cx("settings-menu-select-anchor", fullWidth && "is-full", className)}>
+    <div className={cx("settings-menu-select-anchor", fullWidth && "is-full", formField && "form-select-menu-anchor", className)}>
       <AnchoredMenu
-        open={open}
+        open={open && !disabledState}
         onClose={close}
-        menuClassName="settings-menu-select-menu"
+        menuClassName={cx("settings-menu-select-menu", formField && "form-select-menu")}
         label={label}
-        align="end"
+        align={formField ? "start" : "end"}
+        matchAnchorWidth={formField}
+        keepBelow={formField}
+        restoreFocus={returnFocus.current}
         onMenuKeyDown={onMenuKeyDown}
         trigger={(ref) => (
           <button
-            ref={ref}
+            {...triggerProps}
+            ref={(node) => { ref.current = node; anchor.current = node; }}
             type="button"
-            className={cx("settings-menu-select-trigger", triggerClassName)}
+            className={cx("settings-menu-select-trigger", formField && "form-select-trigger", triggerClassName, triggerProps?.className)}
             aria-haspopup="listbox"
             aria-expanded={open}
             aria-label={label}
             disabled={disabled || busy}
-            onClick={() => {
+            onKeyDown={(event) => {
+              triggerProps?.onKeyDown?.(event);
+              if (!event.defaultPrevented && ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+                event.preventDefault(); returnFocus.current = true; setActiveId(value); setOpen(true);
+              }
+            }}
+            onClick={(event) => {
+              triggerProps?.onClick?.(event);
+              if (event.defaultPrevented) return;
+              returnFocus.current = true; search.current = { value: "", at: 0 };
               setActiveId(value);
               setOpen((current) => !current);
             }}
@@ -145,6 +188,7 @@ export function SettingsMenuSelect({
                     }}
                     type="button"
                     role="option"
+                    data-menu-value={option.id}
                     tabIndex={-1}
                     aria-selected={isCurrent}
                     disabled={option.disabled}

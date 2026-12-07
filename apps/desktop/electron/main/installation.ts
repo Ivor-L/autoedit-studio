@@ -10,7 +10,7 @@ ignoreBrokenStdio();
 installMainProcessErrorHandlers();
 export const isDevelopmentBuild = process.env.PI_DESKTOP_DEV === "1" || !app.isPackaged;
 app.setName(APP_NAME);
-// NexCut keeps the userData folder it was installed with (renderer state, single-instance lock).
+// NexCut owns its lock/session/storage anchor independently of upstream PI-Desktop.
 if (!isDevelopmentBuild && !app.commandLine.hasSwitch("user-data-dir")) {
   app.setPath("userData", join(app.getPath("appData"), DATA_FOLDER_NAME));
 }

@@ -52,3 +52,14 @@ test("card counts and drill-down match exact backend source attribution, not tit
   assert.equal(matchesRadarTarget({ sourceType: "creator", platform: "抖音" }, creator), false);
   assert.deepEqual(radarTargetIdeas([], keyword), []);
 });
+
+
+test("optional follower metadata survives configuration edits, including real zero", () => {
+  for (const followerCount of [0, 12800]) {
+    const initial = { ...config, creators: [{ ...config.creators[0], followerCount }] };
+    assert.equal(radarConfig(initial).creators[0].followerCount, followerCount);
+    const next = appendCreator(initial, { name: "New", id: "new", platform: "小红书", accountRef: "new" });
+    assert.equal(next.creators[0].followerCount, followerCount);
+  }
+  for (const followerCount of [null, -1, NaN, "120"]) assert.equal(radarConfig({ ...config, creators: [{ ...config.creators[0], followerCount }] }).creators[0].followerCount, undefined);
+});

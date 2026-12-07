@@ -34,6 +34,7 @@ pub(super) fn string<'a>(input: &'a Value, key: &str, limit: usize) -> Result<&'
 
 fn send_record(db: &Database, input: &Value, target: &str, kind: &str) -> Result<Message> {
     let source = string(input, "sourceSessionId", 256)?;
+    crate::session_policy::refuse_cross_session(db, source)?;
     let plugin = string(input, "pluginId", 256)?;
     let content = string(input, "content", 65_536)?;
     let key = string(input, "idempotencyKey", 256)?;
@@ -107,6 +108,7 @@ fn send_record(db: &Database, input: &Value, target: &str, kind: &str) -> Result
 
 fn spawn(db: &Database, input: &Value) -> Result<Value> {
     let source = string(input, "sourceSessionId", 256)?;
+    crate::session_policy::refuse_cross_session(db, source)?;
     let plugin = string(input, "pluginId", 256)?;
     let key = string(input, "idempotencyKey", 256)?;
     let content = string(input, "content", 65_536)?;
@@ -163,6 +165,7 @@ fn spawn(db: &Database, input: &Value) -> Result<Value> {
             permission_mode: Some(parent.summary.permission_mode),
             // Delegated workers keep the default tier (ADR 0334).
             fast_mode: false,
+            purpose: None,
         },
     )?;
     db.conn().execute("INSERT INTO session_collaboration_links(session_id,created_by_session_id,plugin_id,created_at) VALUES(?1,?2,?3,?4)",params![created.id,source,plugin,now_ms()])?;

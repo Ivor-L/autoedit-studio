@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "version": "0.23.1-internal.14",
+  "hostVersion": "0.23.1-internal.14",
+  "protocol": 11,
+  "updatesDisabled": true,
+  "mcpDisabled": true,
+  "paidEditingDisabled": true,
+  "managedEngineReady": true,
+  "engineRootIsolated": true,
+  "consoleErrors": 0,
+  "screens": [
+    {
+      "width": 1280,
+      "overflow": false,
+      "loginVisible": true
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "loginVisible": true
+    }
+  ],
+  "paidCalls": 0
+}

@@ -1,11 +1,11 @@
 ---
 name: 本地写作风格
-description: 用户要提炼、更新、查看自己的写作风格（Writing DNA），导入样稿（文档、粘贴的文字、文章链接），或要求"按我的风格写 / 用某某风格写"时使用。规定样稿在本机的存放位置和导入方法；蒸馏方法与写作前的读取要求以 writing-dna-skill 为准，成稿清理用 lieflat-less-ai-tone。
+description: 用户要提炼、更新、查看自己的写作风格（Writing DNA），导入样稿（文档、粘贴的文字、文章链接），或要求"按我的风格写 / 用某某风格写"时使用。规定样稿在本机的存放位置和导入方法；蒸馏方法与写作前的读取要求以 writing-dna-skill 为准，成稿收尾按口播稿体检与发布文字技能。
 ---
 
 # 本地写作风格
 
-本技能只管"在 NexCut 本机怎么存、怎么导入"。怎么蒸馏、写作前读什么、写完怎么清理，分别加载同一插件里的 `writing-dna-skill` 和 `lieflat-less-ai-tone`，按它们执行。两者冲突时，以 `writing-dna-skill` 为准。
+本技能只管"在 NexCut 本机怎么存、怎么导入"。怎么蒸馏、写作前读什么，加载同一插件里的 `writing-dna-skill`，按它执行。写完怎么收尾（说人话、体检、标题开头），加载 `nexcut.dbskill` 插件的 `nexcut-script-review`，按它的顺序执行；去 AI 味用其中的 `dbs-speak-human`，不再默认使用 `lieflat-less-ai-tone`（只在用户点名要它时用）。
 
 ## 存放位置
 
@@ -71,7 +71,7 @@ NexCut 自带几个按博主类型提炼的风格（如 `AI 博主`、`财经博
 ## 按风格写作
 
 - 用户没说用哪个风格且有多个风格时，列出风格名让用户选；只有一个就直接用，并说明用的是哪个。
-- 写之前严格按 `writing-dna-skill` 第六节读取全部产物和 5 篇相关原文；写完按 `lieflat-less-ai-tone` 清理。
+- 写之前严格按 `writing-dna-skill` 第六节读取全部产物和 5 篇相关原文；写完按 `nexcut-script-review` 的收尾顺序处理（先 `dbs-speak-human` 说人话，再问要不要体检和出标题开头）。
 - 复刻的是写法，不是内容：不要把样稿里的具体观点、事实、数据搬进新文章。
 - 遵守 `writing-dna-skill` 目录下 `docs/usage-boundaries.md` 的使用边界：不冒充作者本人，不让读者误以为是原作者所写。
 
