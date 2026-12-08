@@ -5,6 +5,7 @@ import { ErrorNote, PageHead } from "./FactoryParts";
 import { FactorySkeleton } from "./FactorySkeleton";
 import { ProfileGenerationPanel } from "./ProfileGenerationPanel";
 import { ProfileDetail } from "./ProfileDetail";
+import { ProfileMemoryPanel } from "./ProfileMemory";
 import { useProfileEditorText } from "./profileEditorText";
 import { ProfileEditor } from "./ProfileEditor";
 import { loadProfiles, switchProfile, useProfiles } from "./profileStore";
@@ -26,6 +27,7 @@ export function ProfilesPage() {
     <div className="page-frame autoedit-frame-wide cf-profiles-page">
       <PageHead title={tx.title}><Button variant="primary" data-action="new-profile" disabled={!state.ready || !state.accountId || state.profiles.length >= PROFILE_LIMIT} title={state.profiles.length >= PROFILE_LIMIT ? tx.limit : undefined} onClick={() => setDialog({ id: null })}><IconPlus size={15} aria-hidden />{tx.create}</Button></PageHead>
       {state.active && <Panel className="cf-profile-current"><span className="cf-profile-icon" aria-hidden><IconUser size={20} /></span><div><p>{tx.current} <strong>{state.active.name}</strong></p></div><Badge tone="success">{tx.selected}</Badge></Panel>}
+      {state.ready && <ProfileMemoryPanel accountId={state.accountId} />}
       <ErrorNote error={state.error} tx={common} />
       {Boolean(state.error) && <Button onClick={() => void loadProfiles(true)}>{tx.retry}</Button>}
       {!state.ready && !state.error && <FactorySkeleton variant="grid" />}

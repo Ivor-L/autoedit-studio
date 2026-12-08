@@ -1,6 +1,7 @@
 import { activeStyleAdjustments, type StyleLearningState, type WritingDnaProfile } from "@pi-desktop/shared";
 import { api } from "../../lib/api";
 import { cloudRequest } from "./cloud";
+import { memoryContext, type MemoryContext } from "./memory";
 import { activeCreatorProfile } from "./profileStore";
 import { assertProfileScope, profileScope, profileScopeManaged } from "./profileScope";
 import type { ContentProject, ScriptDraft } from "./store";
@@ -19,6 +20,8 @@ export interface WritingContext {
   profile: { id: string; revision: number; stages: Record<"topics" | "writing" | "packaging", StageContext> } | null;
   style: { name: string; dna: Pick<WritingDnaProfile, "languageDna" | "structurePatterns" | "cognitiveFramework" | "writingDna">; corpus: Array<{ id: string; file: string; weight: number; source: string }>; samples?: NonNullable<StyleLearningState["sampleTexts"]> } | null;
   styleRules: ReturnType<typeof activeStyleAdjustments>;
+  /** The author's own notes from recordings (phone memory vault); null when absent or unreachable. */
+  memory?: MemoryContext | null;
   work: unknown;
 }
 /** Refresh at the send boundary. Missing or stale owned context fails visibly, never cross-profile. */
@@ -48,10 +51,12 @@ export async function loadProjectContext(project: ContentProject & { profileId?:
     styleRules = activeStyleAdjustments(learning, scope.profileId ?? undefined, format);
     style = { name, samples, dna: { languageDna: stored.profile.languageDna, structurePatterns: stored.profile.structurePatterns, cognitiveFramework: stored.profile.cognitiveFramework, writingDna: stored.profile.writingDna }, corpus: learning.corpus.slice().sort((a, b) => b.weight - a.weight || b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map(({ id, file, weight, source }) => ({ id, file, weight, source })) };
   }
+  const brief = project.topicBrief;
+  const memory = await memoryContext([brief?.title ?? project.topic ?? project.title, brief?.angle, brief?.audience].filter(Boolean).join(" "));
   validate();
   let work: unknown = raw;
   try { work = JSON.parse(raw); } catch { /* Historical plain reference context remains data. */ }
-  return { profile, style, styleRules, work };
+  return { profile, style, styleRules, memory, work };
 }
 
 /** Only explicit literal preferences are code-level terms; semantic boundaries stay in context. */
