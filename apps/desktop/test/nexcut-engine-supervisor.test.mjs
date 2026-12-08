@@ -9,7 +9,7 @@ import test from "node:test";
 
 register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { resolveEngineConfig } = await import("../electron/main/nexcut-engine/config.ts");
-const { NexcutEngineSupervisor } = await import("../electron/main/nexcut-engine/supervisor.ts");
+const { NexcutEngineSupervisor, isEngineCommand } = await import("../electron/main/nexcut-engine/supervisor.ts");
 const BASE = "http://127.0.0.1:47321";
 const features = { localDirector: false, localExtract: true };
 const refused = () => { throw Object.assign(new Error("test connection refused"), { cause: { code: "ECONNREFUSED" } }); };
@@ -62,7 +62,7 @@ function setup(t, config, options = {}) {
     onChange: status => changes.push(status),
     ...options,
     fetchImpl: async (url, init) => {
-      assert.ok(url === `${BASE}/api/health` || url === `${BASE}/api/runtime/shutdown`);
+      assert.ok(url === `${BASE}/api/health` || url === `${BASE}/api/runtime/shutdown` || url === `${BASE}/api/runtime/state`);
       assert.equal(init.redirect, "error");
       assert.ok(init.signal instanceof AbortSignal);
       if (url.endsWith("/api/health")) assert.equal(init.headers, undefined, "No owner token on health");
@@ -637,4 +637,106 @@ test("recordingRequest denies absent ownership, attached external, not-ready own
   await disposal;
   await deny(managed.engine);
   assert.equal(managed.requests.length, 0);
+});
+
+// Installed builds: an engine left on the port with another runtime (seen 2026-12-08: an orphan
+// without AUTOEDIT_BUNDLED_BACKEND=qwen-cloud failed every render) must not be reused.
+const cloudConfig = f => ({ ...f.config, bundled: { backend: "qwen-cloud", asrPython: f.python, ffmpeg: f.python, ffprobe: f.python, manifest: join(f.root, "runtime", "runtime.json") } });
+const engineCommand = "/Applications/NexCut.app/Contents/Resources/nexcut-engine/runtime/python/bin/python3 -I tools/engine.py --port 47321";
+
+function staleSetup(t, f, { busy = false, command = engineCommand, exits = true, backend } = {}) {
+  const c = child(5555), signals = [], looked = [];
+  let stopped = false;
+  const s = setup(t, cloudConfig(f), {
+    spawnImpl: () => c,
+    processCommandImpl: async pid => { looked.push(pid); return command; },
+    signalImpl: (pid, signal) => { signals.push([pid, signal]); if (exits) stopped = true; },
+    fetchImpl: url => {
+      if (url.endsWith("/api/runtime/state")) return reply({ busy });
+      if (url.endsWith("/api/runtime/shutdown")) return new Response(null, { status: 409 });
+      if (!stopped) return reply({ ...modern(f.root, 4123), ...(backend ? { backend } : {}) });
+      if (!s.spawns.length) return refused();
+      return reply({ ...modern(f.root, c.pid), backend: "qwen-cloud" });
+    },
+  });
+  return { ...s, c, signals, looked };
+}
+
+for (const backend of [undefined, "source", "local"]) {
+  test(`idle engine with the wrong runtime (${backend ?? "unreported"}) is stopped once and replaced by a managed one`, async t => {
+    clock(t);
+    const f = fixture(t);
+    const s = staleSetup(t, f, { backend });
+    assert.deepEqual(await settle(t, s.engine.ensure()), { state: "ready", source: "managed" });
+    assert.deepEqual(s.looked, [4123]);
+    assert.deepEqual(s.signals, [[4123, "SIGTERM"]]);
+    assert.equal(s.spawns.length, 1);
+    assert.equal(s.spawns[0][2].env.AUTOEDIT_BUNDLED_BACKEND, "qwen-cloud");
+    assert.ok(s.calls.some(call => call.url.endsWith("/api/runtime/state")));
+    assert.equal(s.calls.filter(call => call.url.endsWith("/api/runtime/state")).every(call => call.init.headers === undefined), true, "No owner token to a stale engine");
+  });
+}
+
+for (const [name, options, code] of [
+  ["busy", { busy: true }, "NEXCUT_ENGINE_STALE_BUSY"],
+  ["not a Python engine process", { command: "/usr/bin/some-other-server --port 47321" }, "NEXCUT_ENGINE_STALE_UNVERIFIED"],
+  ["unreadable", { command: null }, "NEXCUT_ENGINE_STALE_UNVERIFIED"],
+]) {
+  test(`wrong-runtime engine that is ${name} is left alone and reported`, async t => {
+    clock(t);
+    const f = fixture(t);
+    const s = staleSetup(t, f, options);
+    assert.deepEqual(await settle(t, s.engine.ensure()), { state: "incompatible", code });
+    assert.deepEqual(s.signals, []);
+    assert.equal(s.spawns.length, 0);
+  });
+}
+
+test("wrong-runtime engine that ignores SIGTERM is reported, never killed harder or duplicated", async t => {
+  clock(t);
+  const f = fixture(t);
+  const s = staleSetup(t, f, { exits: false });
+  assert.deepEqual(await settle(t, s.engine.ensure(), 200), { state: "incompatible", code: "NEXCUT_ENGINE_STALE_STOP_FAILED" });
+  assert.deepEqual(s.signals, [[4123, "SIGTERM"]]);
+  assert.equal(s.spawns.length, 0);
+});
+
+test("legacy engine without a pid cannot be replaced in an installed build", async t => {
+  const f = fixture(t);
+  const legacyOnly = setup(t, cloudConfig(f), {
+    processCommandImpl: async () => { throw new Error("must not inspect"); },
+    signalImpl: () => { throw new Error("must not signal"); },
+    fetchImpl: () => reply(legacy(f.root)),
+  });
+  assert.deepEqual(await legacyOnly.engine.ensure(), { state: "incompatible", code: "NEXCUT_ENGINE_BACKEND_MISMATCH" });
+  assert.equal(legacyOnly.spawns.length, 0);
+});
+
+test("engine already running the bundled runtime is reused without inspection", async t => {
+  const f = fixture(t);
+  const s = setup(t, cloudConfig(f), {
+    processCommandImpl: async () => { throw new Error("must not inspect"); },
+    signalImpl: () => { throw new Error("must not signal"); },
+    fetchImpl: () => reply({ ...modern(f.root), backend: "qwen-cloud" }),
+  });
+  assert.deepEqual(await s.engine.ensure(), { state: "ready", source: "external" });
+  assert.equal(s.calls.length, 1);
+});
+
+test("attached engine whose runtime changes is reported on recheck", async t => {
+  const f = fixture(t);
+  let backend = "qwen-cloud";
+  const s = setup(t, cloudConfig(f), { fetchImpl: () => reply({ ...modern(f.root), backend }) });
+  assert.equal((await s.engine.ensure()).state, "ready");
+  backend = "source";
+  assert.deepEqual(await s.engine.recheck(), { state: "incompatible", source: "external", code: "NEXCUT_ENGINE_BACKEND_MISMATCH" });
+});
+
+test("engine command check only accepts a Python process running engine.py", () => {
+  assert.equal(isEngineCommand(engineCommand), true);
+  assert.equal(isEngineCommand("python3 /x/tools/engine.py"), true);
+  assert.equal(isEngineCommand("C:\\nexcut\\python.exe -I C:\\nexcut\\tools\\engine.py --port 47321"), true);
+  assert.equal(isEngineCommand("python3 tools/engine.py.bak"), false);
+  assert.equal(isEngineCommand("node server.js engine.py"), false);
+  assert.equal(isEngineCommand("python3 -m http.server 47321"), false);
 });

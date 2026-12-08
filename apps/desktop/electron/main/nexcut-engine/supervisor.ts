@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
@@ -19,8 +19,11 @@ type Options = {
   pollMs?: number;
   onReady?: () => void | Promise<void>;
   onChange?: (status: EngineStatus) => void;
+  /** Command line of a local process, or null when it cannot be read. Replacing a stale engine needs it. */
+  processCommandImpl?: (pid: number) => Promise<string | null>;
+  signalImpl?: (pid: number, signal: "SIGTERM") => void;
 };
-type Health = { kind: "health"; root: string; ready: boolean; legacy: boolean; pid?: number };
+type Health = { kind: "health"; root: string; ready: boolean; legacy: boolean; pid?: number; backend?: string };
 type Probe = Health | { kind: "absent"; code: string } | { kind: "blocked"; code: string };
 type Owned = {
   child: ChildProcess;
@@ -31,6 +34,18 @@ type Owned = {
 const BASE = "http://127.0.0.1:47321";
 const MAX_BODY = 32 * 1024;
 
+/** Read-only `ps` lookup; Windows has no equivalent without a shell, so stale engines stay unverified there. */
+function processCommand(pid: number): Promise<string | null> {
+  if (process.platform === "win32") return Promise.resolve(null);
+  return new Promise(resolve => {
+    execFile("/bin/ps", ["-o", "command=", "-p", String(pid)], { timeout: 2000, maxBuffer: 16 * 1024, windowsHide: true },
+      (error, stdout) => resolve(error ? null : String(stdout).trim() || null));
+  });
+}
+/** A Python process running the editing engine entry, nothing else. */
+export function isEngineCommand(command: string): boolean {
+  return /python/i.test(command) && /(^|[\\/\s])engine\.py(\s|$)/.test(command);
+}
 function aborted(): Error { return Object.assign(new Error("Engine operation cancelled"), { name: "AbortError" }); }
 function milliseconds(value: number | undefined, fallback: number): number {
   if (value === undefined) return fallback;
@@ -92,6 +107,8 @@ export class NexcutEngineSupervisor {
   private readonly config: EngineLaunchConfig | null;
   private readonly fetchImpl: typeof fetch;
   private readonly spawnImpl: typeof spawn;
+  private readonly processCommandImpl: (pid: number) => Promise<string | null>;
+  private readonly signalImpl: (pid: number, signal: "SIGTERM") => void;
   private readonly probeMs: number;
   private readonly startMs: number;
   private readonly pollMs: number;
@@ -108,6 +125,8 @@ export class NexcutEngineSupervisor {
     this.config = options.config ? { ...options.config } : null;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
     this.spawnImpl = options.spawnImpl ?? spawn;
+    this.processCommandImpl = options.processCommandImpl ?? processCommand;
+    this.signalImpl = options.signalImpl ?? ((pid, signal) => { process.kill(pid, signal); });
     this.probeMs = milliseconds(options.probeTimeoutMs, 1500);
     this.startMs = milliseconds(options.startTimeoutMs, 30_000);
     this.pollMs = milliseconds(options.pollMs, 250);
@@ -198,7 +217,8 @@ export class NexcutEngineSupervisor {
         if (root !== this.config.root) return { kind: "blocked", code: "NEXCUT_ENGINE_ROOT_MISMATCH" };
       } else if (!statSync(join(root, "tools", "engine.py")).isFile()) throw new Error("Missing entry");
     } catch { return { kind: "blocked", code: "NEXCUT_ENGINE_INVALID_ROOT" }; }
-    return { kind: "health", root, legacy, ready: legacy || data.ready === true, pid: legacy ? undefined : data.pid as number };
+    const backend = typeof data.backend === "string" && data.backend.length <= 40 ? data.backend : undefined;
+    return { kind: "health", root, legacy, ready: legacy || data.ready === true, pid: legacy ? undefined : data.pid as number, backend };
   }
 
   private async probe(signal: AbortSignal, timeoutMs = this.probeMs): Promise<Probe> {
@@ -254,8 +274,9 @@ export class NexcutEngineSupervisor {
     if (this.flight) return this.flight;
     const flight = this.probe(this.lifetime.signal).then(result => {
       if (this.lifetime.signal.aborted) return this.status();
-      if (result.kind === "health" && result.ready) return this.accept(result);
+      if (result.kind === "health" && result.ready && !this.stale(result)) return this.accept(result);
       this.restartBlocked = true;
+      if (result.kind === "health") return this.change({ state: "incompatible", source: this.current.source, code: "NEXCUT_ENGINE_BACKEND_MISMATCH" });
       return this.change({ state: result.kind === "blocked" ? "incompatible" : "failed", source: this.current.source,
         code: result.kind === "blocked" ? result.code : "NEXCUT_ENGINE_CONNECTION_LOST" });
     }).catch(() => this.status()).finally(() => { if (this.flight === flight) this.flight = undefined; });
@@ -345,9 +366,18 @@ export class NexcutEngineSupervisor {
 
   private async run(signal: AbortSignal): Promise<EngineStatus> {
     if (signal.aborted) return this.status();
-    const deadline = Date.now() + this.startMs;
+    let deadline = Date.now() + this.startMs;
     let result = await this.probe(signal, Math.min(this.probeMs, this.startMs));
     if (signal.aborted) return this.status();
+    if (result.kind === "health" && this.stale(result)) {
+      // An engine left running with another runtime (e.g. an orphan started without the
+      // installed cloud backend) would accept work and fail it. Replace it only when idle.
+      const replaced = await this.replaceStale(result, signal);
+      if (signal.aborted) return this.status();
+      if (!("kind" in replaced)) return replaced;
+      result = replaced;
+      deadline = Date.now() + this.startMs;
+    }
     if (result.kind === "blocked") {
       this.restartBlocked = true;
       return this.change({ state: "incompatible", code: result.code });
@@ -357,6 +387,9 @@ export class NexcutEngineSupervisor {
       this.change({ state: "starting", source: "managed" });
       if (signal.aborted) return this.status();
       this.launch();
+    } else if (this.stale(result)) {
+      this.restartBlocked = true;
+      return this.change({ state: "incompatible", code: "NEXCUT_ENGINE_BACKEND_MISMATCH" });
     } else if (result.ready) {
       return this.accept(result);
     } else {
@@ -372,12 +405,61 @@ export class NexcutEngineSupervisor {
         this.restartBlocked = true;
         return this.change({ state: "incompatible", code: result.code });
       }
+      if (result.kind === "health" && this.stale(result)) {
+        this.restartBlocked = true;
+        return this.change({ state: "incompatible", code: "NEXCUT_ENGINE_BACKEND_MISMATCH" });
+      }
       if (result.kind === "health" && result.ready) return this.accept(result);
     }
     if (signal.aborted) return this.status();
     if (this.current.state === "failed") return this.status();
     this.restartBlocked = true;
     return this.change({ state: "failed", source: this.#owned ? "managed" : "external", code: "NEXCUT_ENGINE_START_TIMEOUT" });
+  }
+
+  /** Installed builds must run the engine with the backend they bundle; source checkouts are not checked. */
+  private stale(health: Health): boolean {
+    const bundled = this.config?.bundled;
+    return !!bundled && health.backend !== (bundled.backend ?? "local");
+  }
+
+  /**
+   * Stop an idle engine that reports the wrong runtime, then hand back the next probe.
+   * Requires: a pid from the new protocol, `/api/runtime/state` saying not busy, and `ps`
+   * confirming that pid is a Python process running engine.py. One SIGTERM, never SIGKILL.
+   */
+  private async replaceStale(health: Health, signal: AbortSignal): Promise<Probe | EngineStatus> {
+    const refuse = (code: string) => {
+      this.restartBlocked = true;
+      return this.change({ state: "incompatible", code });
+    };
+    const pid = health.pid;
+    if (health.legacy || pid === undefined || pid === process.pid || pid === this.#owned?.child.pid) return refuse("NEXCUT_ENGINE_BACKEND_MISMATCH");
+    let busy: unknown;
+    try {
+      busy = await this.request("/api/runtime/state", { method: "GET" }, signal, async (response, requestSignal) => {
+        if (response.status !== 200) {
+          void response.body?.cancel().catch(() => {});
+          return undefined;
+        }
+        const body = await jsonBody(response, requestSignal);
+        return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>).busy : undefined;
+      });
+    } catch {
+      if (signal.aborted) throw aborted();
+    }
+    if (busy !== false) return refuse("NEXCUT_ENGINE_STALE_BUSY");
+    const command = await this.processCommandImpl(pid).catch(() => null);
+    if (signal.aborted) throw aborted();
+    if (!command || !isEngineCommand(command)) return refuse("NEXCUT_ENGINE_STALE_UNVERIFIED");
+    try { this.signalImpl(pid, "SIGTERM"); } catch { return refuse("NEXCUT_ENGINE_STALE_STOP_FAILED"); }
+    const deadline = Date.now() + this.startMs;
+    while (Date.now() < deadline) {
+      await this.pause(signal, Math.min(this.pollMs, Math.max(1, deadline - Date.now())));
+      const next = await this.probe(signal, Math.max(1, Math.min(this.probeMs, deadline - Date.now())));
+      if (next.kind !== "health" || next.pid !== pid) return next;
+    }
+    return refuse("NEXCUT_ENGINE_STALE_STOP_FAILED");
   }
 
   private accept(health: Health): EngineStatus {
